@@ -23,7 +23,7 @@ public class TemurAscendancy extends Card {
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl()));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentPowerAtLeastPredicate(4))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(new DrawCardEffect(1), "Draw a card?"));
     }
 }

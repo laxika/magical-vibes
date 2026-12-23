@@ -20,7 +20,7 @@ public class DurableHandicraft extends Card {
     public DurableHandicraft() {
         // Whenever a creature you control enters, you may pay {1}. If you do, put a +1/+1 counter
         // on that creature.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL), UnlessPaysEffect.youMayPay("{1}", new PutCountersEffect(
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), UnlessPaysEffect.youMayPay("{1}", new PutCountersEffect(
                         Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE)).withPrompt("Pay {1} to put a +1/+1 counter on that creature?"));
 
         // {5}{G}, Sacrifice this enchantment: Put a +1/+1 counter on each creature you control.

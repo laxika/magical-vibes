@@ -23,7 +23,7 @@ public class SigardasAid extends Card {
         addStaticEffect(new GrantFlashToCardTypeEffect(new CardSubtypePredicate(CardSubtype.EQUIPMENT)));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.enters(Triggers.EQUIPMENT,
-                ObjectRelation.ANOTHER_YOU_CONTROL),
+                ObjectRelation.YOU_CONTROL),
                 new MayEffect(new AttachSourceEquipmentToTargetCreatureEffect(Subjects.triggering(), Subjects.target()),
                         "Attach that Equipment to target creature you control?"));
     }

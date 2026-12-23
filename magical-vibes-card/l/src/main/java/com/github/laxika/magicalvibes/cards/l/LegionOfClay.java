@@ -14,7 +14,7 @@ public class LegionOfClay extends Card {
 
     public LegionOfClay() {
         addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.creaturesYouControl()));
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new PerpetuallyBoostTargetCreatureEffect(Subjects.creaturesYouControl(), 1, 1));
     }
 }

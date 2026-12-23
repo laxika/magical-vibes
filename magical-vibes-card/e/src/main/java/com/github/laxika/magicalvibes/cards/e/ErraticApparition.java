@@ -13,7 +13,7 @@ public class ErraticApparition extends Card {
 
     public ErraticApparition() {
         BoostEffect boost = BoostEffect.self(1, 1);
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), boost);
     }
 }

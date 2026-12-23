@@ -27,7 +27,7 @@ public class DireUndercurrents extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentColorInPredicate(Set.of(CardColor.BLUE)))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(new DrawCardEffect(1, Subjects.targetPlayer()), "have target player draw a card"));
 
         // Whenever a black creature you control enters, you may have target player discard a card.
@@ -35,7 +35,7 @@ public class DireUndercurrents extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentColorInPredicate(Set.of(CardColor.BLACK)))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(new DiscardEffect(1, Subjects.targetPlayer()),
                         "have target player discard a card"));
     }

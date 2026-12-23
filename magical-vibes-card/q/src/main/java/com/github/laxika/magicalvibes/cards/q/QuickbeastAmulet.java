@@ -17,7 +17,7 @@ public class QuickbeastAmulet extends Card {
     public QuickbeastAmulet() {
         addStaticEffect(new AttachedBoostEffect(
                 new SourceIntensity(), new SourceIntensity(), Subjects.attachedCreature()));
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new IntensifySourceCardEffect(new TriggeringPermanentPower()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

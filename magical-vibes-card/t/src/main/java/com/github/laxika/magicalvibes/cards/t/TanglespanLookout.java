@@ -20,7 +20,7 @@ public class TanglespanLookout extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.ENCHANTMENT,
                                 new PermanentHasSubtypePredicate(CardSubtype.AURA))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect());
     }
 }

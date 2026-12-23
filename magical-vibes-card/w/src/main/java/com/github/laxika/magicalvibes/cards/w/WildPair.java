@@ -24,7 +24,7 @@ public class WildPair extends Card {
         // with the same total power and toughness and put it onto the battlefield. If you do, shuffle. The intervening
         // "if" is judged as the creature enters and again as the ability resolves (CR 603.4); the total is read as it
         // resolves (CR 608.2h).
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new TriggeringPermanentMatches(new PermanentAllOfPredicate(
                         List.of(new PermanentCastFromZonePredicate(Zone.HAND),
                                 new PermanentCastBySourceControllerThisTurnPredicate())))),

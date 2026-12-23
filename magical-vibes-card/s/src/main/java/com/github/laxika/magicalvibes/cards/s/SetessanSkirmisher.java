@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SetessanSkirmisher extends Card {
 
     public SetessanSkirmisher() {
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 BoostEffect.self(1, 1));
     }
 }

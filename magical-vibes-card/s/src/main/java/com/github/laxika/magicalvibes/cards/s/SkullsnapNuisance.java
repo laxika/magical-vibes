@@ -12,7 +12,7 @@ import java.util.List;
 public class SkullsnapNuisance extends Card {
 
     public SkullsnapNuisance() {
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), new SurveilEffect(1));
     }
 }

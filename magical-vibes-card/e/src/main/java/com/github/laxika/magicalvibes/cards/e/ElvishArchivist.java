@@ -15,10 +15,10 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ElvishArchivist extends Card {
 
     public ElvishArchivist() {
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2));
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new DrawCardEffect(1));
     }

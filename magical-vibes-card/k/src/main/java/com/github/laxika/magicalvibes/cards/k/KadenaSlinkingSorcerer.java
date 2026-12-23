@@ -21,7 +21,7 @@ public class KadenaSlinkingSorcerer extends Card {
                 new CardTypePredicate(CardType.CREATURE), 3, false, true));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentIsFaceDownPredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect(1));
     }
 }

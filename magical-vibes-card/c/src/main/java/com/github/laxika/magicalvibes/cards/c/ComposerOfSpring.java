@@ -35,7 +35,7 @@ public class ComposerOfSpring extends Card {
                         new CardTypePredicate(CardType.CREATURE),
                         new CardTypePredicate(CardType.LAND))), "creature or land", true);
 
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL), SequenceEffect.of(
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 new ConditionalEffect(sixEnchantments,
                         new MayEffect(creatureOrLand, CREATURE_OR_LAND_PROMPT)),
                 new ConditionalEffect(new NotCondition(sixEnchantments),

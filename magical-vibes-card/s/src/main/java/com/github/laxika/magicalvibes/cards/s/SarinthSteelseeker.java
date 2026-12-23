@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SarinthSteelseeker extends Card {
 
     public SarinthSteelseeker() {
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new LookAtTopCardMayRevealMatchingToHandEffect(
                         new CardTypePredicate(CardType.LAND), true));
     }

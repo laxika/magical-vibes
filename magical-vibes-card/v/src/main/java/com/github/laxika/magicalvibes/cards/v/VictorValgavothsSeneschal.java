@@ -34,7 +34,7 @@ public class VictorValgavothsSeneschal extends Card {
                                 .mandatory(true)
                                 .build())
         );
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), eerie);
     }
 }

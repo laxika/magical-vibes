@@ -29,7 +29,7 @@ public class TrialOfKnowledge extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.ENCHANTMENT,
                                 new PermanentHasSubtypePredicate(CardSubtype.CARTOUCHE))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 ReturnToHandEffect.self());
     }
 }

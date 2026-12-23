@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.d.DaxosBlessedByTheSun;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -180,5 +181,17 @@ class ArchonOfSunsGraceTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, pegasus, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, pegasus, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({ArchonOfSunsGrace.class, EnchantedEvening.class})
+    @DisplayName("Triggers for its own entry when it enters as an enchantment")
+    void triggersForItsOwnEntryAsAnEnchantment() {
+        harness.addToBattlefield(player1, new EnchantedEvening());
+
+        harness.enterBattlefieldAndReturn(player1, new ArchonOfSunsGrace());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isInstanceOf(ArchonOfSunsGrace.class);
     }
 }

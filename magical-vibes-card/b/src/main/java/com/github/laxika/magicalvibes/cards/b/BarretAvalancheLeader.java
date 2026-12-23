@@ -22,7 +22,7 @@ import java.util.Set;
 public class BarretAvalancheLeader extends Card {
 
     public BarretAvalancheLeader() {
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL),
                 new CreateTokenEffect("Rebel", 2, 2, CardColor.RED,
                         List.of(CardSubtype.REBEL), Set.of(), Set.of()));
 

@@ -37,7 +37,7 @@ public class LightPawsEmperorsVoice extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.ENCHANTMENT,
                                 new PermanentHasSubtypePredicate(CardSubtype.AURA))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(new WasCast(true)),
                 new MayEffect(SequenceEffect.of(
                         new SearchLibraryEffect(

@@ -23,7 +23,7 @@ public class ElementalBond extends Card {
         // Whenever a creature you control with power 3 or greater enters, draw a card.
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentPowerAtLeastPredicate(3))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect(1));
     }
 }

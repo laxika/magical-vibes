@@ -20,7 +20,7 @@ public class SteelfinWhale extends Card {
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER)));
 
         // Whenever an artifact you control enters, untap this creature.
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new UntapPermanentsEffect(Subjects.source()));
     }
 }

@@ -30,7 +30,7 @@ public class CloakAndDagger extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSubtypePredicate(CardSubtype.ROGUE))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
 

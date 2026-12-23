@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class TributeToTheWorldTree extends Card {
 
     public TributeToTheWorldTree() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new EnteringCreaturePowerBranchEffect(
                         3,
                         new DrawCardEffect(1),

@@ -30,7 +30,7 @@ public class ObsidianBattleAxe extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSubtypePredicate(CardSubtype.WARRIOR))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
 

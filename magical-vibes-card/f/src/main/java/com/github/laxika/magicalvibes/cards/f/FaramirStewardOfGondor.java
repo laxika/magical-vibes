@@ -33,7 +33,7 @@ public class FaramirStewardOfGondor extends Card {
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),
                                         new PermanentMinManaValuePredicate(4))))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new BecomeMonarchEffect());
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

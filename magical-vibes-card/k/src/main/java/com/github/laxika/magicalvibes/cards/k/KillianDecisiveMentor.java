@@ -17,7 +17,7 @@ public class KillianDecisiveMentor extends Card {
 
     public KillianDecisiveMentor() {
         target(TargetFilters.creature(), 0, 1).addTrigger(Triggers.enters(Triggers.ENCHANTMENT,
-                ObjectRelation.ANOTHER_YOU_CONTROL),
+                ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new TapPermanentsEffect(Subjects.target()),
                         new GoadTargetCreatureUntilNextTurnEffect()));

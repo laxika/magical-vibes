@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class PoliticalTriumph extends Card {
 
     public PoliticalTriumph() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new ScryEffect(1),
                         PutCountersEffect.onSelf(CounterType.PLAN)));

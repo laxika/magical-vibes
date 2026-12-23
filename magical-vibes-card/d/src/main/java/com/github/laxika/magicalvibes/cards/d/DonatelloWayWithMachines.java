@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DonatelloWayWithMachines extends Card {
 
     public DonatelloWayWithMachines() {
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
     }
 }

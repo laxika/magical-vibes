@@ -20,7 +20,7 @@ public class MonkeyCage extends Card {
     public MonkeyCage() {
         // When a creature enters, sacrifice this artifact and create X 2/2 green Monkey creature tokens,
         // where X is that creature's mana value.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANY),
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new CreateTokenEffect("Monkey", 2, 2, CardColor.GREEN,
                                 List.of(CardSubtype.MONKEY), Set.of(), Set.of())

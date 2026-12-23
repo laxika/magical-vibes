@@ -35,9 +35,9 @@ public class ChishiroTheShatteredBlade extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.ENCHANTMENT,
                                 new PermanentHasSubtypePredicate(CardSubtype.AURA))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 spiritToken);
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.ANOTHER_YOU_CONTROL), spiritToken);
+        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL), spiritToken);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(

@@ -20,7 +20,7 @@ public class AirbenderAscension extends Card {
         target(TargetFilters.creature(), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new AirbendTargetPermanentEffect());
 
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.QUEST));
 
         target(TargetFilters.creatureYouControl(), 0, 1)

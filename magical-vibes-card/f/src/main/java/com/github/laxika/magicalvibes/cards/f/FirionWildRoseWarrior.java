@@ -30,7 +30,7 @@ public class FirionWildRoseWarrior extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.EQUIPMENT,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 CreateTokenCopyOfTargetPermanentEffect.withAdditionalEffects(
                         true, List.of(StaticAbility.of(List.of(ReduceEquipCostEffect.ofThisEquipmentOnly(2)))))
                         .ofTriggeringPermanent());

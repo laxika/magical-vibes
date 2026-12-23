@@ -23,9 +23,9 @@ public class DualNature extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new CreateTokenCopyOfEnteringPermanentEffect(false, false, false, true, true));
-        addTrigger(Triggers.leavesBattlefield(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER),
+        addTrigger(Triggers.leavesBattlefield(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANY),
                 new ExileTargetPermanentEffect(Subjects.otherPermanentsSharing(Subjects.triggering(),
                         SharedQuality.NAME, new PermanentIsTokenPredicate())));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),

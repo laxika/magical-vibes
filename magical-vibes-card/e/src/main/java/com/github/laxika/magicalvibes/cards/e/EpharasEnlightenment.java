@@ -22,7 +22,7 @@ public class EpharasEnlightenment extends Card {
                         new PutCountersEffect(Subjects.attached(), CounterType.PLUS_ONE_PLUS_ONE))
                 .addStaticEffect(new GrantKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()));
 
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new MayEffect(ReturnToHandEffect.self(), "Return Ephara's Enlightenment to its owner's hand?"));
     }
 }

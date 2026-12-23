@@ -20,7 +20,7 @@ public class WhereAncientsTread extends Card {
         // enchantment deal 5 damage to any target.
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentPowerAtLeastPredicate(5))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(DealDamageEffect.toAnyTarget(5), "Deal 5 damage to any target?"));
     }
 }

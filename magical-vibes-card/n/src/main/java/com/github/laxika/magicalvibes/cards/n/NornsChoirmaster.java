@@ -14,7 +14,7 @@ public class NornsChoirmaster extends Card {
 
     public NornsChoirmaster() {
         // Whenever a commander you control enters or attacks, proliferate.
-        addTrigger(Triggers.enters(new PermanentIsCommanderPredicate(), ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(new PermanentIsCommanderPredicate(), ObjectRelation.YOU_CONTROL),
                 new ProliferateEffect());
         addTrigger(Triggers.creatureYouControlAttacks().withFilter(new PermanentIsCommanderPredicate()),
                 new ProliferateEffect());

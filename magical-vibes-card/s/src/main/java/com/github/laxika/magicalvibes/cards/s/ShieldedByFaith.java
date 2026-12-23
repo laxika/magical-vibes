@@ -22,7 +22,7 @@ public class ShieldedByFaith extends Card {
                 .addStaticEffect(new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.attachedCreature()));
 
         // Whenever a creature enters, you may attach this Aura to that creature.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANY),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Aura to that creature?"));
     }

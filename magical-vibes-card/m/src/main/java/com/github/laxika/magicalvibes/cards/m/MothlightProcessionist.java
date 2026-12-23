@@ -20,7 +20,7 @@ public class MothlightProcessionist extends Card {
                 Keyword.CONVOKE, new CardTypePredicate(CardType.ENCHANTMENT)));
 
         ConjureCardNamedIntoHandEffect eerie = new ConjureCardNamedIntoHandEffect("YDSK", "3", true);
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), eerie);
     }
 }

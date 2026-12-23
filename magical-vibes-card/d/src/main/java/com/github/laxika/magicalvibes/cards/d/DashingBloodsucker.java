@@ -19,7 +19,7 @@ public class DashingBloodsucker extends Card {
         SequenceEffect eerie = SequenceEffect.of(
                 BoostEffect.self(2, 0),
                 new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source()));
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), eerie);
     }
 }

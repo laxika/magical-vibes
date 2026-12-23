@@ -24,7 +24,7 @@ public class LifeFindsAWay extends Card {
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate()),
                                         new PermanentPowerAtLeastPredicate(4))))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new PopulateEffect());
     }
 }

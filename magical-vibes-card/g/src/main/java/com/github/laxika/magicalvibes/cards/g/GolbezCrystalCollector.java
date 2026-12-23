@@ -28,7 +28,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class GolbezCrystalCollector extends Card {
 
     public GolbezCrystalCollector() {
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), new SurveilEffect(1));
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL), new SurveilEffect(1));
 
         ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)

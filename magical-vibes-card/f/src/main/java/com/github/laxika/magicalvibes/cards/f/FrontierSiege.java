@@ -44,7 +44,7 @@ public class FrontierSiege extends Card {
                                 new PermanentAllOfPredicate(List.of(
                                         Triggers.CREATURE,
                                         new PermanentHasKeywordPredicate(Keyword.FLYING))),
-                                ObjectRelation.ANOTHER_YOU_CONTROL),
+                                ObjectRelation.YOU_CONTROL),
                         TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(DRAGONS)),
                         new MayEffect(
                                 FightEffect.fightsTarget(Subjects.triggeringOrSource()),

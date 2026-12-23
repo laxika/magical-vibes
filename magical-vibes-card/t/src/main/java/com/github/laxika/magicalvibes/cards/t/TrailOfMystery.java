@@ -26,7 +26,7 @@ public class TrailOfMystery extends Card {
     public TrailOfMystery() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentIsFaceDownPredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(
                         new SearchLibraryEffect(CardPredicateUtils.basicLand()),
                         "Search your library for a basic land card?"));

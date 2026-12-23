@@ -15,7 +15,7 @@ public class InfernalPhantom extends Card {
 
     public InfernalPhantom() {
         BoostEffect eerie = BoostEffect.self(2, 0);
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), eerie);
         addTrigger(Triggers.dies(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(new SourcePower()));
     }

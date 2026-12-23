@@ -15,7 +15,7 @@ public class MantleOfLeadership extends Card {
     public MantleOfLeadership() {
         // Whenever a creature enters, enchanted creature gets +2/+2 until end of turn.
         target(TargetFilters.creature())
-                .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER),
+                .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANY),
                         BoostEffect.of(Subjects.attached(), new Fixed(2), new Fixed(2)));
     }
 }

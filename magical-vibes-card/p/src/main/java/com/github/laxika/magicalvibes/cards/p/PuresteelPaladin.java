@@ -29,7 +29,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class PuresteelPaladin extends Card {
 
     public PuresteelPaladin() {
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL),
                 new MayEffect(new DrawCardEffect(), "Draw a card?"));
 
         addStaticEffect(new ConditionalEffect(new Metalcraft(), 

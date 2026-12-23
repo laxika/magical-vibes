@@ -32,7 +32,7 @@ public class AgentsToolkit extends Card {
             addStaticEffect(new EnterWithCountersEffect(counterType, new Fixed(1)));
         }
 
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new MayEffect(MoveCounterFromSourceToTargetCreatureEffect.move(CounterType.ANY, Subjects.source(), Subjects.triggering()),
                         "Move a counter from this artifact onto that creature?"));
 

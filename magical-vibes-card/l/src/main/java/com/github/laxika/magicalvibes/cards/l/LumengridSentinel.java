@@ -14,7 +14,7 @@ public class LumengridSentinel extends Card {
 
     public LumengridSentinel() {
         target(TargetFilters.permanent()).addTrigger(Triggers.enters(Triggers.ARTIFACT,
-                ObjectRelation.ANOTHER_YOU_CONTROL),
+                ObjectRelation.YOU_CONTROL),
                 new MayEffect(new TapPermanentsEffect(Subjects.target()), "Tap target permanent?"));
     }
 }

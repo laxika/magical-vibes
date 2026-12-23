@@ -22,7 +22,7 @@ public class AjanisChosen extends Card {
     public AjanisChosen() {
         // Whenever an enchantment you control enters, create a 2/2 white Cat creature token.
         // If that enchantment is an Aura, you may attach it to the token.
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 new CreateTokenAndAttachTriggeringAuraEffect(
                         new CreateTokenEffect("Cat", 2, 2, CardColor.WHITE,
                                 List.of(CardSubtype.CAT), Set.of(), Set.of())));

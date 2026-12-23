@@ -35,7 +35,7 @@ public class TheSibsigCeremony extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentCastBySourceControllerThisTurnPredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new DestroyTargetPermanentEffect(Subjects.triggering()),
                         new CreateTokenEffect("Zombie Druid", 2, 2, CardColor.BLACK,

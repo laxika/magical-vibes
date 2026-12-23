@@ -13,7 +13,7 @@ public class StalkedResearcher extends Card {
 
     public StalkedResearcher() {
         CanAttackAsThoughNoDefenderEffect canAttack = new CanAttackAsThoughNoDefenderEffect();
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), canAttack);
     }
 }

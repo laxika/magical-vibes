@@ -24,7 +24,7 @@ public class MaceOfTheValiant extends Card {
                 new CountersOnSource(CounterType.CHARGE),
                 Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.attachedCreature()));
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.CHARGE));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }

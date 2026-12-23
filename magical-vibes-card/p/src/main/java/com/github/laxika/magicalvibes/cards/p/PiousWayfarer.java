@@ -11,7 +11,7 @@ public class PiousWayfarer extends Card {
 
     public PiousWayfarer() {
         // Constellation — Whenever an enchantment you control enters, target creature gets +1/+1 until end of turn.
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 BoostEffect.target(1, 1));
     }
 }

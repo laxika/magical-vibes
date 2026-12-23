@@ -22,7 +22,7 @@ public class TheyCameFromThePipes extends Card {
                 ManifestDreadEffect.forController()));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentIsFaceDownPredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect(1));
     }
 }

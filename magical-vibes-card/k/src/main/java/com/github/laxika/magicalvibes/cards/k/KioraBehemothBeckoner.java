@@ -22,7 +22,7 @@ public class KioraBehemothBeckoner extends Card {
     public KioraBehemothBeckoner() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentPowerAtLeastPredicate(4))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect());
 
         addActivatedAbility(new ActivatedAbility(

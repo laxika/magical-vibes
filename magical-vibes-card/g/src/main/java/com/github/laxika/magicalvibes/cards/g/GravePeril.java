@@ -27,7 +27,7 @@ public class GravePeril extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentNotPredicate(new PermanentColorInPredicate(Set.of(CardColor.BLACK))))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 SequenceEffect.of(new SacrificeSelfEffect(),
                         new ConditionalEffect(HappenedThisWay.sacrificed(), new DestroyTargetPermanentEffect(Subjects.triggering()))));
     }

@@ -53,7 +53,7 @@ public class LeadersTalent extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasCountersPredicate(CounterType.ANY))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceClassLevelAtLeast(2)),
                 new GainLifeEffect(2));
 

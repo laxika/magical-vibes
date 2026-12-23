@@ -25,7 +25,7 @@ public class AuraShards extends Card {
                         new PermanentIsEnchantmentPredicate()
                 )),
                 "Target must be an artifact or enchantment"
-        )).addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        )).addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new MayEffect(new DestroyTargetPermanentEffect(),
                         "Destroy target artifact or enchantment?"));
     }

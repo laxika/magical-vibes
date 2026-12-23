@@ -33,7 +33,7 @@ public class OutpostSiege extends Card {
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(KHANS)),
                 new ExileTopCardMayPlayThisTurnEffect(1, false));
 
-        addTrigger(Triggers.leavesBattlefield(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.leavesBattlefield(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(DRAGONS)),
                 DealDamageEffect.toAnyTarget(1));
     }

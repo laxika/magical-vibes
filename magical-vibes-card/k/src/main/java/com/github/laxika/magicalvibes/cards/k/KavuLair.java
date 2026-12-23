@@ -17,7 +17,7 @@ public class KavuLair extends Card {
     public KavuLair() {
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentPowerAtLeastPredicate(4))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new DrawCardEffect(1, Subjects.controllerOf(Subjects.triggering())));
     }
 }

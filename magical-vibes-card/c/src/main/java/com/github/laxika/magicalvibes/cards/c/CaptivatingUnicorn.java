@@ -14,7 +14,7 @@ public class CaptivatingUnicorn extends Card {
     public CaptivatingUnicorn() {
         // Whenever an enchantment you control enters, tap target creature an opponent controls.
         target(TargetFilters.creatureAnOpponentControls())
-                .addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+                .addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                         new TapPermanentsEffect(Subjects.target()));
     }
 }

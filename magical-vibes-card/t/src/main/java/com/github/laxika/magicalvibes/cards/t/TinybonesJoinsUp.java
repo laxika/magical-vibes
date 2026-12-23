@@ -25,7 +25,7 @@ public class TinybonesJoinsUp extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new MillEffect(1, Subjects.targetPlayer()),
                         new LoseLifeEffect(1, Subjects.targetPlayer())));

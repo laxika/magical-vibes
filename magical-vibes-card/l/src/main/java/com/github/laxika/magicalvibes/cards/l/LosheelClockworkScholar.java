@@ -27,7 +27,7 @@ public class LosheelClockworkScholar extends Card {
 
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.ARTIFACT, new PermanentIsCreaturePredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new DrawCardEffect(1));
     }

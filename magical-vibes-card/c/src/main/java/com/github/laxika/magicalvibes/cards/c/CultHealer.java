@@ -15,7 +15,7 @@ public class CultHealer extends Card {
 
     public CultHealer() {
         GrantKeywordEffect gainLifelink = new GrantKeywordEffect(Keyword.LIFELINK, Subjects.source());
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), gainLifelink);
     }
 }

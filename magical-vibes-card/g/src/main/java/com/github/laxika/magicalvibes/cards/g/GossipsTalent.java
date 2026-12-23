@@ -27,7 +27,7 @@ import java.util.List;
 public class GossipsTalent extends Card {
 
     public GossipsTalent() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL), new SurveilEffect(1));
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), new SurveilEffect(1));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

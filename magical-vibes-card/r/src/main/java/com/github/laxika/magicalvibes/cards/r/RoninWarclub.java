@@ -14,7 +14,7 @@ public class RoninWarclub extends Card {
 
     public RoninWarclub() {
         addStaticEffect(new StaticBoostEffect(2, 1, Subjects.attachedCreature()));
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature());
         addActivatedAbility(new EquipActivatedAbility("{5}"));
     }

@@ -28,7 +28,7 @@ public class MilesTailsPrower extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.ARTIFACT,
                                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new ConditionalEffect(hasFlying, new DrawCardEffect(1)),
                         new ConditionalEffect(new NotCondition(hasFlying),

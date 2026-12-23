@@ -17,7 +17,7 @@ public class SaiOfTheShinobi extends Card {
 
     public SaiOfTheShinobi() {
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
         addActivatedAbility(new EquipActivatedAbility("{2}"));

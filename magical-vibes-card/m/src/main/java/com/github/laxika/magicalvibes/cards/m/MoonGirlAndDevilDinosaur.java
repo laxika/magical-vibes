@@ -20,7 +20,7 @@ public class MoonGirlAndDevilDinosaur extends Card {
         addTrigger(Triggers.youDrawSecondCardEachTurn(), SequenceEffect.of(
                 new SetBasePowerToughnessEffect(6, 6, Subjects.source()),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new DrawCardEffect());
     }

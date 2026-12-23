@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class ShoalKraken extends Card {
 
     public ShoalKraken() {
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 new MayEffect(
                         SequenceEffect.of(
                                 new DrawCardEffect(1),

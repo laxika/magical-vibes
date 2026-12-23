@@ -16,7 +16,7 @@ public class CreamOfTheCrop extends Card {
         // Whenever a creature you control enters, you may look at the top X cards of your library,
         // where X is that creature's power. If you do, put one of those cards on top of your library
         // and the rest on the bottom of your library in any order.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new MayEffect(LookAtTopCardsEffect.putOneOnTopRestOnBottom(new TriggeringPermanentPower()),
                         "Look at the top X cards of your library, where X is that creature's power?"));
     }

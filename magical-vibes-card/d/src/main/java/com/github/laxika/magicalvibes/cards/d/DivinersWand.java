@@ -49,7 +49,7 @@ public class DivinersWand extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSubtypePredicate(CardSubtype.WIZARD))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
 

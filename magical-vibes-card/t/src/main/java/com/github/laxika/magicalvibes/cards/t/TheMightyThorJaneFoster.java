@@ -34,6 +34,6 @@ public class TheMightyThorJaneFoster extends Card {
                 "Target must be a nontoken artifact or creature"
         ), 0, 1).addTrigger(Triggers.attacks(),
                 FlickerEffect.flickerTargetReturningTapped());
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.ANOTHER_YOU_CONTROL), new DrawCardEffect());
+        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL), new DrawCardEffect());
     }
 }

@@ -23,7 +23,7 @@ public class JunkyardScrapper extends Card {
         CardAllOfPredicate nonlandArtifact = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.ARTIFACT),
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))));
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new SeekLibraryEffect(new Fixed(1), nonlandArtifact, LibrarySearchDestination.EXILE_WITH_SOURCE,
                         new ManaValueBound(new TriggeringPermanentManaValue(), false, -1), false, true));
     }

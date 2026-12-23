@@ -28,7 +28,7 @@ public class BrainstealerDragon extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                                 new PermanentNotPredicate(new PermanentOwnedBySourceControllerPredicate()))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new LoseLifeEffect(new TriggeringPermanentManaValue(), Subjects.ownerOf(Subjects.triggeringCard())));
     }
 }

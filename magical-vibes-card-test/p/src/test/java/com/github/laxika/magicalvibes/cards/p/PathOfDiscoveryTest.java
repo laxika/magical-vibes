@@ -203,4 +203,15 @@ class PathOfDiscoveryTest extends BaseCardTest {
         harness.passBothPriorities();
         return findPermanent(player1, "Grizzly Bears");
     }
+
+    @Test
+    @CardUsed({PathOfDiscovery.class, Opalescence.class})
+    @DisplayName("Path of Discovery triggers once for its own entry as a creature")
+    void triggersOnceForItsOwnEntry() {
+        harness.addToBattlefield(player1, new Opalescence());
+
+        harness.enterBattlefieldAndReturn(player1, new PathOfDiscovery());
+
+        assertThat(gd.stack).hasSize(1);
+    }
 }

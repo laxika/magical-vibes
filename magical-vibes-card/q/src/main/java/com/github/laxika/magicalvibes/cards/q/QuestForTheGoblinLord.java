@@ -20,7 +20,7 @@ public class QuestForTheGoblinLord extends Card {
     public QuestForTheGoblinLord() {
         addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.GOBLIN),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(PutCountersEffect.onSelf(CounterType.QUEST),
                         "Put a quest counter on Quest for the Goblin Lord?"));
         addStaticEffect(new ConditionalEffect(

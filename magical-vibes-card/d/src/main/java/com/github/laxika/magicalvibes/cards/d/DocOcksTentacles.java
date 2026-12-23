@@ -23,7 +23,7 @@ public class DocOcksTentacles extends Card {
         addStaticEffect(new StaticBoostEffect(4, 4, Subjects.attachedCreature()));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, new PermanentMinManaValuePredicate(5))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
         addActivatedAbility(new EquipActivatedAbility("{5}"));

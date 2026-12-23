@@ -13,7 +13,7 @@ import java.util.List;
 public class ScrabblingSkullcrab extends Card {
 
     public ScrabblingSkullcrab() {
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), new MillEffect(2, Subjects.targetPlayer()));
     }
 }

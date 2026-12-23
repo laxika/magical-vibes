@@ -12,7 +12,7 @@ public class SageOfMysteries extends Card {
 
     public SageOfMysteries() {
         // Constellation — Whenever an enchantment you control enters, target player mills two cards.
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 new MillEffect(2, Subjects.targetPlayer()));
     }
 }

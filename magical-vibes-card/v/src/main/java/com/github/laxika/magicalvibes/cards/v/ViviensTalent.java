@@ -40,7 +40,7 @@ public class ViviensTalent extends Card {
                 Subjects.attached(),
                 new PermanentIsPlaneswalkerPredicate()));
 
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_CONTROL),
                 new PutCountersEffect(Subjects.attached(), CounterType.LOYALTY, 1));
     }
 }

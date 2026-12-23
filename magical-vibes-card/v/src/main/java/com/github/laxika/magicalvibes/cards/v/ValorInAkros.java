@@ -14,7 +14,7 @@ public class ValorInAkros extends Card {
 
     public ValorInAkros() {
         // Whenever a creature you control enters, creatures you control get +1/+1 until end of turn.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 BoostEffect.creaturesYouControl(1, 1));
     }
 }

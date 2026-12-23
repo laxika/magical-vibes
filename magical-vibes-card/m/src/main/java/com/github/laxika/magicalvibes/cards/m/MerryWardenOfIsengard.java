@@ -31,7 +31,7 @@ public class MerryWardenOfIsengard extends Card {
                 null,
                 MayChoicePlayer.TARGET_PLAYER));
 
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                 new CreateTokenEffect(
                         1, "Soldier", 1, 1, CardColor.WHITE,

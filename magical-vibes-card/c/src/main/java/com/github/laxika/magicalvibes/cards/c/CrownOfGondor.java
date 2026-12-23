@@ -37,7 +37,7 @@ public class CrownOfGondor extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(new NoMonarch()),
                 new BecomeMonarchEffect());
 

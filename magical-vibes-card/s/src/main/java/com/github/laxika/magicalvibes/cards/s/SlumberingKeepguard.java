@@ -17,7 +17,7 @@ import java.util.List;
 public class SlumberingKeepguard extends Card {
 
     public SlumberingKeepguard() {
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL), new ScryEffect(1));
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL), new ScryEffect(1));
 
         PermanentCount enchantmentsYouControl =
                 new PermanentCount(new PermanentIsEnchantmentPredicate(), CountScope.CONTROLLER);

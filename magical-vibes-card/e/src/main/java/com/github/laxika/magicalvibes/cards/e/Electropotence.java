@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class Electropotence extends Card {
 
     public Electropotence() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL), UnlessPaysEffect.youMayPay("{2}{R}", DealDamageEffect.toAnyTarget(new SourcePower()).byTriggeringPermanent())
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), UnlessPaysEffect.youMayPay("{2}{R}", DealDamageEffect.toAnyTarget(new SourcePower()).byTriggeringPermanent())
                 .withPrompt("Pay {2}{R} to have that creature deal damage equal to its power to any target?"));
     }
 }

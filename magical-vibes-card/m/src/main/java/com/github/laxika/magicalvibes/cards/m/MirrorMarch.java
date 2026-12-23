@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MirrorMarch extends Card {
 
     public MirrorMarch() {
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_CONTROL),
                 FlipUntilLoseEffect.untilLose(),
                 new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(), null, null, Map.of(), true, true,
                         false, false, false, false, null, Set.of(), false, List.of(), List.of(), false, false,

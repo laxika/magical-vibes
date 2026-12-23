@@ -20,7 +20,7 @@ public class TeethingWurmlet extends Card {
     public TeethingWurmlet() {
         addStaticEffect(new ConditionalEffect(new Metalcraft(),
                 new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.source())));
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), SequenceEffect.of(
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 new GainLifeEffect(1),
                 new PutCountersOnSourceIfFirstResolutionThisTurnEffect(
                         "artifact-enters", CounterType.PLUS_ONE_PLUS_ONE, 1)));

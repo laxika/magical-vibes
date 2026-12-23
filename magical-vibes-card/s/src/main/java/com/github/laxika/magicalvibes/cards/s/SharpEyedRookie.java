@@ -18,7 +18,7 @@ public class SharpEyedRookie extends Card {
     public SharpEyedRookie() {
         // "Whenever a creature you control enters": this creature entering never has greater power or toughness
         // than itself. The intervening "if" is checked once as the ability resolves, before the counter and the Clue.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new TriggeringPermanentHasGreaterPowerOrToughnessThanSource()),
                 SequenceEffect.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE), CreateTokenEffect.ofClueToken(1)));

@@ -27,7 +27,7 @@ public class KindredDiscovery extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSourceChosenSubtypePredicate())),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect());
         addTrigger(Triggers.creatureYouControlAttacks().withFilter(new PermanentHasSourceChosenSubtypePredicate()),
                 new DrawCardEffect());

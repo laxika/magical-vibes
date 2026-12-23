@@ -27,7 +27,7 @@ public class TheIrencrag extends Card {
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(new BecomeEverflameEffect(), "Have The Irencrag become Everflame?"));
     }
 }

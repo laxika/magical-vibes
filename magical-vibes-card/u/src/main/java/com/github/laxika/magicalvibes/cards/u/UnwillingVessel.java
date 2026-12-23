@@ -20,7 +20,7 @@ public class UnwillingVessel extends Card {
 
     public UnwillingVessel() {
         PutCountersEffect possessionCounter = PutCountersEffect.onSelf(CounterType.POSSESSION);
-        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(List.of(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 Triggers.youFullyUnlockRoom()), possessionCounter);
 
         addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateTokenEffect("Spirit",

@@ -37,11 +37,11 @@ public class MapToLorthossTemple extends Card {
                         new LorthosTheTidemaker(),
                         new CreateTokenCopyOfTargetPermanentEffect())));
 
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 new CompleteChecklistObjectiveEffect(DIVING_GEAR, OBJECTIVES, completion));
         addTrigger(Triggers.enters(
                         new PermanentHasSubtypePredicate(CardSubtype.MERFOLK),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new CompleteChecklistObjectiveEffect(MERFOLK, OBJECTIVES, completion));
         addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardAnyOfPredicate(List.of(

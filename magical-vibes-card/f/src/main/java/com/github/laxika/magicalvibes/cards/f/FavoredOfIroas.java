@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FavoredOfIroas extends Card {
 
     public FavoredOfIroas() {
-        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                 new GrantKeywordEffect(Keyword.DOUBLE_STRIKE, Subjects.source()));
     }
 }

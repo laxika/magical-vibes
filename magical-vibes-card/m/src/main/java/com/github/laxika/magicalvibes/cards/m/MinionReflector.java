@@ -23,7 +23,7 @@ public class MinionReflector extends Card {
         // Whenever a nontoken creature you control enters, you may pay {2}. If you do, create a token
         // that's a copy of that creature, except it has haste and "At the beginning of the end step,
         // sacrifice this permanent."
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_CONTROL),
                 UnlessPaysEffect.youMayPay("{2}", new CreateTokenCopyOfTargetPermanentEffect(
                         List.of(), Set.of(), null, null, Map.of(),
                         false, false, false, false,

@@ -49,7 +49,7 @@ public class ThornbiteStaff extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSubtypePredicate(CardSubtype.SHAMAN))),
-                        ObjectRelation.ANOTHER),
+                        ObjectRelation.ANY),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
 

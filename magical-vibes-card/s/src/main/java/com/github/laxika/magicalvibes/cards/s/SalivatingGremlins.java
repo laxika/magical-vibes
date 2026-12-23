@@ -17,7 +17,7 @@ public class SalivatingGremlins extends Card {
 
     public SalivatingGremlins() {
         // Whenever an artifact you control enters, this creature gets +2/+0 and gains trample until end of turn.
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), SequenceEffect.of(
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 BoostEffect.self(2, 0),
                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.source())));
     }

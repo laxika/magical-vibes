@@ -15,7 +15,7 @@ public class QuicksmithGenius extends Card {
 
     public QuicksmithGenius() {
         // Whenever an artifact you control enters, you may discard a card. If you do, draw a card.
-        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL),
                 UnlessPaysEffect.youMayPay(new DiscardCardTypeCost(null, null), new DrawCardEffect(1)));
     }
 }

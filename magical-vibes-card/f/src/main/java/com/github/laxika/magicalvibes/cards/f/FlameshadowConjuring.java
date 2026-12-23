@@ -15,7 +15,7 @@ public class FlameshadowConjuring extends Card {
         // Whenever a nontoken creature you control enters, you may pay {R}. If you do, create a token
         // that's a copy of that creature. That token gains haste. Exile it at the beginning of the next
         // end step.
-        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_CONTROL),
                 UnlessPaysEffect.youMayPay("{R}", new CreateTokenCopyOfTargetPermanentEffect(true, true).ofTriggeringPermanent())
                         .withPrompt("Pay {R} to create a hasty token copy of that creature (exiled at the beginning of the next end step)?"));
     }

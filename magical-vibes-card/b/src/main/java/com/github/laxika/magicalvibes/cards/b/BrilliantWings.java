@@ -22,7 +22,7 @@ public class BrilliantWings extends Card {
                                 Subjects.attachedCreature()));
 
         // Whenever a creature you control enters, you may pay {1}. If you do, attach this Aura to it.
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 UnlessPaysEffect.youMayPay("{1}", AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature())
                         .withPrompt("Pay {1} to attach Brilliant Wings to that creature?"));
     }

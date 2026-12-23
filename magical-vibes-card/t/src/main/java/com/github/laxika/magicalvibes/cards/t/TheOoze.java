@@ -28,7 +28,7 @@ public class TheOoze extends Card {
         addTrigger(Triggers.leavesBattlefield(new PermanentAllOfPredicate(List.of(
                         Triggers.CREATURE,
                         new PermanentHasAtLeastCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE, 1))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 mutagenToken().withAmount(new CountersOnTriggeringPermanent(CounterType.PLUS_ONE_PLUS_ONE)));
 
         addActivatedAbility(new ActivatedAbility(

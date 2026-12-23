@@ -25,7 +25,7 @@ public class MoltenEchoes extends Card {
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentHasSourceChosenSubtypePredicate(),
                                         new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new CreateTokenCopyOfEnteringPermanentEffect(true, true));
     }
 }

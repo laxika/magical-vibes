@@ -31,7 +31,7 @@ public class HerosBlade extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new MayEffect(AttachSourceEquipmentToTargetCreatureEffect.forTriggeringCreature(),
                         "Attach this Equipment to it?"));
         addActivatedAbility(new EquipActivatedAbility("{4}"));

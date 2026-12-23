@@ -17,7 +17,7 @@ public class EutropiaTheTwiceFavored extends Card {
 
     public EutropiaTheTwiceFavored() {
         target(TargetFilters.creature())
-                .addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.ANOTHER_YOU_CONTROL),
+                .addTrigger(Triggers.enters(Triggers.ENCHANTMENT, ObjectRelation.YOU_CONTROL),
                         SequenceEffect.of(
                                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1),
                                 new GrantKeywordEffect(Keyword.FLYING, Subjects.target())));

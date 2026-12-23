@@ -34,11 +34,11 @@ public class ZurgoStormrender extends Card {
                 new PermanentNotPredicate(new PermanentIsAttackingPredicate())));
         addTrigger(Triggers.leavesBattlefield(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, attackingToken)),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect(1));
         addTrigger(Triggers.leavesBattlefield(
                         new PermanentAllOfPredicate(List.of(Triggers.CREATURE, nonattackingToken)),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new LoseLifeEffect(1, Subjects.eachOpponent()));
     }
 }

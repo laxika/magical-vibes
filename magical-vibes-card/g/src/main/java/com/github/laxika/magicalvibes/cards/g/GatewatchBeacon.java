@@ -24,7 +24,7 @@ public class GatewatchBeacon extends Card {
 
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.WHITE));
 
-        addTrigger(Triggers.enters(new PermanentIsPlaneswalkerPredicate(), ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(new PermanentIsPlaneswalkerPredicate(), ObjectRelation.YOU_CONTROL),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LOYALTY)),
                 new MayEffect(
                         new MoveCounterFromSourceToEnteringCreatureEffect(CounterType.LOYALTY),

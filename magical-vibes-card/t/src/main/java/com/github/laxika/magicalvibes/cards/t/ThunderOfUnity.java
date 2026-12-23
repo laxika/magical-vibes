@@ -19,7 +19,7 @@ public class ThunderOfUnity extends Card {
         addTrigger(Triggers.chapter(1), new DrawCardEffect(2), new LoseLifeEffect(2));
 
         var creatureEntryDrain = new RegisterGlobalTriggeredAbilityEffect(
-                new TriggeredAbility(Triggers.enters(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+                new TriggeredAbility(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         new LoseLifeEffect(1, Subjects.eachOpponent()),
                         new GainLifeEffect(1))));
