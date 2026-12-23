@@ -367,7 +367,8 @@ public class AttackTriggers {
         boolean creatureLostAllAbilities = gameQueryService.hasLostAllAbilities(gameData, attacker);
         CombatTrigger watched = Triggers.attacks();
         gameData.forEachPermanent((auraControllerId, attached) -> {
-            if (!attached.isAttached() || !attached.getAttachedTo().equals(attacker.getId())) {
+            if (!attached.isAttached() || !attached.getAttachedTo().equals(attacker.getId())
+                    || !attached.getCard().triggersForAttachedObject()) {
                 return;
             }
             Card card = attached.getCard();

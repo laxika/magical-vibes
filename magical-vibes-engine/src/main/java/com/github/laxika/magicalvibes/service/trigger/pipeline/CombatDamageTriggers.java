@@ -439,7 +439,8 @@ public class CombatDamageTriggers {
     private void checkAttachedCombatDamageToPlayerTriggers(GameData gameData, Permanent creature, UUID attackerId,
                                                            UUID defenderId, int damageDealt) {
         gameData.forEachPermanent((ownerId, perm) -> {
-            if (!perm.isAttached() || !perm.getAttachedTo().equals(creature.getId())) {
+            if (!perm.isAttached() || !perm.getAttachedTo().equals(creature.getId())
+                    || !perm.getCard().triggersForAttachedObject()) {
                 return;
             }
             // Each ability's event condition ("deals combat damage to an opponent", Sleeper's Robe; CR 603.2) and

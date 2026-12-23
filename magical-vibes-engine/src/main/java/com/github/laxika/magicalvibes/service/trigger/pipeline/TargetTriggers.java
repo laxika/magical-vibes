@@ -263,7 +263,8 @@ public class TargetTriggers {
                 if (battlefield == null) continue;
                 for (Permanent attached : battlefield) {
                     if (attached.isAttached()
-                            && attached.getAttachedTo().equals(targetPermanent.getId())) {
+                            && attached.getAttachedTo().equals(targetPermanent.getId())
+                            && attached.getCard().triggersForAttachedObject()) {
                         // CR 603.3a: the triggered ability is controlled by the controller of the
                         // permanent that has it (the aura/equipment), not the enchanted creature —
                         // the two differ when an Aura like Spectral Prison enchants an opponent's creature.
@@ -403,7 +404,8 @@ public class TargetTriggers {
                 if (battlefield == null) continue;
                 for (Permanent attached : battlefield) {
                     if (attached.isAttached()
-                            && attached.getAttachedTo().equals(targetPermanent.getId())) {
+                            && attached.getAttachedTo().equals(targetPermanent.getId())
+                            && attached.getCard().triggersForAttachedObject()) {
                         // CR 603.3a: triggered ability controlled by the aura/equipment's controller. A bestowed
                         // permanent's printed abilities refer to itself, so they do not fire for the creature it enchants.
                         if (!attached.isBestow()) {
@@ -726,7 +728,8 @@ public class TargetTriggers {
         }
         // The permanent that became the target: the enchanted or equipped creature for an attachment's ability ("that
         // creature", Fractured Loyalty), else the source itself.
-        UUID targetedId = source.isAttached() && !source.isBestow() ? source.getAttachedTo() : source.getId();
+        UUID targetedId = source.isAttached() && !source.isBestow()
+                && source.getCard().triggersForAttachedObject() ? source.getAttachedTo() : source.getId();
         Permanent targeted = targetedId.equals(source.getId()) ? source
                 : gameQueryService.findPermanentById(gameData, targetedId);
         UUID targetedControllerId = targeted == null ? null

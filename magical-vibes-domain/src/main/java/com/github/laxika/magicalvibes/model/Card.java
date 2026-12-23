@@ -2901,6 +2901,17 @@ public class Card {
                 && (chosenName.equals(name) || CardNames.share(CardNames.of(this), List.of(chosenName)));
     }
 
+    /**
+     * Whether "this creature" triggers of this card ({@code Triggers.attacks()}, "deals combat damage to a player",
+     * "becomes the target") are written for the object it is attached to, as "whenever enchanted (equipped) creature
+     * attacks": true of an Aura, Equipment or Fortification card. A Vehicle that is an Equipment only through an effect
+     * (Bludgeon Brawl) keeps speaking of itself.
+     */
+    public boolean triggersForAttachedObject() {
+        return isAura() || getSubtypes().contains(CardSubtype.EQUIPMENT)
+                || getSubtypes().contains(CardSubtype.FORTIFICATION);
+    }
+
     public boolean isAura() {
         return subtypes.contains(CardSubtype.AURA);
     }

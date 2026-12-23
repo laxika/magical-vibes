@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -63,6 +64,7 @@ class BlockCollectorAbilityStackObjectTest extends BaseCardTest {
         Card card = new Card();
         card.setName(name);
         card.setType(type);
+        card.setSubtypes(List.of(type == CardType.ARTIFACT ? CardSubtype.EQUIPMENT : CardSubtype.AURA));
         card.setManaCost("{1}");
         return card;
     }

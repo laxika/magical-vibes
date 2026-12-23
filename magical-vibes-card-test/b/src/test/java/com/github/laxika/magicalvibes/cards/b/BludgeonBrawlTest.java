@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.s.SilentSubmersible;
+import com.github.laxika.magicalvibes.cards.s.SmugglersCopter;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronMyr;
@@ -25,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BludgeonBrawl.class, BrassSquire.class, DarksteelRelic.class, GrizzlyBears.class, IronMyr.class,
-        LeoninScimitar.class, MycosynthWellspring.class, PorcelainLegionnaire.class,
-        TamiyosCompleation.class, TitanForge.class})
+        LeoninScimitar.class, MycosynthWellspring.class, PorcelainLegionnaire.class, TamiyosCompleation.class,
+        TitanForge.class, SmugglersCopter.class, SilentSubmersible.class})
 class BludgeonBrawlTest extends BaseCardTest {
 
     @Test
@@ -243,5 +246,55 @@ class BludgeonBrawlTest extends BaseCardTest {
         assertThat(brawl.getAttachedTo()).isEqualTo(bears.getId());
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An uncrewed Vehicle made an Equipment doesn't trigger as the creature it is attached to attacks")
+    void attachedVehicleDoesNotTriggerForTheEquippedCreatureAttacking() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent copter = harness.addToBattlefieldAndReturn(player1, new SmugglersCopter());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        copter.setAttachedTo(bears.getId());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(2)));
+
+        assertThat(bears.isAttacking()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("An uncrewed Vehicle made an Equipment doesn't trigger as the creature it is attached to blocks")
+    void attachedVehicleDoesNotTriggerForTheEquippedCreatureBlocking() {
+        harness.addToBattlefield(player2, new BludgeonBrawl());
+        Permanent copter = harness.addToBattlefieldAndReturn(player2, new SmugglersCopter());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        copter.setAttachedTo(blocker.getId());
+        addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(2, 0))));
+
+        assertThat(blocker.isBlocking()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A Vehicle made an Equipment doesn't trigger as the creature it is attached to deals combat damage")
+    void attachedVehicleDoesNotTriggerForTheEquippedCreaturesCombatDamage() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent submersible = harness.addToBattlefieldAndReturn(player1, new SilentSubmersible());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        submersible.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of());
+
+        declareAttackers(List.of(2));
+        resolveAllTriggers();
+
+        // 2 power and +2/+0 from the Submersible's mana value.
+        harness.assertLife(player2, 16);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }

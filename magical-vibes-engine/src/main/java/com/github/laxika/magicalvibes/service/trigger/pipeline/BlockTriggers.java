@@ -399,7 +399,8 @@ public class BlockTriggers {
         boolean creatureLostAllAbilities = gameQueryService.hasLostAllAbilities(gameData, creature);
         ConditionContext context = ConditionContext.forPermanent(creature, creatureControllerId);
         gameData.forEachPermanent((attachedControllerId, attached) -> {
-            if (!attached.isAttached() || !attached.getAttachedTo().equals(creature.getId())) {
+            if (!attached.isAttached() || !attached.getAttachedTo().equals(creature.getId())
+                    || !attached.getCard().triggersForAttachedObject()) {
                 return;
             }
             if (creatureLostAllAbilities && attached.getCard().isAura()
@@ -444,7 +445,8 @@ public class BlockTriggers {
         CombatTrigger watched = Triggers.becomesBlocked();
         ConditionContext context = ConditionContext.forPermanent(attacker, controllerId);
         gameData.forEachPermanent((attachedControllerId, attached) -> {
-            if (!attached.isAttached() || !attached.getAttachedTo().equals(attacker.getId())) {
+            if (!attached.isAttached() || !attached.getAttachedTo().equals(attacker.getId())
+                    || !attached.getCard().triggersForAttachedObject()) {
                 return;
             }
             List<TriggeredAbility> perBlocker = abilities(gameData, attached, watched).stream()

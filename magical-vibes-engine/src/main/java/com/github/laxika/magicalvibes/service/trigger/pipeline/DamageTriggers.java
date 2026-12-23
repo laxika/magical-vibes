@@ -711,7 +711,8 @@ public class DamageTriggers {
         // Auras/Equipment attached to the source with ON_DAMAGE_TO_PLAYER (e.g. Curiosity).
         gameData.forEachPermanent((ownerId, perm) -> {
             if (!perm.isAttached() || perm.getAttachedTo() == null
-                    || !perm.getAttachedTo().equals(source.getId())) {
+                    || !perm.getAttachedTo().equals(source.getId())
+                    || !perm.getCard().triggersForAttachedObject()) {
                 return;
             }
             // Attached triggers are controlled by the Aura/Equipment's controller.

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.combat;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -1488,6 +1489,7 @@ class CombatDamageServiceTest {
             Permanent creature = addAttacker("Enchanted creature", 3, 3);
             Card auraCard = createCard("Curious Inquiry", 1, 1);
             auraCard.setType(CardType.ENCHANTMENT);
+            auraCard.setSubtypes(List.of(CardSubtype.AURA));
             auraCard.addTrigger(Triggers.dealsCombatDamageToPlayer(),
                     CreateTokenEffect.ofClueToken(1).forController(Subjects.controllerOf(Subjects.triggering())));
             Permanent aura = new Permanent(auraCard);
@@ -1511,6 +1513,7 @@ class CombatDamageServiceTest {
             Permanent creature = addAttacker("Equipped creature", 3, 3);
             Card equipmentCard = createCard("Two-target Equipment", 0, 0);
             equipmentCard.setType(CardType.ARTIFACT);
+            equipmentCard.setSubtypes(List.of(CardSubtype.EQUIPMENT));
             // One ability with two target groups, each bound to its own effect (Sword of Sinew and Steel).
             DestroyTargetPermanentEffect destroyPlaneswalker = new DestroyTargetPermanentEffect();
             DestroyTargetPermanentEffect destroyArtifact = new DestroyTargetPermanentEffect();
