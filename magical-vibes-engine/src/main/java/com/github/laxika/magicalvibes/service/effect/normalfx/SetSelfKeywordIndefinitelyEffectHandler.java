@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,8 @@ public class SetSelfKeywordIndefinitelyEffectHandler implements NormalEffectHand
             return;
         }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null) {
+        if (source == null || change.gained() && GainableAbilities.keywords(gameQueryService, gameData, source,
+                Set.of(change.keyword())).isEmpty()) {
             return;
         }
 

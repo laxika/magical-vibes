@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchS
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -75,9 +77,10 @@ public class ReturnDyingCreatureToOwnerBattlefieldEffectHandler implements Norma
         Permanent permanent = new Permanent(cardToReturn);
         graveyardReturnSupport.applyPermanentGrants(gameData, battlefieldControllerId, permanent, null,
                 returnEffect.subtypeOverride().isEmpty() ? returnEffect.grantSubtype() : null);
-        if (!returnEffect.grantKeywords().isEmpty()) {
-            gameData.addEffectOnPermanent(entry,
-                    new GrantKeywordEffect(Set.copyOf(returnEffect.grantKeywords()), Subjects.target()),
+        Set<Keyword> gainedKeywords = GainableAbilities.keywordsAsEntering(gameQueryService, gameData, permanent,
+                battlefieldControllerId, returnEffect.grantKeywords());
+        if (!gainedKeywords.isEmpty()) {
+            gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(gainedKeywords, Subjects.target()),
                     permanent.getId(), Duration.PERMANENT);
         }
         if (returnEffect.enterWithCounter() != null && returnEffect.enterWithCounterCount() > 0) {

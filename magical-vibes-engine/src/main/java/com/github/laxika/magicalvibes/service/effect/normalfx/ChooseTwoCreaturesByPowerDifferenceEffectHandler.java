@@ -12,11 +12,13 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Component
@@ -69,13 +71,16 @@ public class ChooseTwoCreaturesByPowerDifferenceEffectHandler implements NormalE
                 : 0;
         playerInteractionSupport.applyDrawCards(gameData, entry.getControllerId(), x);
 
-        GrantKeywordEffect trampleGrant = new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target());
         String sourceCardName = entry.getCard() != null ? entry.getCard().getName() : "Spry and Mighty";
         for (Permanent permanent : chosen) {
             gameData.addPowerToughnessBoost(entry, permanent.getId(), x, x);
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), sourceCardName, null,
-                    entry.getControllerId(), trampleGrant, permanent.getId(), null, null,
-                    Duration.UNTIL_END_OF_TURN, 0));
+            Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, gameData, permanent,
+                    Set.of(Keyword.TRAMPLE));
+            if (!gained.isEmpty()) {
+                gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), sourceCardName, null,
+                        entry.getControllerId(), new GrantKeywordEffect(gained, Subjects.target()), permanent.getId(),
+                        null, null, Duration.UNTIL_END_OF_TURN, 0));
+            }
         }
     }
 }

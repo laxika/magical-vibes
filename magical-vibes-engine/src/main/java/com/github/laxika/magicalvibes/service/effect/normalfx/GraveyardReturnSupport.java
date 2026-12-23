@@ -93,6 +93,7 @@ import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 
 /**
  * Shared graveyard return/exile helpers used by every normal Graveyard Return effect handler
@@ -764,11 +765,13 @@ public class GraveyardReturnSupport {
                     p.exchangeCard(modifiedCard);
                 }
             }
-            if (effect.grantKeywords() != null && !effect.grantKeywords().isEmpty()) {
+            Set<Keyword> gainedKeywords = effect.grantKeywords() == null ? Set.of()
+                    : GainableAbilities.keywords(gameQueryService, gameData, p, effect.grantKeywords());
+            if (!gainedKeywords.isEmpty()) {
                 gameData.addEffectOnPermanent(entry != null ? entry.getCard().getName() : card.getName(),
                         entry != null ? entry.getSourcePermanentId() : null,
                         entry != null ? entry.getControllerId() : controllerId,
-                        new GrantKeywordEffect(Set.copyOf(effect.grantKeywords()), Subjects.target()), p.getId(),
+                        new GrantKeywordEffect(gainedKeywords, Subjects.target()), p.getId(),
                         Duration.PERMANENT);
             }
             if (effect.grantHasteUntilNextTurn()) {
@@ -1870,12 +1873,12 @@ public class GraveyardReturnSupport {
         String playerName = gameData.playerIdToName.get(playerId);
         if (destination == GraveyardChoiceDestination.HAND) {
             permanentRemovalService.addCardToHandFromGraveyard(gameData, playerId, playerId, card);
-            
+
             gameLogService.append(gameData, GameLog.textCardText(playerName + " returns " , card, " from graveyard to hand."));
         } else if (destination == GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
                 || destination == GraveyardChoiceDestination.TOP_OF_CONTROLLERS_LIBRARY) {
             gameData.playerDecks.get(playerId).addFirst(card);
-            
+
             gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , card, " on top of their library from a graveyard."));
         } else if (destination == GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY) {
             gameData.playerDecks.get(playerId).addLast(card);
@@ -2939,8 +2942,8 @@ public class GraveyardReturnSupport {
         List<Card> allCards = new ArrayList<>(state.cards());
         Map<UUID, UUID> cardOwners = new HashMap<>(state.cardOwners());
 
-        
-        
+
+
 
         UUID chooserId = state.controllerChoosesPile() ? controllerId : state.targetPlayerId();
         String chooserName = gameData.playerIdToName.get(chooserId);

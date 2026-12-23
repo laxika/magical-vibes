@@ -5,7 +5,10 @@ import com.github.laxika.magicalvibes.cards.f.FavorableWinds;
 import com.github.laxika.magicalvibes.cards.g.GreatHart;
 import com.github.laxika.magicalvibes.cards.h.Hydroform;
 import com.github.laxika.magicalvibes.cards.m.MantaRiders;
+import com.github.laxika.magicalvibes.cards.m.MistDragon;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.s.StratusWalk;
+import com.github.laxika.magicalvibes.cards.v.ValkyriesCall;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchetypeOfImagination.class, MantaRiders.class, AvenWindreader.class, GreatHart.class,
-        StratusWalk.class, FavorableWinds.class, DryadArbor.class, Hydroform.class})
+        StratusWalk.class, FavorableWinds.class, DryadArbor.class, Hydroform.class,
+        MistDragon.class, ValkyriesCall.class, Murder.class})
 class ArchetypeOfImaginationTest extends BaseCardTest {
 
     @Test
@@ -170,5 +174,38 @@ class ArchetypeOfImaginationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, creature.getId());
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("An indefinite flying gain that was prevented does not appear after Archetype leaves")
+    void preventedIndefiniteFlyingDoesNotAppearLater() {
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfImagination());
+        Permanent dragon = addCreatureReady(player2, new MistDragon());
+
+        harness.activateAbility(player2, 0, 0, null, null);
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+
+        assertThat(gqs.hasKeyword(gd, dragon, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A creature returned under Archetype doesn't gain flying, now or after Archetype leaves")
+    void creatureReturnedUnderArchetypeDoesNotGainFlying() {
+        Permanent archetype = addCreatureReady(player1, new ArchetypeOfImagination());
+        Permanent hart = addCreatureReady(player2, new GreatHart());
+        harness.addToBattlefield(player2, new ValkyriesCall());
+        harness.setHand(player1, List.of(new Murder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, hart.getId());
+        harness.passBothPriorities();
+
+        Permanent returned = findPermanent(player2, "Great Hart");
+        assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isFalse();
+
+        gd.playerBattlefields.get(player1.getId()).remove(archetype);
+
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isFalse();
     }
 }

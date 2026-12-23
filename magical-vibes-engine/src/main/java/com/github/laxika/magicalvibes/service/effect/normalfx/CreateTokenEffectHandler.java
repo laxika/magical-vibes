@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -295,9 +296,13 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         if (grantedKeywords == null || grantedKeywords.isEmpty()) {
             return new SubstituteTokenInstructions(copyEffect, attackTargetId, null);
         }
-        return new SubstituteTokenInstructions(copyEffect, attackTargetId, (game, tokens) -> tokens.forEach(token ->
-                game.addEffectOnPermanent(entry, new GrantKeywordEffect(Set.copyOf(grantedKeywords), Subjects.target()),
-                        token.getId(), Duration.UNTIL_END_OF_TURN)));
+        return new SubstituteTokenInstructions(copyEffect, attackTargetId, (game, tokens) -> tokens.forEach(token -> {
+            Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, game, token, grantedKeywords);
+            if (!gained.isEmpty()) {
+                game.addEffectOnPermanent(entry, new GrantKeywordEffect(gained, Subjects.target()), token.getId(),
+                        Duration.UNTIL_END_OF_TURN);
+            }
+        }));
     }
 
     /**

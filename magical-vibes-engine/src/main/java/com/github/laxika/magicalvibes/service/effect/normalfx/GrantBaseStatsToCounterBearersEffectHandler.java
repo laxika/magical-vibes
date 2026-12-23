@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -14,10 +15,12 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Installs stats and abilities on the affected creature while its counters remain. */
@@ -47,9 +50,10 @@ public class GrantBaseStatsToCounterBearersEffectHandler implements NormalEffect
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), sourceName, null,
                 entry.getControllerId(), new SetBasePowerToughnessEffect(rule.power(), rule.toughness(), Subjects.otherCreatures()),
                 null, null, scope, Duration.PERMANENT, 0));
-        if (!rule.keywords().isEmpty()) {
+        Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, gameData, target, rule.keywords());
+        if (!gained.isEmpty()) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), sourceName, null,
-                    entry.getControllerId(), new GrantKeywordEffect(rule.keywords(), Subjects.otherCreatures()),
+                    entry.getControllerId(), new GrantKeywordEffect(gained, Subjects.otherCreatures()),
                     null, null, scope, Duration.PERMANENT, 0));
         }
     }

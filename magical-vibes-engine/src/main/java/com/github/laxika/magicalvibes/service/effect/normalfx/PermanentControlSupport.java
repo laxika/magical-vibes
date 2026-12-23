@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -303,10 +304,12 @@ public class PermanentControlSupport {
             }
 
             Set<Keyword> blueprintGrantedKeywords = tokenBlueprint.grantedKeywordsUntilEndOfTurn();
-            if (blueprintGrantedKeywords != null && !blueprintGrantedKeywords.isEmpty()) {
+            Set<Keyword> gainedKeywords = blueprintGrantedKeywords == null ? Set.of()
+                    : GainableAbilities.keywords(gameQueryService, gameData, tokenPermanent, blueprintGrantedKeywords);
+            if (!gainedKeywords.isEmpty()) {
                 gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, tokenPermanent).renderPublic(), null,
                         controllerId,
-                        new GrantKeywordEffect(Set.copyOf(blueprintGrantedKeywords), Subjects.target()),
+                        new GrantKeywordEffect(gainedKeywords, Subjects.target()),
                         tokenPermanent.getId(), Duration.UNTIL_END_OF_TURN);
             }
 

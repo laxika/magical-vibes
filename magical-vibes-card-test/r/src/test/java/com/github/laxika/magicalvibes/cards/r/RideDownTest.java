@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
+import com.github.laxika.magicalvibes.cards.a.ArchetypeOfAggression;
 import com.github.laxika.magicalvibes.cards.b.BalduvianWarlord;
 import com.github.laxika.magicalvibes.cards.f.FlashFoliage;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -19,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RideDown.class, AlpineGrizzly.class, BalduvianWarlord.class, FlashFoliage.class})
+@CardUsed({RideDown.class, AlpineGrizzly.class, BalduvianWarlord.class, FlashFoliage.class,
+        ArchetypeOfAggression.class})
 class RideDownTest extends BaseCardTest {
 
     @Test
@@ -197,4 +199,18 @@ class RideDownTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
+    @Test
+    @DisplayName("Trample prevented by an effect does not appear after that effect ends")
+    void preventedTrampleDoesNotAppearLater() {
+        Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
+        Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
+        Permanent archetype = addCreatureReady(player2, new ArchetypeOfAggression());
+        declareBlock(attacker, blocker);
+
+        castRideDown(blocker);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
+        gd.playerBattlefields.get(player2.getId()).remove(archetype);
+
+        assertThat(gqs.hasKeyword(gd, attacker, Keyword.TRAMPLE)).isFalse();
+    }
 }

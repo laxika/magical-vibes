@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -33,12 +34,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffectHandlerBean, GraveyardReturnRidersHandler {
 
+    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -145,9 +149,10 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
                                                       Permanent permanent) {
         var effect = (ReturnAllCardsExiledWithSourceEffect) entering.returnRiders().effect();
         StackEntry entry = GraveyardReturnSupport.resolvingEntry(gameData);
-        if (!effect.grantedKeywords().isEmpty()) {
-            gameData.addEffectOnPermanent(entry,
-                    new GrantKeywordEffect(Set.copyOf(effect.grantedKeywords()), Subjects.target()),
+        Set<Keyword> gainedKeywords = GainableAbilities.keywordsAsEntering(gameQueryService, gameData, permanent,
+                entering.controllerId(), effect.grantedKeywords());
+        if (!gainedKeywords.isEmpty()) {
+            gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(gainedKeywords, Subjects.target()),
                     permanent.getId(), Duration.PERMANENT);
         }
         if (!permanent.isFaceDown()) {

@@ -19,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AvenMimeomancer.class, GrizzledLeotau.class, Snakeform.class, VorinclexMonstrousRaider.class})
+@CardUsed({AvenMimeomancer.class, GrizzledLeotau.class, Snakeform.class, VorinclexMonstrousRaider.class,
+        ArchetypeOfImagination.class})
 class AvenMimeomancerTest extends BaseCardTest {
 
     @Test
@@ -248,4 +249,17 @@ class AvenMimeomancerTest extends BaseCardTest {
         return findPermanent(player1, "Aven Mimeomancer");
     }
 
+    @Test
+    @DisplayName("Under an effect that forbids flying the creature becomes 3/1 and doesn't gain flying later either")
+    void preventedFlyingDoesNotAppearLater() {
+        Permanent leotau = castAvenWithLeotau();
+        Permanent archetype = harness.addToBattlefieldAndReturn(player2, new ArchetypeOfImagination());
+
+        placeFeatherCounter(leotau);
+        gd.playerBattlefields.get(player2.getId()).remove(archetype);
+
+        assertThat(gqs.getEffectivePower(gd, leotau)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, leotau)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, leotau, Keyword.FLYING)).isFalse();
+    }
 }

@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -114,7 +115,7 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
                             grant.duration(), grant.grantCondition()),
                     target.getId(), null, null, grant.duration(), 0));
 
-            String keywordNames = formatKeywords(grant.keywords());
+            String keywordNames = formatKeywords(grantableKeywords);
             gameLogService.append(gameData, GameLog.builder().card(target.getCard())
                     .text(" gains " + keywordNames + " " + durationLabel(grant.duration()) + ".").build());
             log.info("Game {} - {} gains {} ({})", gameData.id, target.getCard().getName(),
@@ -163,8 +164,7 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
                     FaceDownVisibility.ref(gameData, entry).renderPublic(), floatingSourceId, entry.getControllerId(),
                     resolvedGrant,
                     target.getId(), null, null, grant.duration(), 0));
-            String keywordNames = formatKeywords(grant.keywords());
-            
+            String keywordNames = formatKeywords(grantableKeywords);
             gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" gains " + keywordNames + " " + durationLabel(grant.duration()) + ".").build());
             log.info("Game {} - {} gains {} ({})", gameData.id, target.getCard().getName(), grant.keywords(), subject);
         }
@@ -296,9 +296,7 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
     }
 
     private Set<Keyword> grantableKeywords(GameData gameData, Permanent permanent, Set<Keyword> keywords) {
-        return keywords.stream()
-                .filter(keyword -> !gameQueryService.cantHaveOrGainKeyword(gameData, permanent, keyword))
-                .collect(java.util.stream.Collectors.toSet());
+        return GainableAbilities.keywords(gameQueryService, gameData, permanent, keywords);
     }
 
     private String durationLabel(Duration duration) {

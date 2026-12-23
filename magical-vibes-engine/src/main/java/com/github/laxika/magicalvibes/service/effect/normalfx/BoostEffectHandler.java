@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -155,32 +157,35 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
         gameData.addPowerToughnessBoost(FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 entry.getSourcePermanentId(),
                 entry.getControllerId(), boosted.getId(), powerBoost, toughnessBoost, boost.duration());
-        if (!boost.keywords().isEmpty()) {
-            gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(boost.keywords(), Subjects.target()),
+        Set<Keyword> gained = GainableAbilities.keywords(gameQueryService, gameData, boosted, boost.keywords());
+        if (!gained.isEmpty()) {
+            gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(gained, Subjects.target()),
                     boosted.getId(), boost.duration());
         }
 
-        if (logged) {
+        boolean onlyGivesPreventedKeywords = !boost.keywords().isEmpty() && gained.isEmpty()
+                && powerBoost == 0 && toughnessBoost == 0;
+        if (logged && !onlyGivesPreventedKeywords) {
             gameLogService.append(gameData, GameLog.builder()
                     .card(boosted.getCard())
-                    .text(logText(boost, powerBoost, toughnessBoost))
+                    .text(logText(boost.duration(), gained, powerBoost, toughnessBoost))
                     .build());
         }
         log.info("Game {} - {} gets {}/{}", gameData.id, boosted.getCard().getName(), powerBoost, toughnessBoost);
     }
 
-    private static String logText(BoostEffect boost, int powerBoost, int toughnessBoost) {
+    private static String logText(Duration duration, Set<Keyword> gained, int powerBoost, int toughnessBoost) {
         List<String> parts = new ArrayList<>();
-        if (boost.keywords().isEmpty() || powerBoost != 0 || toughnessBoost != 0) {
+        if (gained.isEmpty() || powerBoost != 0 || toughnessBoost != 0) {
             parts.add(String.format("gets %+d/%+d", powerBoost, toughnessBoost));
         }
-        if (!boost.keywords().isEmpty()) {
-            parts.add("gains " + boost.keywords().stream()
+        if (!gained.isEmpty()) {
+            parts.add("gains " + gained.stream()
                     .map(BoostEffectHandler::keywordName)
                     .sorted()
                     .collect(Collectors.joining(" and ")));
         }
-        return " " + String.join(" and ", parts) + " " + durationText(boost.duration()) + ".";
+        return " " + String.join(" and ", parts) + " " + durationText(duration) + ".";
     }
 
     private static String durationText(Duration duration) {

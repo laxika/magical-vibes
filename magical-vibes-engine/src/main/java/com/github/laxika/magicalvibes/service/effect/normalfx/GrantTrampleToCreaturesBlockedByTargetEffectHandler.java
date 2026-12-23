@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -49,7 +50,9 @@ public class GrantTrampleToCreaturesBlockedByTargetEffectHandler implements Norm
         GrantKeywordEffect grant = new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target());
         for (UUID blockedCreatureId : blockedCreatureIds) {
             Permanent blockedCreature = gameQueryService.findPermanentById(gameData, blockedCreatureId);
-            if (blockedCreature == null || !gameQueryService.isCreature(gameData, blockedCreature)) {
+            if (blockedCreature == null || !gameQueryService.isCreature(gameData, blockedCreature)
+                    || GainableAbilities.keywords(gameQueryService, gameData, blockedCreature, grant.keywords())
+                    .isEmpty()) {
                 continue;
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(

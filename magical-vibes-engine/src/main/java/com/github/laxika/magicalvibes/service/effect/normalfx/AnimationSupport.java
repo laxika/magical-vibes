@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -222,6 +223,9 @@ public class AnimationSupport {
     private void addAnimationFloatingEffects(GameData gameData, AnimationSource entry, Permanent target,
                                              AnimatePermanentsEffect effect, int power, int toughness,
                                              Duration duration) {
+        // Judged as the effect begins, before any of its parts applies: a land it makes a creature isn't one yet.
+        Set<Keyword> gainedKeywords = GainableAbilities.keywords(gameQueryService, gameData, target,
+                effect.grantedKeywords());
         if (effect.dynamicPowerToughness() && (effect.power() != null || effect.toughness() != null)) {
             addFloating(gameData, entry, target, new SetPowerToughnessToAmountEffect(effect.power(), effect.toughness()),
                     duration);
@@ -260,9 +264,8 @@ public class AnimationSupport {
             addFloating(gameData, entry, target, new GrantSubtypeEffect(subtype, Subjects.target(), setsCreatureTypes),
                     duration);
         }
-        if (!effect.grantedKeywords().isEmpty()) {
-            addFloating(gameData, entry, target, new GrantKeywordEffect(effect.grantedKeywords(), Subjects.target()),
-                    duration);
+        if (!gainedKeywords.isEmpty()) {
+            addFloating(gameData, entry, target, new GrantKeywordEffect(gainedKeywords, Subjects.target()), duration);
         }
     }
 
