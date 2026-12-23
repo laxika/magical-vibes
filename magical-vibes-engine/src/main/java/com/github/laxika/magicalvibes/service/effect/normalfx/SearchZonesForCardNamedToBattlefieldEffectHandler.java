@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.SearchZonesForCardNamedToBatt
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -43,6 +44,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
     private final GameLogService gameLogService;
     private final GraveyardService graveyardService;
     private final GraveyardReturnSupport graveyardReturnSupport;
+    private final AuraAttachmentService auraAttachmentService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final LibrarySearchSupport librarySearchSupport;
     private final GameQueryService gameQueryService;
@@ -144,6 +146,8 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         if (effect.attachToTarget() && searchGraveyard && searchLibrary) {
             List<Card> matches = new java.util.ArrayList<>(gameData.playerGraveyards.get(controllerId).stream()
                     .filter(card -> cardName.equals(card.getName())).toList());
+            // A card in the graveyard, a public zone, must be found; only the library's may be left (CR 701.23b).
+            boolean canFailToFind = matches.isEmpty();
             librarySearchSupport.performLibrarySearch(gameData, controllerId,
                     card -> cardName.equals(card.getName()), "cards named " + cardName,
                     "Find a card named " + cardName + " in your graveyard or library.", false, true,
@@ -153,7 +157,8 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
             if (pending != null) {
                 matches.addAll(pending.params().cards());
                 gameData.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
-                        pending.params().withCards(matches), pending.messagePrompt(), true));
+                        pending.params().withCards(matches).withCanFailToFind(canFailToFind),
+                        pending.messagePrompt(), canFailToFind));
                 return;
             }
             searchLibrary = false;
@@ -166,6 +171,12 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                     .findFirst();
             if (graveyardMatch.isPresent()) {
                 Card found = graveyardMatch.get();
+                if (host != null && found.isAura()
+                        && !auraAttachmentService.canEnchant(gameData, found, controllerId, host)) {
+                    gameLogService.append(gameData, GameLog.textCardText(playerName + " finds ", found,
+                            ", but it can't enchant that permanent, so it remains where it is."));
+                    return;
+                }
                 graveyard.remove(found);
                 graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, found);
                 if (host == null) {

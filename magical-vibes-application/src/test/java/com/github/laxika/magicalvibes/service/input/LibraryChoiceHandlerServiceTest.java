@@ -112,7 +112,8 @@ class LibraryChoiceHandlerServiceTest {
                         () -> mock(com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new com.github.laxika.magicalvibes.service.interaction.LibrarySearchInteractionHandler(
                 mock(LibraryChoiceHandlerService.class)));
-        service = new LibraryChoiceHandlerService(battlefieldEntryBatchSupport, gameQueryService,
+        service = new LibraryChoiceHandlerService(battlefieldEntryBatchSupport,
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class), gameQueryService,
                 castingCostService,
                 predicateEvaluationService,
                 graveyardService, battlefieldEntryService, legendRuleService,

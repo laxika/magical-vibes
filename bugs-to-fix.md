@@ -9659,32 +9659,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 365. Arachnus Spinner puts Arachnus Web onto the battlefield attached to a creature it can't enchant instead of leaving it in its zone
-
-**Found:** 2026-12-22, card review of M12 162 (Arachnus Spinner).
-
-Arachnus Spinner (M12 162) searches for a card named Arachnus Web and puts it onto the battlefield attached to target
-creature. Its ability can target a creature enchanted by Anti-Magic Aura (5ED 72), which only can't be the target of
-spells, but that creature can't be enchanted by other Auras. CR 303.4i says that if an effect attempts to put an Aura
-onto the battlefield attached to an object it can't legally enchant, the Aura remains in its current zone. The Web must
-therefore stay in the library, which is then shuffled, or in the graveyard.
-
-The engine never checks whether the Web can enchant the target. For a library pick, and for a pick among both zones, the
-BATTLEFIELD_ATTACHED_TO_PERMANENT branch of LibraryChoiceHandlerService removes the card from its zone, attaches it and
-calls BattlefieldEntryService.putPermanentOntoBattlefield. For a graveyard match,
-SearchZonesForCardNamedToBattlefieldEffectHandler.doResolve does the same. The Web enters, and the state-based
-attachment check then puts it into the graveyard, so a Web from the library ends up in the wrong zone and abilities that
-watch permanents entering or leaving can trigger.
-
-The likely fix is to ask AuraAttachmentService.canEnchant in both places before the card leaves its zone, as
-SearchLibraryAndOrGraveyardChoiceInteractionHandler.completeSingleSelection already does, and to leave the card where it
-is when the answer is no, still shuffling a searched library.
-
-The failing test is in ArachnusSpinnerTest: "A Web found in the library stays there when the target creature can't be
-enchanted". It was not run when this was written.
-
----
-
 ## 366. Arachnus Spinner puts Arachnus Web onto the battlefield from the graveyard or library even when Weathered Runestone stops it from entering
 
 **Found:** 2026-12-22, card review of M12 162 (Arachnus Spinner).
@@ -9706,30 +9680,6 @@ doResolve collects its matches, while still searching and shuffling a library th
 
 The failing test is in ArachnusSpinnerTest: "With Weathered Runestone on the battlefield, a Web in the graveyard stays
 there". It was not run when this was written.
-
----
-
-## 367. Arachnus Spinner's search of both graveyard and library can find nothing although an Arachnus Web is in the graveyard
-
-**Found:** 2026-12-22, card review of M12 162 (Arachnus Spinner).
-
-Arachnus Spinner (M12 162) lets its controller search their graveyard and/or library for a card named Arachnus Web. CR
-701.23b lets a player leave a card with a stated quality unfound only in a hidden zone, and its Splinter example says
-that a matching card in the graveyard must be found while those in the library may be left. A player who chooses to
-search both zones with a Web in the graveyard must therefore find one of the Webs.
-
-When the library also holds a Web, SearchZonesForCardNamedToBattlefieldEffectHandler.doResolve starts the library search
-with canFailToFind set to true, adds the graveyard matches to the offered cards and begins the combined LibrarySearch
-interaction still allowing the player to decline. Answering with no card is accepted by LibraryChoiceHandlerService, and
-no Web enters. If the library holds no Web, the graveyard one is taken automatically, so the result wrongly depends on
-the library's contents.
-
-The likely fix is to allow declining the combined pick only when there is no graveyard match, both in the
-LibrarySearchParams and in the interaction, as searchEveryZone in the same handler already does for Kassandra, Eagle
-Bearer.
-
-The failing test is in ArachnusSpinnerTest: "Searching both zones can't find nothing while a Web is in the graveyard".
-It was not run when this was written.
 
 ---
 

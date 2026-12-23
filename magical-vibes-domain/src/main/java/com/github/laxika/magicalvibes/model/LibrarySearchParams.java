@@ -105,6 +105,22 @@ public record LibrarySearchParams(
                 grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice, castBaseGenericCost);
     }
 
+    /** The same search, which may or may not end with no card found. */
+    public LibrarySearchParams withCanFailToFind(boolean mayFindNothing) {
+        return new LibrarySearchParams(playerId, decisionPlayerId, cards, reveals, mayFindNothing, targetPlayerId,
+                remainingCount, sourceCards, reorderRemainingToBottom, reorderRemainingToTop,
+                restToGraveyard, restToExile, restToHand, shuffleAfterSelection, prompt, destination, topLibraryPosition, topLibraryCardLimit, discoverValue, filterCardTypes,
+                accumulatedCards, filterCardName, attachToPlayerId, attachToPermanentId,
+                battlefieldControllerId,
+                filterPredicate, sourcePermanentId, followUp, requireDifferentNames, requireDifferentPowers,
+                manaValueBoundValue, manaValueExact, totalManaValueBound, excludedCardNames, grantHaste, sacrificeAtEndStep, exileAtEndStep,
+                returnToHandAtEndStep, animateFound, battlefieldCounter, enterWithCounters, repeatUntilDecline, sourceSideboard,
+                battlefieldIfChosenBeholdType,
+                battlefieldIfChosenTapped, battlefieldIfOpponentControlsMoreLands,
+                placeBattlefieldCardsSimultaneously, finalCardToHand, allowCastFromLibraryWhileSearching,
+                grantExilePlayPermission, exileManaSpending, exilePlayPermissionFilter, mayCastManaValueAtMost, returnToHandAtControllerEndStepId, requireSharedLandType, castOnlyCardIds, offeredFaces, recordsChoice, castBaseGenericCost);
+    }
+
     /** Continues the same search with updated follow-up state and unchanged search permissions. */
     public LibrarySearchParams withFollowUp(LibrarySearchFollowUp updatedFollowUp) {
         return new LibrarySearchParams(playerId, decisionPlayerId, cards, reveals, canFailToFind, targetPlayerId,

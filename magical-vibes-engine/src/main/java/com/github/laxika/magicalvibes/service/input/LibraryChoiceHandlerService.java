@@ -137,6 +137,7 @@ public class LibraryChoiceHandlerService
     public static final String HELD_TO_HAND = "Put the chosen cards into your hand";
 
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;
 
     private final GameQueryService gameQueryService;
 
@@ -1153,6 +1154,20 @@ public class LibraryChoiceHandlerService
             if (shuffleAfterSelection) LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
             if (!gameData.interaction.isAwaitingInput()) finishSearchAndResume(gameData);
             return;
+        }
+        if (destination == LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT && chosenCard.isAura()
+                && remainingCount <= 1) {
+            Permanent host = librarySearch.attachToPermanentId() == null ? null
+                    : gameQueryService.findPermanentById(gameData, librarySearch.attachToPermanentId());
+            if (host == null
+                    || !auraAttachmentService.canEnchant(gameData, chosenCard, battlefieldControllerId, host)) {
+                // An Aura put onto the battlefield attached to what it can't enchant stays in its zone (CR 303.4i).
+                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " finds ", chosenCard,
+                        ", but it can't enchant that permanent, so it remains where it is."));
+                if (shuffleAfterSelection) LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
+                finishSearchAndResume(gameData);
+                return;
+            }
         }
         boolean removed = false;
         for (int i = 0; i < sourceZone.size(); i++) {
