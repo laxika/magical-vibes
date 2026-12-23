@@ -142,6 +142,7 @@ class SupremeExemplarTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, exemplarId);
         harness.assertNotOnBattlefield(player1, "Supreme Exemplar");
 
+        harness.passBothPriorities(); // the leaves ability, with nothing championed to return
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Flamekin Bladewhirl"));
 

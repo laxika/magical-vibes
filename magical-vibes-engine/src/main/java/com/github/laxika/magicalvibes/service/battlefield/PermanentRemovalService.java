@@ -3309,8 +3309,7 @@ public class PermanentRemovalService {
                 .filter(pending -> pending.throughLeavesAbility()
                         && Objects.equals(pending.copyScopeId(), source.getCopyScopeId()))
                 .toList();
-        if (hadPrintedAbilities && (returnsItsEntryExileThroughLeavesAbility(source)
-                || !linked.isEmpty() && returnsExiledCardsThroughLeavesAbility(source))) {
+        if (hadPrintedAbilities && returnsExiledCardsThroughLeavesAbility(source)) {
             // The "when this leaves the battlefield, return the exiled card(s)" ability linked to the exile, one object
             // of all its returns; as a leaves-the-battlefield ability it triggers as the source leaves (CR 603.6c),
             // with nothing to return if nothing was exiled. It is about the exiled cards in the exile they are in now:
@@ -3395,19 +3394,10 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Whether {@code card} returns what its "when this enters" ability exiles through a leaves-the-battlefield ability
-     * that triggers even when that ability hasn't exiled anything (CR 603.6c): Fiend Hunter, Tidehollow Sculler, Realm
-     * Razer. A card that exiles for as long as an "until" duration lasts has no such ability.
+     * Whether {@code card} has a leaves-the-battlefield ability that returns what another of its abilities exiled:
+     * Fiend Hunter, Tidehollow Sculler, Angel of Serenity, a champion (CR 702.72a). It triggers as its permanent leaves
+     * even when nothing has been exiled (CR 603.6c). A card that exiles "until" it leaves has no such ability.
      */
-    private static boolean returnsItsEntryExileThroughLeavesAbility(Card card) {
-        return card.getOwnEntryEffects().stream()
-                .flatMap(FaceDownVisibility::unwrapped)
-                .anyMatch(effect -> exilesForLeavesAbility(effect)
-                        && !(effect instanceof ExileTargetCreaturesUntilSourceLeavesEffect)
-                        && !(effect instanceof com.github.laxika.magicalvibes.model.effect.ChampionCreatureEffect));
-    }
-
-    /** Whether {@code card} has a leaves-the-battlefield ability that returns what another of its abilities exiled. */
     private static boolean returnsExiledCardsThroughLeavesAbility(Card card) {
         return java.util.stream.Stream.of(
                         card.getOwnEntryEffects().stream(),

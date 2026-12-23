@@ -160,6 +160,9 @@ class MistbindCliqueTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Avian Changeling");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(island.isTapped()).isFalse();
+        // Clique's leaves ability triggers all the same and has nothing to return.
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
     }
 

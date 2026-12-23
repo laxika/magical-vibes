@@ -174,7 +174,7 @@ class WrensRunPackmasterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, packmaster));
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
         Permanent wolf = wolfOnBattlefield(player1.getId());
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(2);

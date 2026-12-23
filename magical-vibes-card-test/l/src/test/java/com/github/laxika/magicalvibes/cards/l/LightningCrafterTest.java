@@ -129,7 +129,7 @@ class LightningCrafterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().tryDestroyPermanent(gd, crafter));
 
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Lightning Crafter");
         harness.assertLife(player2, 17);

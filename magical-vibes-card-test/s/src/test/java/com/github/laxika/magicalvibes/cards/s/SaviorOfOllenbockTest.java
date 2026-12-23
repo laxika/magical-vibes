@@ -134,8 +134,10 @@ class SaviorOfOllenbockTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, savior.getId());
         harness.assertInHand(player1, "Savior of Ollenbock");
+        // Its leaves-the-battlefield ability triggers above the exile and finds nothing to return.
+        assertThat(gd.stack).hasSize(2);
 
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getName)

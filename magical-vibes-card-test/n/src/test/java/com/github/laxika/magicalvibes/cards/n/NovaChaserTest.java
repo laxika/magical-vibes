@@ -143,6 +143,7 @@ class NovaChaserTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, novaId);
         harness.assertInHand(player1, "Nova Chaser");
 
+        harness.passBothPriorities(); // the leaves ability, with nothing championed to return
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, elementalId);
 

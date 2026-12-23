@@ -115,6 +115,7 @@ class ThoughtweftTrioTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CribSwap()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castAndResolveInstant(player1, 0, trioId);
+        harness.passBothPriorities(); // the leaves ability, with nothing championed to return
         harness.passBothPriorities(); // resolve the champion entry trigger
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Goldmeadow Stalwart"));
 
@@ -166,6 +167,7 @@ class ThoughtweftTrioTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, trioId);
         Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
 
+        harness.passBothPriorities(); // the leaves ability, with nothing championed to return
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, token.getId());
 

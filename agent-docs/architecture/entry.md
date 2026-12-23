@@ -25,7 +25,7 @@ Owner: `GraveyardReturnSupport` (`prepareReturnedEntry`, `finishReturnedEntries`
 Why: a per-card loop let a second paused choice replace the first, and that card never entered.
 
 ### Cards exiled "until this leaves" return as one batch (CR 610.3d)
-Register the return with `GameData.addExileReturnOnPermanentLeave` once the card is in exile (it binds to that exile stay, CR 400.7), and with `throughLeavesAbility(true)` when the card has a separate "when this leaves the battlefield, return" ability instead of an "until" duration. A source that phased out hasn't left (CR 702.26d): check `GameData.findPhasedOutPermanent` too. A caller removing several permanents in one event runs inside a leave batch, which holds the returns until all have left.
+Register the return with `GameData.addExileReturnOnPermanentLeave` once the card is in exile (it binds to that exile stay, CR 400.7), and with `throughLeavesAbility(true)` when the card has a separate "when this leaves the battlefield, return" ability instead of an "until" duration. That ability triggers as the card leaves even with nothing exiled (CR 603.6c). A source that phased out hasn't left (CR 702.26d): check `GameData.findPhasedOutPermanent` too. A caller removing several permanents in one event runs inside a leave batch, which holds the returns until all have left.
 Owner: `PermanentRemovalService` (`holdExileReturns`, `releaseExileReturns`), `PendingExileReturn`.
 Why: cards returned one by one don't see each other enter.
 

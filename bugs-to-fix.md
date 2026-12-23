@@ -5795,31 +5795,6 @@ The failing test is in AngelTest: "Angel is a token, not a card, so it can't be 
 
 ---
 
-## 298. Angel of Serenity's leaves-the-battlefield ability doesn't trigger when it leaves before its enters ability has exiled anything
-
-**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
-
-Angel of Serenity (RTR 1) has a separate ability, "When this creature leaves the battlefield, return the exiled cards to
-their owners' hands." Leaves-the-battlefield abilities trigger whenever the permanent moves from the battlefield to
-another zone (CR 603.6c). The official ruling of 2012-10-01 says that if the Angel leaves before its enters ability has
-resolved, its leaves-the-battlefield ability triggers and does nothing, and the enters ability then exiles the targets
-indefinitely.
-
-The engine puts no leaves ability on the stack. PermanentRemovalService.handleExileReturnOnLeave returns early when
-there are no pending returns, unless one of the flags hasLeavesTriggerExile, hasLeavesTriggerHandExile or
-hasLeavesTriggerExileAll is set. Those flags recognize the effects of Fiend Hunter, Tidehollow Sculler and similar
-cards, but not ExileTargetCreaturesUntilSourceLeavesEffect, which the method only considers further down, after the
-early return. The same happens when the Angel's controller chose no targets or declined the exile. Savior of Ollenbock
-and Aurelia's Vindicator use the same effect.
-
-The likely fix is to let ExileTargetCreaturesUntilSourceLeavesEffect also prevent the early return, looking for it among
-the enters, trains and turned-face-up abilities that the later returnsThroughLeavesTrigger check already reads.
-
-The failing test is AngelOfSerenityTest, "Leaves trigger goes on the stack and returns nothing when the Angel leaves
-before its enters ability resolves". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 299. Angel of Serenity exiles its targets one after another and rechecks each after the earlier ones have left, so a creature animated by another target isn't exiled
 
 **Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).

@@ -237,4 +237,17 @@ class ChangelingHeroTest extends BaseCardTest {
         assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
+
+    @Test
+    @DisplayName("Champion's leaves ability triggers and returns nothing when no creature was championed")
+    void leavesAbilityTriggersWithNothingChampioned() {
+        castChangelingHero();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Changeling Hero");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
 }
