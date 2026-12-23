@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -42,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -442,5 +445,22 @@ class TriggerTargetCollectorTest {
                 "Gain", new com.github.laxika.magicalvibes.model.effect.GainLifeEffect(1));
 
         assertThat(collector.hasLegalSpellTarget(gd, mode, player1Id)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A mode's graveyard target exists only among the cards in graveyards that can be targeted")
+    void graveyardModeTargetMustBeTargetable() {
+        Card card = new Card();
+        GraveyardCardPredicateTargetFilter filter =
+                new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+        gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(card)));
+        lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(GameData.class),
+                any(UUID.class))).thenReturn(true);
+
+        when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of(card));
+        assertThat(collector.hasLegalGraveyardTarget(gd, filter, player1Id, sourceCard)).isTrue();
+
+        when(gameQueryService.targetableGraveyardCards(gd, player1Id, player1Id)).thenReturn(List.of());
+        assertThat(collector.hasLegalGraveyardTarget(gd, filter, player1Id, sourceCard)).isFalse();
     }
 }

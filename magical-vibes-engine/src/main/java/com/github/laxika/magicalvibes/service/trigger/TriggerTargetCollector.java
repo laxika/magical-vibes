@@ -112,7 +112,7 @@ public class TriggerTargetCollector {
             return true;
         }
         return graveyard.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId).stream()
-                .anyMatch(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                .anyMatch(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId, controllerId).stream()
                         .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
                                 card, graveyard.predicate(), sourceCard.getId(), gameData, controllerId)));
     }

@@ -1422,7 +1422,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         Card card = entry.getCard();
         List<Card> candidates = new ArrayList<>();
         for (UUID owner : target.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId())) {
-            for (Card graveyardCard : gameData.playerGraveyards.getOrDefault(owner, List.of())) {
+            for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, owner,
+                    entry.getControllerId())) {
                 if (predicateEvaluationService.matchesCardPredicate(graveyardCard, target.inner(), card.getId(),
                         gameData, owner)) {
                     candidates.add(graveyardCard);

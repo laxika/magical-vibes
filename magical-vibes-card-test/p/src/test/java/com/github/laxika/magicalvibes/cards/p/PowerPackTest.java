@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({PowerPack.class, Divination.class, GrizzlyBears.class})
+@CardUsed({PowerPack.class, Divination.class, GrizzlyBears.class, GroundSeal.class})
 class PowerPackTest extends BaseCardTest {
 
     @Test
@@ -144,5 +145,20 @@ class PowerPackTest extends BaseCardTest {
         Permanent powerPack = addCreatureReady(player1, new PowerPack());
         powerPack.setAttacking(true);
         return powerPack;
+    }
+
+    @Test
+    @DisplayName("Combat damage exiles nothing while cards in graveyards can't be targeted")
+    void combatDamageExilesNothingUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        Divination divination = new Divination();
+        harness.setGraveyard(player1, List.of(divination));
+
+        addAttackingPowerPack();
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(divination);
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 }

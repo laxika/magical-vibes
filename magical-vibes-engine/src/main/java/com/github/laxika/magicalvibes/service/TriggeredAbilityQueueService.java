@@ -585,7 +585,8 @@ public class TriggeredAbilityQueueService {
         if (graveyardTarget != null && graveyardTarget.minTargets() > 0) {
             long validCards = graveyardTarget.scope().graveyardOwners(gameData.orderedPlayerIds, pending.controllerId())
                     .stream()
-                    .mapToLong(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                    .mapToLong(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId,
+                                    pending.controllerId()).stream()
                             .filter(card -> graveyardTarget.filter() == null
                                     || predicateEvaluationService.matchesCardPredicate(card, graveyardTarget.filter(),
                                     pending.sourceCard().getId(), gameData, ownerId))
@@ -1201,7 +1202,6 @@ public class TriggeredAbilityQueueService {
             }
 
             List<Card> matchingCards = new ArrayList<>();
-            boolean graveyardCardsTargetable = gameQueryService.canGraveyardCardsBeTargeted(gameData);
             for (UUID graveyardOwnerId : gameData.orderedPlayerIds) {
                 if (scope == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
                         && !graveyardOwnerId.equals(pending.controllerId())) {
@@ -1211,13 +1211,11 @@ public class TriggeredAbilityQueueService {
                         && graveyardOwnerId.equals(pending.controllerId())) {
                     continue;
                 }
-                List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
-                if (graveyard != null && graveyardCardsTargetable) {
-                    for (Card graveyardCard : graveyard) {
-                        if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null, gameData)
-                                && (!anyNumber || gameData.manaValueOf(graveyardCard) <= maxTotalManaValue)) {
-                            matchingCards.add(graveyardCard);
-                        }
+                for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, graveyardOwnerId,
+                        pending.controllerId())) {
+                    if (predicateEvaluationService.matchesCardPredicate(graveyardCard, filter, null, gameData)
+                            && (!anyNumber || gameData.manaValueOf(graveyardCard) <= maxTotalManaValue)) {
+                        matchingCards.add(graveyardCard);
                     }
                 }
             }
@@ -1786,16 +1784,12 @@ public class TriggeredAbilityQueueService {
                                                        PermanentChoiceContext.SpellGraveyardTargetTrigger pending,
                                                        ReturnCardFromGraveyardToHandOfOpponentsChoiceEffect effect) {
         List<Card> matchingCards = new ArrayList<>();
-        if (gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            List<Card> graveyard = gameData.playerGraveyards.get(pending.controllerId());
-            if (graveyard != null) {
-                for (Card graveyardCard : graveyard) {
-                    if (predicateEvaluationService.matchesCardPredicate(
-                            graveyardCard, effect.filter(), pending.sourceCard().getId(), gameData,
-                            pending.controllerId())) {
-                        matchingCards.add(graveyardCard);
-                    }
-                }
+        for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, pending.controllerId(),
+                pending.controllerId())) {
+            if (predicateEvaluationService.matchesCardPredicate(
+                    graveyardCard, effect.filter(), pending.sourceCard().getId(), gameData,
+                    pending.controllerId())) {
+                matchingCards.add(graveyardCard);
             }
         }
 
