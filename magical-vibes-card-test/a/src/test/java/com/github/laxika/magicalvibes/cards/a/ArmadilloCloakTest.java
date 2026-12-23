@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.RazorBoomerang;
 import com.github.laxika.magicalvibes.cards.f.FlaringPain;
 import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.n.NomadicElf;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArmadilloCloak.class, FlaringPain.class, GideonBlackblade.class, NomadicElf.class,
-        PhyrexianAltar.class, SamiteArcher.class, ThrashingWumpus.class})
+        PhyrexianAltar.class, RazorBoomerang.class, SamiteArcher.class, ThrashingWumpus.class})
 class ArmadilloCloakTest extends BaseCardTest {
 
     @Test
@@ -153,6 +154,7 @@ class ArmadilloCloakTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(10);
     }
+
     @Test
     @DisplayName("Trample damage to a blocker and player both count toward life gain")
     void trampleDamageGainsLifeForAllDamageDealt() {
@@ -263,6 +265,24 @@ class ArmadilloCloakTest extends BaseCardTest {
 
         // 1 damage each to the Wumpus, Gideon and both players.
         harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @DisplayName("Damage an Equipment deals through the enchanted creature's ability gains no life")
+    void damageDealtByAnEquipmentGainsNoLife() {
+        Permanent creature = addCreatureReady(player1, new NomadicElf());
+        attachCloak(player1, creature);
+        Permanent boomerang = harness.addToBattlefieldAndReturn(player1, new RazorBoomerang());
+        boomerang.setAttachedTo(creature.getId());
+        Permanent target = addCreatureReady(player2, new NomadicElf());
+        harness.setLife(player1, 10);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player1, 10);
     }
 
     private void giveCloakWithMana() {

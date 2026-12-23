@@ -79,19 +79,18 @@ public sealed interface DamageDealtEvent extends RulesEvent {
      * @param entry              the stack object that dealt it
      * @param source             the source's card
      * @param sourceControllerId the source's controller as it dealt the damage
-     * @param dealtByCreature    the creature the stack object is of that dealt it, or {@code null}
+     * @param sourceId           the source permanent, on the battlefield or not, or {@code null} for a spell
      * @param creatureSource     the source permanent if it is a creature, as it dealt the damage, or {@code null}
      * @param opponentDealer     the permanent or spell as it dealt the damage, for "creatures deal damage to an
      *                           opponent", or {@code null}
-     * @param sourcePermanent    the source permanent still on the battlefield, or {@code null}
-     * @param dealingPermanent   the source permanent that dealt the damage itself, or {@code null}
+     * @param dealingPermanent   the source permanent still on the battlefield, or {@code null}
      * @param dealingControllerId the controller of {@code dealingPermanent} as it dealt the damage
      * @param part               which abilities it triggers; a {@link Part#RECIPIENT} event names the source's
      *                           controller only when every source of its damage shares it
      */
     record ToPlayer(UUID playerId, int damage, StackEntry entry, Card source, UUID sourceControllerId,
-                    Permanent dealtByCreature, Permanent creatureSource, Permanent opponentDealer,
-                    Permanent sourcePermanent, Permanent dealingPermanent, UUID dealingControllerId, Part part)
+                    UUID sourceId, Permanent creatureSource, Permanent opponentDealer, Permanent dealingPermanent,
+                    UUID dealingControllerId, Part part)
             implements DamageDealtEvent {
 
         public ToPlayer {
@@ -102,8 +101,8 @@ public sealed interface DamageDealtEvent extends RulesEvent {
 
         /** This damage as {@code newPart} of damage dealt at once. */
         public ToPlayer withPart(Part newPart) {
-            return new ToPlayer(playerId, damage, entry, source, sourceControllerId, dealtByCreature, creatureSource,
-                    opponentDealer, sourcePermanent, dealingPermanent, dealingControllerId, newPart);
+            return new ToPlayer(playerId, damage, entry, source, sourceControllerId, sourceId, creatureSource,
+                    opponentDealer, dealingPermanent, dealingControllerId, newPart);
         }
 
         @Override
@@ -129,7 +128,10 @@ public sealed interface DamageDealtEvent extends RulesEvent {
         }
     }
 
-    /** A creature dealt noncombat damage, for the abilities of the Auras and Equipment attached to it. */
+    /**
+     * All the noncombat damage a permanent dealt in one damage event, to whatever it dealt it, for the "whenever
+     * enchanted creature deals damage" abilities of the Auras attached to it (CR 603.2c).
+     */
     record DealtByCreature(Permanent creature, int damage) implements DamageDealtEvent {
 
         @Override

@@ -66,6 +66,11 @@ The payload entry carries the cards whose replacements already applied to, or we
 Owner: `DrawService` (`resolveDrawReplacementEffects`, `resolveDrawCardInternal`, `replacementsAppliedByResolvingPayload`).
 Why: the payload can park for an answer (Chains' discard, Lamp's look), so the draw it makes later has no call stack that remembers what applied.
 
+### "Whenever enchanted creature deals damage" triggers once per damage event (CR 603.2c)
+All the noncombat damage a permanent deals in one damage event is one occurrence for its Auras, whoever is dealt it: add it to `GameData.pendingDamageDealtByPermanents` where the damage is dealt, once per recipient whatever its types. It is matched as `DamageDealtEvent.DealtByCreature` as the event ends, like lifelink. Damage an Equipment deals through the creature's ability is the Equipment's (CR 120.1).
+Owner: `DamageSupport` (`addDamageDealtByPermanent`, `flushDamageDealtByPermanents`, `dealingPermanent`), `CombatDamageTriggers` (`dealt`) for a combat damage step.
+Why: the ability names no recipient, so the total is "that much".
+
 ### A masked creature is turned face up before it deals or is dealt damage
 Illusionary Mask's replacement turns a creature cast face down with it face up before it deals damage, combat or noncombat, or is dealt damage; one that can't be turned face up (Karlov Watchdog) deals or takes it face down.
 Owner: `CombatDamageService` (combatants), `DamageSupport` (`turnMaskedSourceFaceUp`, the recipient in `finishPermanentDamage`).

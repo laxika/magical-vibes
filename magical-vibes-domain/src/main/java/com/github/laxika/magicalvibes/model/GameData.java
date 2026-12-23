@@ -1330,6 +1330,9 @@ public class GameData {
     /** Lifelink gains summed per source and player during the open damage event of a resolution;
      *  applied as one life-gain event each when that damage event ends. */
     public final List<PendingLifelinkGain> pendingLifelinkGains = new ArrayList<>();
+    /** The noncombat damage each permanent dealt in the open damage event of a resolution, by the permanent's id;
+     *  "whenever enchanted creature deals damage" triggers once with the total as that event ends. */
+    public final Map<UUID, Integer> pendingDamageDealtByPermanents = new LinkedHashMap<>();
     /** Times each player is to proliferate for damage their proliferatelink sources dealt in the open damage event. */
     public final Map<UUID, Integer> pendingProliferateLinks = new java.util.LinkedHashMap<>();
     /** The damage event the resolving spell or ability is in, or null outside a resolution. */
@@ -10292,6 +10295,7 @@ public class GameData {
         this.pendingSourceDamageForReflection.forEach((sourceId, pending) ->
                 copy.pendingSourceDamageForReflection.put(sourceId, pending.copy()));
         copy.pendingLifelinkGains.addAll(this.pendingLifelinkGains);
+        copy.pendingDamageDealtByPermanents.putAll(this.pendingDamageDealtByPermanents);
         copy.pendingProliferateLinks.putAll(this.pendingProliferateLinks);
         copy.openDamageEvent = this.openDamageEvent;
         copy.damageDealtAtOnce = this.damageDealtAtOnce == null ? null : new ArrayList<>(this.damageDealtAtOnce);

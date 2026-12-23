@@ -315,10 +315,9 @@ public class DamageTriggers {
     }
 
     /**
-     * Damage a spell or ability dealt to a player: the abilities of the Auras and Equipment of the creature that dealt
-     * it, then those that see the player dealt damage, in the order below; whose source it is depends on who controls
-     * the source as it deals the damage (CR 120.1), not on who activated the ability. Of damage several sources dealt at
-     * once, "whenever enchanted player is dealt damage", "whenever you're dealt damage" and "whenever an opponent is
+     * Damage a spell or ability dealt to a player, for the abilities that see the player dealt damage, in the order
+     * below; whose source it is depends on who controls the source as it deals the damage (CR 120.1), not on who
+     * activated the ability. Of damage several sources dealt at once, "whenever enchanted player is dealt damage", "whenever you're dealt damage" and "whenever an opponent is
      * dealt noncombat damage" trigger on the player's {@link DamageDealtEvent.Part#RECIPIENT} event, the others on each
      * source's (CR 603.2c).
      */
@@ -334,16 +333,14 @@ public class DamageTriggers {
             return;
         }
         boolean whole = dealt.part() == DamageDealtEvent.Part.WHOLE;
-        queueEnchantedCreatureDealsDamageTriggers(gameData, dealt.dealtByCreature(), damage);
         if (whole) {
             checkEnchantedPlayerDealtDamageTriggers(gameData, playerId, damage);
         }
-        checkDamageDealtToControllerTriggers(gameData, playerId, entry.getSourcePermanentId(), false);
-        checkEnchantedCreatureDealtDamageToControllerReflectTriggers(gameData, playerId,
-                entry.getSourcePermanentId(), damage);
+        checkDamageDealtToControllerTriggers(gameData, playerId, dealt.sourceId(), false);
+        checkEnchantedCreatureDealtDamageToControllerReflectTriggers(gameData, playerId, dealt.sourceId(), damage);
         checkControllerDealtDamageTriggers(gameData, playerId, sourceControllerId, damage, whole);
-        checkAllySourceDealtDamageToOpponentTriggers(gameData, playerId, sourceControllerId,
-                entry.getSourcePermanentId(), damage);
+        checkAllySourceDealtDamageToOpponentTriggers(gameData, playerId, sourceControllerId, dealt.sourceId(),
+                damage);
         if (dealt.creatureSource() != null) {
             checkAllyCreaturesDealDamageToPlayerTriggers(gameData, sourceControllerId, playerId,
                     List.of(dealt.creatureSource()));
@@ -353,8 +350,8 @@ public class DamageTriggers {
                     List.of(dealt.opponentDealer()));
         }
         checkAllySourceDealtNoncombatDamageToOpponentTriggers(gameData, playerId, sourceControllerId, damage);
-        checkOpponentDealtDamageTriggers(gameData, playerId, entry.getSourcePermanentId(), damage);
-        checkCreatureDamageToYouOrYourPermanentTriggers(gameData, playerId, null, dealt.sourcePermanent(), damage);
+        checkOpponentDealtDamageTriggers(gameData, playerId, dealt.sourceId(), damage);
+        checkCreatureDamageToYouOrYourPermanentTriggers(gameData, playerId, null, dealt.dealingPermanent(), damage);
         if (dealt.dealingPermanent() != null) {
             checkSourceDealsDamageToPlayerTriggers(gameData, dealt.dealingPermanent(), dealt.dealingControllerId(),
                     playerId, damage);
@@ -1114,18 +1111,18 @@ public class DamageTriggers {
      */
     public void checkAllySourceDealtDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId,
             UUID sourceControllerId, int amount) {
+        checkAllySourceDealtDamageToOpponentTriggers(gameData, damagedPlayerId, sourceControllerId, null, amount);
+    }
+
     /**
      * "Whenever a source you control deals noncombat damage to an opponent", once for each source (CR 603.2c): the
      * abilities of the cards in the source's controller's graveyard, then those of the permanents they control.
      */
-        checkAllySourceDealtDamageToOpponentTriggers(gameData, damagedPlayerId, sourceControllerId, null, amount);
-    }
-
-        putGraveyardDamageAbilities(gameData, sourceControllerId,
-                Triggers.sourceYouControlDealsNoncombatDamageToOpponent(), null);
     public void checkAllySourceDealtNoncombatDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId,
             UUID sourceControllerId, int amount) {
         if (amount <= 0 || sourceControllerId == null || sourceControllerId.equals(damagedPlayerId)) return;
+        putGraveyardDamageAbilities(gameData, sourceControllerId,
+                Triggers.sourceYouControlDealsNoncombatDamageToOpponent(), null);
         List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
         if (battlefield == null) return;
         for (Permanent permanent : List.copyOf(battlefield)) {
