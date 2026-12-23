@@ -413,6 +413,8 @@ class SpellCastingServiceTest {
                         + inv.<Integer>getArgument(6));
         lenient().when(castingPermissionService.canPlayLandDuringResolution(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
+        lenient().when(castingPermissionService.exileCastPaysItsCosts(any(), any(), any(), any(), anyBoolean()))
+                .thenReturn(true);
         lenient().when(castingPermissionService.anyManaSpending(any(), any(), any()))
                 .thenReturn(com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
         lenient().when(castingPermissionService.isFlashCastTargetPermissionSatisfied(

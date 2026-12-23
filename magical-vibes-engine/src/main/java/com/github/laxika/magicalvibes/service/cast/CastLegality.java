@@ -1640,11 +1640,14 @@ public class CastLegality {
         }
         CastCandidate candidate = new CastCandidate(playerId, face, fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE,
                 fromOutsideGame ? playerId : entry.ownerId());
+        boolean paysItsCosts = fromOutsideGame || foretold || flashforward != null
+                || face.getCastingOption(ExileCast.class).isPresent()
+                || castingPermissionService.exileCastPaysItsCosts(gameData, playerId, cardId, face, asAdventure);
         return refusal(gameData, candidate) == null
                 && timingAllows(gameData, playerId, face, ctx)
                 && !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face)
                 && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
-                flashforward, scan, pool, ctx)
+                flashforward, paysItsCosts, scan, pool, ctx)
                 && targetsAvailable(gameData, candidate, pool, 0);
     }
 
@@ -1690,11 +1693,13 @@ public class CastLegality {
      * gives; else the foretell cost {@code foretoldCost} it is cast for, its flashforward cost or its mana cost with
      * every cost change, paid with mana of any type a permission allows, with a battlefield's alternative cost
      * (Jodah) or with convoke, each creature paying one of its own colors or generic mana (CR 702.51a); or waterbend
-     * {X}, X its mana value, a permission lets it be cast for.
+     * {X}, X its mana value, a permission lets it be cast for. {@code paysItsCosts} says whether a permission lets its
+     * mana cost or an alternative cost be paid at all, not only a free cast (CR 118.9a).
      */
     private boolean exileRouteAffordable(GameData gameData, UUID playerId, UUID cardId, Card face,
-                                         ManaCost foretoldCost, FlashforwardCast flashforward, ExileScan scan,
-                                         ManaPool pool, SpellPlayabilityContext ctx) {
+                                         ManaCost foretoldCost, FlashforwardCast flashforward,
+                                         boolean paysItsCosts, ExileScan scan, ManaPool pool,
+                                         SpellPlayabilityContext ctx) {
         boolean foretold = foretoldCost != null;
         int surcharge = face.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, face);
@@ -1717,6 +1722,10 @@ public class CastLegality {
         if (manaCostUnpaid && affordableWithoutOwnMana(gameData, playerId, face,
                 gameData.findExiledCard(cardId) == null ? Zone.OUTSIDE_GAME : Zone.EXILE, pool, surcharge)) {
             return true;
+        }
+        if (!paysItsCosts) {
+            return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)
+                    && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
         }
         ManaCost baseCost = foretold ? foretoldCost
                 : flashforward != null ? new ManaCost(flashforward.getCost(ManaCastingCost.class)

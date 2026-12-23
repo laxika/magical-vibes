@@ -164,6 +164,9 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                                 topCard, exileEffect.freeCastFilter(), null, gameData);
                 if (freeCast) {
                     gameData.setExilePlayWithoutPayingManaCost(topCard.getId(), true);
+                    // "You may play that card. You may cast [it] without paying its mana cost": it may be paid for too.
+                    gameData.updateExilePlayPermission(topCard.getId(),
+                            granted -> granted.withFreeCastOptional(!withoutPaying));
                 } else if (exileEffect.anyManaType() && CastingPermissionService.castPermissionReaches(topCard, true)) {
                     // A land card's Adventure, or the card cast face down, is a spell this permission casts, so mana of
                     // any type may pay for it.

@@ -12162,7 +12162,8 @@ public class SpellCastingService {
      * alternative cost the cast names, and the spell-casting restrictions allow it. A card cast face down
      * ({@code castingFaceDown}, {@code face} its face-down characteristics) needs a permission that lets its costs be
      * paid ({@link CastingPermissionService#exileFaceDownCastPermitted}). A free play or life paid rather
-     * than its mana cost has X = 0 (CR 107.3b). A permission with a limited number of uses must still have one.
+     * than its mana cost has X = 0 (CR 107.3b). A permission that casts the card only without paying its mana cost lets
+     * no other cost be paid (CR 118.9a, {@link CastingPermissionService#exileCastPaysItsCosts}). A permission with a limited number of uses must still have one.
      */
     private ExileCastUse checkExileCast(GameData gameData, Player player, CastSource.Exile source, Card face,
                                         boolean castingFaceDown, HandAlternativeCost chosenAlternativeCost,
@@ -12246,15 +12247,16 @@ public class SpellCastingService {
                 && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
+        if (resolution == null && !ownExileCast && !castingFaceDown && !freePlay && !payingLife && !waterbend
+                && !foretell && !flashforward
+                && !castingPermissionService.exileCastPaysItsCosts(gameData, playerId, cardId, face, adventure)) {
+            throw new IllegalStateException("The exiled card may only be cast without paying its mana cost");
+        }
         boolean copy = gameData.discordCopySourcePermanents.containsKey(cardId)
                 || resolution != null && resolution.copy();
         if (directPermission && !copy) {
             if (!gameData.hasExilePlayPermissionRemaining(cardId)) {
                 throw new IllegalStateException("Exile play limit has been reached");
-            }
-            if (!gameData.hasExileSpellTypePermission(cardId, face)) {
-                throw new IllegalStateException(
-                        "A spell of this card type has already been cast with this permission");
             }
         }
         int counterCost = directPermission ? 0 : sourceCounterCost.orElse(0);

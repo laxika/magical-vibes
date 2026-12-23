@@ -1868,6 +1868,39 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("A permission to cast only without paying the mana cost lets no other cost be paid (CR 118.9a)")
+        void freeOnlyPermissionPaysNoCost() {
+            Card card = new Card();
+            card.setType(CardType.CREATURE);
+            gd.addToExile(player1Id, card, UUID.randomUUID());
+            UUID cardId = card.getId();
+            gd.grantExilePlayPermission(cardId, player1Id, Duration.PERMANENT);
+            assertThat(svc.exileCastPaysItsCosts(gd, player1Id, cardId, card, false)).isTrue();
+
+            gd.setExilePlayWithoutPayingManaCost(cardId, true);
+            assertThat(svc.exileCastPaysItsCosts(gd, player1Id, cardId, card, false)).isFalse();
+
+            gd.updateExilePlayPermission(cardId, granted -> granted.withFreeCastOptional(true));
+            assertThat(svc.exileCastPaysItsCosts(gd, player1Id, cardId, card, false)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A temporary free cast lets no other cost be paid, a temporary cast for its costs does (CR 118.9a)")
+        void temporaryFreeCastPaysNoCost() {
+            Card card = new Card();
+            card.setType(CardType.CREATURE);
+            UUID sourcePermanentId = UUID.randomUUID();
+            gd.addToExile(player1Id, card, sourcePermanentId);
+            gd.grantExileCastPermission(new GameData.ExileCastPermission(UUID.randomUUID(), sourcePermanentId,
+                    player1Id, card.getId(), true));
+            assertThat(svc.exileCastPaysItsCosts(gd, player1Id, card.getId(), card, false)).isFalse();
+
+            gd.grantExileCastPermission(new GameData.ExileCastPermission(UUID.randomUUID(), sourcePermanentId,
+                    player1Id, card.getId(), false));
+            assertThat(svc.exileCastPaysItsCosts(gd, player1Id, card.getId(), card, false)).isTrue();
+        }
+
+        @Test
         @DisplayName("A permission's spell filter judges the face cast")
         void spellFilterJudgesTheFaceCast() {
             Card card = adventurerLand();

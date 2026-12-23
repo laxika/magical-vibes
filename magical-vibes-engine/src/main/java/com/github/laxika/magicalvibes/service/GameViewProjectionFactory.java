@@ -1255,7 +1255,9 @@ public class GameViewProjectionFactory {
     private boolean offersFreeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
         ManaCost manaCost = gameData.manaCostOf(face);
         return manaCost != null && (manaCost.getManaValue() != 0 || manaCost.hasX())
-                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone);
+                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone)
+                && (zone != Zone.EXILE || castingPermissionService.exileCastPaysItsCosts(gameData, playerId,
+                face.getId(), face, false));
     }
 
     /**

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HoodedHydra;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -173,5 +174,26 @@ class IgniteTheFutureTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, hydra.getId(), 5, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(hydra);
+    }
+
+    @Test
+    @DisplayName("The free cast may be declined, paying the mana cost with X, as the cards may simply be played too")
+    void freeCastMayBeDeclinedToPayTheManaCost() {
+        Card hydra = new HoodedHydra();
+        harness.setLibrary(player1, List.of(hydra));
+        harness.setGraveyard(player1, List.of(new IgniteTheFuture()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.castFlashback(player1, 0);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.ensurePriority(player1);
+        harness.castNaming(HandAlternativeCost.MANA_COST_ID,
+                () -> gs.playCardFromExile(gd, player1, hydra.getId(), 3, null));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Hooded Hydra");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

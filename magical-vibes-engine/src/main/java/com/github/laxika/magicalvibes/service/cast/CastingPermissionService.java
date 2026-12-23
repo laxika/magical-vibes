@@ -3218,7 +3218,8 @@ public class CastingPermissionService {
      * Whether the player's own permission to play the exiled card {@code cardId}
      * ({@link #hasExilePlayPermission}) lets it be played as {@code face}: the card, or as its Adventure when
      * {@code asAdventure} is set. A permission that casts only some spells admits only a face that is one
-     * ({@link ExilePlayPermissionEffect#spellFilter()}), and the one an Adventure gives as it exiles itself never
+     * ({@link ExilePlayPermissionEffect#spellFilter()}), one that casts a spell of each card type only a face of a type
+     * not cast with it yet, and the one an Adventure gives as it exiles itself never
      * casts it as an Adventure (CR 716.3d).
      */
     public boolean exilePlayPermissionAdmits(GameData gameData, UUID playerId, UUID cardId, Card face,
@@ -3233,9 +3234,41 @@ public class CastingPermissionService {
         if (asAdventure && permission.notAsAdventure()) {
             return false;
         }
-        return permission.spellFilter() == null
+        return (permission.spellFilter() == null
                 || predicateEvaluationService.matchesCardPredicate(face, permission.spellFilter(), null, gameData,
-                playerId);
+                playerId))
+                && gameData.hasExileSpellTypePermission(cardId, face);
+    }
+
+    /**
+     * Whether some permission lets {@code playerId} cast the exiled card {@code cardId} as {@code face} for its mana
+     * cost, or for an alternative cost of its own such as evoke. One that lets it be cast only without paying its mana
+     * cost is an alternative cost already, and no other can be paid with it (CR 118.9a).
+     */
+    public boolean exileCastPaysItsCosts(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                         boolean asAdventure) {
+        if (exilePlayPermissionAdmits(gameData, playerId, cardId, face, asAdventure)
+                && gameData.exilePlayPermission(cardId).filter(ExilePlayPermissionEffect::castsOnlyFree).isEmpty()) {
+            return true;
+        }
+        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        return entry != null && (sourcePermissionAdmits(gameData, playerId, entry,
+                permission -> !permission.withoutPayingManaCost(), temporary -> !temporary.withoutPayingManaCost())
+                || ownSourceCastPaysItsCosts(gameData, playerId, entry));
+    }
+
+    /**
+     * Whether an ability {@link #findAdditionalCounterCostFromSource} reads, of the permanent {@code playerId} controls
+     * that {@code entry} was exiled with, lets the card be cast for its costs.
+     */
+    private boolean ownSourceCastPaysItsCosts(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(source -> source.getId().equals(entry.sourcePermanentId()))
+                .anyMatch(source -> activeExileCastPermissions(gameData, source, playerId)
+                        .anyMatch(permission -> !permission.waterbendManaValue()
+                                && !permission.withoutPayingManaCost()
+                                && keepsAccessAfterControlChange(permission, source)
+                                && applies(permission, gameData, playerId, source, entry)));
     }
 
     /**
@@ -3297,27 +3330,33 @@ public class CastingPermissionService {
             return true;
         }
         ExiledCardEntry entry = gameData.findExiledCard(cardId);
-        return entry != null && sourceLandPlayPermitted(gameData, playerId, entry.withCard(land));
+        return entry != null && sourcePermissionAdmits(gameData, playerId, entry.withCard(land),
+                permission -> !permission.castOnly(), temporary -> !temporary.castOnly());
     }
 
-    /** The permissions of {@link #hasCastFromExiledWithSourcePermission} that say "play", for a land {@code entry}. */
-    private boolean sourceLandPlayPermitted(GameData gameData, UUID playerId, ExiledCardEntry entry) {
+    /**
+     * Whether a permission of {@link #hasCastFromExiledWithSourcePermission} other than one for foretold cards covers
+     * {@code entry}, among the static ones {@code admitted} and the temporary ones {@code admittedTemporary}.
+     */
+    private boolean sourcePermissionAdmits(GameData gameData, UUID playerId, ExiledCardEntry entry,
+                                           Predicate<AllowCastFromCardsExiledWithSourceEffect> admitted,
+                                           Predicate<GameData.ExileCastPermission> admittedTemporary) {
         UUID cardId = entry.card().getId();
         if (hasPlanarExilePlayPermission(gameData, playerId, entry)
                 || hasPlayFromAmongExiledCardsPermission(gameData, playerId, entry, false)) {
             return true;
         }
-        if (temporaryExileCastPermissions(gameData, playerId, entry).anyMatch(permission -> !permission.castOnly())) {
+        if (temporaryExileCastPermissions(gameData, playerId, entry).anyMatch(admittedTemporary)) {
             return true;
         }
         if (Stream.of(stashCounterPermissions(gameData, playerId, cardId),
                         collectionCounterPermissions(gameData, playerId, cardId),
                         fetchCounterPermissions(gameData, playerId, cardId))
                 .flatMap(permissions -> permissions)
-                .anyMatch(permission -> !permission.castOnly())) {
+                .anyMatch(admitted)) {
             return true;
         }
-        return staticSourcePermissionApplies(gameData, playerId, entry, permission -> !permission.castOnly());
+        return staticSourcePermissionApplies(gameData, playerId, entry, admitted);
     }
 
     public boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, UUID cardId) {
