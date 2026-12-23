@@ -617,33 +617,6 @@ flying". Neither has been run yet.
 
 ---
 
-## 55. Emerge loses the cost reduction of the creature sacrificed to pay for it
-
-**Found:** 2026-12-22, card review of INR 1 (Abundant Maw).
-
-Emerge lets a player pay the emerge cost and sacrifice a creature, with the total cost reduced by that creature's mana
-value (CR 702.119a). The total cost is locked in before any cost is paid (CR 601.2f, 601.2h), and the official emerge
-ruling says the chosen creature is still on the battlefield while the cost is determined, so its abilities may affect
-the cost. Sacrificing Herald of Kozilek (mana value 3, colorless spells you cast cost {1} less) to cast Abundant Maw for
-emerge {6}{B} must therefore cost {2}{B}.
-
-The engine charges {3}{B}. SpellCastingService validates the alternative cost while the Herald is on the battlefield and
-accepts {2}{B}. SpellCastingService.computeAlternateCastingManaPayment then records only the mana value reduction before
-it sacrifices the creature. It calls applyColoredManaCostReductions and alternativeManaCostModifier after the sacrifice,
-and both read the static cost modifiers from the current battlefield, where the Herald no longer is. With exactly {2}{B}
-available the mana payment throws after the sacrifice was made, and with more mana the player overpays. The same order
-affects any alternative cost with mana that also sacrifices or returns a permanent that changes the spell's cost, and a
-sacrificed permanent that increases costs would wrongly stop doing so.
-
-The likely fix is to work out the reduced mana cost and the generic modifier at the start of
-computeAlternateCastingManaPayment, before the first nonmana cost is paid, and to pay that locked-in amount afterwards.
-The branch for alternative costs without mana, which calls handAlternativeCostWithoutManaIncrease after the sacrifice,
-needs the same change.
-
-The failing test is AbundantMawTest, "Emerge keeps the cost reduction of the creature sacrificed to pay for it".
-
----
-
 ## 58. Outlast abilities other than Herald of Anafenza's own are not marked as outlast, so Herald does not trigger when it activates one it gained
 
 **Found:** 2026-12-22, card review of KTK 2 (Abzan Falconer).

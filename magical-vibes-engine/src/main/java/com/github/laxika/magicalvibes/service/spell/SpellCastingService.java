@@ -6643,7 +6643,7 @@ public class SpellCastingService {
             webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, castingFaceDown,
                     alternateHandCast, castUsingWebSlinging, alternativeObjects, handCostIndex, resolvedXValue, kicked,
                     handAlternativeCostTargetIncrease,
-                    handAlternativeCostManaSuffix);
+                    handAlternativeCostManaSuffix, castTargetIds);
         }
         // An alternative cost, with mana (dash, evoke, blitz, bestow) or without (a sacrifice, a discard,
         // collecting evidence), still pays the spell's cost increases, the chosen targets' included (CR 118.9d,
@@ -15381,13 +15381,14 @@ public class SpellCastingService {
     private Integer payAlternateCastingCost(GameData gameData, Player player, Card card, boolean castingFaceDown,
                                             AlternateHandCast alternateHandCast, boolean castUsingWebSlinging,
                                             AlternativeCostObjects objects, int spellCardIndex, int xValue,
-                                            boolean kicked, int targetCostIncrease, String escalateManaSuffix) {
+                                            boolean kicked, int targetCostIncrease, String escalateManaSuffix,
+                                            List<UUID> castTargetIds) {
         Integer returnedCreatureManaValue = castUsingWebSlinging
                 ? returnedPermanentManaValue(gameData, player.getId(), alternateHandCast, objects.returns())
                 : null;
         gameData.addSpellCastManaSpent(card.getId(),
                 computeAlternateCastingManaPayment(gameData, player, card, castingFaceDown, alternateHandCast, objects,
-                        spellCardIndex, xValue, kicked, targetCostIncrease, escalateManaSuffix));
+                        spellCardIndex, xValue, kicked, targetCostIncrease, escalateManaSuffix, castTargetIds));
         return returnedCreatureManaValue;
     }
 
@@ -15834,21 +15835,22 @@ public class SpellCastingService {
         return sacrificedCost == null ? new ManaCost("{0}") : sacrificedCost;
     }
 
+    /**
+     * Pays {@code altCast}, one of {@code card}'s alternative costs, and returns the mana spent on it. The mana is paid
+     * first: the total cost is locked in before any of it is paid, so a permanent this sacrifices or returns still
+     * changes it (CR 601.2f, 601.2h).
+     */
     private int computeAlternateCastingManaPayment(GameData gameData, Player player, Card card,
                                                    boolean castingFaceDown, AlternateHandCast altCast,
                                                    AlternativeCostObjects objects,
                                                    int spellCardIndex, int xValue, boolean kicked,
-                                                   int targetCostIncrease, String escalateManaSuffix) {
+                                                   int targetCostIncrease, String escalateManaSuffix,
+                                                   List<UUID> castTargetIds) {
         List<UUID> sacrificePermanentIds = objects.sacrifices();
         if (altCast == null) {
             throw new IllegalStateException("Card does not have an alternate casting cost");
         }
         UUID playerId = player.getId();
-
-        // Snapshot emerge reduction before sacrifice (creature must still be on the battlefield
-        // when its mana value is read — CR 702.119a).
-        int emergeReduction = computeEmergeManaReduction(gameData, altCast, sacrificePermanentIds);
-        ManaCost sacrificedManaCost = computeSacrificedManaCost(gameData, altCast, sacrificePermanentIds);
 
         LifeCastingCost alternateLifeCost = altCast.getCost(LifeCastingCost.class).orElse(null);
         if (alternateLifeCost != null
@@ -15859,6 +15861,9 @@ public class SpellCastingService {
         if (alternateLifeCost != null && gameData.getLife(playerId) < alternateLifeCost.amount()) {
             throw new IllegalStateException("Not enough life to pay alternate casting cost");
         }
+
+        int manaSpent = payAlternateCastingMana(gameData, player, card, castingFaceDown, altCast, sacrificePermanentIds,
+                xValue, kicked, targetCostIncrease, escalateManaSuffix, castTargetIds);
 
         // Sacrifice all required permanents
         if (altCast.getCost(SacrificePermanentsCost.class).isPresent()) {
@@ -15981,8 +15986,20 @@ public class SpellCastingService {
                     .text(".")
                     .build());
         }
+        return manaSpent;
+    }
 
-        // Pay mana (for alternate costs that include a mana component)
+    /**
+     * Prices and pays the mana of {@code altCast} with every change to the spell's cost (CR 601.2f), while the
+     * permanents {@code sacrificePermanentIds} it sacrifices are still on the battlefield, and returns the mana spent.
+     */
+    private int payAlternateCastingMana(GameData gameData, Player player, Card card, boolean castingFaceDown,
+                                        AlternateHandCast altCast, List<UUID> sacrificePermanentIds, int xValue,
+                                        boolean kicked, int targetCostIncrease, String escalateManaSuffix,
+                                        List<UUID> castTargetIds) {
+        UUID playerId = player.getId();
+        int emergeReduction = computeEmergeManaReduction(gameData, altCast, sacrificePermanentIds);
+        ManaCost sacrificedManaCost = computeSacrificedManaCost(gameData, altCast, sacrificePermanentIds);
         var manaCostOpt = altCast.getCost(ManaCastingCost.class);
         if (manaCostOpt.isEmpty()) {
             // CR 118.9d: an alternative cost without mana (a free one, an exiled card, a sacrifice) still pays the
@@ -16001,7 +16018,7 @@ public class SpellCastingService {
                 + (escalateManaSuffix == null ? "" : escalateManaSuffix);
         ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId,
                 castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card,
-                new ManaCost(paidManaCost));
+                new ManaCost(paidManaCost), castTargetIds);
         // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
         // modifier would apply the real card's reductions on top of it. The chosen targets' cost changes apply to the
         // alternative cost too (CR 601.2f).
