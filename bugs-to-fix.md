@@ -9348,35 +9348,6 @@ battlefield". They have not been run yet; the defect was found by reading the co
 
 ---
 
-## 627. Sutured Ghoul can exile creature cards that are entering the battlefield from the graveyard at the same time as it
-
-**Found:** 2026-12-23, card review of JUD 61 (Balthor the Defiled).
-
-Sutured Ghoul (JUD 73) says "As this creature enters, exile any number of creature cards from your graveyard." While
-applying an effect that modifies how a permanent enters the battlefield, a player can't choose the object that will
-become that permanent or any other object entering or leaving any zone at the same time (CR 614.13a). The rule uses
-Sutured Ghoul returning together with Runeclaw Bear as its example. If the ability of Balthor the Defiled (JUD 61)
-returns Sutured Ghoul and Cabal Trainee from the same graveyard, Cabal Trainee can't be exiled for the Ghoul.
-
-The engine offers it. EachPlayerReturnsCardsFromGraveyardToBattlefieldEffectHandler sends the returning cards to
-BattlefieldEntryBatchSupport.begin, which leaves them all in the graveyard until every member's entry choices are made.
-PreEntryChoiceSupport.beginGraveyardExileChoice then collects the matching cards in that graveyard and leaves out only
-the entering card itself, not the other members of the batch. A chosen member is exiled, so
-BattlefieldEntryBatchSupport.removeFromOrigin no longer finds it in the graveyard and placeCards skips it. The card
-never enters, and Sutured Ghoul counts its power and toughness.
-
-The same method serves every as-enters graveyard exile, including
-ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect and
-ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect, and every mass return that uses the entry batch.
-
-The likely fix is for beginGraveyardExileChoice to also leave out the cards of GameData.pendingBattlefieldEntryBatch,
-both its remaining and its ready members, before it computes the minimum and maximum number of cards.
-
-The failing test is BalthorTheDefiledTest, "Sutured Ghoul can't exile a creature card returning at the same time as it".
-It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 635. Myriad creates a token attacking the defending player when the attacked planeswalker changes control before the trigger resolves
 
 **Found:** 2026-12-23, card review of C15 16 (Banshee of the Dread Choir).

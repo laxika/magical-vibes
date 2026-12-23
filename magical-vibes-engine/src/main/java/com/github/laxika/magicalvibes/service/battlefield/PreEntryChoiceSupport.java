@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.Set;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -499,8 +503,10 @@ public class PreEntryChoiceSupport {
         if (effect == null) {
             return false;
         }
+        Set<UUID> enteringTogether = cardIdsEnteringTogether(gameData);
         List<Card> offered = PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler
                 .twoCardOffer(gameData, controllerId).stream()
+                .filter(cardId -> !enteringTogether.contains(cardId))
                 .map(cardId -> gameData.findExiledCard(cardId).card())
                 .toList();
         if (offered.size() < 2) {
@@ -516,11 +522,23 @@ public class PreEntryChoiceSupport {
         return true;
     }
 
+    /** The cards of the entry batch now making its choices, all entering the battlefield at the same time. */
+    private static Set<UUID> cardIdsEnteringTogether(GameData gameData) {
+        PermanentChoiceContext.AuraEntryBatchChoice batch = gameData.pendingBattlefieldEntryBatch;
+        if (batch == null) {
+            return Set.of();
+        }
+        return Stream.concat(batch.remaining().stream(), batch.ready().stream())
+                .map(candidate -> candidate.card().getId())
+                .collect(Collectors.toSet());
+    }
+
     /**
      * "As this enters, exile [cards] from a graveyard": up to X creature cards for counters (Mimeoplasm, Revered
      * One), exactly X with a counter choice for each (Frankenstein's Monster, whose "if you can't" the placement
      * applies when too few are there), or matching cards tracked with it ({@link AsEntersGraveyardExileEffect}).
-     * The entering card itself isn't offered: it may still be in a graveyard while a batch chooses.
+     * The entering card itself and the cards entering together with it aren't offered (CR 614.13a): they may still be
+     * in a graveyard while a batch chooses.
      */
     private boolean beginGraveyardExileChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
         Permanent entering = request.permanent();
@@ -539,10 +557,12 @@ public class PreEntryChoiceSupport {
         int xValue = request.xValue();
         List<UUID> graveyardOwners = filtered == null ? List.of(controllerId)
                 : filtered.graveyardScope().graveyardOwners(gameData.orderedPlayerIds, controllerId);
+        Set<UUID> enteringTogether = cardIdsEnteringTogether(gameData);
         List<Card> graveyardCards = graveyardOwners.stream()
                 .flatMap(playerId -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream())
                 .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId())
-                        && !graveyardCard.getId().equals(entering.getOriginalCard().getId()))
+                        && !graveyardCard.getId().equals(entering.getOriginalCard().getId())
+                        && !enteringTogether.contains(graveyardCard.getId()))
                 .filter(graveyardCard -> filtered == null ? graveyardCard.hasType(CardType.CREATURE)
                         : predicateEvaluationService.matchesCardPredicate(
                         graveyardCard, filtered.filter(), card.getId(), gameData))
