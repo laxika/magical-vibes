@@ -18,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ApprenticeSharpshooter.class, GrizzlyBears.class, SkywarpSkaab.class, WarriorsResolve.class})
-classApprenticeSharpshooterTest extends BaseCardTest {
+class ApprenticeSharpshooterTest extends BaseCardTest {
 
     @Test
     @DisplayName("Training puts a +1/+1 counter on Apprentice Sharpshooter when it attacks with a greater-power creature")

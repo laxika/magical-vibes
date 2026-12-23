@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AncestralVision.class, VedalkenOrrery.class, PullFromEternity.class, MeddlingMage.class})
-classAncestralVisionTest extends BaseCardTest {
+class AncestralVisionTest extends BaseCardTest {
 
     @Test
     @DisplayName("Suspend exiles Ancestral Vision with four time counters")

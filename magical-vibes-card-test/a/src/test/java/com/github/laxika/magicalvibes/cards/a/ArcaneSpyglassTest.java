@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcaneSpyglass.class, AuriokGlaivemaster.class, DarksteelCitadel.class, DarksteelIngot.class,
         Oxidize.class})
-classArcaneSpyglassTest extends BaseCardTest {
+class ArcaneSpyglassTest extends BaseCardTest {
 
     @Test
     @DisplayName("Sacrificing a land draws a card and puts a charge counter on Arcane Spyglass")

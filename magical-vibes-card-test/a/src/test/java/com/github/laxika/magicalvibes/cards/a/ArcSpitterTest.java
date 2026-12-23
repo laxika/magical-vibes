@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ArcSpitter.class, SnoopingNewsie.class, Reconnaissance.class, Murder.class})
-classArcSpitterTest extends BaseCardTest {
+class ArcSpitterTest extends BaseCardTest {
 
     @Test
     @DisplayName("Equip attaches Arc Spitter to a creature you control")

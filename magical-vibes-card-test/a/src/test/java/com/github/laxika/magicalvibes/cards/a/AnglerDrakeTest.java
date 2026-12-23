@@ -18,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AnglerDrake.class, Colossapede.class, DuneBeetle.class, Electrify.class})
-class AnglerDrakeTestextends BaseCardTest {
+class AnglerDrakeTest extends BaseCardTest {
 
     private void castAnglerDrake() {
         harness.forceActivePlayer(player1);
