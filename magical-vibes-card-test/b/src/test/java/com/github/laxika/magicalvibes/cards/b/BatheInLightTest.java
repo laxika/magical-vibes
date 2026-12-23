@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.e.ElvishSkysweeper;
+import com.github.laxika.magicalvibes.cards.f.FaithsFetters;
 import com.github.laxika.magicalvibes.cards.g.GlassGolem;
 import com.github.laxika.magicalvibes.cards.s.SnappingDrake;
 import com.github.laxika.magicalvibes.cards.w.Watchwolf;
@@ -18,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BatheInLight.class, BorosRecruit.class, GlassGolem.class, SnappingDrake.class, Watchwolf.class})
+@CardUsed({BatheInLight.class, BorosRecruit.class, ElvishSkysweeper.class, FaithsFetters.class, GlassGolem.class,
+        SnappingDrake.class, Watchwolf.class})
 class BatheInLightTest extends BaseCardTest {
 
     @Test
@@ -106,6 +109,41 @@ class BatheInLightTest extends BaseCardTest {
         assertThat(PermanentGrants.protectionColorsOf(gd, target)).contains(CardColor.BLACK);
         assertThat(PermanentGrants.protectionColorsOf(gd, beforeResolution)).contains(CardColor.BLACK);
         assertThat(PermanentGrants.protectionColorsOf(gd, afterResolution)).doesNotContain(CardColor.BLACK);
+    }
+
+    @Test
+    @DisplayName("A creature sharing a color only with another affected creature gains nothing")
+    void sharedColorIsComparedOnlyWithTheTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
+        Permanent greenWhiteCreature = harness.addToBattlefieldAndReturn(player1, new Watchwolf());
+        Permanent greenCreature = harness.addToBattlefieldAndReturn(player1, new ElvishSkysweeper());
+        harness.setHand(player1, List.of(new BatheInLight()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThat(PermanentGrants.protectionColorsOf(gd, target)).contains(CardColor.BLACK);
+        assertThat(PermanentGrants.protectionColorsOf(gd, greenWhiteCreature)).contains(CardColor.BLACK);
+        assertThat(PermanentGrants.protectionColorsOf(gd, greenCreature)).doesNotContain(CardColor.BLACK);
+    }
+
+    @Test
+    @DisplayName("An Aura of the chosen color falls off a creature that shares a color with the target")
+    void chosenColorAuraFallsOffColorSharingCreature() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new Watchwolf());
+        Permanent enchantedCreature = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new FaithsFetters());
+        aura.setAttachedTo(enchantedCreature.getId());
+        harness.setHand(player1, List.of(new BatheInLight()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        harness.handleListChoice(player1, "WHITE");
+
+        harness.assertInGraveyard(player2, "Faith's Fetters");
+        harness.assertNotOnBattlefield(player2, "Faith's Fetters");
+        harness.assertOnBattlefield(player1, "Boros Recruit");
     }
 
     @Test
