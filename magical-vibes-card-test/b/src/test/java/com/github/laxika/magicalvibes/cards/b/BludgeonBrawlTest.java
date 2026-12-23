@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.w.WeldingJar;
 import com.github.laxika.magicalvibes.cards.s.SilentSubmersible;
 import com.github.laxika.magicalvibes.cards.s.SmugglersCopter;
 import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
@@ -29,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BludgeonBrawl.class, BrassSquire.class, DarksteelRelic.class, GrizzlyBears.class, IronMyr.class,
         LeoninScimitar.class, MycosynthWellspring.class, PorcelainLegionnaire.class, TamiyosCompleation.class,
-        TitanForge.class, SmugglersCopter.class, SilentSubmersible.class})
+        TitanForge.class, SmugglersCopter.class, SilentSubmersible.class, WeldingJar.class, MindStone.class})
 class BludgeonBrawlTest extends BaseCardTest {
 
     @Test
@@ -296,5 +298,21 @@ class BludgeonBrawlTest extends BaseCardTest {
         // 2 power and +2/+0 from the Submersible's mana value.
         harness.assertLife(player2, 16);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Welding Jar made an Equipment regenerates its target, not the creature it was attached to")
+    void attachedWeldingJarRegeneratesItsTarget() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent jar = harness.addToBattlefieldAndReturn(player1, new WeldingJar());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        jar.setAttachedTo(bears.getId());
+
+        harness.activateAbility(player1, 1, null, stone.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.regenerationShieldCount(stone.getId())).isEqualTo(1);
+        assertThat(gd.regenerationShieldCount(bears.getId())).isZero();
     }
 }

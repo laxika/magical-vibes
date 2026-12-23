@@ -56,7 +56,9 @@ public class RegenerateEffectHandler implements NormalEffectHandlerBean {
                     // The target is the opponent who may draw; the creature regenerating is the source.
                     regenerationTargetId = entry.getSourcePermanentId();
                 }
-                if (entry.getSourcePermanentId() != null) {
+                // "Regenerate target ..." names its own permanent, whatever its source is attached to.
+                boolean targeted = effect instanceof RegenerateEffect regenerate && regenerate.targetsPermanent();
+                if (!targeted && entry.getSourcePermanentId() != null) {
                     Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
                     if (source != null && source.getAttachedTo() != null) {
                         regenerationTargetId = source.getAttachedTo();
