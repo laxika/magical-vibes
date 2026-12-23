@@ -66,11 +66,7 @@ public class RevealedMatchingHandCardChoiceInteractionHandler
             gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " reveals ")
                     .card(chosen).text(" — ").card(interaction.entryRevealAbility().sourceCard())
                     .text(" enters untapped.").build());
-            if (interaction.entryRevealAbility().sourceCard().hasType(
-                    com.github.laxika.magicalvibes.model.CardType.LAND)) {
-                battlefieldEntryService.processLandETBEffects(gameData, interaction.targetPlayerId(),
-                        interaction.entryRevealAbility().sourceCard());
-            }
+            battlefieldEntryService.processAnsweredLandEntry(gameData, interaction.entryRevealAbility());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

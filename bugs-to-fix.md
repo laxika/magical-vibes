@@ -5892,34 +5892,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 274. A shock land put onto the battlefield by a library search triggers enters abilities twice
-
-**Found:** 2026-12-22, card review of WWK 121 (Amulet of Vigor).
-
-Temple Garden (RAV 284) says "As this land enters, you may pay 2 life. If you don't, it enters tapped." CR 614.12a says
-that such a choice is made before the permanent enters the battlefield, and CR 603.2c says that an ability triggers only
-once each time its trigger event occurs. When Farseek puts Temple Garden onto the battlefield tapped, Amulet of Vigor
-(WWK 121) must therefore trigger once, after the payment question has been answered, and so must each landfall ability.
-
-The engine triggers those abilities twice. BattlefieldPlacementService.applyMayPayLifeOrEntersTapped asks the question
-after the land is already on the battlefield. LibraryChoiceHandlerService.placeCardsOnBattlefieldSimultaneously does not
-check whether that question is still open and calls handleCreatureEnteredBattlefield straight away, which reaches
-EtbTriggerService.processCreatureETBEffects and collects the enters triggers. When the player answers,
-MayPayLifeOrEntersTappedHandler.handle calls processLandETBEffects, which collects them all again. A land that is played
-is not affected, because SpellCastingService.playLand skips its own call while an answer is awaited. For a search that
-puts the land onto the battlefield untapped, landfall abilities still trigger twice, although Amulet of Vigor sees the
-land tapped only on the second pass.
-
-The likely fix is to ask the question before the land is placed, as MayHaveItEnterTappedEffect does through
-PreEntryChoiceSupport, so that the entry is processed once with its final state. Otherwise the search path must leave
-the enters processing of a land with an open payment question to the answer handler. RevealSubtypeOrEntersTappedHandler
-also calls processLandETBEffects after its answer and should be checked for the same problem.
-
-The failing test is AmuletOfVigorTest, "Triggers only once for a pay-life land that a search puts onto the battlefield
-tapped (CR 603.2c)". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 276. A copy of a spell forgets that the original's collect evidence, behold, teamwork or put-a-counter additional cost was paid
 
 **Found:** 2026-12-22, card review of MKM 150 (Analyze the Pollen).

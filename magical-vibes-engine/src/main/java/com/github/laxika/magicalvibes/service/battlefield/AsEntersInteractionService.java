@@ -244,6 +244,9 @@ public class AsEntersInteractionService {
             etbTriggerService.processFaceDownCreatureETBTriggers(gameData, controllerId, card);
             return;
         }
+        if (EtbTriggerService.awaitsEntersTappedAnswer(gameData, enteringPermanent)) {
+            return;
+        }
 
         boolean exchangesTextOnEntry = card.getStaticEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect.class::isInstance);

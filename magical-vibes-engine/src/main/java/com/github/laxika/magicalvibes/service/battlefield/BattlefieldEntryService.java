@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -402,6 +403,11 @@ public class BattlefieldEntryService {
 
     public void processLandETBEffects(GameData gameData, UUID controllerId, Card card) {
         triggerService.processLandETBEffects(gameData, controllerId, card);
+    }
+
+    /** Goes on with a land's entry after its "or it enters tapped" question ({@link EtbTriggerService}). */
+    public void processAnsweredLandEntry(GameData gameData, PendingMayAbility answered) {
+        triggerService.processAnsweredLandEntry(gameData, answered);
     }
 
     public void processFaceDownCreatureETBTriggers(GameData gameData, UUID controllerId, Card card) {

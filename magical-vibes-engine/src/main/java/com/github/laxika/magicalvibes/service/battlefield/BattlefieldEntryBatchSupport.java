@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -556,8 +557,17 @@ public class BattlefieldEntryBatchSupport {
     public boolean continueAsEntersChoices(GameData gameData) {
         if (!gameData.entryBatchAsEntersOpen) return false;
         while (!gameData.interaction.isAwaitingInput() && !gameData.pendingEntryBatchAsEntersIds.isEmpty()) {
-            UUID permanentId = gameData.pendingEntryBatchAsEntersIds.removeFirst();
+            UUID permanentId = gameData.pendingEntryBatchAsEntersIds.getFirst();
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            PendingMayAbility entersTappedQuestion = permanent == null || permanent.isFaceDown() ? null
+                    : EtbTriggerService.entersTappedQuestion(gameData, permanent);
+            if (entersTappedQuestion != null) {
+                gameData.pendingMayAbilities.remove(entersTappedQuestion);
+                gameData.pendingMayAbilities.addFirst(entersTappedQuestion);
+                playerInputService.processNextMayAbility(gameData);
+                return true;
+            }
+            gameData.pendingEntryBatchAsEntersIds.removeFirst();
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
             if (permanent == null || controllerId == null) continue;
             if (permanent.isFaceDown()) {

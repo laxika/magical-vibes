@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -84,9 +83,7 @@ public class RevealSubtypeOrEntersTappedHandler implements MayEffectHandlerBean 
                 log.info("Game {} - {} declines to reveal; {}{}", gameData.id,
                         player.getUsername(), ability.sourceCard().getName(), outcome);
             }
-            if (ability.sourceCard().hasType(CardType.LAND)) {
-                battlefieldEntryService.processLandETBEffects(gameData, ability.controllerId(), ability.sourceCard());
-            }
+            battlefieldEntryService.processAnsweredLandEntry(gameData, ability);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
     }

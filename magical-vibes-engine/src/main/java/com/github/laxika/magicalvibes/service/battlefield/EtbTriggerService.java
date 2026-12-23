@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
@@ -120,6 +123,9 @@ public class EtbTriggerService {
     public void processLandETBEffects(GameData gameData, UUID controllerId, Card card) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         Permanent enteringPermanent = findEnteringPermanent(gameData, card);
+        if (enteringPermanent != null && awaitsEntersTappedAnswer(gameData, enteringPermanent)) {
+            return;
+        }
         ChooseIndependentModesOnEnterEffect independentModeChoice = card.getStaticEffects().stream()
                 .filter(ChooseIndependentModesOnEnterEffect.class::isInstance)
                 .map(ChooseIndependentModesOnEnterEffect.class::cast)
@@ -558,6 +564,40 @@ public class EtbTriggerService {
             }
         });
         return found[0];
+    }
+
+    /**
+     * Whether {@code land}'s "as this land enters, you may [pay life, reveal a card]. If you don't, it enters tapped"
+     * is still unanswered. The land hasn't finished entering until it is (CR 614.12a), so its entry isn't processed
+     * by whatever put it there: the answer's handler does it, or the entry batch the land belongs to.
+     */
+    public static boolean awaitsEntersTappedAnswer(GameData gameData, Permanent land) {
+        return entersTappedQuestion(gameData, land) != null;
+    }
+
+    /** The queued question {@link #awaitsEntersTappedAnswer} is about, or {@code null} when there is none. */
+    static PendingMayAbility entersTappedQuestion(GameData gameData, Permanent land) {
+        if (!land.getCard().hasType(CardType.LAND)) {
+            return null;
+        }
+        return gameData.pendingMayAbilities.stream()
+                .filter(ability -> land.getId().equals(ability.sourcePermanentId()))
+                .filter(ability -> ability.effects().stream().anyMatch(effect ->
+                        effect instanceof MayPayLifeOrEntersTappedEffect
+                                || effect instanceof RevealSubtypeOrEntersTappedEffect))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Goes on with the entry of a land whose {@link #awaitsEntersTappedAnswer question} was just answered. A member of
+     * an open entry batch is left to the batch, which processes it in its turn.
+     */
+    public void processAnsweredLandEntry(GameData gameData, PendingMayAbility answered) {
+        if (!answered.sourceCard().hasType(CardType.LAND)
+                || gameData.pendingEntryBatchAsEntersIds.contains(answered.sourcePermanentId())) {
+            return;
+        }
+        processLandETBEffects(gameData, answered.controllerId(), answered.sourceCard());
     }
 
     private Permanent findEnteringPermanent(GameData gameData, Card card) {

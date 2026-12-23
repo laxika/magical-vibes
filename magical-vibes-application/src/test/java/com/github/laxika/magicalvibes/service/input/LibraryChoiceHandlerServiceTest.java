@@ -415,8 +415,9 @@ class LibraryChoiceHandlerServiceTest {
         verify(battlefieldEntryService, times(2)).putPermanentOntoBattlefield(
                 eq(gd), eq(player1Id), argThat(perm -> perm.isCloaked() && perm.isFaceDown()),
                 any(Set.class), any(List.class), isNull());
-        verify(battlefieldEntryService).processFaceDownCreatureETBTriggers(gd, player1Id, creature);
-        verify(battlefieldEntryService).processFaceDownCreatureETBTriggers(gd, player1Id, land);
+        verify(battlefieldEntryBatchSupport).processEntries(eq(gd), argThat(placed -> placed.size() == 2
+                && placed.stream().allMatch(perm -> perm.isCloaked() && perm.isFaceDown())
+                && placed.stream().map(Permanent::getCard).toList().containsAll(cards)));
         verify(battlefieldEntryService, never()).handleCreatureEnteredBattlefield(
                 any(), any(), any(), any(), anyBoolean());
     }

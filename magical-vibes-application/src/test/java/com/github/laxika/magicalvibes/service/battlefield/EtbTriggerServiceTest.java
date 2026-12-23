@@ -324,4 +324,20 @@ class EtbTriggerServiceTest {
         assertThat(pending.modeCount())
                 .isEqualTo(new PermanentChoiceContext.TriggeredModalTrigger.ModeCount(1, 1));
     }
+
+    @Test
+    @DisplayName("A land whose \"or it enters tapped\" question is open awaits its answer; without one it doesn't")
+    void landAwaitsItsEntersTappedAnswer() {
+        Card card = new Card();
+        card.setName("Shock Land");
+        card.setType(CardType.LAND);
+        Permanent land = new Permanent(card);
+        Permanent other = new Permanent(card);
+        gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(card, controllerId,
+                List.of(new com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect(2)),
+                com.github.laxika.magicalvibes.model.text.GameText.plain("Pay 2 life?"), null, null, land.getId(), 0));
+
+        assertThat(EtbTriggerService.awaitsEntersTappedAnswer(gameData, land)).isTrue();
+        assertThat(EtbTriggerService.awaitsEntersTappedAnswer(gameData, other)).isFalse();
+    }
 }

@@ -2998,17 +2998,11 @@ public class LibraryChoiceHandlerService
         }
 
         // Phase 2: Process ETB triggers after all permanents are on the battlefield (CR 608.2f)
-        for (int i = 0; i < placedCards.size(); i++) {
+        battlefieldEntryBatchSupport.processEntries(gameData, permanents);
+        for (int i = 0; !cloaked && i < placedCards.size(); i++) {
             Card card = placedCards.get(i);
-            Permanent perm = permanents.get(i);
-
-            if (cloaked) {
-                battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, ownerId, card);
-            } else {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, ownerId, card, null, false);
-            }
-            if (!cloaked && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                perm.setSummoningSick(false);
+            if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
+                permanents.get(i).setSummoningSick(false);
             }
         }
 

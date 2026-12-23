@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -72,9 +71,7 @@ public class MayPayLifeOrEntersTappedHandler implements MayEffectHandlerBean {
                     player.getUsername(), ability.sourceCard().getName());
         }
 
-        if (ability.sourceCard().hasType(CardType.LAND)) {
-            battlefieldEntryService.processLandETBEffects(gameData, playerId, ability.sourceCard());
-        }
+        battlefieldEntryService.processAnsweredLandEntry(gameData, ability);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 }
