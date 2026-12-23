@@ -4888,9 +4888,12 @@ public class LibraryChoiceHandlerService
         }
 
         Card chosenCard = searchCards.get(cardIndex);
-        String refusal = freeCastRefusal(gameData, player.getId(), chosenCard);
-        if (refusal != null) {
-            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, chosenCard, refusal + "."));
+        // Each face is judged alone: a land card may still be cast as its Adventure (CR 716.3a).
+        Set<SpellFace> faces = castableFaces(gameData, player.getId(), chosenCard, Integer.MAX_VALUE, Set.of(), 0);
+        if (faces.isEmpty()) {
+            String refusal = freeCastRefusal(gameData, player.getId(), chosenCard);
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, chosenCard,
+                    (refusal == null ? " can't be cast" : refusal) + "."));
             putAllExiledCardsIntoHand(gameData, sourceCards, handOwnerId);
             finishSearchAndResume(gameData);
             return;

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -3141,8 +3142,9 @@ public class GraveyardReturnSupport {
                 .map(cardId -> allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null))
                 .filter(Objects::nonNull)
                 .collect(Collectors.toCollection(ArrayList::new));
+        // A land card with an Adventure may be cast as its Adventure (CR 716.3a).
         List<Card> castableCards = otherCards.stream()
-                .filter(card -> !card.hasType(CardType.LAND))
+                .filter(CastingPermissionService::castPermissionReaches)
                 .collect(Collectors.toCollection(ArrayList::new));
         if (otherCards.isEmpty() || castableCards.isEmpty()) {
             for (Card card : otherCards) {

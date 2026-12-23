@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,7 +22,7 @@ import com.github.laxika.magicalvibes.service.spell.SplitCards;
  * spell is judged by the face or half cast, as only that one is evaluated to see whether it can be cast: a split card
  * is offered as the halves (or fused spell) that qualify (CR 709.3a), a modal double-faced card also as its back face
  * when that face qualifies (CR 712.8c), and an adventurer card also as its Adventure when the Adventure qualifies
- * (CR 716.3a). A land card or face is never offered (it is played, not cast), nor a spell whose additional costs can't
+ * (CR 716.3a), even when the card itself is a land. A land card or face is never offered (it is played, not cast), nor a spell whose additional costs can't
  * be paid when its mana cost isn't ("discard a card or pay {5}" needs only the {5}, CR 118.9, 601.2f).
  */
 @Component
@@ -50,6 +50,11 @@ public class HandFreeCastOfferSupport {
         List<HandOffer> offers = new ArrayList<>();
         List<HandOffer> adventures = new ArrayList<>();
         for (Card card : cards) {
+            Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+            if (adventure != null && qualifies.test(adventure)
+                    && canPayAdditionalCostsOfFreeCast(gameData, playerId, adventure)) {
+                adventures.add(new HandOffer(card, null, true));
+            }
             if (card.hasType(CardType.LAND) || !canPayAdditionalCostsOfFreeCast(gameData, playerId, card)) {
                 continue;
             }
@@ -64,11 +69,6 @@ public class HandFreeCastOfferSupport {
             Card backFaceCopy = modalBackFaceOffer(card, qualifies);
             if (backFaceCopy != null && canPayAdditionalCostsOfFreeCast(gameData, playerId, backFaceCopy)) {
                 offers.add(new HandOffer(backFaceCopy, null, false));
-            }
-            Card backFace = card.getBackFaceCard();
-            if (card.getCastingOption(AdventureCast.class).isPresent() && backFace != null
-                    && qualifies.test(backFace)) {
-                adventures.add(new HandOffer(card, null, true));
             }
         }
         offers.addAll(adventures);
