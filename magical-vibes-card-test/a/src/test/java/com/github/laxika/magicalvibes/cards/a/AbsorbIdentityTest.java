@@ -165,4 +165,18 @@ class AbsorbIdentityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());
     }
+
+    @Test
+    @CardUsed({AbsorbIdentity.class, FirdochCore.class, HillGiant.class})
+    @DisplayName("A noncreature Shapeshifter may become a copy too")
+    void noncreatureShapeshifterBecomesACopy() {
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        castAbsorbIdentity(target);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(core.getCard().getName()).isEqualTo("Hill Giant");
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+    }
 }

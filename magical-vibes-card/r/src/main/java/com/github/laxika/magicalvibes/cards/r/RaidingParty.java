@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.RaidingPartyEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -25,9 +23,7 @@ public class RaidingParty extends Card {
                 false,
                 null,
                 List.of(
-                        new SacrificePermanentCost(new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.ORC))),
+                        new SacrificePermanentCost(new PermanentHasSubtypePredicate(CardSubtype.ORC),
                                 "Sacrifice an Orc"),
                         new RaidingPartyEffect()
                 ),

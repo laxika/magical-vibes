@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HypnoticGrifter;
 import com.github.laxika.magicalvibes.cards.m.MadameMasque;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -118,5 +120,24 @@ class IronMongerSadisticTycoonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(villain.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({IronMongerSadisticTycoon.class, FirdochCore.class, HypnoticGrifter.class, Swamp.class})
+    @DisplayName("Puts a counter on a noncreature Villain")
+    void putsCounterOnNoncreatureVillain() {
+        addCreatureReady(player1, new IronMongerSadisticTycoon());
+        addCreatureReady(player1, new HypnoticGrifter());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setHand(player1, List.of(new Swamp()));
+        harness.setLibrary(player1, List.of(new Swamp()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(core.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

@@ -35,7 +35,7 @@ public class WrensRunPackmaster extends Card {
                 "{2}{G}: Create a 2/2 green Wolf creature token."));
 
         // Wolves you control have deathtouch.
-        addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.WOLF)));
     }
 }

@@ -43,7 +43,7 @@ public class NecromancersCovenant extends Card {
                                 List.of(CardSubtype.ZOMBIE), Set.of(), Set.of())));
 
         // Zombies you control have lifelink.
-        addStaticEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.creaturesYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.LIFELINK, Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE)));
     }
 }

@@ -10,31 +10,26 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "BLB", collectorNumber = "79")
 public class ValleyFloodcaller extends Card {
 
-    private static final PermanentPredicate FLOODCALLER_CREATURES = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentHasAnySubtypePredicate(Set.of(
-                    CardSubtype.BIRD,
-                    CardSubtype.FROG,
-                    CardSubtype.OTTER,
-                    CardSubtype.RAT))));
+    private static final PermanentPredicate FLOODCALLER_TYPES = new PermanentHasAnySubtypePredicate(Set.of(
+            CardSubtype.BIRD,
+            CardSubtype.FROG,
+            CardSubtype.OTTER,
+            CardSubtype.RAT));
 
     public ValleyFloodcaller() {
         addStaticEffect(new GrantFlashToCardTypeEffect(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))));
         addTrigger(Triggers.youCastSpell().withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
-                BoostEffect.permanentsYouControl(1, 1, FLOODCALLER_CREATURES),
-                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), FLOODCALLER_CREATURES)));
+                BoostEffect.permanentsYouControl(1, 1, FLOODCALLER_TYPES),
+                new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), FLOODCALLER_TYPES)));
     }
 }

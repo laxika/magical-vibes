@@ -21,7 +21,7 @@ public class RegalCaracal extends Card {
 
     public RegalCaracal() {
         // Other Cats you control get +1/+1 and have lifelink.
-        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.LIFELINK), Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.LIFELINK), Subjects.otherPermanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.CAT))));
 
         // When Regal Caracal enters, create two 1/1 white Cat creature tokens with lifelink.

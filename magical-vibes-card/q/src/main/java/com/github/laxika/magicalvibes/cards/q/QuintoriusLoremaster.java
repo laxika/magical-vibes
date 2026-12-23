@@ -14,9 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -45,9 +43,7 @@ public class QuintoriusLoremaster extends Card {
                 true,
                 "{1}{R}{W}",
                 List.of(
-                        new SacrificePermanentCost(new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))), "a Spirit"),
+                        new SacrificePermanentCost(new PermanentHasSubtypePredicate(CardSubtype.SPIRIT), "a Spirit"),
                         AllowCastCardsExiledWithSourceUntilEndOfTurnEffect.targeted(
                                 null, true, true)),
                 "{1}{R}{W}, {T}, Sacrifice a Spirit: Choose target card exiled with Quintorius. You may cast that card this turn without paying its mana cost."

@@ -32,7 +32,7 @@ public class ArdynTheUsurper extends Card {
     public ArdynTheUsurper() {
         addStaticEffect(new GrantKeywordEffect(
                 Set.of(Keyword.MENACE, Keyword.LIFELINK, Keyword.HASTE),
-                Subjects.creaturesYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.DEMON)));
 
         target(0, 1).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),

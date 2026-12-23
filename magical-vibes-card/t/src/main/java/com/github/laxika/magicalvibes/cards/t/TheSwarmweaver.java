@@ -28,7 +28,7 @@ public class TheSwarmweaver extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new Delirium(), new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH),
-                        Subjects.creaturesYouControl(),
+                        Subjects.permanentsYouControl(),
                         new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.INSECT, CardSubtype.SPIDER)))));
     }
 }

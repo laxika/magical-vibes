@@ -9,9 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -29,10 +27,7 @@ public class ChatterfangSquirrelGeneral extends Card {
                 false,
                 "{B}",
                 List.of(
-                        SacrificePermanentCost.x(new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)
-                        ))),
+                        SacrificePermanentCost.x(new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL)),
                         BoostEffect.target(new XValue(), new Scaled(new XValue(), -1))
                 ),
                 "{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",

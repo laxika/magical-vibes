@@ -22,7 +22,7 @@ public class DeathBaron extends Card {
 
     public DeathBaron() {
         // Skeletons you control and other Zombies you control get +1/+1 and have deathtouch.
-        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH), Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH), Subjects.otherPermanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.SKELETON, CardSubtype.ZOMBIE))));
         addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.DEATHTOUCH), Subjects.source(),
                 new PermanentHasSubtypePredicate(CardSubtype.SKELETON)));

@@ -12,9 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -27,12 +25,9 @@ import java.util.Set;
 public class MarrowGnawer extends Card {
 
     public MarrowGnawer() {
-        PermanentPredicate rat = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.RAT)
-        ));
+        PermanentPredicate rat = new PermanentHasSubtypePredicate(CardSubtype.RAT);
 
-        addStaticEffect(new GrantKeywordEffect(Keyword.FEAR, Subjects.allCreatures(), rat));
+        addStaticEffect(new GrantKeywordEffect(Keyword.FEAR, Subjects.allPermanents(), rat));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

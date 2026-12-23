@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
@@ -163,5 +164,19 @@ class UrgeToFeedTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrgeToFeed()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());
+    }
+
+    @Test
+    @CardUsed({UrgeToFeed.class, FirdochCore.class, VampireNighthawk.class})
+    @DisplayName("Only Vampire creatures can be tapped, not a noncreature Vampire")
+    void noncreatureVampireCannotBeTapped() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new VampireNighthawk());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        castUrgeToFeed(target);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(core.isTapped()).isFalse();
+        assertThat(core.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

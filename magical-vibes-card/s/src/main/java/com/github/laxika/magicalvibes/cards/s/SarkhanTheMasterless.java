@@ -13,9 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,10 +27,7 @@ public class SarkhanTheMasterless extends Card {
     public SarkhanTheMasterless() {
         addTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker(),
                 DealDamageEffect.toTargetCreature(1)
-                        .dealtBy(Subjects.controlledBy(Subjects.you(), new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.DRAGON)
-                        )))));
+                        .dealtBy(Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.DRAGON))));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

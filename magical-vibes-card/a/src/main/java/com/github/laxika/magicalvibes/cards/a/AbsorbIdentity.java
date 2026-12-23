@@ -21,7 +21,6 @@ public class AbsorbIdentity extends Card {
 
     public AbsorbIdentity() {
         PermanentPredicate shapeshiftersYouControl = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.SHAPESHIFTER),
                 new PermanentControlledBySourceControllerPredicate()));
 

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -25,10 +24,8 @@ public class DeathlessBehemoth extends Card {
                 null,
                 List.of(
                         SacrificePermanentCost.of(2, new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
                                 new PermanentHasSubtypePredicate(CardSubtype.ELDRAZI),
-                                new PermanentHasSubtypePredicate(CardSubtype.SCION)
-                        ))),
+                                new PermanentHasSubtypePredicate(CardSubtype.SCION)))),
                         ReturnCardFromGraveyardEffect.builder()
                                 .destination(GraveyardChoiceDestination.HAND)
                                 .filter(new CardIsSelfPredicate())

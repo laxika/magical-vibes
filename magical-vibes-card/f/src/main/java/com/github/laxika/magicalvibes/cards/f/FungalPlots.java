@@ -11,9 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -44,10 +42,7 @@ public class FungalPlots extends Card {
                 false,
                 null,
                 List.of(
-                        SacrificePermanentCost.of(2, new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.SAPROLING)
-                        ))),
+                        SacrificePermanentCost.of(2, new PermanentHasSubtypePredicate(CardSubtype.SAPROLING)),
                         new GainLifeEffect(2),
                         new DrawCardEffect(1)
                 ),

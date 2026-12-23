@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
@@ -210,5 +211,16 @@ class NecromancersCovenantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, covenant, Keyword.LIFELINK)).isTrue();
+    }
+
+    @Test
+    @CardUsed({NecromancersCovenant.class, FirdochCore.class})
+    @DisplayName("A noncreature Zombie has lifelink")
+    void noncreatureZombieHasLifelink() {
+        harness.addToBattlefield(player1, new NecromancersCovenant());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.LIFELINK)).isTrue();
     }
 }

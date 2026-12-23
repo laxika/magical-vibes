@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.b.BloomingBlast;
 import com.github.laxika.magicalvibes.cards.d.DruidOfTheSpade;
 import com.github.laxika.magicalvibes.cards.f.FinchFormation;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.FountainportBell;
 import com.github.laxika.magicalvibes.cards.k.KitsaOtterballElite;
 import com.github.laxika.magicalvibes.cards.m.MindSpiral;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -258,5 +260,20 @@ class ValleyFloodcallerTest extends BaseCardTest {
                 new ShorelineLooter(), new ShorelineLooter(), new ShorelineLooter(), new ShorelineLooter()));
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castSorceryWithGift(player1, 0, List.of(player2.getId()), false);
+    }
+
+    @Test
+    @CardUsed({ValleyFloodcaller.class, FirdochCore.class})
+    @DisplayName("Untaps a noncreature Bird")
+    void untapsNoncreatureBird() {
+        harness.addToBattlefield(player1, new ValleyFloodcaller());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        core.tap();
+
+        castMindSpiral();
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(core.isTapped()).isFalse();
     }
 }

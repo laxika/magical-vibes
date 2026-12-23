@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.w.WardenOfTheWall;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -145,5 +146,21 @@ class DerangedOutcastTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @CardUsed({DerangedOutcast.class, FirdochCore.class})
+    @DisplayName("Can sacrifice a noncreature Human")
+    void canSacrificeANoncreatureHuman() {
+        Permanent outcast = harness.addToBattlefieldAndReturn(player1, new DerangedOutcast());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        prepareActivation();
+
+        harness.activateAbility(player1, 0, 0, null, outcast.getId());
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+
+        assertThat(outcast.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        harness.assertInGraveyard(player1, "Firdoch Core");
     }
 }

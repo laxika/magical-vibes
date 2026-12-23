@@ -33,7 +33,7 @@ public class OgreSlumlord extends Card {
                         "Create a 1/1 black Rat creature token?"));
 
         // Rats you control have deathtouch.
-        addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.creaturesYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.DEATHTOUCH, Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.RAT)));
     }
 }

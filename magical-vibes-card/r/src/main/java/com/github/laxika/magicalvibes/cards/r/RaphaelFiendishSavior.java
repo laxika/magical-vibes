@@ -27,7 +27,7 @@ public class RaphaelFiendishSavior extends Card {
     public RaphaelFiendishSavior() {
         // Other Demons, Devils, Imps, and Tieflings you control get +1/+1 and have lifelink.
         addStaticEffect(new StaticBoostEffect(1, 1,
-                Set.of(Keyword.LIFELINK), Subjects.otherCreaturesYouControl(),
+                Set.of(Keyword.LIFELINK), Subjects.otherPermanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(
                         CardSubtype.DEMON,
                         CardSubtype.DEVIL,

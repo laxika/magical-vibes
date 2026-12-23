@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SeaGateLoremaster;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -130,5 +131,18 @@ class HeroOfGomaFadaTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Hero of Goma Fada"),
                 Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({HeroOfGomaFada.class, FirdochCore.class, GrizzlyBears.class})
+    @DisplayName("A noncreature Ally entry gives your creatures indestructible")
+    void noncreatureAllyEntryTriggers() {
+        addCreatureReady(player1, new HeroOfGomaFada());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+        harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        resolveAllTriggers();
+
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 }

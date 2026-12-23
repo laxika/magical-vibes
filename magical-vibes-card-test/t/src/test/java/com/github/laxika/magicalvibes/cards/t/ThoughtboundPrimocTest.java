@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.i.InformationDealer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -173,5 +174,18 @@ class ThoughtboundPrimocTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Thoughtbound Primoc");
         harness.assertNotOnBattlefield(player2, "Thoughtbound Primoc");
+    }
+
+    @Test
+    @CardUsed({ThoughtboundPrimoc.class, FirdochCore.class})
+    @DisplayName("Noncreature Wizards count")
+    void noncreatureWizardsCount() {
+        harness.addToBattlefield(player1, new ThoughtboundPrimoc());
+        harness.addToBattlefield(player2, new FirdochCore());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Thoughtbound Primoc");
     }
 }
