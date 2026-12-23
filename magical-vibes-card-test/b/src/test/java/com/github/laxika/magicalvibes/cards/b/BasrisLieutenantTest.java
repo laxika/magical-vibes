@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
 import com.github.laxika.magicalvibes.cards.f.FinishingBlow;
 import com.github.laxika.magicalvibes.cards.n.NiambiEsteemedSpeaker;
 import com.github.laxika.magicalvibes.cards.s.ShatterTheSky;
+import com.github.laxika.magicalvibes.cards.s.Skinrender;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -97,6 +99,7 @@ class BasrisLieutenantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking doesn't cause the Lieutenant to tap")
     void vigilanceKeepsLieutenantUntappedWhenAttacking() {
         Permanent lieutenant = addCreatureReady(player1, new BasrisLieutenant());
 
@@ -107,6 +110,7 @@ class BasrisLieutenantTest extends BaseCardTest {
 
     @Test
     @CardUsed({NiambiEsteemedSpeaker.class})
+    @DisplayName("Can't be targeted by its controller's own multicolored creature's ability")
     void protectionPreventsTargetingByYourOwnMulticoloredAbility() {
         Permanent lieutenant = harness.addToBattlefieldAndReturn(player1, new BasrisLieutenant());
         harness.setHand(player1, List.of(new NiambiEsteemedSpeaker()));
@@ -122,6 +126,7 @@ class BasrisLieutenantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not create a Knight when the Lieutenant dies without a +1/+1 counter")
     void doesNotCreateKnightWhenItselfDiesWithoutCounter() {
         Permanent lieutenant = harness.addToBattlefieldAndReturn(player1, new BasrisLieutenant());
 
@@ -132,6 +137,7 @@ class BasrisLieutenantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger when an opponent's creature with a +1/+1 counter dies")
     void doesNotTriggerForOpponentCreatureWithCounter() {
         harness.addToBattlefield(player1, new BasrisLieutenant());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new AlpineWatchdog());
@@ -144,6 +150,7 @@ class BasrisLieutenantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates only one Knight when the dying creature had several +1/+1 counters")
     void multipleCountersStillCreateOnlyOneKnight() {
         harness.addToBattlefield(player1, new BasrisLieutenant());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new AlpineWatchdog());
@@ -157,6 +164,7 @@ class BasrisLieutenantTest extends BaseCardTest {
 
     @Test
     @CardUsed({ShatterTheSky.class})
+    @DisplayName("Creates a Knight for each creature with a +1/+1 counter that dies at the same time, the Lieutenant included")
     void simultaneousDeathsCreateKnightForEachCounteredCreatureIncludingLieutenant() {
         Permanent lieutenant = harness.addToBattlefieldAndReturn(player1, new BasrisLieutenant());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new AlpineWatchdog());
@@ -174,6 +182,70 @@ class BasrisLieutenantTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Knight")).hasSize(2);
         harness.assertInGraveyard(player1, "Basri's Lieutenant");
         harness.assertInGraveyard(player1, "Alpine Watchdog");
+    }
+
+    @Test
+    @DisplayName("The Lieutenant can be the target of its own enters ability")
+    void etbCanTargetItself() {
+        harness.setHand(player1, List.of(new BasrisLieutenant()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        Permanent lieutenant = findPermanent(player1, "Basri's Lieutenant");
+        harness.handlePermanentChosen(player1, lieutenant.getId());
+        resolveAllTriggers();
+
+        assertThat(lieutenant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({Skinrender.class})
+    @DisplayName("Creates a Knight when a creature with a +1/+1 counter dies from getting more -1/-1 counters")
+    void createsKnightWhenCounteredAllyDiesFromMinusCounters() {
+        harness.addToBattlefield(player1, new BasrisLieutenant());
+        Permanent watchdog = harness.addToBattlefieldAndReturn(player1, new AlpineWatchdog());
+        watchdog.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Skinrender()));
+        harness.addMana(player2, ManaColor.BLACK, 4);
+
+        harness.castCreature(player2, 0, watchdog.getId());
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Alpine Watchdog");
+        assertThat(findPermanents(player1, "Knight")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({NiambiEsteemedSpeaker.class})
+    @DisplayName("A multicolored creature can't block the Lieutenant")
+    void multicoloredCreatureCannotBlock() {
+        addCreatureReady(player1, new BasrisLieutenant());
+        addCreatureReady(player2, new NiambiEsteemedSpeaker());
+
+        declareAttackersAndPrepareBlockers(player1, List.of(0));
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+    }
+
+    @Test
+    @CardUsed({NiambiEsteemedSpeaker.class})
+    @DisplayName("Combat damage a multicolored creature would deal to the Lieutenant is prevented")
+    void multicoloredCombatDamageIsPrevented() {
+        Permanent lieutenant = addCreatureReady(player1, new BasrisLieutenant());
+        addCreatureReady(player2, new NiambiEsteemedSpeaker());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+        harness.passBothPriorities();
+
+        assertThat(lieutenant.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player2, "Niambi, Esteemed Speaker");
     }
 
     private void destroyWithFinishingBlow(Player caster, UUID targetId) {
