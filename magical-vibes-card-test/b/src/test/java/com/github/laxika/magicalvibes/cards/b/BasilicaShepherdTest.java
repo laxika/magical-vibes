@@ -82,6 +82,26 @@ class BasilicaShepherdTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blocked Mite damages the blocker and gives no poison counters")
+    void blockedMiteGivesNoPoisonCounters() {
+        castAndResolve();
+
+        Permanent mite = findPermanent(player1, "Mite");
+        mite.setSummoningSick(false);
+        mite.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new BasilicaShepherd());
+        blocker.setBlocking(true);
+        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(mite));
+
+        resolveCombat();
+
+        assertThat(blocker.getMarkedDamage()).isEqualTo(1);
+        assertThat(findPermanents(player1, "Mite")).hasSize(1);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerPoisonCounters.getOrDefault(player2.getId(), 0)).isZero();
+    }
+
+    @Test
     @DisplayName("Both Mites give poison counters independently of the damage amount")
     void bothMitesDealCombatDamage() {
         castAndResolve();
