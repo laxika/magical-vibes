@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.SeedbornMuse;
+import com.github.laxika.magicalvibes.cards.t.TitaniasSong;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(BasaltMonolith.class)
+@CardUsed({BasaltMonolith.class, SeedbornMuse.class, TitaniasSong.class})
 class BasaltMonolithTest extends BaseCardTest {
 
     @Test
@@ -138,6 +140,44 @@ class BasaltMonolithTest extends BaseCardTest {
 
         assertThat(monolith.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A tapped Basalt Monolith cannot produce mana again")
+    void cannotTapTappedMonolithForMana() {
+        addReadyMonolith(player1, true);
+
+        assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("already tapped");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+    }
+
+    @Test
+    @DisplayName("Seedborn Muse untaps Basalt Monolith during another player's untap step but not during its controller's")
+    void untapsDuringAnotherPlayersUntapStep() {
+        Permanent monolith = addReadyMonolith(player1, true);
+        harness.addToBattlefield(player1, new SeedbornMuse());
+
+        harness.performUntapStep(player1);
+
+        assertThat(monolith.isTapped()).isTrue();
+
+        harness.performUntapStep(player2);
+
+        assertThat(monolith.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Basalt Monolith untaps normally after Titania's Song removes its abilities")
+    void untapsNormallyAfterLosingAbilities() {
+        Permanent monolith = addReadyMonolith(player1, true);
+        harness.addToBattlefield(player1, new TitaniasSong());
+
+        harness.performUntapStep(player1);
+
+        assertThat(monolith.isTapped()).isFalse();
     }
 
     private Permanent addReadyMonolith(Player player, boolean tapped) {
