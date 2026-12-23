@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.ArtificialEvolution;
+import com.github.laxika.magicalvibes.cards.c.CeruleanWisps;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -8,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.y.YavimayaCradleOfGrowth;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -262,5 +266,63 @@ class BaruFistOfKrosaTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Wurm")).isEmpty();
         harness.assertInGraveyard(player1, "Baru, Fist of Krosa");
+    }
+
+    @Test
+    @CardUsed({BaruFistOfKrosa.class, DryadArbor.class})
+    @DisplayName("Dryad Arbor entering triggers Baru and receives the bonus itself")
+    void dryadArborTriggersBaruAndIsBoosted() {
+        harness.addToBattlefield(player1, new BaruFistOfKrosa());
+        harness.setHand(player1, List.of(new DryadArbor()));
+
+        harness.playLand(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent arbor = findPermanent(player1, "Dryad Arbor");
+        assertThat(gqs.getEffectivePower(gd, arbor)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, arbor)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, arbor, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({BaruFistOfKrosa.class, CeruleanWisps.class, Forest.class, GrizzlyBears.class})
+    @DisplayName("A boosted creature keeps the bonus and trample after it stops being green")
+    void boostedCreatureKeepsBonusAfterLosingGreen() {
+        harness.addToBattlefield(player1, new BaruFistOfKrosa());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Forest(), new CeruleanWisps()));
+        harness.playLand(player1, 0);
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(gqs.getEffectiveColors(gd, bears)).containsExactly(CardColor.BLUE);
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({ArtificialEvolution.class, BaruFistOfKrosa.class, Island.class})
+    @DisplayName("Grandeur creates an Elf instead of a Wurm after Baru's text is changed from Wurm to Elf")
+    void grandeurCreatesTokenOfChangedCreatureType() {
+        harness.addToBattlefield(player1, new Island());
+        Permanent baru = harness.addToBattlefieldAndReturn(player1, new BaruFistOfKrosa());
+        harness.setHand(player1, List.of(new ArtificialEvolution(), new BaruFistOfKrosa()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, baru.getId());
+        harness.handleListChoice(player1, "WURM");
+        harness.handleListChoice(player1, "ELF");
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(gqs.hasEffectiveSubtype(gd, token, CardSubtype.ELF)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, token, CardSubtype.WURM)).isFalse();
     }
 }
