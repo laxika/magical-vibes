@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -117,9 +118,10 @@ class GoblinClearcutterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can sacrifice itself if it has the Forest subtype")
+    @DisplayName("Can sacrifice itself if it is a Forest land")
     void canSacrificeItselfIfItIsAForest() {
         Permanent clearcutter = addCreatureReady(player1, new GoblinClearcutter());
+        PermanentGrants.cardType(gd, clearcutter, CardType.LAND);
         PermanentGrants.subtype(gd, clearcutter, CardSubtype.FOREST);
 
         harness.activateAbility(player1, 0, 0, null, null);
