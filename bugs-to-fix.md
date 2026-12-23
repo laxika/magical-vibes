@@ -17927,3 +17927,37 @@ An empty list must stay legal for abilities that allow zero targets.
 
 The failing test is BarkformHarvesterTest, "Cannot be activated while cards in graveyards can't be targeted". It has not
 been run yet.
+
+---
+
+## 656. A modal double-faced land played while an effect resolves always enters with its front face up
+
+**Found:** 2026-12-23, card review of KHM 251 (Barkchannel Pathway // Tidechannel Pathway).
+
+Barkchannel Pathway (KHM 251) is a modal double-faced card with a land on each face. A player playing a modal
+double-faced card as a land chooses one of its faces that's a land before putting it onto the battlefield, and it enters
+with that face up (CR 712.9). The card's rulings add that an effect that allows a player to play a specific modal
+double-faced card lets them play it with whichever face they choose. If the card is exiled with Howltooth Hollow, whose
+ability says "You may play the exiled card without paying its mana cost if each player has no cards in hand", the player
+must be able to play it as Tidechannel Pathway.
+
+The engine never asks for the face. MayCastHandlerService.handlePlayImprintedCardChoice creates a Permanent directly
+from the physical card, so Barkchannel Pathway always enters. The other land plays made during a resolution do the same:
+MayCastHandlerService.playLandFromLibrary, the graveyard land play in MayCastHandlerService, and
+SpellCastingService.playLandFromExileDuringResolution, which calls selectedModalDoubleFacedLandFace with a fixed mode of
+0. That last method is used for madness, suspended lands and accepted CastCardEffect.play offers of an exiled land.
+Ordinary land plays from the hand, graveyard, exile and library top do honor the chosen face. All modal double-faced
+cards with two land faces are affected.
+
+These paths also decide whether the card is a land from its front face alone, so a card with a nonland front face and a
+land back face is probably never offered as a land play either. That part was not tested and should be checked with the
+fix.
+
+The likely fix is one shared method for land plays during a resolution that collects the card's land faces that may be
+played now, asks the player which one to play when there is more than one, and sets that face on the permanent as
+SpellCastingService.playLand does. The land-play legality, the entry abilities and the land-played event should all use
+the chosen face.
+
+The failing test, added from reading the code and not run, is BarkchannelPathwayTest, "Playing the card as Howltooth
+Hollow's ability resolves lets the player choose the face". It expects the player to be asked for a face after accepting
+the play, before the land enters.
