@@ -218,6 +218,8 @@ class AshadTheLoneCybermanTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.castFromHand(player1, new MindStone(), "{2}");
         resolveAllTriggers();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new MindStone()));
