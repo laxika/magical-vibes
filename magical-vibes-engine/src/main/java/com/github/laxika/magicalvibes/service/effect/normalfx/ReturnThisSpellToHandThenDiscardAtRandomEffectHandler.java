@@ -1,15 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnThisSpellToHandThenDiscardAtRandomEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import java.util.List;
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,43 +31,25 @@ public class ReturnThisSpellToHandThenDiscardAtRandomEffectHandler implements No
         return ReturnThisSpellToHandThenDiscardAtRandomEffect.class;
     }
 
+    /**
+     * The spell card itself returns to its owner's hand before the discard, so it is one of the cards that can be
+     * discarded, unless flashback exiles it instead (CR 702.34a). A copy isn't a card and joins no hand.
+     */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID ownerId = entry.getOwnerId();
-        UUID controllerId = entry.getControllerId();
-        String playerName = gameData.playerIdToName.get(controllerId);
-        Card spellCard = entry.getCard();
-        if (spellCard == null) {
+        if (entry.getCard() == null) {
             return;
         }
-
-        List<Card> hand = gameData.playerHands.get(controllerId);
-        int handSize = hand == null ? 0 : hand.size();
-
-        // The extra slot is the spell card itself, which has just returned to the same hand. A
-        // controller who is not the owner discards from their own hand, which the spell never joins,
-        // and a copy of the spell is not a card, so it never joins either.
-        boolean spellJoinsHand = !entry.isCopy() && ownerId.equals(controllerId);
-        int candidates = handSize + (spellJoinsHand ? 1 : 0);
-        if (candidates == 0) {
+        if (entry.isCastWithFlashback()) {
             entry.setReturnToHandAfterResolving(true);
-            gameLogService.append(gameData, GameLog.text(playerName + " has no cards to discard."));
-            return;
+        } else if (!entry.isCopy()) {
+            gameData.addCardToHand(entry.getOwnerId(), entry.getPhysicalCard());
+            entry.setSpellDispositionHandled(true);
+            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));
         }
-
         // Self-inflicted discard, so no opponent-discard punishers apply.
         gameData.discardCausedByOpponent = false;
-        int randomIndex = ThreadLocalRandom.current().nextInt(candidates);
-
-        if (randomIndex < handSize) {
-            entry.setReturnToHandAfterResolving(true);
-            playerInteractionSupport.discardCards(gameData, controllerId, List.of(hand.get(randomIndex)),
-                    " at random.", null);
-            return;
-        }
-
-        // The spell discarded itself: leave the default graveyard disposition in place.
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " discards ", spellCard, " at random."));
-        gameData.discarded(controllerId, spellCard);
+        playerInteractionSupport.resolveRandomDiscardCards(gameData, entry.getControllerId(),
+                entry.getCard().getName(), 1);
     }
 }

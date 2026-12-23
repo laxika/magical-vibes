@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.l.LibraryOfLeng;
 import com.github.laxika.magicalvibes.cards.k.KitsuneBlademaster;
 import com.github.laxika.magicalvibes.cards.p.PerplexingChimera;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
@@ -130,6 +131,20 @@ class HanabiBlastTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(blast);
         assertThat(LibraryHistory.countDiscarded(gd.turnHistory(), player1.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Discarding itself at random, it can be put on top of the library with Library of Leng")
+    void libraryOfLengAppliesWhenItDiscardsItself() {
+        harness.addToBattlefield(player1, new LibraryOfLeng());
+
+        castHanabiBlast(List.of(new HanabiBlast()), player2.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Hanabi Blast");
+        assertThat(LibraryHistory.countDiscarded(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     private void castHanabiBlast(List<Card> hand, java.util.UUID targetId) {
