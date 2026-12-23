@@ -680,6 +680,7 @@ final class RecordingCharacteristicState extends CharacteristicState {
 
     @Override
     public void setTokenized(boolean tokenized) {
+        log("setTokenized:" + tokenized);
         write(Characteristic.TOKEN);
         super.setTokenized(tokenized);
     }

@@ -52,7 +52,7 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
                 continue;
             }
             List<UUID> landIds = battlefield.stream()
-                    .filter(permanent -> !permanent.getCard().isToken()
+                    .filter(permanent -> !gameQueryService.isToken(gameData, permanent)
                             && gameQueryService.isLand(gameData, permanent))
                     .map(Permanent::getId)
                     .toList();
@@ -253,7 +253,7 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
     private void addCurrentLands(GameData gameData, List<UUID> ids, List<Permanent> destination) {
         for (UUID id : ids) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent != null && !permanent.getCard().isToken()
+            if (permanent != null && !gameQueryService.isToken(gameData, permanent)
                     && gameQueryService.isLand(gameData, permanent)) {
                 destination.add(permanent);
             }

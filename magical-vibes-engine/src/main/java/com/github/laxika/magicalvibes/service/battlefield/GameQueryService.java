@@ -2760,7 +2760,7 @@ public class GameQueryService {
     }
 
     private boolean isCreatureToken(GameData gameData, Permanent permanent) {
-        return permanent != null && permanent.getCard().isToken() && isCreature(gameData, permanent);
+        return permanent != null && isToken(gameData, permanent) && isCreature(gameData, permanent);
     }
 
     /**
@@ -3954,9 +3954,13 @@ public class GameQueryService {
         return isCreatureWithBonus(gameData, permanent, bonus, controllerId);
     }
 
-    /** Returns whether a permanent currently has token status, including continuous effects. */
+    /**
+     * Returns whether a permanent currently has token status, including continuous effects, or had it as it left the
+     * battlefield when {@code permanent} is its departure snapshot.
+     */
     public boolean isToken(GameData gameData, Permanent permanent) {
-        return permanent.getCard().isToken() || computeStaticBonus(gameData, permanent).tokenized();
+        return permanent.getCard().isToken() || permanent.isLastKnownToken()
+                || computeStaticBonus(gameData, permanent).tokenized();
     }
 
     private boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {

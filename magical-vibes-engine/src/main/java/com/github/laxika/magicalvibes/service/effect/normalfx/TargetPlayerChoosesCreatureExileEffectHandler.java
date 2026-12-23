@@ -53,11 +53,11 @@ public class TargetPlayerChoosesCreatureExileEffectHandler implements NormalEffe
         String cardName = entry.getCard().getName();
         List<UUID> eligibleIds = exileEffect.permanentFilter() == null
                 ? destructionSupport.collectCreatureIds(gameData, targetPlayerId,
-                        p -> !exileEffect.nontokenOnly() || !p.getCard().isToken())
+                        p -> !exileEffect.nontokenOnly() || !gameQueryService.isToken(gameData, p))
                 : destructionSupport.collectPermanentIds(gameData, targetPlayerId,
                 permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, permanent, exileEffect.permanentFilter())
-                        && (!exileEffect.nontokenOnly() || !permanent.getCard().isToken()));
+                        && (!exileEffect.nontokenOnly() || !gameQueryService.isToken(gameData, permanent)));
         if (exileEffect.greatestPowerOnly()) {
             eligibleIds = creaturesWithGreatestPower(gameData, eligibleIds);
         }

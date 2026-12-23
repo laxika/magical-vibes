@@ -76,7 +76,7 @@ public class BounceSupport {
                 for (Permanent permanent : toReturn) {
                     UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                     boolean controlledNontoken = entry.getControllerId().equals(controllerId)
-                            && !permanent.getCard().isToken();
+                            && !gameQueryService.isToken(gameData, permanent);
                     boolean returned = permanentRemovalService.removePermanentToHand(gameData, permanent);
                     if (returned) {
                         entry.rememberRemovedPermanentController(permanent.getId(), controllerId);

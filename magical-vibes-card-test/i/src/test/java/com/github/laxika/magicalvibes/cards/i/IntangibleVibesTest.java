@@ -133,4 +133,24 @@ class IntangibleVibesTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().getName().equals("Grizzly Bears"))
                 .hasSize(2);
     }
+
+    @Test
+    @CardUsed({IntangibleVibes.class, GrizzlyBears.class})
+    @DisplayName("A creature that leaves together with Intangible Vibes leaves as a token and ceases to exist")
+    void creatureLeavingTogetherWithVibesLeavesAsAToken() {
+        Permanent vibes = harness.addToBattlefieldAndReturn(player1, new IntangibleVibes());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        var removal = harness.getPermanentRemovalService();
+
+        removal.performSimultaneousRemovals(gd, List.of(vibes, bears), () -> {
+            removal.destroyPermanentToGraveyard(gd, vibes);
+            removal.destroyPermanentToGraveyard(gd, bears);
+        });
+
+        assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).singleElement()
+                .matches(DepartureHistory::wasToken);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Intangible Vibes");
+        harness.assertNotInGraveyard(player2, "Grizzly Bears");
+    }
 }

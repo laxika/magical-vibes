@@ -2326,7 +2326,7 @@ public class ConditionEvaluationService {
             }
             case SourceIsToken ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.getCard().isToken();
+                yield source != null && gameQueryService.isToken(gameData, source);
             }
             case SacrificedCardMatches c -> sacrificedPermanentMatches(gameData, ctx, c);
             case TopCardOfLibraryColor c ->

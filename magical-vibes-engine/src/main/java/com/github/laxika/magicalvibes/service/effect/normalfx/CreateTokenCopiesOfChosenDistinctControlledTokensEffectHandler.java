@@ -41,7 +41,7 @@ public class CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler impl
         }
 
         List<UUID> validIds = battlefield.stream()
-                .filter(permanent -> permanent.getCard().isToken())
+                .filter(permanent -> gameQueryService.isToken(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
@@ -68,7 +68,7 @@ public class CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler impl
         List<Card> sourceCards = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null || !permanent.getCard().isToken()
+            if (permanent == null || !gameQueryService.isToken(gameData, permanent)
                     || (!gameQueryService.isArtifact(gameData, permanent)
                     && !gameQueryService.isCreature(gameData, permanent))) {
                 continue;

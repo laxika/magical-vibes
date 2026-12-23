@@ -309,6 +309,7 @@ public class PermanentRemovalService {
                 LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, snapshot, permanent);
                 LastKnownInformation.recordCombatOpponents(gameData, snapshot, permanent);
                 recordLastKnownAttachmentCounts(gameData, snapshot);
+                snapshot.setLastKnownToken(gameQueryService.isToken(gameData, permanent));
                 snapshot.setCard(snapshotEffectivePermanentCard(gameData, permanent));
                 snapshotEffectiveSubtypes(gameData, snapshot);
                 gameData.simultaneousDyingPermanents.put(permanent.getId(), snapshot);
@@ -2525,6 +2526,7 @@ public class PermanentRemovalService {
         departureSnapshot.setLastKnownPower(powerAtDeparture);
         departureSnapshot.setLastKnownSupertypes(Set.copyOf(gameData.supertypesOf(lastKnownCard)));
         departureSnapshot.setLastKnownCard(lastKnownCard);
+        departureSnapshot.setLastKnownToken(isToken(gameData, target.getOriginalCard()));
         emitDeparture(gameData, target, departureSnapshot, lastKnownCard, controllerId, destination,
                 grantedZoneChangeAbilities, deathTriggersSuppressed);
         gameData.departedPermanentSnapshots.put(target.getCard().getId(), departureSnapshot);
@@ -2582,7 +2584,7 @@ public class PermanentRemovalService {
             lastKnown.setCard(lastKnownCard);
         }
         // A creature a continuous effect made a token leaves as one (CR 111.7), though its card isn't one.
-        lastKnown.setLastKnownToken(isToken(gameData, target.getOriginalCard()));
+        lastKnown.setLastKnownToken(lastKnown.isLastKnownToken() || isToken(gameData, target.getOriginalCard()));
         // The permanents that dealt it damage this turn, as recorded per damaging permanent too, for "whenever a
         // creature dealt damage by this creature this turn dies" (CR 603.10a).
         DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPermanent(target.getId())
@@ -3590,10 +3592,15 @@ public class PermanentRemovalService {
         return ownerId == null ? fallback : ownerId;
     }
 
-    /** Records a non-token card that currently has token status from a continuous effect. */
+    /**
+     * Records a non-token card that has token status from a continuous effect, one that left before it in the same
+     * event included (CR 603.10a).
+     */
     private boolean markDynamicToken(GameData gameData, Permanent target) {
+        Permanent batchSnapshot = gameData.simultaneousDyingPermanents.get(target.getId());
         if (target.isMergedByMutation() || target.getCard().isToken()
-                || !gameQueryService.isToken(gameData, target)) {
+                || (batchSnapshot == null || !batchSnapshot.isLastKnownToken())
+                && !gameQueryService.isToken(gameData, target)) {
             return false;
         }
         for (Card leaving : target.cardsLeavingBattlefield()) {

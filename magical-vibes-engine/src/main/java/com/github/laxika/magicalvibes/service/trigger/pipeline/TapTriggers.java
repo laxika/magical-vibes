@@ -273,7 +273,8 @@ public class TapTriggers {
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(tappingPlayerId);
         if (battlefield == null) return;
-        List<Trigger> watched = tappedPermanent.getCard().isToken() && tappedPermanent.getCard().hasType(CardType.ARTIFACT)
+        List<Trigger> watched = tappedPermanent.getCard().hasType(CardType.ARTIFACT)
+                && gameQueryService.isToken(gameData, tappedPermanent)
                 ? List.of(YOU_TAP_NONLAND_PERMANENT, YOU_TAP_ARTIFACT_TOKEN) : List.of(YOU_TAP_NONLAND_PERMANENT);
         for (Trigger trigger : watched) {
             for (Permanent perm : List.copyOf(battlefield)) {

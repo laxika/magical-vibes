@@ -37,7 +37,7 @@ public class CreateTokenCopyOfEachCreatureTokenOnBattlefieldEffectHandler implem
         Map<UUID, List<Card>> sourceCardsByController = new LinkedHashMap<>();
         for (Map.Entry<UUID, List<Permanent>> battlefieldEntry : gameData.playerBattlefields.entrySet()) {
             List<Card> sourceCards = battlefieldEntry.getValue().stream()
-                    .filter(permanent -> permanent.getCard().isToken())
+                    .filter(permanent -> gameQueryService.isToken(gameData, permanent))
                     .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
                     .map(PermanentCopierService::cardToCopy)
                     .toList();

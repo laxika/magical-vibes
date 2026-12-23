@@ -2013,6 +2013,15 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("PermanentIsTokenPredicate matches a departed permanent that an effect made a token")
+        void tokenPredicateMatchesLastKnownToken() {
+            Permanent departed = new Permanent(createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+            departed.setLastKnownToken(true);
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, departed, new PermanentIsTokenPredicate())).isTrue();
+        }
+
+        @Test
         @DisplayName("PermanentIsTransformedPredicate matches a transformed permanent")
         void transformedPredicateMatches() {
             Permanent perm = addPermanent(player1Id, createCreature("Transformed Creature", 2, 2, CardColor.GREEN));

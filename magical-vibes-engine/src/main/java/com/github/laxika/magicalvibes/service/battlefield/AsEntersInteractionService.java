@@ -281,7 +281,7 @@ public class AsEntersInteractionService {
             Permanent justEntered = enteringPermanent;
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent permanent : battlefield) {
-                    if (permanent == justEntered || permanent.getCard().isToken()
+                    if (permanent == justEntered || gameQueryService.isToken(gameData, permanent)
                             || !gameQueryService.isCreature(gameData, permanent)) {
                         continue;
                     }

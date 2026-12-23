@@ -2180,8 +2180,18 @@ public class PredicateEvaluationService {
                     permanent.isRenowned();
             case PermanentIsSuspectedPredicate ignored ->
                     permanent.isSuspected();
-            case PermanentIsTokenPredicate ignored ->
-                    permanent.getCard().isToken();
+            case PermanentIsTokenPredicate ignored -> {
+                // A continuous effect (Intangible Vibes) makes a creature represented by a card a token too.
+                if (permanent.getCard().isToken() || permanent.isLastKnownToken()) {
+                    yield true;
+                }
+                CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
+                if (layered != null) {
+                    yield layered.isTokenized();
+                }
+                yield gameData != null && !GameQueryService.isStaticEvaluationActive()
+                        && gameQueryService.isToken(gameData, permanent);
+            }
             case PermanentIsHauntedPredicate ignored ->
                     gameData != null && gameData.hauntingCardToPermanentId.containsValue(permanent.getId());
             case PermanentIsTransformedPredicate ignored ->

@@ -860,6 +860,7 @@ public class DepartureService {
                 stackSource.setLastKnownToughness(lastKnown.getLastKnownToughness());
             }
         }
+        lastKnown.setLastKnownToken(gameQueryService.isToken(gameData, permanent));
         lastKnown.setCard(permanentRemovalService.snapshotEffectivePermanentCard(gameData, permanent));
         permanentRemovalService.snapshotEffectiveSubtypes(gameData, lastKnown);
         List<TriggeredAbility> grantedAbilities =
