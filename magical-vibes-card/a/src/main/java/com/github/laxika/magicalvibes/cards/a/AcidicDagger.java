@@ -33,7 +33,7 @@ public class AcidicDagger extends Card {
                         new RegisterGlobalTriggeredAbilityAboutTargetUntilEndOfTurnEffect(new TriggeredAbility(
                                 Triggers.dealsDamageToCreature().withCombatDamageOnly().withDamagedFilter(
                                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.WALL))),
-                                new DestroyTargetPermanentEffect(Subjects.triggering(), true))),
+                                new DestroyTargetPermanentEffect(Subjects.triggering()))),
                         RegisterDelayedEventTriggerEffect.whenLeavesThisTurn(Subjects.target(),
                                 new SacrificeSelfEffect())
                 ),

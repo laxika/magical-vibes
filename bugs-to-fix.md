@@ -7,28 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 66. Acidic Dagger stops the creature it destroys from being regenerated, though its Oracle text doesn't say so
-
-**Found:** 2026-12-22, card review of MIR 291 (Acidic Dagger).
-
-Acidic Dagger says "Whenever target creature deals combat damage to a non-Wall creature this turn, destroy that non-Wall
-creature." Nothing in its Oracle text says that the creature can't be regenerated. CR 701.8c says a regeneration effect
-replaces a destruction event, and CR 701.19a says a regeneration shield protects the permanent the next time it would be
-destroyed this turn, so a damaged creature with a shield must be tapped, healed and removed from combat instead of
-dying.
-
-The constructor of AcidicDagger builds the delayed ability's effect as new
-DestroyTargetPermanentEffect(Subjects.triggering(), true). The second argument is cannotBeRegenerated, which
-DestroyTargetPermanentEffectHandler passes on to the destruction, so the regeneration shield is not applied and the
-creature is put into the graveyard.
-
-The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering()) in AcidicDagger. The Acidic Dagger row
-in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
-
-The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
-
----
-
 ## 76. Adaptive Armorer's "When an Equipment enters this way" ability still triggers while Doorkeeper Thrull stops entering artifacts from causing triggers
 
 **Found:** 2026-12-22, card review of YECL 1 (Adaptive Armorer).
