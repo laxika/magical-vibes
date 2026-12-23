@@ -81,6 +81,25 @@ class BastionMastodonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gaining vigilance after attacking doesn't untap Mastodon or remove it from combat")
+    void gainingVigilanceAfterAttackingDoesNotUntap() {
+        Permanent mastodon = addCreatureReady(player1, new BastionMastodon());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            assertThat(mastodon.isTapped()).isTrue();
+
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.activateAbility(player1, 0, null, null);
+            harness.passBothPriorities();
+
+            assertThat(gqs.hasKeyword(gd, mastodon, Keyword.VIGILANCE)).isTrue();
+            assertThat(mastodon.isTapped()).isTrue();
+            assertThat(mastodon.isAttacking()).isTrue();
+        });
+    }
+
+    @Test
     @DisplayName("Tapped summoning-sick Mastodon can activate and remains tapped")
     void canActivateWhileTappedAndSummoningSick() {
         Permanent mastodon = harness.addToBattlefieldAndReturn(player1, new BastionMastodon());
