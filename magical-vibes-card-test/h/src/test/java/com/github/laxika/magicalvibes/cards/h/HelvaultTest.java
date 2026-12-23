@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
+import com.github.laxika.magicalvibes.cards.a.AnimateDead;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.d.DawntreaderElk;
 import com.github.laxika.magicalvibes.cards.g.GatherTheTownsfolk;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -330,5 +334,49 @@ class HelvaultTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().isToken()).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({Pacifism.class, HolyStrength.class, AnimateDead.class, EidolonOfBlossoms.class})
+    @DisplayName("Every Aura exiled with it returns, each enchanting what its owner chooses; one with nothing to enchant stays (CR 303.4f, 303.4g)")
+    void deathReturnsEveryAura() {
+        Permanent helvault = harness.addToBattlefieldAndReturn(player1, new Helvault());
+        Permanent elk = harness.addToBattlefieldAndReturn(player1, new DawntreaderElk());
+        Permanent eidolon = harness.addToBattlefieldAndReturn(player2, new EidolonOfBlossoms());
+        AnimateDead stays = new AnimateDead();
+        harness.inMutationScope(() -> {
+            gd.addToExile(player1.getId(), new HolyStrength(), helvault.getId());
+            gd.addToExile(player1.getId(), stays, helvault.getId());
+            gd.addToExile(player2.getId(), new Pacifism(), helvault.getId());
+            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault);
+        });
+        harness.passBothPriorities();
+
+        harness.handlePermanentChosen(player1, elk.getId());
+        harness.handlePermanentChosen(player2, elk.getId());
+
+        assertThat(findPermanent(player1, "Holy Strength").getAttachedTo()).isEqualTo(elk.getId());
+        assertThat(findPermanent(player2, "Pacifism").getAttachedTo()).isEqualTo(elk.getId());
+        assertThat(gd.findExiledCard(stays.getId())).isNotNull();
+        assertThat(eidolon.getAttachedTo()).isNull();
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Eidolon of Blossoms"));
+    }
+
+    @Test
+    @CardUsed({Clone.class})
+    @DisplayName("A Clone exiled with it still chooses what to copy as it returns")
+    void deathReturnsACloneThatCopies() {
+        Permanent helvault = harness.addToBattlefieldAndReturn(player1, new Helvault());
+        Permanent elk = harness.addToBattlefieldAndReturn(player1, new DawntreaderElk());
+        harness.inMutationScope(() -> {
+            gd.addToExile(player1.getId(), new Clone(), helvault.getId());
+            harness.getPermanentRemovalService().removePermanentToGraveyard(gd, helvault);
+        });
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, elk.getId());
+
+        assertThat(countPermanents(player1, "Dawntreader Elk")).isEqualTo(2);
     }
 }

@@ -1769,35 +1769,6 @@ creature sacrificed for the original".
 
 ---
 
-## 85. Returning all cards exiled with a permanent returns only one Aura and leaves every other Aura in exile
-
-**Found:** 2026-12-22, card review of WWK 1 (Admonition Angel).
-
-Admonition Angel (WWK 1) says "When this creature leaves the battlefield, return all cards exiled with it to the
-battlefield under their owners' control." Its landfall ability can exile any number of Auras over several turns. CR
-303.4f says that when an Aura enters the battlefield other than by resolving as an Aura spell, and the effect doesn't
-specify what it will enchant, the player it enters under chooses what it enchants. Only an Aura with nothing legal to
-enchant remains in its current zone (CR 303.4g). So every exiled Aura that has a legal object or player to enchant must
-return.
-
-The engine returns only one of them. ReturnAllCardsExiledWithSourceEffectHandler.returnCards goes through the exiled
-cards and stores the first Aura that has a legal host in the single variable auraAwaitingHost. Every later Aura is
-skipped by the auraAwaitingHost == null check, and is neither put in the list of other returning cards nor queued. After
-the other cards have entered, beginAuraReturnChoice is called once, for the stored Aura.
-PendingAuraPlacementContinuation.apply puts that Aura onto the battlefield and resumes the resolution, but nothing asks
-about the remaining Auras. They stay in exile, and because the ability that returns them has already resolved, they
-never come back. The handler is shared, so other cards that use ReturnAllCardsExiledWithSourceEffect and can exile
-several Auras, such as Synod Sanctum and Helvault, are affected too.
-
-The likely fix is to collect every returning Aura with its legal hosts and ask for each one's host in turn, as Warp
-World does with its pending Aura choices, and then put the Auras onto the battlefield together with the other returned
-cards. The legal hosts should still be taken from what was on the battlefield before the batch entered, as they are now.
-
-The failing test is in AdmonitionAngelTest: "Every exiled Aura returns when the Angel leaves, not only the first (CR
-303.4f)".
-
----
-
 ## 86. Choosing a new target for a copied ability treats the original's X as 0
 
 **Found:** 2026-12-22, card review of WHO 33 (Adric, Mathematical Genius).
