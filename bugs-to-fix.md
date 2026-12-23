@@ -4978,34 +4978,6 @@ It has not been run yet.
 
 ---
 
-## 520. Teamwork isn't offered in the cast session when a creature with negative power lowers the sum of the caster's creatures below the required power
-
-**Found:** 2026-12-22, card review of MSH 46 (Atlantis Attacks).
-
-Atlantis Attacks (MSH 46) has teamwork 4: "As an additional cost to cast this spell, you may tap any number of creatures
-you control with total power 4 or more" (CR 702.194a). The caster chooses which creatures to tap, so a player with two
-untapped 2/2 creatures and an untapped -1/1 creature can pay by tapping only the two 2/2 creatures. A negative power
-counts as negative only for a creature that is actually tapped for the cost (CR 107.1b).
-
-The cast session, used for example when the spell is cast by cascade, doesn't offer teamwork in that situation.
-CastAnnouncer.allModesAnswer decides whether the cost is payable by comparing the required power with
-CastCostQuestions.totalPower over every candidate creature. That method adds up the effective powers, negative ones
-included, so it gets 3 and leaves out the answer that pays the cost and chooses every mode. The TeamworkCost case of
-CastAnnouncer.announceChoosingCost makes the same comparison, so teamwork spells that don't choose modes with it are
-treated as if the cost had been declined, without asking. The other availability checks,
-PowerBasedTapCostHandler.available, CastingPermissionService.hasAvailableTeamworkPayment and
-ValidTargetService.hasAvailableTeamworkPayment, already count a negative power as 0.
-
-The likely fix is for both checks in CastAnnouncer to use the greatest total power the candidates can reach, which is
-the sum of their positive powers, for example by asking TeamworkCostHandler.canPay. CastCostQuestions.totalPower also
-has a caller that uses it to read the power of a single creature, so it shouldn't simply be changed for every caller.
-The validation of the creatures actually chosen must keep counting negative powers.
-
-The failing test is AtlantisAttacksTest, "Cast by cascade, teamwork is offered even if the caster also controls a
-creature with negative power". It has not been run yet; the defect was confirmed by reading the code.
-
----
-
 ## 523. A Commander deck can't designate two commanders, so partner abilities such as Atreus, Impulsive Son's "Partner—Father & son" do nothing
 
 **Found:** 2026-12-22, card review of SLD 2212 (Atreus, Impulsive Son).

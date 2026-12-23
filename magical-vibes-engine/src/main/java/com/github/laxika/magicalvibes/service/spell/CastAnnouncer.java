@@ -451,7 +451,7 @@ public class CastAnnouncer {
         }
         List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, cost);
         boolean payable = cost instanceof TeamworkCost teamwork
-                ? castCostQuestions.totalPower(gameData, candidates) >= teamwork.requiredPower()
+                ? castCostQuestions.greatestTotalPower(gameData, candidates) >= teamwork.requiredPower()
                 : !candidates.isEmpty();
         return payable ? Map.of(PAY_FOR_ALL_MODES, ChoiceContext.CastStepChoice.ALL_MODES) : Map.of();
     }
@@ -1991,7 +1991,7 @@ public class CastAnnouncer {
         switch (cost) {
             case TeamworkCost teamwork -> {
                 CostCandidates question = castCostQuestions.choosingCost(gameData, playerId, cast, key, teamwork);
-                if (castCostQuestions.totalPower(gameData, question.permanents()) < teamwork.requiredPower()) {
+                if (castCostQuestions.greatestTotalPower(gameData, question.permanents()) < teamwork.requiredPower()) {
                     if (allModesCost) {
                         throw new IllegalStateException("The additional cost of " + face.getName()
                                 + " can't be paid");

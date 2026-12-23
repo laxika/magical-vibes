@@ -870,6 +870,14 @@ public class CastCostQuestions {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /**
+     * The greatest total power any of the permanents {@code permanentIds} have together: a negative power lowers the
+     * total only of a choice that takes it (CR 107.1b), so it counts as none.
+     */
+    int greatestTotalPower(GameData gameData, List<UUID> permanentIds) {
+        return permanentIds.stream().mapToInt(id -> Math.max(0, totalPower(gameData, List.of(id)))).sum();
+    }
+
     /** The total power of the permanents {@code permanentIds}. */
     int totalPower(GameData gameData, List<UUID> permanentIds) {
         int total = 0;
