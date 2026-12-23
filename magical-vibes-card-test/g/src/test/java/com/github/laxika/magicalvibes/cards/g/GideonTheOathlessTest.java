@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GideonTheOathless.class, GrizzlyBears.class, ChandraNalaar.class, Shock.class})
+@CardUsed({GideonTheOathless.class, GrizzlyBears.class, ChandraNalaar.class, Shock.class,
+        WordOfSeizing.class})
 class GideonTheOathlessTest extends BaseCardTest {
 
     @Test
@@ -110,5 +112,39 @@ class GideonTheOathlessTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return planeswalker;
+    }
+
+    @Test
+    @DisplayName("The opponent who activated the loyalty ability is dealt the damage after losing the planeswalker")
+    void loyaltyDamageGoesToTheActivatingPlayer() {
+        harness.addToBattlefield(player1, new GideonTheOathless());
+        Permanent chandra = addReadyPlaneswalker(player2, new ChandraNalaar(), 4);
+        harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(chandra),
+                null, player1.getId());
+
+        harness.setHand(player1, List.of(new WordOfSeizing()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castAndResolveInstant(player1, 0, chandra.getId());
+        harness.assertOnBattlefield(player1, "Chandra Nalaar");
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("The opponent whose creature entered is dealt the damage after losing the creature")
+    void enterDamageGoesToThePlayerItEnteredUnder() {
+        harness.addToBattlefield(player1, new GideonTheOathless());
+        Permanent bears = harness.enterBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.setHand(player1, List.of(new WordOfSeizing()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
     }
 }

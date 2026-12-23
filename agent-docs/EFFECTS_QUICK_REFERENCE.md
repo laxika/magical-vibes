@@ -1433,7 +1433,9 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
   PermanentIsHostOfSourceAuraPredicate())` (Illusionist's Bracers)
   and “an ability of [a permanent]” `.withSource(permanentPredicate)` (Ceaseless Searblades, “of a Chandra
   planeswalker” Keral Keep Disciples, “this creature's outlast ability” `new PermanentIsSourceCardPredicate()`,
-  Herald of Anafenza). `SpellTriggers.activationTriggers` judges the kind, the source and the ability's options
+  Herald of Anafenza), “of an artifact they control” also `.ofPermanentTheyControl()` (Avalanche of Sector 7;
+  “deals damage to that player” is `Subjects.targetPlayer()`, whoever controls the permanent by then). An outlast
+  ability is built with `ActivatedAbility.outlast(cost)`, which marks it. `SpellTriggers.activationTriggers` judges the kind, the source and the ability's options
   itself
 - On a block or "becomes blocked by a creature" ability, of
   the creature or of an Aura or Equipment, a permanent target the card doesn't declare is "that creature": the

@@ -846,6 +846,10 @@ public class SpellTriggers {
         if (trigger.kind() != null && !trigger.kind().matches(activation.ability())) {
             return false;
         }
+        if (trigger.controlledByActivator()
+                && !activation.activatingPlayerId().equals(activation.activatedPermanentControllerId())) {
+            return false;
+        }
         if (trigger.source() != null) {
             if (activation.activatedPermanent() == null) return false;
             FilterContext filterContext = watcher == null

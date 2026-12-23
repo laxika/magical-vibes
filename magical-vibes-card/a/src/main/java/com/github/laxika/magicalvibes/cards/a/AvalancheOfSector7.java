@@ -19,7 +19,8 @@ public class AvalancheOfSector7 extends Card {
         PermanentCount opponentArtifacts =
                 new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.OPPONENTS);
         addStaticEffect(new SetPowerToughnessToAmountEffect(opponentArtifacts, new Fixed(3)));
-        addTrigger(Triggers.opponentActivatesAbility().withSource(new PermanentIsArtifactPredicate()),
-                DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 1));
+        addTrigger(Triggers.opponentActivatesAbility().withSource(new PermanentIsArtifactPredicate())
+                        .ofPermanentTheyControl(),
+                DealDamageEffect.to(Subjects.targetPlayer(), 1));
     }
 }

@@ -21,7 +21,8 @@ import java.util.Objects;
  *               {@code null} for anything; see {@link #withPayment}
  */
 public record AbilityTrigger(AbilityEvent event, PlayerRelation player, PermanentPredicate source, AbilityKind kind,
-                             StackEntryPredicate stackEntry, ActivationPayment payment)
+                             StackEntryPredicate stackEntry, ActivationPayment payment,
+                             boolean controlledByActivator)
         implements Trigger {
 
     public AbilityTrigger {
@@ -30,19 +31,19 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
     }
 
     public AbilityTrigger(AbilityEvent event, PlayerRelation player) {
-        this(event, player, null, null, null, null);
+        this(event, player, null, null, null, null, false);
     }
 
     /** This trigger for an ability of a permanent that matches {@code source} only. */
     public AbilityTrigger withSource(PermanentPredicate source) {
         return new AbilityTrigger(event, player, Objects.requireNonNull(source, "source"), kind, stackEntry,
-                payment);
+                payment, controlledByActivator);
     }
 
     /** This trigger for an activated ability of {@code kind} only. */
     public AbilityTrigger withKind(AbilityKind kind) {
         return new AbilityTrigger(event, player, source, Objects.requireNonNull(kind, "kind"), stackEntry,
-                payment);
+                payment, controlledByActivator);
     }
 
     /**
@@ -53,7 +54,7 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
      */
     public AbilityTrigger withStackEntryFilter(StackEntryPredicate stackEntry) {
         return new AbilityTrigger(event, player, source, kind, Objects.requireNonNull(stackEntry, "stackEntry"),
-                payment);
+                payment, controlledByActivator);
     }
 
     /**
@@ -64,7 +65,16 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
      */
     public AbilityTrigger withPayment(ActivationPayment payment) {
         return new AbilityTrigger(event, player, source, kind, stackEntry,
-                Objects.requireNonNull(payment, "payment"));
+                Objects.requireNonNull(payment, "payment"), controlledByActivator);
+    }
+
+    /**
+     * This trigger for an ability of a permanent the activating player controls only ("an ability of an artifact they
+     * control"), which leaves out another player's permanent with an ability any player may activate (CR 602.2). Its
+     * controller is the one it had as the activation began, before the costs were paid.
+     */
+    public AbilityTrigger ofPermanentTheyControl() {
+        return new AbilityTrigger(event, player, source, kind, stackEntry, payment, true);
     }
 
     /**
@@ -72,7 +82,7 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
      * activation collector reads every ability of an event by this trigger, and judges the filters itself.
      */
     public AbilityTrigger unfiltered() {
-        return source == null && kind == null && stackEntry == null && payment == null
+        return source == null && kind == null && stackEntry == null && payment == null && !controlledByActivator
                 ? this : new AbilityTrigger(event, player);
     }
 

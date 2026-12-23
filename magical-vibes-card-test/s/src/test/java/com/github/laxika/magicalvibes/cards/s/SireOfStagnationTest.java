@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SireOfStagnation.class, Forest.class, GrizzlyBears.class, Mountain.class, LeylineOfSanctity.class})
+@CardUsed({SireOfStagnation.class, Forest.class, GrizzlyBears.class, Mountain.class, LeylineOfSanctity.class,
+        WordOfSeizing.class})
 class SireOfStagnationTest extends BaseCardTest {
 
     @Test
@@ -133,5 +136,26 @@ class SireOfStagnationTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(firstExiled, secondExiled);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDrawn, secondDrawn);
+    }
+
+    @Test
+    @DisplayName("The opponent whose land entered exiles the cards after losing the land")
+    void thePlayerTheLandEnteredUnderExiles() {
+        harness.addToBattlefield(player1, new SireOfStagnation());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+        Card firstExiled = new Forest();
+        Card secondExiled = new Mountain();
+        harness.setLibrary(player2, List.of(firstExiled, secondExiled));
+        var land = harness.enterBattlefieldAndReturn(player2, new Forest());
+
+        harness.setHand(player1, List.of(new WordOfSeizing()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castAndResolveInstant(player1, 0, land.getId());
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(firstExiled, secondExiled);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
     }
 }
