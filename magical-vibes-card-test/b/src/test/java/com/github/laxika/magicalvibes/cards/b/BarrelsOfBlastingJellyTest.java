@@ -48,6 +48,48 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability does nothing when its target is gone, but its costs stay paid")
+    void damageAbilityFizzlesWhenItsTargetIsGone() {
+        harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
+        harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Badgermole());
+        harness.addMana(player1, ManaColor.COLORLESS, 10);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Badgermole");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Barrels of Blasting Jelly");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Mana made by the first ability can pay for the damage ability")
+    void filteredManaPaysForDamageAbility() {
+        harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Badgermole());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        harness.activateAbility(player1, 0, 1, null, target.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Badgermole");
+    }
+
+    @Test
+    @DisplayName("Mana ability works while the artifact is tapped and doesn't use the stack")
     void manaAbilityWorksWhileTappedAndResolvesWithoutUsingTheStack() {
         Permanent jelly = harness.addToBattlefieldAndReturn(player1, new BarrelsOfBlastingJelly());
         jelly.tap();
@@ -63,6 +105,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mana ability can be activated again during the opponent's turn")
     void manaAbilityCanBeUsedAgainDuringTheOpponentsTurn() {
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -78,6 +121,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each copy has its own once-each-turn limit on its mana ability")
     void eachPermanentHasItsOwnManaActivationLimit() {
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
@@ -93,6 +137,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unpaid attempt at the mana ability is refused and doesn't use up the turn's activation")
     void manaAbilityRequiresPayment() {
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
 
@@ -106,6 +151,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability can follow the mana ability in the same turn and can target your own creature")
     void manaActivationDoesNotPreventDamageAbilityAndOwnCreatureIsLegal() {
         Permanent jelly = harness.addToBattlefieldAndReturn(player1, new BarrelsOfBlastingJelly());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Badgermole());
@@ -125,6 +171,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability can't target a player")
     void damageAbilityCannotTargetAPlayer() {
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -137,6 +184,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability can't be activated while the artifact is tapped")
     void damageAbilityRequiresAnUntappedSource() {
         Permanent jelly = harness.addToBattlefieldAndReturn(player1, new BarrelsOfBlastingJelly());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Badgermole());
@@ -153,6 +201,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability needs five mana, and nothing is paid when it can't be afforded")
     void damageAbilityRequiresFiveManaBeforeSacrificing() {
         Permanent jelly = harness.addToBattlefieldAndReturn(player1, new BarrelsOfBlastingJelly());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Badgermole());
@@ -168,6 +217,7 @@ class BarrelsOfBlastingJellyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage ability can't target a noncreature artifact")
     void damageAbilityCannotTargetANoncreatureArtifact() {
         harness.addToBattlefield(player1, new BarrelsOfBlastingJelly());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BarrelsOfBlastingJelly());
