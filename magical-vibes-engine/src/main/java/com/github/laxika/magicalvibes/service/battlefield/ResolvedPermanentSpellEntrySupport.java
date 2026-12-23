@@ -128,7 +128,9 @@ public class ResolvedPermanentSpellEntrySupport {
 
     private void registerBeheldCardReturn(GameData gameData, StackEntry entry, Permanent source) {
         Card beheldCard = entry.getBeheldCard();
-        if (beheldCard == null || gameData.findExiledCard(beheldCard.getId()) == null) {
+        // A copy's permanent may have returned the card already, and something else exiled it since.
+        if (beheldCard == null
+                || !gameData.isInExileStay(beheldCard.getId(), entry.getBeheldCardExileEntryVersion())) {
             return;
         }
         UUID ownerId = entry.getBeheldCardOwnerId() != null

@@ -8145,6 +8145,8 @@ public class SpellCastingService {
         if (cast.beholdPayment() != null) {
             entry.setBeheldCard(cast.beholdPayment().card());
             entry.setBeheldCardOwnerId(cast.beholdPayment().ownerId());
+            entry.setBeheldCardExileEntryVersion(
+                    gameData.exileEntryVersions.getOrDefault(cast.beholdPayment().card().getId(), 0L));
         }
         entry.setModalModeCount(cast.modalModeCount());
         if (permanentSpell) {

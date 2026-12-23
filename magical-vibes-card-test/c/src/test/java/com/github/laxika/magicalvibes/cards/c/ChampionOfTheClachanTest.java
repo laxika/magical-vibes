@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.b.BoggartPrankster;
 import com.github.laxika.magicalvibes.cards.k.KinscaerSentry;
 import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
@@ -184,5 +185,68 @@ class ChampionOfTheClachanTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Champion of the Clachan");
         assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(beheldCard);
+    }
+
+    /** Casts Champion beholding {@code beheldCard} from hand and copies it; the token has entered, the original hasn't. */
+    private Permanent copyChampionBeholding(Card beheldCard) {
+        Card champion = new ChampionOfTheClachan();
+        harness.setHand(player1, List.of(champion, beheldCard, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castCreatureWithBeholdHandCard(player1, 0, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, champion.getId());
+        harness.passBothPriorities();
+        return findPermanent(player1, "Champion of the Clachan");
+    }
+
+    private void putIntoGraveyard(Permanent permanent) {
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+    }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("The token a copy becomes returns the card exiled for the original's cost, and the original then nothing")
+    void copyReturnsTheBeheldCard() {
+        Card beheldCard = new KinscaerSentry();
+        Permanent token = copyChampionBeholding(beheldCard);
+        assertThat(token.getCard().isToken()).isTrue();
+        harness.passBothPriorities();
+        Permanent original = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> !permanent.getCard().isToken()).findFirst().orElseThrow();
+
+        putIntoGraveyard(token);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(beheldCard);
+
+        exileFromHand(beheldCard);
+        putIntoGraveyard(original);
+        harness.passBothPriorities();
+        assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("The original doesn't return a card its copy returned and something else exiled before the original entered")
+    void originalEnteringAfterTheCardWasExiledAgainReturnsNothing() {
+        Card beheldCard = new KinscaerSentry();
+        Permanent token = copyChampionBeholding(beheldCard);
+        putIntoGraveyard(token);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(beheldCard);
+        exileFromHand(beheldCard);
+
+        harness.passBothPriorities();
+        putIntoGraveyard(findPermanent(player1, "Champion of the Clachan"));
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(beheldCard.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    private void exileFromHand(Card card) {
+        gd.playerHands.get(player1.getId()).remove(card);
+        gd.addToExile(player1.getId(), card);
     }
 }

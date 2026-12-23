@@ -531,6 +531,9 @@ public class CopySupport {
         copy.setPutCounterCostPaid(source.isPutCounterCostPaid());
         // ... with what a behold cost beheld and the creature type it named, which the copy's effects read.
         copy.setBeholdCostPaid(source.isBeholdCostPaid());
+        copy.setBeheldCard(source.getBeheldCard());
+        copy.setBeheldCardOwnerId(source.getBeheldCardOwnerId());
+        copy.setBeheldCardExileEntryVersion(source.getBeheldCardExileEntryVersion());
         copy.setBeholdChosenSubtype(source.getBeholdChosenSubtype());
         copy.setBeholdPower(source.getBeholdPower());
         copy.setBeholdPermanentId(source.getBeholdPermanentId());

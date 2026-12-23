@@ -383,7 +383,7 @@ Owner: `PsychicBattleSupport` (`GroupRetarget`), `TargetLegalityService.newTarge
 Why: judging the raw card lost the X, the modes and all but one kind of target; whole-list validation refused every change beside an illegal unchanged target, and without the start a player could stop after a change that broke a constraint.
 
 ### A copy of a spell keeps the costs paid for the original (CR 707.10)
-`CopySupport.createCopyStackEntry` copies each cast decision and each object used to pay: the alternative cost and its own flag (evoke, prowl, spectacle, madness, overload, warp, sneak with what it attacks), kicker and the other optional costs, and the sacrificed, exiled, delved and revealed cards. A `StackEntry` field recording how a spell was cast belongs there too, unless it is about mana (no object) or about the moment of casting (a copy isn't cast).
+`CopySupport.createCopyStackEntry` copies each cast decision and each object used to pay: the alternative cost and its own flag (evoke, prowl, spectacle, madness, overload, warp, sneak with what it attacks), kicker and the other optional costs, and the sacrificed, exiled, delved, revealed and beheld cards. A `StackEntry` field recording how a spell was cast belongs there too, unless it is about mana (no object) or about the moment of casting (a copy isn't cast). A beheld card carries its exile stay, so the second of the two permanents returns nothing once the first returned it.
 Owner: `CopySupport`, `ResolvedPermanentSpellEntrySupport`.
 Why: a copy of a spell cast for spectacle, prowl or evoke acted as one cast for its mana cost.
 

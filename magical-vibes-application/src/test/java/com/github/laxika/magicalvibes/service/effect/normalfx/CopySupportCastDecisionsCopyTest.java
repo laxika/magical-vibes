@@ -110,4 +110,20 @@ class CopySupportCastDecisionsCopyTest {
         assertThat(copy.getRevealedPowerCostCard()).isSameAs(revealed);
         assertThat(copy.getRevealedPowerCostCardLastKnownPower()).isEqualTo(6);
     }
+
+    @Test
+    @DisplayName("The card beheld and exiled, with its exile stay, is kept by a spell copy and by a simulation's copy")
+    void beheldCardAndItsExileStayAreCopied() {
+        Card beheld = card("Beheld");
+        UUID ownerId = UUID.randomUUID();
+        original.setBeheldCard(beheld);
+        original.setBeheldCardOwnerId(ownerId);
+        original.setBeheldCardExileEntryVersion(4);
+
+        assertThat(List.of(copy(), new StackEntry(original))).allSatisfy(copy -> {
+            assertThat(copy.getBeheldCard()).isSameAs(beheld);
+            assertThat(copy.getBeheldCardOwnerId()).isEqualTo(ownerId);
+            assertThat(copy.getBeheldCardExileEntryVersion()).isEqualTo(4);
+        });
+    }
 }

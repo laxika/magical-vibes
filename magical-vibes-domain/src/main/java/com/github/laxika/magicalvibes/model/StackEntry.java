@@ -538,8 +538,11 @@ public class StackEntry {
     @Setter private Card revealedPowerCostCard;
     /** The revealed card's last power while it remained in its owner's hand. */
     @Setter private int revealedPowerCostCardLastKnownPower;
+    /** The card beheld and exiled to pay this spell's additional cost, until the permanent it becomes enters. */
     @Setter private Card beheldCard;
     @Setter private UUID beheldCardOwnerId;
+    /** The exile stay {@link #beheldCard} was put into as the cost was paid: once it left, it is a new object (CR 400.7). */
+    @Setter private long beheldCardExileEntryVersion;
     @Setter private CardSubtype beholdChosenSubtype;
     /**
      * The subtype chosen for this object: a creature type chosen as it was cast, or the subtype a
@@ -1792,6 +1795,7 @@ public class StackEntry {
         this.revealedPowerCostCardLastKnownPower = source.revealedPowerCostCardLastKnownPower;
         this.beheldCard = source.beheldCard;
         this.beheldCardOwnerId = source.beheldCardOwnerId;
+        this.beheldCardExileEntryVersion = source.beheldCardExileEntryVersion;
         this.beholdChosenSubtype = source.beholdChosenSubtype;
         this.chosenSubtype = source.chosenSubtype;
         this.chosenCardName = source.chosenCardName;
@@ -2486,6 +2490,7 @@ public class StackEntry {
         this.revealedPowerCostCardLastKnownPower = 0;
         this.beheldCard = null;
         this.beheldCardOwnerId = null;
+        this.beheldCardExileEntryVersion = 0;
         this.beholdChosenSubtype = null;
         this.chosenSubtype = null;
         this.chosenCardName = null;
