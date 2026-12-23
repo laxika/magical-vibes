@@ -8654,6 +8654,13 @@ public class GameData {
         return false;
     }
 
+    /** Records that the ability which exiled the card {@code cardId} face down lets nobody look at it (CR 406.3). */
+    public void recordExiledWithoutLook(UUID cardId) {
+        synchronized (exiledCards) {
+            exiledCards.replaceAll(exiled -> exiled.card().getId().equals(cardId) ? exiled.withoutLook() : exiled);
+        }
+    }
+
     /** Records {@code exilerId} as the player who exiled the card {@code cardId} (a fetch counter's "exiled by you"). */
     public boolean recordExiler(UUID cardId, UUID exilerId) {
         synchronized (exiledCards) {

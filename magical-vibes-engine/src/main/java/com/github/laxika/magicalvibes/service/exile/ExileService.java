@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.model.ExilePlayGrantBySource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -73,6 +75,7 @@ public class ExileService {
      */
     public void exileCardFaceDown(GameData gameData, UUID ownerId, Card card, UUID sourcePermanentId) {
         gameData.addToExile(ownerId, card, sourcePermanentId, true);
+        recordWhetherAnyoneMayLook(gameData, card, sourcePermanentId);
         grantSourcePlayPermission(gameData, card, sourcePermanentId);
     }
 
@@ -80,6 +83,7 @@ public class ExileService {
     public void exileCardFaceDown(GameData gameData, UUID ownerId, Card card, UUID sourcePermanentId,
                                   UUID exilerId) {
         gameData.addToExile(ownerId, card, sourcePermanentId, true, exilerId);
+        recordWhetherAnyoneMayLook(gameData, card, sourcePermanentId);
         grantSourcePlayPermission(gameData, card, sourcePermanentId);
     }
 
@@ -93,6 +97,32 @@ public class ExileService {
             gameData.setImprintedCard(source.getCard(), card);
         }
         gameData.associateExiledCardWithSource(card.getId(), sourcePermanentId);
+        recordWhetherAnyoneMayLook(gameData, card, sourcePermanentId);
+    }
+
+    /**
+     * Records on a card just exiled face down with {@code sourcePermanentId} whether the exiling ability lets nobody
+     * look at it (CR 406.3): read from the resolving ability's card when that ability is the source's, which keeps the
+     * abilities its source had (CR 113.7a), else from the source as it is now (a replacement).
+     */
+    private void recordWhetherAnyoneMayLook(GameData gameData, Card card, UUID sourcePermanentId) {
+        if (sourcePermanentId == null || !gameData.isExiledFaceDown(card.getId())) {
+            return;
+        }
+        StackEntry resolving = gameData.resolvingEntry != null
+                ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
+        Card source = null;
+        if (resolving != null && sourcePermanentId.equals(resolving.getSourcePermanentId())) {
+            source = resolving.getCard();
+        } else {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
+            if (permanent != null) {
+                source = permanent.getCard();
+            }
+        }
+        if (source != null && FaceDownVisibility.exilesWithoutLook(source)) {
+            gameData.recordExiledWithoutLook(card.getId());
+        }
     }
 
     /**

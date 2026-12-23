@@ -218,7 +218,13 @@ class ParallelThoughtsTest extends BaseCardTest {
     @Test
     @DisplayName("Neither player may inspect the face-down pile")
     void faceDownPileIsHiddenFromBothPlayers() throws Exception {
-        UUID sourcePermanentId = setupWithPile(List.of(new ScornfulEgotist(), new ScornfulEgotist()));
+        harness.setLibrary(player1, List.of(new ScornfulEgotist(), new ScornfulEgotist()));
+        harness.castFromHand(player1, new ParallelThoughts(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        UUID sourcePermanentId = harness.getPermanentId(player1, "Parallel Thoughts");
         harness.publishState();
 
         for (var connection : List.of(harness.getConn1(), harness.getConn2())) {

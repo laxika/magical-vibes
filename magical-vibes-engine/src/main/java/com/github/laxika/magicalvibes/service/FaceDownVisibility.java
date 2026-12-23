@@ -165,15 +165,15 @@ public final class FaceDownVisibility {
      * The players who may look at {@code exiled}, a card exiled face down (CR 406.3), the one answer the game view and
      * every prompt read: each player a resolution or control change granted a look ({@code GameData.exileLookViewers}),
      * and, while {@code source} (the permanent it was exiled with, controlled by {@code sourceControllerId}) is on the
-     * battlefield, the player who exiled it or else that controller, unless the source's abilities exile it so that
-     * nobody may look: a draw replaced by a face-down exile, a face-down pile, a face-down imprint from the hand, an
-     * intel counter, a face-down library exile without "you may look", or a hand exiled face down. Whoever controls
-     * one of those players may look at it too (CR 724.4).
+     * battlefield, the player who exiled it or else that controller, unless the ability that exiled it lets nobody look
+     * ({@link ExiledCardEntry#exiledWithoutLook()}) or it has an intel counter. Whoever controls one of those players
+     * may look at it too (CR 724.4).
      */
     public static Set<UUID> exileViewers(GameData gameData, Permanent source, UUID sourceControllerId,
                                          ExiledCardEntry exiled) {
         Set<UUID> viewers = new LinkedHashSet<>();
-        if (source != null && grantsImplicitLook(gameData, source.getCard(), exiled)) {
+        if (source != null && !exiled.exiledWithoutLook()
+                && !gameData.exiledCardHasCounter(exiled.card().getId(), CounterType.INTEL)) {
             viewers.add(exiled.exilerId() != null ? exiled.exilerId() : sourceControllerId);
         }
         viewers.addAll(gameData.exileLookViewers(exiled.card().getId()));
@@ -184,12 +184,17 @@ public final class FaceDownVisibility {
         return viewers;
     }
 
-    private static boolean grantsImplicitLook(GameData gameData, Card source, ExiledCardEntry exiled) {
+    /**
+     * Whether {@code source}, the card of the permanent or ability exiling a card face down, exiles it so that nobody
+     * may look at it: a draw replaced by a face-down exile, a face-down pile, a face-down imprint from the hand, a
+     * face-down library exile without "you may look", or a hand exiled face down. Asked as the card is exiled
+     * ({@link ExiledCardEntry#exiledWithoutLook()}), since the source can become something else later.
+     */
+    public static boolean exilesWithoutLook(Card source) {
         if (source.getStaticEffects().stream().anyMatch(ExileTopCardFaceDownInsteadOfDrawReplacement.class::isInstance)
                 || source.getOwnEntryEffects().stream()
-                .anyMatch(SearchLibraryForCardsToExileFaceDownPileEffect.class::isInstance)
-                || gameData.exiledCardHasCounter(exiled.card().getId(), CounterType.INTEL)) {
-            return false;
+                .anyMatch(SearchLibraryForCardsToExileFaceDownPileEffect.class::isInstance)) {
+            return true;
         }
         List<CardEffect> effects = Stream.of(source.getCastingCostsAndSpellEffects().stream(),
                         source.getStaticEffects().stream(), source.getTriggeredEffects().stream(),
@@ -199,7 +204,7 @@ public final class FaceDownVisibility {
                 .flatMap(stream -> stream)
                 .flatMap(FaceDownVisibility::unwrapped)
                 .toList();
-        return effects.stream().noneMatch(effect -> effect instanceof ExileFromHandToImprintEffect imprint
+        return effects.stream().anyMatch(effect -> effect instanceof ExileFromHandToImprintEffect imprint
                         && imprint.faceDown()
                         || effect instanceof ExileTopCardsToSourceEffect exile
                         && exile.faceDown() && !exile.mayLookAtFaceDownCards()

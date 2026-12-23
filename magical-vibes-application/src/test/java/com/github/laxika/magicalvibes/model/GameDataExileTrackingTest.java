@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.service.exile.ExileService;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.exile.ExileService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,6 +15,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GameDataExileTrackingTest {
 
@@ -92,7 +98,7 @@ class GameDataExileTrackingTest {
     @Test
     @DisplayName("ExileService.exileCardFaceDown records a face-down entry; exileCard stays face up")
     void exileServiceFaceDownVariant() {
-        ExileService exileService = new ExileService(null);
+        ExileService exileService = new ExileService(mock(GameQueryService.class));
         Card hidden = card("Hidden");
         Card shown = card("Shown");
 
@@ -101,6 +107,28 @@ class GameDataExileTrackingTest {
 
         assertThat(gd.findExiledCard(hidden.getId()).faceDown()).isTrue();
         assertThat(gd.findExiledCard(shown.getId()).faceDown()).isFalse();
+    }
+
+    @Test
+    @DisplayName("ExileService records at the exile that the source's ability lets nobody look at the face-down card")
+    void exileServiceRecordsExileWithoutLook() {
+        GameQueryService gameQueryService = mock(GameQueryService.class);
+        ExileService exileService = new ExileService(gameQueryService);
+        Permanent plain = new Permanent(card("Plain"));
+        Card pileCard = card("Pile");
+        pileCard.addTrigger(Triggers.enters(ObjectRelation.THIS),
+                new SearchLibraryForCardsToExileFaceDownPileEffect(7));
+        Permanent pile = new Permanent(pileCard);
+        when(gameQueryService.findPermanentById(gd, plain.getId())).thenReturn(plain);
+        when(gameQueryService.findPermanentById(gd, pile.getId())).thenReturn(pile);
+        Card lookable = card("Lookable");
+        Card hidden = card("Hidden");
+
+        exileService.exileCardFaceDown(gd, ownerId, lookable, plain.getId());
+        exileService.exileCardFaceDown(gd, ownerId, hidden, pile.getId());
+
+        assertThat(gd.findExiledCard(lookable.getId()).exiledWithoutLook()).isFalse();
+        assertThat(gd.findExiledCard(hidden.getId()).exiledWithoutLook()).isTrue();
     }
 
     private Permanent sourceOnBattlefield(UUID copyScopeId) {

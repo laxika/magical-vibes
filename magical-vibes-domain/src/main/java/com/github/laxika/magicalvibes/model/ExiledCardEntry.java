@@ -30,14 +30,23 @@ import java.util.UUID;
  *                                    drawn anew each time the card is exiled or turned face down and kept while it
  *                                    stays so: the card's own id, seen while it was public, would tell that player
  *                                    which card it is (CR 400.7, 406.3). {@code null} for a face-up card
+ * @param exiledWithoutLook           whether the ability that exiled it face down lets nobody look at it (CR 406.3),
+ *                                    recorded as it is exiled: what its source becomes later gives no look
  */
 public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
                               UUID exilerId, int exiledTurnNumber,
                               int controllerTurnsTakenAtExile, String abilityLink, UUID copyScopeId,
-                              UUID hiddenId) {
+                              UUID hiddenId, boolean exiledWithoutLook) {
 
     public ExiledCardEntry {
         hiddenId = !faceDown ? null : hiddenId == null ? UUID.randomUUID() : hiddenId;
+    }
+
+    public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
+                           UUID exilerId, int exiledTurnNumber, int controllerTurnsTakenAtExile,
+                           String abilityLink, UUID copyScopeId, UUID hiddenId) {
+        this(card, ownerId, sourcePermanentId, faceDown, exilerId, exiledTurnNumber,
+                controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, false);
     }
 
     public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
@@ -104,32 +113,32 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
 
     public ExiledCardEntry withAbilityLink(String link) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId, hiddenId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId, hiddenId, exiledWithoutLook);
     }
 
     /** This entry with the card object {@code changed} in place of its card (a perpetual change, Bombardment). */
     public ExiledCardEntry withCard(Card changed) {
         return new ExiledCardEntry(changed, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
     }
 
     /** This entry in {@code newOwnerId}'s exile zone (an ante exchange). */
     public ExiledCardEntry withOwnerId(UUID newOwnerId) {
         return new ExiledCardEntry(card, newOwnerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
     }
 
     /** This entry face up or face down; a card turned face down here gets a hidden id of its own. */
     public ExiledCardEntry withFaceDown(boolean down) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, down, exilerId,
                 exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId,
-                faceDown ? hiddenId : null);
+                faceDown ? hiddenId : null, exiledWithoutLook);
     }
 
     /** This entry recording {@code exiler} as the player who exiled it. */
     public ExiledCardEntry withExilerId(UUID exiler) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exiler,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, exiledWithoutLook);
     }
 
     /**
@@ -138,6 +147,12 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
      */
     public ExiledCardEntry withSource(UUID newSourcePermanentId, UUID newCopyScopeId) {
         return new ExiledCardEntry(card, ownerId, newSourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId, hiddenId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId, hiddenId, exiledWithoutLook);
+    }
+
+    /** This entry exiled by an ability that lets nobody look at it while it stays face down. */
+    public ExiledCardEntry withoutLook() {
+        return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId, true);
     }
 }
