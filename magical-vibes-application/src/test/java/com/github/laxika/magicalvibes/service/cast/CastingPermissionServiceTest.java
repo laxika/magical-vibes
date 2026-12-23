@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -1503,6 +1504,22 @@ class CastingPermissionServiceTest {
 
             assertThat(svc.isGraveyardCastAvailable(gd, player1Id, new GraveyardCast(condition))).isTrue();
         }
+    }
+
+    @Test
+    @DisplayName("A bar on a double-faced card in hand bars its back face too, and no other card")
+    void barredHandCardBarsItsBackFace() {
+        Card front = new Card();
+        Card back = new Card();
+        front.setBackFaceCard(back);
+        Card other = new Card();
+        gd.playerHands.put(player1Id, new ArrayList<>(List.of(front, other)));
+        gd.addFloatingEffect(FloatingContinuousEffect.onCard("Test", null, player1Id,
+                new CardCantBePlayedFromHandEffect(), front.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
+
+        assertThat(svc.isCardPlayRestrictedInHand(gd, player1Id, front)).isTrue();
+        assertThat(svc.isCardPlayRestrictedInHand(gd, player1Id, back)).isTrue();
+        assertThat(svc.isCardPlayRestrictedInHand(gd, player1Id, other)).isFalse();
     }
 
     @Test

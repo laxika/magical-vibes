@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.m.MoonlitWake;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
@@ -182,5 +184,34 @@ class FirestormPhoenixTest extends BaseCardTest {
         phoenix.setMarkedDamage(2);
         harness.runStateBasedActions();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({Cytoshape.class, KazanduMammoth.class})
+    @DisplayName("Neither face of a double-faced card that returned as a copy of Firestorm Phoenix can be played")
+    void bothFacesOfReturnedDoubleFacedCardAreBarred() {
+        Permanent phoenix = harness.addToBattlefieldAndReturn(player2, new FirestormPhoenix());
+        Permanent mammoth = harness.addToBattlefieldAndReturn(player1, new KazanduMammoth());
+        Card mammothCard = mammoth.getOriginalCard();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Cytoshape()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, mammoth.getId());
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, phoenix.getId());
+        }
+        killPhoenix(mammoth);
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).containsExactly(mammothCard.getId());
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).isEmpty();
+        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 }

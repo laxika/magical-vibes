@@ -110,17 +110,6 @@ plays, `CastCardEffect`'s "you may play that card", Djinn-style plays) still go 
 
 ---
 
-## 10. A hand-play bar on a modal double-faced card misses its back face
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77a); reasoned from the code, no failing test yet.
-
-`CastingPermissionService.isCardPlayRestrictedInHand` asks `gameData.isCardPlayBarredInHand(card.getId(), …)`. When the
-availability or the cast judges a modal double-faced card's back face through `getBackFaceCard()`, that face has its
-own id, so a bar placed on the card (e.g. by an effect that says the card can't be played this turn) doesn't stop the
-back face being cast or played. The fix asks the bar by the physical card's id, with a test.
-
----
-
 ## 12. An additional land-drop or life cost is paid before the mana half of a "[mana] or [life]" cost
 
 **Found:** 2026-12-20, refactors entry 77 (stage 77h fix); reasoned from the code, no failing test yet.

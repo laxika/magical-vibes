@@ -919,13 +919,16 @@ public class CastingPermissionService {
         return names;
     }
 
-    /** Returns whether this player's copy of a hand card is temporarily barred from being played. */
+    /**
+     * Whether an effect bars the card in {@code playerId}'s hand that {@code card} is, or is the back face of, from
+     * being played: the bar is on the card, so no face of a double-faced one can be played.
+     */
     public boolean isCardPlayRestrictedInHand(GameData gameData, UUID playerId, Card card) {
-        if (!gameData.isCardPlayBarredInHand(card.getId(), playerId)) {
-            return false;
-        }
         return gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(handCard -> handCard.getId().equals(card.getId()));
+                .filter(handCard -> handCard.getId().equals(card.getId())
+                        || handCard.getBackFaceCard() != null
+                        && handCard.getBackFaceCard().getId().equals(card.getId()))
+                .anyMatch(handCard -> gameData.isCardPlayBarredInHand(handCard.getId(), playerId));
     }
 
     public boolean isSplitSecondActive(GameData gameData) {
