@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.FatalPush;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BattleAtTheBridge.class, FatalPush.class, GrizzlyBears.class, HillGiant.class,
-        Swamp.class, WurmsTooth.class})
+        Ornithopter.class, Swamp.class, WurmsTooth.class})
 class BattleAtTheBridgeTest extends BaseCardTest {
 
     @Test
@@ -157,6 +158,73 @@ class BattleAtTheBridgeTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
                 .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Improvise can pay part of X while mana pays the rest")
+    void improviseAndManaTogetherPayX() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new WurmsTooth());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new BattleAtTheBridge()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId())).build());
+
+        assertThat(artifact.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A summoning sick artifact creature can be tapped for improvise and also be the target")
+    void targetCanBeTappedForImprovise() {
+        Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        ornithopter.setSummoningSick(true);
+        harness.setHand(player1, List.of(new BattleAtTheBridge()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(ornithopter.getId())
+                .convokeCreatureIds(List.of(ornithopter.getId())).build());
+
+        assertThat(ornithopter.isTapped()).isTrue();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 21);
+        assertThat(gqs.getEffectivePower(gd, ornithopter)).isEqualTo(-1);
+        assertThat(gqs.getEffectiveToughness(gd, ornithopter)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Improvise cannot tap more artifacts than the chosen X")
+    void cannotTapMoreArtifactsThanX() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new WurmsTooth());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new WurmsTooth());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new BattleAtTheBridge()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
+                .convokeCreatureIds(List.of(first.getId(), second.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Improvise cannot tap an opponent's artifact")
+    void cannotImproviseWithOpponentsArtifact() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new WurmsTooth());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new BattleAtTheBridge()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(artifact.isTapped()).isFalse();
     }
 
     @Test
