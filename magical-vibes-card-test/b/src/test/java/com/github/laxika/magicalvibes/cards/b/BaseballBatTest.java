@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.ShardmagesRescue;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BaseballBat.class, GrizzlyBears.class})
+@CardUsed({BaseballBat.class, GrizzlyBears.class, ShardmagesRescue.class})
 class BaseballBatTest extends BaseCardTest {
 
     @Test
@@ -158,5 +160,101 @@ class BaseballBatTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
         assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The enters ability can target only a creature its controller controls")
+    void entersAbilityOffersOnlyOwnCreatures() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BaseballBat()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                        .validPermanentIds())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Baseball Bat").getAttachedTo()).isEqualTo(second.getId());
+    }
+
+    @Test
+    @DisplayName("Baseball Bat stays unattached if the enters ability's target leaves before it resolves")
+    void staysUnattachedWhenEntersTargetLeaves() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BaseballBat()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castArtifact(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, target));
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Baseball Bat").getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("The attack trigger doesn't tap a target that gained hexproof in response")
+    void attackTriggerDoesNotTapTargetThatGainedHexproof() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent bat = harness.addToBattlefieldAndReturn(player1, new BaseballBat());
+        bat.setAttachedTo(attacker.getId());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new ShardmagesRescue()));
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castEnchantment(player2, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gqs.hasKeyword(gd, target, Keyword.HEXPROOF)).isTrue();
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The attack trigger still taps its target after Baseball Bat leaves the battlefield")
+    void attackTriggerResolvesWithoutBaseballBat() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent bat = harness.addToBattlefieldAndReturn(player1, new BaseballBat());
+        bat.setAttachedTo(attacker.getId());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackers(player1, List.of(0));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, bat));
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Baseball Bat's controller chooses the target when an opponent attacks with the equipped creature")
+    void batControllerChoosesTargetWhenOpponentAttacks() {
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        Permanent bat = harness.addToBattlefieldAndReturn(player1, new BaseballBat());
+        bat.setAttachedTo(attacker.getId());
+
+        declareAttackers(player2, List.of(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isTrue();
     }
 }
