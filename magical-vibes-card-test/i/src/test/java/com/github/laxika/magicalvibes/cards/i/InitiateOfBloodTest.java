@@ -42,7 +42,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Devoted Retainer");
-        assertThat(initiate.isTransformed()).isTrue();
+        assertThat(initiate.isFlipped()).isTrue();
         assertThat(heirloom.isTransformed()).isFalse();
         assertThat(heirloom.getAttachedTo()).isEqualTo(initiate.getId());
     }
@@ -62,7 +62,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Kashi-Tribe Warriors");
-        assertThat(initiate.isTransformed()).isFalse();
+        assertThat(initiate.isFlipped()).isFalse();
     }
 
     @Test
@@ -96,7 +96,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Devoted Retainer");
-        assertThat(initiate.isTransformed()).isTrue();
+        assertThat(initiate.isFlipped()).isTrue();
         assertThat(initiate.getCard().getName()).isEqualTo("Goka the Unjust");
     }
 
@@ -113,7 +113,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Kashi-Tribe Warriors");
-        assertThat(initiate.isTransformed()).isFalse();
+        assertThat(initiate.isFlipped()).isFalse();
     }
 
     @Test
@@ -127,7 +127,7 @@ class InitiateOfBloodTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
-        assertThat(initiate.isTransformed()).isFalse();
+        assertThat(initiate.isFlipped()).isFalse();
 
         harness.setHand(player1, List.of(new RendFlesh()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -136,7 +136,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Kashi-Tribe Warriors");
-        assertThat(initiate.isTransformed()).isTrue();
+        assertThat(initiate.isFlipped()).isTrue();
     }
 
     @Test
@@ -195,7 +195,7 @@ class InitiateOfBloodTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
-        assertThat(initiate.isTransformed()).isFalse();
+        assertThat(initiate.isFlipped()).isFalse();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
@@ -206,15 +206,14 @@ class InitiateOfBloodTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Kashi-Tribe Warriors");
-        assertThat(initiate.isTransformed()).isFalse();
+        assertThat(initiate.isFlipped()).isFalse();
     }
 
     @Test
     @DisplayName("Once flipped, Goka deals 4 damage to a damaged creature")
     void flippedGokaDeals4Damage() {
         Permanent initiate = addCreatureReady(player1, new InitiateOfBlood());
-        initiate.setTransformed(true);
-        initiate.setCard(initiate.getOriginalCard().getBackFaceCard());
+        initiate.setFlipped(true);
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
@@ -230,8 +229,7 @@ class InitiateOfBloodTest extends BaseCardTest {
     @DisplayName("Once flipped, Goka cannot target a creature that was not dealt damage this turn")
     void flippedGokaCannotTargetUndamagedCreature() {
         Permanent initiate = addCreatureReady(player1, new InitiateOfBlood());
-        initiate.setTransformed(true);
-        initiate.setCard(initiate.getOriginalCard().getBackFaceCard());
+        initiate.setFlipped(true);
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");

@@ -587,76 +587,76 @@ public class CloneService {
         if (copiedCard != null) {
             boolean copiedPermanentHasVanishing = targetPerm != null
                     && gameQueryService.hasKeyword(gameData, targetPerm, Keyword.VANISHING);
-            Card preCopyCard = perm.getCard();
+            Card preCopyCard = perm.getUnflippedCard();
             Integer effectivePowerOverride = copyPowerToughnessFromSource ? card.getPower() : powerOverride;
             Integer effectiveToughnessOverride = copyPowerToughnessFromSource ? card.getToughness() : toughnessOverride;
             permanentCopierService.applyCloneCopy(
                     perm, copiedCard, effectivePowerOverride, effectiveToughnessOverride,
                     additionalTypesOverride, List.of(), copyColor);
             permanentCopierService.applyCardTypesOverride(perm, cardTypesOverride);
-            if (cardTypesOverride != null && !cardTypesOverride.isEmpty()
-                    && !cardTypesOverride.contains(CardType.CREATURE)) {
-                // Creature subtypes don't correspond to any of the copy's types (CR 205.3d), so the
-                // copiable values keep none; it doesn't regain them when it is later crewed.
-                perm.getCard().setSubtypes(perm.getCard().getSubtypes().stream()
-                        .filter(subtype -> !gameQueryService.isCreatureSubtype(subtype))
-                        .toList());
-            }
-                boolean creatureOnlyCharacteristicsApply = !additionalCreatureOnlyCharacteristics
-                        || perm.getCard().hasType(CardType.CREATURE);
-                applyAdditionalCopyCharacteristics(perm.getCard(), additionalSupertypesOverride,
-                        creatureOnlyCharacteristicsApply ? additionalKeywordsOverride : Set.of());
-                applyAdditionalColors(perm.getCard(), additionalColorsOverride);
+            boolean addVanishing = addVanishingIfCopiedPermanentLacksIt && !copiedPermanentHasVanishing;
+            for (Card copy : PermanentCopierService.halves(perm)) {
+                if (cardTypesOverride != null && !cardTypesOverride.isEmpty()
+                        && !cardTypesOverride.contains(CardType.CREATURE)) {
+                    // Creature subtypes don't correspond to any of the copy's types (CR 205.3d), so the
+                    // copiable values keep none; it doesn't regain them when it is later crewed.
+                    copy.setSubtypes(copy.getSubtypes().stream()
+                            .filter(subtype -> !gameQueryService.isCreatureSubtype(subtype))
+                            .toList());
+                }
+                applyAdditionalCopyCharacteristics(copy, additionalSupertypesOverride,
+                        !additionalCreatureOnlyCharacteristics || copy.hasType(CardType.CREATURE)
+                                ? additionalKeywordsOverride : Set.of());
+                applyAdditionalColors(copy, additionalColorsOverride);
                 // "except it has..." — add additional abilities to the copy (e.g. Evil Twin)
-                for (ActivatedAbility extraAbility : additionalActivatedAbilities) {
-                    perm.getCard().addActivatedAbility(extraAbility);
-                }
+                additionalActivatedAbilities.forEach(copy::addActivatedAbility);
                 if (nameOverride != null) {
-                    perm.getCard().setName(nameOverride);
+                    copy.setName(nameOverride);
                 }
-                applyAdditionalSupertypes(perm.getCard(), additionalSupertypesOverride);
-                applyRemovedSupertypes(perm.getCard(), removedSupertypesOverride);
+                applyAdditionalSupertypes(copy, additionalSupertypesOverride);
+                applyRemovedSupertypes(copy, removedSupertypesOverride);
                 // "except it's an [subtype] in addition to its other types and it has ..." (Phantasmal Image)
-                applyAdditionalSubtypes(perm.getCard(), additionalSubtypesOverride);
-                additionalAbilities.forEach(perm.getCard()::addAbility);
+                applyAdditionalSubtypes(copy, additionalSubtypesOverride);
+                additionalAbilities.forEach(copy::addAbility);
                 // Vizier of Many Faces embalm exception: a token that re-clones stays a token (so it
                 // still ceases to exist on death), and the white / no-mana-cost / added-Zombie
                 // transformation is re-applied on top of the freshly copied card — but only for an
                 // embalm token; a hard-cast Clone keeps the copied creature's own color, cost, and types.
                 if (card.isToken()) {
-                    perm.getCard().setToken(true);
-                    applyEmbalmExceptionToCopy(perm.getCard(), embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost);
+                    copy.setToken(true);
+                    applyEmbalmExceptionToCopy(copy, embalmColorOverride, embalmAddedSubtype, embalmRemoveManaCost);
                 }
-                // Altered Ego: "except it enters with X additional +1/+1 counters" — only when copying.
-                // Instructed here (not via EnterWithCountersEffect) because the copy overwrites the card's
-                // effects before the placement gathers its entry counters.
-                if (creatureOnlyCharacteristicsApply) {
-                    applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
-                            additionalPlusOnePlusOneCounters, xValue);
-                }
-                if (addVanishingIfCopiedPermanentLacksIt && !copiedPermanentHasVanishing) {
-                    applyAdditionalCopyCharacteristics(perm.getCard(), Set.of(), Set.of(Keyword.VANISHING));
-                    perm.getCard().addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3)));
+                if (addVanishing) {
+                    applyAdditionalCopyCharacteristics(copy, Set.of(), Set.of(Keyword.VANISHING));
+                    copy.addStaticEffect(new EnterWithCountersEffect(CounterType.TIME, new Fixed(3)));
                     // Vanishing's upkeep ability: "if this permanent has a time counter on it" (CR 702.63a).
-                    perm.getCard().addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+                    copy.addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                             TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.TIME)),
                             RemoveCountersEffect.fromSelf(CounterType.TIME, 1));
                 }
-                if (addTypeAppropriateCounters) {
-                    applyTypeAppropriateCounters(gameData, controllerId, perm);
-                }
-                if (shieldCounterIfControllerControlsCopiedPermanent
-                        && targetPerm != null
-                        && controllerId.equals(gameQueryService.findPermanentController(gameData, targetPerm.getId()))) {
-                    applyAdditionalShieldCounter(perm);
-                }
-                if (entersTapped) {
-                    perm.tap();
-                }
-                if (copyUntilEndOfTurn) {
-                    PermanentCopierService.beginCopy(gameData, card.getName(), perm.getId(), controllerId, perm,
-                            preCopyCard, Duration.UNTIL_END_OF_TURN);
-                }
+            }
+            // Altered Ego: "except it enters with X additional +1/+1 counters" — only when copying.
+            // Instructed here (not via EnterWithCountersEffect) because the copy overwrites the card's
+            // effects before the placement gathers its entry counters.
+            if (!additionalCreatureOnlyCharacteristics || perm.getCard().hasType(CardType.CREATURE)) {
+                applyAdditionalPlusOnePlusOneCounters(gameData, controllerId, perm,
+                        additionalPlusOnePlusOneCounters, xValue);
+            }
+            if (addTypeAppropriateCounters) {
+                applyTypeAppropriateCounters(gameData, controllerId, perm);
+            }
+            if (shieldCounterIfControllerControlsCopiedPermanent
+                    && targetPerm != null
+                    && controllerId.equals(gameQueryService.findPermanentController(gameData, targetPerm.getId()))) {
+                applyAdditionalShieldCounter(perm);
+            }
+            if (entersTapped) {
+                perm.tap();
+            }
+            if (copyUntilEndOfTurn) {
+                PermanentCopierService.beginCopy(gameData, card.getName(), perm.getId(), controllerId, perm,
+                        preCopyCard, Duration.UNTIL_END_OF_TURN);
+            }
         }
 
         if (grantHasteUntilEndOfTurn && copiedCard != null) {

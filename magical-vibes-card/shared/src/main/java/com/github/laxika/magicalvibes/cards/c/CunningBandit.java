@@ -21,7 +21,7 @@ import java.util.List;
 public class CunningBandit extends Card {
 
     public CunningBandit() {
-        setBackFaceCard(new AzamukiTreacheryIncarnate());
+        setFlippedHalf(new AzamukiTreacheryIncarnate());
 
         // "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature."
         addTrigger(Triggers.youCastSpell()

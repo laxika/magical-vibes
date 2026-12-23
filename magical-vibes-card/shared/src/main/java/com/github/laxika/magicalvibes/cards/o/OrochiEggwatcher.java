@@ -19,7 +19,7 @@ import java.util.Set;
 public class OrochiEggwatcher extends Card {
 
     public OrochiEggwatcher() {
-        setBackFaceCard(new ShidakoBroodmistress());
+        setFlippedHalf(new ShidakoBroodmistress());
 
         // "{2}{G}, {T}: Create a 1/1 green Snake creature token. If you control ten or more creatures,
         // flip this creature." - the creature count is checked after the token is made, so the token

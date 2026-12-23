@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class Kuon extends Card {
 
     public Kuon() {
-        setBackFaceCard(new KuonsEssence());
+        setFlippedHalf(new KuonsEssence());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new CreatureDeathsThisTurnAtLeast(3)),

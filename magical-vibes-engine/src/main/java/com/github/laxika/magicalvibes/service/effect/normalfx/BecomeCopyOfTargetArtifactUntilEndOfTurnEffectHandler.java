@@ -66,7 +66,7 @@ public class BecomeCopyOfTargetArtifactUntilEndOfTurnEffectHandler implements No
         Card preCopyCard = PermanentCopierService.preCopyCard(gameData, source);
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, source));
         GameText targetName = GameText.of(FaceDownVisibility.ref(gameData, target));
-        permanentCopierService.applyCloneCopy(source, target.getCard(), null, null, Set.of(),
+        permanentCopierService.applyCloneCopy(source, permanentCopierService.copiableCard(target), null, null, Set.of(),
                 retainedAbilities);
         // The second ability's copy doesn't wear off (CR 611.2a); it is newer than the first ability's copies this
         // turn, so as those end it stays a copy of what it targeted (CR 613.7).

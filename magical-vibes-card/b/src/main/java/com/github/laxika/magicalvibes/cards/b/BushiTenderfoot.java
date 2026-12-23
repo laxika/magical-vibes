@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BushiTenderfoot extends Card {
 
     public BushiTenderfoot() {
-        setBackFaceCard(new KenzoTheHardhearted());
+        setFlippedHalf(new KenzoTheHardhearted());
         addTrigger(Triggers.creatureDies(ObjectRelation.DAMAGED_BY_THIS), new TransformToBackFaceEffect(true));
     }
 

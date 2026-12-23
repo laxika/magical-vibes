@@ -93,7 +93,7 @@ class FaithfulSquireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(squire.isTransformed()).isTrue();
+        assertThat(squire.isFlipped()).isTrue();
     }
 
     @Test
@@ -106,7 +106,7 @@ class FaithfulSquireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(squire.isTransformed()).isTrue();
+        assertThat(squire.isFlipped()).isTrue();
     }
 
     @Test
@@ -119,7 +119,7 @@ class FaithfulSquireTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(squire.isTransformed()).isFalse();
+        assertThat(squire.isFlipped()).isFalse();
     }
 
     @Test
@@ -131,7 +131,7 @@ class FaithfulSquireTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertThat(squire.isTransformed()).isFalse();
+        assertThat(squire.isFlipped()).isFalse();
     }
 
     @Test
@@ -145,7 +145,7 @@ class FaithfulSquireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(squire.isTransformed()).isFalse();
+        assertThat(squire.isFlipped()).isFalse();
     }
 
     @Test
@@ -184,7 +184,7 @@ class FaithfulSquireTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(squire.isTransformed()).isTrue();
+        assertThat(squire.isFlipped()).isTrue();
         assertThat(findPermanents(player1, "Wolf")).isEmpty();
     }
 

@@ -74,7 +74,7 @@ public class GraveyardTransformedReturnService {
             log.info("Game {} - Transformed return for card {} skipped (no longer in graveyard)", gameData.id, cardId);
             return false;
         }
-        Card backFace = cardToReturn.getBackFaceCard();
+        Card backFace = cardToReturn.getTransformedFace();
         if (backFace == null) {
             log.warn("Game {} - Transformed return skipped for {} (no back face)", gameData.id, cardToReturn.getName());
             return false;

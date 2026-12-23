@@ -68,13 +68,13 @@ class PerpetualCharacteristicReadArchTest {
             "CloneService#applyAdditionalCopyCharacteristics", // builds a copy (CR 707.2)
             "CloneService#applyAdditionalSupertypes", // builds a copy (CR 707.2)
             "CloneService#applyRemovedSupertypes", // builds a copy (CR 707.2)
-            "PermanentCopierService#applyCloneCopy", // builds a copy (CR 707.2)
+            "PermanentCopierService#copyOf", // builds a copy (CR 707.2)
             "CopySupport#createCopyCard", // builds a copy (CR 707.2)
             "CopySpellEffectHandler#createCopy", // builds a copy (CR 707.2)
             "CopyControllerCastSpellEffectHandler#applyCopyExceptions", // builds a copy (CR 707.2)
             "ExileNormalCostCopySupport#beginXValueChoice", // reads a copy's cost
             "TokenCopySupport#buildTokenCopyCard", // builds a copy (CR 707.2)
-            "LudevicCopySupport#applyCopy", // builds a copy (CR 707.2)
+            "LudevicCopySupport#applyExceptions", // builds a copy (CR 707.2)
             "BecomeCopyOfSubjectEffectHandler#applyExceptions", // builds a copy (CR 707.2)
             "EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler#resolve", // builds a copy (CR 707.2)
             "ExileTargetCreatureCardThenConjureSkeletonDuplicateEffectHandler#resolve", // builds a duplicate

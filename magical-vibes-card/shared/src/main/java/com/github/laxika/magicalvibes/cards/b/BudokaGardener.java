@@ -20,7 +20,7 @@ import java.util.List;
 public class BudokaGardener extends Card {
 
     public BudokaGardener() {
-        setBackFaceCard(new DokaiWeaverOfLife());
+        setFlippedHalf(new DokaiWeaverOfLife());
 
         // "{T}: You may put a land card from your hand onto the battlefield. If you control ten or more
         // lands, flip this creature." - the land-count check is a separate step that happens whether or

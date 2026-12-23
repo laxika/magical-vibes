@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ErayoSoratamiAscendant extends Card {
 
     public ErayoSoratamiAscendant() {
-        setBackFaceCard(new ErayosEssence());
+        setFlippedHalf(new ErayosEssence());
 
         // Flipping is not transforming (CR 701.27a, CR 710), so the flip uses the flip form of
         // TransformToBackFaceEffect: no transform triggers fire and transform prevention does not apply.

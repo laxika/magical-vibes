@@ -67,8 +67,7 @@ class DokaiWeaverOfLifeTest extends BaseCardTest {
     private Permanent addTransformedGardener(Player player) {
         BudokaGardener card = new BudokaGardener();
         Permanent permanent = addCreatureReady(player, card);
-        permanent.setCard(card.getBackFaceCard());
-        permanent.setTransformed(true);
+        permanent.setFlipped(true);
         return permanent;
     }
 

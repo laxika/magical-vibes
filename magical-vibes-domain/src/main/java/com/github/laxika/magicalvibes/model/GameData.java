@@ -11799,7 +11799,8 @@ public class GameData {
         if (permanent.isFaceDown()) {
             return null;
         }
-        Card card = permanent.getCard();
+        // Flipping doesn't change a flip card's mana cost (CR 710.1c).
+        Card card = permanent.getUnflippedCard();
         UUID cardId = permanent.getOriginalCard() != null ? permanent.getOriginalCard().getId() : card.getId();
         List<String> doorCosts = card.getRoomDoorManaCosts();
         if (doorCosts.size() != 2 || perpetualManaCostOf(card, cardId) != null) {

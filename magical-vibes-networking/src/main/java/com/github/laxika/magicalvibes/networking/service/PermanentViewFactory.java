@@ -174,7 +174,7 @@ public class PermanentViewFactory {
                 Map.copyOf(p.getCounters()),
                 p.getAttackTarget(),
                 p.getMarkedDamage(),
-                p.isTransformed(),
+                p.isTransformed() || p.isShowingFlippedHalf(),
                 p.isPrepared(),
                 modifierLines.stream().map(line -> ModifierLineView.of(line, null)).toList(),
                 faceUpExiledWithCards.stream().map(cardViewFactory::create).toList(),

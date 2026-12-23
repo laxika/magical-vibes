@@ -123,7 +123,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(pupil.isTransformed()).isTrue();
+        assertThat(pupil.isFlipped()).isTrue();
     }
 
     @Test
@@ -136,7 +136,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(pupil.isTransformed()).isTrue();
+        assertThat(pupil.isFlipped()).isTrue();
     }
 
     @Test
@@ -149,7 +149,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(pupil.isTransformed()).isFalse();
+        assertThat(pupil.isFlipped()).isFalse();
     }
 
     @Test
@@ -162,7 +162,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(pupil.isTransformed()).isFalse();
+        assertThat(pupil.isFlipped()).isFalse();
     }
 
     @Test
@@ -176,7 +176,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(pupil.isTransformed()).isFalse();
+        assertThat(pupil.isFlipped()).isFalse();
     }
 
     @Test
@@ -226,7 +226,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(pupil.isTransformed()).isTrue();
+        assertThat(pupil.isFlipped()).isTrue();
         assertThat(pupil.getCounterCount(CounterType.KI)).isEqualTo(2);
         assertThat(aura.getAttachedTo()).isEqualTo(pupil.getId());
     }
@@ -264,7 +264,7 @@ class BudokaPupilTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(pupil.isTransformed()).isFalse();
+        assertThat(pupil.isFlipped()).isFalse();
     }
 
     @Test
@@ -289,8 +289,7 @@ class BudokaPupilTest extends BaseCardTest {
     private Permanent addFlippedPupil() {
         BudokaPupil card = new BudokaPupil();
         Permanent pupil = addCreatureReady(player1, card);
-        pupil.setCard(card.getBackFaceCard());
-        pupil.setTransformed(true);
+        pupil.setFlipped(true);
         pupil.setCounterCount(CounterType.KI, 2);
         return pupil;
     }

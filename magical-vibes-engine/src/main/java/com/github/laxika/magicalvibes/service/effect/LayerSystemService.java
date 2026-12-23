@@ -1058,6 +1058,7 @@ public class LayerSystemService {
         flags = flags << 1 | (p.isSuspected() ? 1 : 0);
         flags = flags << 1 | (p.isCommander() ? 1 : 0);
         flags = flags << 1 | (p.isTransformed() ? 1 : 0);
+        flags = flags << 1 | (p.isFlipped() ? 1 : 0);
         flags = flags << 1 | (p.isFaceDown() ? 1 : 0);
         flags = flags << 1 | (p.isCloaked() ? 1 : 0);
         flags = flags << 1 | (p.isFaceDownWard() ? 1 : 0);

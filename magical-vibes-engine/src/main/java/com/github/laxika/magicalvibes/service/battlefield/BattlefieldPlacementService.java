@@ -849,6 +849,13 @@ public class BattlefieldPlacementService {
             Card reflected = permanent.getCard().createRuntimeCopyWithFace(copiedValues);
             // The tokens are still tokens; only their copiable characteristics become the chosen creature's.
             reflected.setToken(wasToken);
+            if (copiedValues.isFlipCard()) {
+                Card flippedHalf = copiedValues.getBackFaceCard().createRuntimeCopy();
+                flippedHalf.setToken(wasToken);
+                reflected.setFlippedHalf(flippedHalf);
+            } else if (reflected.isFlipCard()) {
+                reflected.setBackFaceCard(null);
+            }
             permanent.setCard(reflected);
         }
         if (!reflections.isEmpty() && !permanent.getCard().hasType(CardType.PLANESWALKER)) {
@@ -2616,26 +2623,35 @@ public class BattlefieldPlacementService {
             // "As a permanent you control enters, it becomes ...": an "as ... enters" ability that sets power and
             // toughness (and more), so the permanent enters with these as copiable values (CR 707.2), applied in
             // layer 1 (CR 613.1a); a copy of it takes them too.
-            Card converted = permanent.getCard().createRuntimeCopy();
-            Set<CardType> additionalTypes = EnumSet.noneOf(CardType.class);
-            additionalTypes.addAll(converted.getAdditionalTypes());
-            characteristics.addedCardTypes().stream()
-                    .filter(type -> type != converted.getType())
-                    .forEach(additionalTypes::add);
-            List<CardSubtype> subtypes = new ArrayList<>(converted.getSubtypes());
-            characteristics.addedSubtypes().stream()
-                    .filter(subtype -> !subtypes.contains(subtype))
-                    .forEach(subtypes::add);
-            converted.setAdditionalTypes(additionalTypes);
-            converted.setSubtypes(subtypes);
-            if (characteristics.basePower() != null) {
-                converted.setPower(characteristics.basePower());
-            }
-            if (characteristics.baseToughness() != null) {
-                converted.setToughness(characteristics.baseToughness());
-            }
-            permanent.setCard(converted);
+            permanent.setCard(withEntryCharacteristics(permanent.getUnflippedCard(), characteristics));
         }
+    }
+
+    /** {@code card}, both halves of a flip card, with the {@code characteristics} an entering permanent becomes. */
+    private static Card withEntryCharacteristics(Card card,
+                                                 ControlledPermanentEntryCharacteristicsEffect characteristics) {
+        Card converted = card.createRuntimeCopy();
+        if (card.isFlipCard()) {
+            converted.setFlippedHalf(withEntryCharacteristics(card.getBackFaceCard(), characteristics));
+        }
+        Set<CardType> additionalTypes = EnumSet.noneOf(CardType.class);
+        additionalTypes.addAll(converted.getAdditionalTypes());
+        characteristics.addedCardTypes().stream()
+                .filter(type -> type != converted.getType())
+                .forEach(additionalTypes::add);
+        List<CardSubtype> subtypes = new ArrayList<>(converted.getSubtypes());
+        characteristics.addedSubtypes().stream()
+                .filter(subtype -> !subtypes.contains(subtype))
+                .forEach(subtypes::add);
+        converted.setAdditionalTypes(additionalTypes);
+        converted.setSubtypes(subtypes);
+        if (characteristics.basePower() != null) {
+            converted.setPower(characteristics.basePower());
+        }
+        if (characteristics.baseToughness() != null) {
+            converted.setToughness(characteristics.baseToughness());
+        }
+        return converted;
     }
 
     /**

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.c.Cytoshape;
+import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BoundByMoonsilver;
 import com.github.laxika.magicalvibes.cards.c.Clone;
@@ -18,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AkkiLavarunner.class, TokTokVolcanoBorn.class, GrizzlyBears.class, SoulsFire.class,
-        BoundByMoonsilver.class, Clone.class})
+        BoundByMoonsilver.class, Clone.class, CacklingCounterpart.class, Cytoshape.class})
 class AkkiLavarunnerTest extends BaseCardTest {
 
     @Test
@@ -31,7 +34,7 @@ class AkkiLavarunnerTest extends BaseCardTest {
         resolveAllTriggers(); // the damage trigger resolves
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(akki.isTransformed()).isTrue();
+        assertThat(akki.isFlipped()).isTrue();
     }
 
     @Test
@@ -45,7 +48,7 @@ class AkkiLavarunnerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(akki.isTransformed()).isFalse();
+        assertThat(akki.isFlipped()).isFalse();
     }
 
     @Test
@@ -60,7 +63,7 @@ class AkkiLavarunnerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(akki.isTransformed()).isTrue();
+        assertThat(akki.isFlipped()).isTrue();
     }
 
     @Test
@@ -75,7 +78,7 @@ class AkkiLavarunnerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
-        assertThat(akki.isTransformed()).isFalse();
+        assertThat(akki.isFlipped()).isFalse();
     }
 
     @Test
@@ -131,6 +134,64 @@ class AkkiLavarunnerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(akki.isTransformed()).isTrue();
+        assertThat(akki.isFlipped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A flipped copy keeps Akki Lavarunner's mana value and red color")
+    void flippedCopyKeepsManaCost() {
+        Permanent akki = addCreatureReady(player2, new AkkiLavarunner());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, akki.getId());
+        Permanent clone = findPermanent(player1, "Akki Lavarunner");
+        clone.setFlipped(true);
+
+        assertThat(clone.getCard().getName()).isEqualTo("Tok-Tok, Volcano Born");
+        assertThat(gqs.getPermanentManaValue(gd, clone)).isEqualTo(4);
+        assertThat(clone.getEffectiveColor()).isEqualTo(akki.getEffectiveColor());
+    }
+
+    @Test
+    @DisplayName("A token copy of a flipped Akki enters unflipped and can flip itself")
+    void tokenCopyOfFlippedAkkiEntersUnflipped() {
+        Permanent akki = addCreatureReady(player1, new AkkiLavarunner());
+        akki.setFlipped(true);
+        harness.setHand(player1, List.of(new CacklingCounterpart(), new SoulsFire()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player1, 0, akki.getId());
+
+        Permanent token = findPermanent(player1, "Akki Lavarunner");
+        assertThat(token.getCard().isToken()).isTrue();
+
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, List.of(token.getId(), player2.getId()));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(token.getCard().getName()).isEqualTo("Tok-Tok, Volcano Born");
+        assertThat(token.getCard().isToken()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A flipped Akki that was a copy of another creature this turn is Tok-Tok again when the copy ends")
+    void staysFlippedAfterTemporaryCopy() {
+        Permanent akki = addCreatureReady(player1, new AkkiLavarunner());
+        akki.setFlipped(true);
+        // The only nonlegendary creature, so the one it becomes a copy of.
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Cytoshape()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, akki.getId());
+        assertThat(akki.getCard().getName()).isEqualTo("Grizzly Bears");
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(akki.getCard().getName()).isEqualTo("Tok-Tok, Volcano Born");
     }
 }

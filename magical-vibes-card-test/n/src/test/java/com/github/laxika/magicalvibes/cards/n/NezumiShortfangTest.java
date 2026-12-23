@@ -49,7 +49,7 @@ class NezumiShortfangTest extends BaseCardTest {
         activateShortfang(shortfang);
         harness.handleCardChosen(player2, 0);
 
-        assertThat(shortfang.isTransformed()).isTrue();
+        assertThat(shortfang.isFlipped()).isTrue();
         assertThat(shortfang.getCard()).isInstanceOf(StabwhiskerTheOdious.class);
     }
 
@@ -62,7 +62,7 @@ class NezumiShortfangTest extends BaseCardTest {
         activateShortfang(shortfang);
         harness.handleCardChosen(player2, 0);
 
-        assertThat(shortfang.isTransformed()).isFalse();
+        assertThat(shortfang.isFlipped()).isFalse();
     }
 
     @Test
@@ -74,7 +74,7 @@ class NezumiShortfangTest extends BaseCardTest {
         activateShortfang(shortfang);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
-        assertThat(shortfang.isTransformed()).isTrue();
+        assertThat(shortfang.isFlipped()).isTrue();
     }
 
     @Test
@@ -86,13 +86,12 @@ class NezumiShortfangTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.activateAbility(player1, indexOf(player1, shortfang), null, player2.getId());
 
-        shortfang.setCard(card.getBackFaceCard());
-        shortfang.setTransformed(true);
+        shortfang.setFlipped(true);
 
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
-        assertThat(shortfang.isTransformed()).isTrue();
+        assertThat(shortfang.isFlipped()).isTrue();
         assertThat(shortfang.getCard()).isInstanceOf(StabwhiskerTheOdious.class);
     }
 
@@ -109,7 +108,7 @@ class NezumiShortfangTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        assertThat(shortfang.isTransformed()).isFalse();
+        assertThat(shortfang.isFlipped()).isFalse();
     }
 
     @Test
@@ -246,7 +245,7 @@ class NezumiShortfangTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, shortfang), null, player2.getId());
 
         assertThat(shortfang.isTapped()).isTrue();
-        assertThat(shortfang.isTransformed()).isFalse();
+        assertThat(shortfang.isFlipped()).isFalse();
         harness.passBothPriorities();
         assertThat(shortfang.isTapped()).isTrue();
         assertThat(shortfang.getCard()).isInstanceOf(StabwhiskerTheOdious.class);
@@ -259,8 +258,7 @@ class NezumiShortfangTest extends BaseCardTest {
     private Permanent addFlippedShortfang(Player player) {
         NezumiShortfang card = new NezumiShortfang();
         Permanent perm = addCreatureReady(player, card);
-        perm.setCard(card.getBackFaceCard());
-        perm.setTransformed(true);
+        perm.setFlipped(true);
         return perm;
     }
 

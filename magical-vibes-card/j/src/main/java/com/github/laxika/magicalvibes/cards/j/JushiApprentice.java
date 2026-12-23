@@ -15,7 +15,7 @@ import java.util.List;
 public class JushiApprentice extends Card {
 
     public JushiApprentice() {
-        setBackFaceCard(new TomoyaTheRevealer());
+        setFlippedHalf(new TomoyaTheRevealer());
 
         addActivatedAbility(new ActivatedAbility(
                 true,

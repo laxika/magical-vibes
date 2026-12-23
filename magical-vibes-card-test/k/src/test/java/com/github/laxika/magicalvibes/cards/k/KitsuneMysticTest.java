@@ -34,7 +34,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isTrue();
+        assertThat(mystic.isFlipped()).isTrue();
     }
 
     @Test
@@ -51,7 +51,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isTrue();
+        assertThat(mystic.isFlipped()).isTrue();
     }
 
     @Test
@@ -67,7 +67,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isTrue();
+        assertThat(mystic.isFlipped()).isTrue();
     }
 
     @Test
@@ -81,7 +81,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isFalse();
+        assertThat(mystic.isFlipped()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -101,7 +101,7 @@ class KitsuneMysticTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(secondAura);
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isFalse();
+        assertThat(mystic.isFlipped()).isFalse();
     }
 
     @Test
@@ -111,8 +111,7 @@ class KitsuneMysticTest extends BaseCardTest {
         Permanent firstCreature = addCreatureReady(player1, new DevotedRetainer());
         Permanent secondCreature = addCreatureReady(player1, new DevotedRetainer());
         Permanent aura = addAuraAttachedTo(player1, firstCreature);
-        mystic.setTransformed(true);
-        mystic.setCard(mystic.getOriginalCard().getBackFaceCard());
+        mystic.setFlipped(true);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, aura.getId());
@@ -128,8 +127,7 @@ class KitsuneMysticTest extends BaseCardTest {
         Permanent mystic = addMystic();
         Permanent creature = addCreatureReady(player1, new DevotedRetainer());
         Permanent aura = addAuraAttachedTo(player1, creature);
-        mystic.setTransformed(true);
-        mystic.setCard(mystic.getOriginalCard().getBackFaceCard());
+        mystic.setFlipped(true);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, aura.getId());
@@ -143,8 +141,7 @@ class KitsuneMysticTest extends BaseCardTest {
     void autumnTailRequiresAttachedAuraTarget() {
         Permanent mystic = addMystic();
         Permanent unattachedAura = harness.addToBattlefieldAndReturn(player1, new IndomitableWill());
-        mystic.setTransformed(true);
-        mystic.setCard(mystic.getOriginalCard().getBackFaceCard());
+        mystic.setFlipped(true);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -160,8 +157,7 @@ class KitsuneMysticTest extends BaseCardTest {
         Permanent firstCreature = addCreatureReady(player1, new DevotedRetainer());
         Permanent destination = addCreatureReady(player2, new HumbleBudoka());
         Permanent aura = addAuraAttachedTo(player1, firstCreature);
-        mystic.setTransformed(true);
-        mystic.setCard(mystic.getOriginalCard().getBackFaceCard());
+        mystic.setFlipped(true);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, aura.getId());
@@ -186,7 +182,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isTrue();
+        assertThat(mystic.isFlipped()).isTrue();
     }
 
     @Test
@@ -202,7 +198,7 @@ class KitsuneMysticTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(mystic.isTransformed()).isTrue();
+        assertThat(mystic.isFlipped()).isTrue();
     }
 
     private Permanent addMystic() {

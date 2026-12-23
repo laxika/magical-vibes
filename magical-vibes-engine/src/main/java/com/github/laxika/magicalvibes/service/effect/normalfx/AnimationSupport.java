@@ -634,16 +634,17 @@ public class AnimationSupport {
         return transformToBackFace(gameData, self, true);
     }
 
-    /** Turns a flip card to its alternative characteristics without a transformation event. */
-    public boolean flipToBackFace(GameData gameData, Permanent self) {
-        Card backFace = self.getOriginalCard().getBackFaceCard();
-        if (backFace == null || self.isTransformed()) {
+    /**
+     * Flips {@code self}, a one-way process (CR 710.4) and no transformation event: a flip card, or a copy of one, then
+     * has its alternative characteristics.
+     */
+    public boolean flip(GameData gameData, Permanent self) {
+        if (self.isFlipped() || !self.getUnflippedCard().isFlipCard()) {
             return false;
         }
         Card front = self.getCard();
-        self.setCard(backFace);
-        self.setTransformed(true);
-        gameLogService.append(gameData, GameLog.cardTextCard(front, " flips to ", backFace, "."));
+        self.setFlipped(true);
+        gameLogService.append(gameData, GameLog.cardTextCard(front, " flips to ", self.getCard(), "."));
         return true;
     }
 
@@ -668,7 +669,7 @@ public class AnimationSupport {
 
     private boolean transformToBackFace(GameData gameData, Permanent self, boolean dayNightTransition) {
         Card originalCard = self.getOriginalCard();
-        Card backFace = originalCard.getBackFaceCard();
+        Card backFace = originalCard.getTransformedFace();
         if (backFace == null) {
             log.warn("Game {} - {} has no back face to transform to", gameData.id, self.getCard().getName());
             return false;

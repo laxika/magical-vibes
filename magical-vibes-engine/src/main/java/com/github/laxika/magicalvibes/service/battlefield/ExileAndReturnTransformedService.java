@@ -104,7 +104,7 @@ public class ExileAndReturnTransformedService {
         List<Permanent> entered = new ArrayList<>();
         for (Card card : leavingCards) {
             // A single-faced card can't return transformed (Mirror Image copying Nicol Bolas): it stays in exile.
-            if (card.isToken() || returningTransformed && card.getBackFaceCard() == null) continue;
+            if (card.isToken() || returningTransformed && card.getTransformedFace() == null) continue;
             // Removed from exile immediately: it returns right away.
             if (!gameData.removeFromExile(card.getId())) continue;
             exiled = true;
@@ -148,7 +148,7 @@ public class ExileAndReturnTransformedService {
         if (entry.getSourceZone() != Zone.GRAVEYARD) return false;
 
         Card originalCard = entry.getPhysicalCard();
-        Card transformedFace = originalCard.getBackFaceCard();
+        Card transformedFace = originalCard.getTransformedFace();
         if (transformedFace == null) return false;
 
         UUID ownerId = entry.getOwnerId();
@@ -188,7 +188,7 @@ public class ExileAndReturnTransformedService {
         }
 
         Card originalCard = exiled.card();
-        Card backFace = originalCard.getBackFaceCard();
+        Card backFace = originalCard.getTransformedFace();
         if (backFace == null) {
             return false;
         }

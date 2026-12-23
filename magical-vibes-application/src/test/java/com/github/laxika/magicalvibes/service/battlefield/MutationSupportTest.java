@@ -51,6 +51,33 @@ class MutationSupportTest {
         }
     }
 
+    @Nested
+    @DisplayName("What a merge gives the permanent")
+    class Merge {
+
+        @Test
+        @DisplayName("A flip card in it keeps its flipped half, with the mutating card's abilities (CR 731.2h)")
+        void keepsFlippedHalf() {
+            Card front = named("Front");
+            front.setFlippedHalf(named("Flipped"));
+            Permanent host = new Permanent(front);
+            StackEntry entry = mutatingOnto(host.getId());
+            when(gameQueryService.findPermanentById(gameData, host.getId())).thenReturn(host);
+
+            support.merge(gameData, entry, false);
+
+            assertThat(host.getCard().getName()).isEqualTo("Front");
+            host.setFlipped(true);
+            assertThat(host.getCard().getName()).isEqualTo("Flipped");
+        }
+
+        private Card named(String name) {
+            Card card = new Card();
+            card.setName(name);
+            return card;
+        }
+    }
+
     private StackEntry mutatingOnto(UUID targetId) {
         return new StackEntry(StackEntryType.CREATURE_SPELL, new Card(), playerId, "Mutating spell", List.of(),
                 targetId, (UUID) null);

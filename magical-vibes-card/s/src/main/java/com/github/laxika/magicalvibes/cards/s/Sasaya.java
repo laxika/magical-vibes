@@ -16,7 +16,7 @@ import java.util.List;
 public class Sasaya extends Card {
 
     public Sasaya() {
-        setBackFaceCard(new SasayasEssence());
+        setFlippedHalf(new SasayasEssence());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

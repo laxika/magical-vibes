@@ -30,7 +30,7 @@ class BushiTenderfootTest extends BaseCardTest {
     void flipsAfterDamagedCreatureDies() {
         Permanent bushi = flipBushi();
 
-        assertThat(bushi.isTransformed()).isTrue();
+        assertThat(bushi.isFlipped()).isTrue();
         harness.assertInGraveyard(player2, "Isamaru, Hound of Konda");
     }
 
@@ -95,7 +95,7 @@ class BushiTenderfootTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castAndResolveSorcery(player1, 0, victim.getId());
 
-        assertThat(bushi.isTransformed()).isFalse();
+        assertThat(bushi.isFlipped()).isFalse();
     }
 
     @Test
@@ -111,7 +111,7 @@ class BushiTenderfootTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         resolveCombat();
         resolveAllTriggers();
-        assertThat(bushi.isTransformed()).isFalse();
+        assertThat(bushi.isFlipped()).isFalse();
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -120,7 +120,7 @@ class BushiTenderfootTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, victim.getId());
         resolveAllTriggers();
 
-        assertThat(bushi.isTransformed()).isTrue();
+        assertThat(bushi.isFlipped()).isTrue();
         harness.assertInGraveyard(player2, "Kami of Old Stone");
     }
 
@@ -157,7 +157,7 @@ class BushiTenderfootTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        assertThat(bushi.isTransformed()).isTrue();
+        assertThat(bushi.isFlipped()).isTrue();
         assertThat(heirloom.isTransformed()).isFalse();
         assertThat(heirloom.getAttachedTo()).isEqualTo(bushi.getId());
     }

@@ -610,7 +610,7 @@ public class CopySupport {
 
     private Card createPermanentSpellCopyCard(StackEntry spell) {
         Card physical = spell.getPhysicalCard();
-        if (!physical.hasOtherCardFace()) {
+        if (!physical.hasOtherCardFace() || physical.isFlipCard()) {
             Card copy = createCopyCard(spell.getCard());
             copy.copyInsetFrameFrom(spell.getCard());
             return copy;
@@ -648,6 +648,9 @@ public class CopySupport {
     public Card createTokenCopyCard(Card original) {
         Card copy = createCopyCard(original, false);
         copy.setToken(true);
+        if (copy.isFlipCard()) {
+            copy.getBackFaceCard().setToken(true);
+        }
         return copy;
     }
 
@@ -666,7 +669,7 @@ public class CopySupport {
 
     /**
      * A new card with the copiable values of {@code original} (CR 707.2). A copy of a split card
-     * keeps its halves and its combined mana value.
+     * keeps its halves and its combined mana value, a copy of a flip card its flipped half.
      */
     private Card createCopyCard(Card original, boolean withoutEpic) {
         Card copy = new Card();
@@ -709,6 +712,9 @@ public class CopySupport {
         }
 
         copy.copyTargetingFrom(original);
+        if (original.isFlipCard()) {
+            copy.setFlippedHalf(createCopyCard(original.getBackFaceCard(), withoutEpic));
+        }
         // "Cast only from your graveyard" is part of the copiable ability that stops the copy
         // from being cast from any other zone (Haakon, Stromgald Scourge).
         if (original.isCastOnlyFromGraveyard()) {

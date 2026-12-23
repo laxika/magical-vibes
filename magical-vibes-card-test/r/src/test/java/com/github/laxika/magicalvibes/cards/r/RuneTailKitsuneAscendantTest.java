@@ -30,7 +30,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isTrue();
+        assertThat(runeTail.isFlipped()).isTrue();
     }
 
     @Test
@@ -42,7 +42,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isFalse();
+        assertThat(runeTail.isFlipped()).isFalse();
     }
 
     @Test
@@ -55,7 +55,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
         harness.setLife(player1, 29);
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isTrue();
+        assertThat(runeTail.isFlipped()).isTrue();
     }
 
     @Test
@@ -67,7 +67,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isFalse();
+        assertThat(runeTail.isFlipped()).isFalse();
     }
 
     @Test
@@ -117,7 +117,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isTrue();
+        assertThat(runeTail.isFlipped()).isTrue();
     }
 
     @Test
@@ -134,7 +134,7 @@ class RuneTailKitsuneAscendantTest extends BaseCardTest {
                 gd.playerBattlefields.get(player2.getId()).indexOf(jiwari), 2, creature.getId());
         harness.passBothPriorities();
 
-        assertThat(runeTail.isTransformed()).isTrue();
+        assertThat(runeTail.isFlipped()).isTrue();
         assertThat(creature.getMarkedDamage()).isZero();
     }
 

@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RuneTailKitsuneAscendant extends Card {
 
     public RuneTailKitsuneAscendant() {
-        setBackFaceCard(new RuneTailsEssence());
+        setFlippedHalf(new RuneTailsEssence());
 
         addTrigger(Triggers.state((gameData, sourcePermanent, controllerId) -> gameData.getLife(controllerId) >= 30),
                 new TransformToBackFaceEffect(true));

@@ -102,7 +102,7 @@ class CallowJushiTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(jushi.isTransformed()).isTrue();
+        assertThat(jushi.isFlipped()).isTrue();
     }
 
     @Test
@@ -115,7 +115,7 @@ class CallowJushiTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(jushi.isTransformed()).isFalse();
+        assertThat(jushi.isFlipped()).isFalse();
     }
 
     @Test
@@ -127,7 +127,7 @@ class CallowJushiTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertThat(jushi.isTransformed()).isFalse();
+        assertThat(jushi.isFlipped()).isFalse();
     }
 
     @Test
@@ -140,7 +140,7 @@ class CallowJushiTest extends BaseCardTest {
         jushi.setCounterCount(CounterType.KI, 1);
         harness.passBothPriorities();
 
-        assertThat(jushi.isTransformed()).isFalse();
+        assertThat(jushi.isFlipped()).isFalse();
     }
 
     @Test
@@ -153,7 +153,7 @@ class CallowJushiTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(jushi.isTransformed()).isTrue();
+        assertThat(jushi.isFlipped()).isTrue();
     }
 
     @Test
@@ -300,7 +300,7 @@ class CallowJushiTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(jushi.isTransformed()).isTrue();
+        assertThat(jushi.isFlipped()).isTrue();
         assertThat(heirloom.isTransformed()).isFalse();
         assertThat(heirloom.getAttachedTo()).isEqualTo(jushi.getId());
     }

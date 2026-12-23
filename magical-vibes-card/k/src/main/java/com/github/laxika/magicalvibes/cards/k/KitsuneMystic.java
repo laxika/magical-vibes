@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class KitsuneMystic extends Card {
 
     public KitsuneMystic() {
-        setBackFaceCard(new AutumnTailKitsuneSage());
+        setFlippedHalf(new AutumnTailKitsuneSage());
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new EnchantedByAtLeastAuras(2)),

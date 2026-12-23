@@ -18,7 +18,7 @@ import java.util.List;
 public class InitiateOfBlood extends Card {
 
     public InitiateOfBlood() {
-        setBackFaceCard(new GokaTheUnjust());
+        setFlippedHalf(new GokaTheUnjust());
 
         // "{T}: This creature deals 1 damage to target creature that was dealt damage this turn. When
         // that creature dies this turn, flip this creature." - the second sentence is a delayed trigger

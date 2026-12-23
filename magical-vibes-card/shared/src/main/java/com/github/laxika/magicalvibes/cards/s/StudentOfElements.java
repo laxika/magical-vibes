@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class StudentOfElements extends Card {
 
     public StudentOfElements() {
-        setBackFaceCard(new TobitaMasterOfWinds());
+        setFlippedHalf(new TobitaMasterOfWinds());
 
         // "When this creature has flying, flip it." - state-triggered ability (CR 603.8);
         // the source predicate is layer-aware so granted flying (auras, pumps) counts.

@@ -60,11 +60,21 @@ public class LudevicCopySupport {
     }
 
     public void applyCopy(Permanent source, Card target, int creatureCardCount) {
-        List<CardColor> targetColors = target.getColors() == null
+        permanentCopierService.applyCloneCopy(source, target, 4, 4, java.util.Set.of());
+        PermanentCopierService.halves(source).forEach(LudevicCopySupport::applyExceptions);
+
+        source.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE,
+                source.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE)
+                        + creatureCardCount);
+    }
+
+    /** "Except his name is Olag, Ludevic's Hubris, he's 4/4, and he's a legendary blue and black Zombie ...". */
+    private static void applyExceptions(Card copy) {
+        List<CardColor> targetColors = copy.getColors() == null
                 ? new ArrayList<>()
-                : new ArrayList<>(target.getColors());
-        if (targetColors.isEmpty() && target.getColor() != null) {
-            targetColors.add(target.getColor());
+                : new ArrayList<>(copy.getColors());
+        if (targetColors.isEmpty() && copy.getColor() != null) {
+            targetColors.add(copy.getColor());
         }
         if (!targetColors.contains(CardColor.BLUE)) {
             targetColors.add(CardColor.BLUE);
@@ -72,9 +82,6 @@ public class LudevicCopySupport {
         if (!targetColors.contains(CardColor.BLACK)) {
             targetColors.add(CardColor.BLACK);
         }
-
-        permanentCopierService.applyCloneCopy(source, target, 4, 4, java.util.Set.of());
-        Card copy = source.getCard();
         copy.setName(OLAG_NAME);
         copy.setColor(targetColors.getFirst());
         copy.setColors(List.copyOf(targetColors));
@@ -89,9 +96,5 @@ public class LudevicCopySupport {
             subtypes.add(CardSubtype.ZOMBIE);
         }
         copy.setSubtypes(List.copyOf(subtypes));
-
-        source.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE,
-                source.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE)
-                        + creatureCardCount);
     }
 }

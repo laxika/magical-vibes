@@ -93,3 +93,8 @@ Why: the player casting the copy chooses which spell it is cast as.
 A copied double-faced permanent spell has both faces and the original's face up, and its token too. A permanent or token that copies an adventurer, Omen or preparation card copies that spell (`Card.copyInsetFrameFrom`), so it can become prepared.
 Owner: `CopySupport`, `PermanentCopierService`, `TokenCopySupport`.
 Why: an inset frame and the faces are copiable values.
+
+### Flipped is a status, not another card (CR 110.5c, 707.3, 710.1b)
+A flip card declares its half with `Card.setFlippedHalf`; `Permanent.getCard` shows that half while `flipped`, `getUnflippedCard` is what a copy copies. A copy of a flip card has both halves, so a change to a new copy goes to every one of `PermanentCopierService.halves`.
+Owner: `Permanent`, `PermanentCopierService`, `AnimationSupport.flip`.
+Why: a copy enters unflipped and can flip, and a flipped permanent stays flipped whatever it becomes a copy of.

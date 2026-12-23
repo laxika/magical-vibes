@@ -93,10 +93,12 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
             Card preCopyCard = PermanentCopierService.preCopyCard(gameData, permanent);
             permanentCopierService.applyCloneCopy(permanent, targetCard, null, null, Set.of());
             if (copyEffect.removeLegendary()) {
-                var supertypes = EnumSet.noneOf(CardSupertype.class);
-                supertypes.addAll(permanent.getCard().getSupertypes());
-                supertypes.remove(CardSupertype.LEGENDARY);
-                permanent.getCard().setSupertypes(supertypes);
+                for (Card copy : PermanentCopierService.halves(permanent)) {
+                    var supertypes = EnumSet.noneOf(CardSupertype.class);
+                    supertypes.addAll(copy.getSupertypes());
+                    supertypes.remove(CardSupertype.LEGENDARY);
+                    copy.setSupertypes(supertypes);
+                }
             }
             PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), permanent.getId(), entry.getControllerId(),
                     permanent, preCopyCard, copyEffect.duration());

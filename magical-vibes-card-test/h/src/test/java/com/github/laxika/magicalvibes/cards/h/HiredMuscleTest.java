@@ -111,7 +111,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(muscle.isTransformed()).isTrue();
+        assertThat(muscle.isFlipped()).isTrue();
     }
 
     @Test
@@ -124,7 +124,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(muscle.isTransformed()).isTrue();
+        assertThat(muscle.isFlipped()).isTrue();
     }
 
     @Test
@@ -137,7 +137,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(muscle.isTransformed()).isFalse();
+        assertThat(muscle.isFlipped()).isFalse();
     }
 
     @Test
@@ -151,7 +151,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(muscle.isTransformed()).isFalse();
+        assertThat(muscle.isFlipped()).isFalse();
     }
 
     @Test
@@ -167,7 +167,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, goblin.getId());
         harness.passBothPriorities();
 
-        assertThat(muscle.isTransformed()).isTrue();
+        assertThat(muscle.isFlipped()).isTrue();
         assertThat(muscle.getCounterCount(CounterType.KI)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, goblin, Keyword.FEAR)).isTrue();
     }
@@ -181,7 +181,7 @@ class HiredMuscleTest extends BaseCardTest {
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertThat(muscle.isTransformed()).isFalse();
+        assertThat(muscle.isFlipped()).isFalse();
     }
 
     @Test
@@ -252,7 +252,7 @@ class HiredMuscleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(muscle.isTransformed()).isTrue();
+        assertThat(muscle.isFlipped()).isTrue();
         assertThat(muscle.getCounterCount(CounterType.KI)).isEqualTo(2);
         assertThat(aura.getAttachedTo()).isEqualTo(muscle.getId());
     }
@@ -294,8 +294,7 @@ class HiredMuscleTest extends BaseCardTest {
     private Permanent addFlippedMuscle() {
         HiredMuscle card = new HiredMuscle();
         Permanent muscle = addCreatureReady(player1, card);
-        muscle.setCard(card.getBackFaceCard());
-        muscle.setTransformed(true);
+        muscle.setFlipped(true);
         muscle.setCounterCount(CounterType.KI, 2);
         return muscle;
     }

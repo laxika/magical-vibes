@@ -72,12 +72,13 @@ public class StackEntryViewFactory {
 
     /**
      * The back face an ability's source has up, or null when it has its front face up: a transformed permanent, a
-     * modal double-faced permanent that entered as its back face among them (CR 712.6e), has only its back face's
+     * flipped one, a modal double-faced permanent that entered as its back face among them (CR 712.6e), has only its back face's
      * characteristics, which the ability on the stack shows as its source.
      */
     private static Card abilitySourceBackFace(StackEntry entry, Permanent source) {
         Card card = entry.getCard();
-        return card != null && source != null && source.isTransformed() && source.getCard() != null
+        return card != null && source != null && (source.isTransformed() || source.isShowingFlippedHalf())
+                && source.getCard() != null
                 && source.getCard().getName().equals(card.getName()) ? card : null;
     }
 

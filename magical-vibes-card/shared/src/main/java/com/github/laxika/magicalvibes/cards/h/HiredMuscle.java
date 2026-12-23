@@ -21,7 +21,7 @@ import java.util.List;
 public class HiredMuscle extends Card {
 
     public HiredMuscle() {
-        setBackFaceCard(new Scarmaker());
+        setFlippedHalf(new Scarmaker());
 
         // "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature."
         addTrigger(Triggers.youCastSpell()

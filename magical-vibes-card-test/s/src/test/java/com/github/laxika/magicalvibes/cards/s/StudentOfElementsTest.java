@@ -33,7 +33,7 @@ class StudentOfElementsTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(student.isTransformed()).isFalse();
+        assertThat(student.isFlipped()).isFalse();
     }
 
     @Test
@@ -45,7 +45,7 @@ class StudentOfElementsTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(student.isTransformed()).isFalse();
+        assertThat(student.isFlipped()).isFalse();
     }
 
     @Test
@@ -59,7 +59,7 @@ class StudentOfElementsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, student.getId());
         harness.passBothPriorities(); // trigger resolves -> flipped
 
-        assertThat(student.isTransformed()).isTrue();
+        assertThat(student.isFlipped()).isTrue();
         assertThat(student.getCard()).isInstanceOf(TobitaMasterOfWinds.class);
     }
 
@@ -79,15 +79,14 @@ class StudentOfElementsTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(student.isTransformed()).isTrue();
+        assertThat(student.isFlipped()).isTrue();
     }
 
     @Test
     @DisplayName("Once flipped, Tobita gives every creature you control flying")
     void flippedGrantsFlyingToOwnCreatures() {
         Permanent student = addStudent();
-        student.setTransformed(true);
-        student.setCard(student.getOriginalCard().getBackFaceCard());
+        student.setFlipped(true);
         Permanent ownCreature = addCreatureReady(player1, new WanderingOnes());
         Permanent opponentCreature = addCreatureReady(player2, new WanderingOnes());
 
@@ -110,7 +109,7 @@ class StudentOfElementsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, student.getId());
         harness.passBothPriorities();
 
-        assertThat(student.isTransformed()).isTrue();
+        assertThat(student.isFlipped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

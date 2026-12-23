@@ -33,7 +33,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of(targetCard.getId()));
         resolveAllTriggers();
 
-        assertThat(graverobber.isTransformed()).isTrue();
+        assertThat(graverobber.isFlipped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
     }
 
@@ -51,7 +51,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         harness.setExile(player2, List.of(targetCard));
         harness.passBothPriorities();
 
-        assertThat(graverobber.isTransformed()).isFalse();
+        assertThat(graverobber.isFlipped()).isFalse();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
@@ -70,7 +70,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getId).contains(targetCard.getId());
-        assertThat(graverobber.isTransformed()).isTrue();
+        assertThat(graverobber.isFlipped()).isTrue();
     }
 
     @Test
@@ -87,7 +87,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of(targetCard.getId()));
         harness.passBothPriorities();
 
-        assertThat(graverobber.isTransformed()).isTrue();
+        assertThat(graverobber.isFlipped()).isTrue();
         assertThat(graverobber.isTapped()).isTrue();
         assertThat(graverobber.isSummoningSick()).isTrue();
     }
@@ -108,7 +108,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getId().equals(targetCard.getId()));
-        assertThat(graverobber.isTransformed()).isTrue();
+        assertThat(graverobber.isFlipped()).isTrue();
     }
 
     @Test
@@ -126,7 +126,7 @@ class NezumiGraverobberTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
                 .extracting(Card::getId).containsExactly(remainingCard.getId());
-        assertThat(graverobber.isTransformed()).isFalse();
+        assertThat(graverobber.isFlipped()).isFalse();
     }
 
     @Test
@@ -156,7 +156,7 @@ class NezumiGraverobberTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(graverobber);
         harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of(targetCard.getId()));
         harness.passBothPriorities();
-        assertThat(graverobber.isTransformed()).isTrue();
+        assertThat(graverobber.isFlipped()).isTrue();
 
         Card reanimatedCreature = new WanderingOnes();
         harness.setGraveyard(player2, List.of(reanimatedCreature));

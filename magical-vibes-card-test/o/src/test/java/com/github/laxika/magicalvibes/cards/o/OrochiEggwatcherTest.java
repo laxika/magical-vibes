@@ -44,7 +44,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(eggwatcher.isTransformed()).isFalse();
+        assertThat(eggwatcher.isFlipped()).isFalse();
     }
 
     @Test
@@ -57,7 +57,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(eggwatcher.isTransformed()).isTrue();
+        assertThat(eggwatcher.isFlipped()).isTrue();
     }
 
     @Test
@@ -70,7 +70,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(eggwatcher.isTransformed()).isTrue();
+        assertThat(eggwatcher.isFlipped()).isTrue();
     }
 
     @Test
@@ -84,7 +84,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(eggwatcher.isTransformed()).isFalse();
+        assertThat(eggwatcher.isFlipped()).isFalse();
     }
 
     @Test
@@ -100,7 +100,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(eggwatcher.isTransformed()).isTrue();
+        assertThat(eggwatcher.isFlipped()).isTrue();
         assertThat(countPermanents(player1, "Snake")).isEqualTo(1);
         assertThat(countPermanents(player1, "Wolf")).isZero();
     }
@@ -117,7 +117,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         resolveAllTriggers();
 
-        assertThat(eggwatcher.isTransformed()).isFalse();
+        assertThat(eggwatcher.isFlipped()).isFalse();
         assertThat(countPermanents(player1, "Snake")).isEqualTo(1);
         assertThat(countPermanents(player1, "Sakura-Tribe Elder")).isEqualTo(7);
     }
@@ -131,7 +131,7 @@ class OrochiEggwatcherTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(eggwatcher.isTransformed()).isTrue();
+        assertThat(eggwatcher.isFlipped()).isTrue();
         assertThat(eggwatcher.isTapped()).isTrue();
 
         Permanent token = findPermanent(player1, "Snake");

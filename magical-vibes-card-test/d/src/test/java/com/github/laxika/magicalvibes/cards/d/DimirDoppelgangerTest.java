@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.t.TokTokVolcanoBorn;
+import com.github.laxika.magicalvibes.cards.a.AutumnTailKitsuneSage;
+import com.github.laxika.magicalvibes.cards.k.KitsuneMystic;
+import com.github.laxika.magicalvibes.cards.a.AkkiLavarunner;
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.cards.c.Char;
 import com.github.laxika.magicalvibes.cards.c.Clone;
@@ -10,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({DimirDoppelganger.class, TatteredDrake.class, BorosRecruit.class, Char.class,
-        Clone.class, VedalkenDismisser.class})
+        Clone.class, VedalkenDismisser.class, AkkiLavarunner.class, KitsuneMystic.class, AutumnTailKitsuneSage.class, TokTokVolcanoBorn.class})
 class DimirDoppelgangerTest extends BaseCardTest {
 
     @Test
@@ -178,6 +183,31 @@ class DimirDoppelgangerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(firstTarget, secondTarget);
+    }
+
+    @Test
+    @DisplayName("Once flipped, it stays flipped as it becomes a copy of another flip card, keeping its ability")
+    void staysFlippedAsItCopiesAnotherFlipCard() {
+        Permanent doppelganger = addReadyDoppelganger();
+        AkkiLavarunner akki = new AkkiLavarunner();
+        KitsuneMystic mystic = new KitsuneMystic();
+        harness.setGraveyard(player2, List.of(akki, mystic));
+        addActivationMana();
+        harness.activateAbility(player1, battlefieldIndex(doppelganger), 0,
+                null, akki.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Akki Lavarunner");
+
+        doppelganger.setFlipped(true);
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Tok-Tok, Volcano Born");
+
+        addActivationMana();
+        harness.activateAbility(player1, battlefieldIndex(doppelganger), 0,
+                null, mystic.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Autumn-Tail, Kitsune Sage");
+        assertThat(doppelganger.getCard().getActivatedAbilities(Zone.BATTLEFIELD)).hasSize(2);
     }
 
     private Permanent addReadyDoppelganger() {

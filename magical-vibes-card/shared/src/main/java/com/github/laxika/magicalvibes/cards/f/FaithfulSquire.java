@@ -21,7 +21,7 @@ import java.util.List;
 public class FaithfulSquire extends Card {
 
     public FaithfulSquire() {
-        setBackFaceCard(new KaisoMemoryOfLoyalty());
+        setFlippedHalf(new KaisoMemoryOfLoyalty());
 
         // "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature."
         addTrigger(Triggers.youCastSpell()

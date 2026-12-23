@@ -36,7 +36,7 @@ public class ReturnSourceTransformedFromGraveyardEffectHandler implements Normal
         // Of the cards a melded or merged permanent became, only a double-faced one can return transformed.
         boolean severalCards = !entry.sourceComponentsThatLeft().isEmpty();
         List<Card> cards = !severalCards ? List.of(entry.getSourceObjectCard())
-                : entry.sourceComponentsThatLeft().stream().filter(card -> card.getBackFaceCard() != null).toList();
+                : entry.sourceComponentsThatLeft().stream().filter(card -> card.getTransformedFace() != null).toList();
         List<UUID> stayed = entry.sourceCardIdsInGraveyardStay(gameData);
         for (Card card : cards) {
             returnTransformed(gameData, entry, effect, card, stayed.contains(card.getId()));

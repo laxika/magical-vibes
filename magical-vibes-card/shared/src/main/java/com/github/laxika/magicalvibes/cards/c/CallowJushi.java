@@ -21,7 +21,7 @@ import java.util.List;
 public class CallowJushi extends Card {
 
     public CallowJushi() {
-        setBackFaceCard(new JarakuTheInterloper());
+        setFlippedHalf(new JarakuTheInterloper());
 
         // "Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this creature."
         addTrigger(Triggers.youCastSpell()

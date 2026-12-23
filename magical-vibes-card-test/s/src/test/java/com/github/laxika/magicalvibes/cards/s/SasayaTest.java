@@ -55,11 +55,11 @@ class SasayaTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(gameLogContains("reveals their hand")).isTrue();
-        assertThat(sasaya.isTransformed()).isFalse();
+        assertThat(sasaya.isFlipped()).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(sasaya.isTransformed()).isTrue();
+        assertThat(sasaya.isFlipped()).isTrue();
     }
 
     @Test
@@ -73,7 +73,7 @@ class SasayaTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(sasaya.isTransformed()).isFalse();
+        assertThat(sasaya.isFlipped()).isFalse();
     }
 
     @Test
@@ -166,7 +166,7 @@ class SasayaTest extends BaseCardTest {
         harness.setHand(player1, lands(6));
         harness.passBothPriorities();
 
-        assertThat(sasaya.isTransformed()).isFalse();
+        assertThat(sasaya.isFlipped()).isFalse();
     }
 
     @Test
@@ -179,7 +179,7 @@ class SasayaTest extends BaseCardTest {
         harness.setHand(player1, lands(7));
         harness.passBothPriorities();
 
-        assertThat(sasaya.isTransformed()).isTrue();
+        assertThat(sasaya.isFlipped()).isTrue();
     }
 
     @Test
@@ -259,8 +259,7 @@ class SasayaTest extends BaseCardTest {
 
     private Permanent addTransformedSasaya() {
         Permanent sasaya = addSasaya();
-        sasaya.setTransformed(true);
-        sasaya.setCard(sasaya.getOriginalCard().getBackFaceCard());
+        sasaya.setFlipped(true);
         return sasaya;
     }
 

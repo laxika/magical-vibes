@@ -8,6 +8,8 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>As a combat-damage trigger it needs the damage-dealing permanent bound as the stack entry's
  * source, since that permanent is the one that transforms (Akki Lavarunner).
+ *
+ * @param flip flips the source instead (CR 710.4): it, or the flip card it's a copy of, needs {@code setFlippedHalf}
  */
 public record TransformToBackFaceEffect(boolean flip) implements CardEffect {
 

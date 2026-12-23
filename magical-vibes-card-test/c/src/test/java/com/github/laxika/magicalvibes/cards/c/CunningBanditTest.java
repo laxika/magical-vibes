@@ -109,7 +109,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(bandit.isTransformed()).isTrue();
+        assertThat(bandit.isFlipped()).isTrue();
     }
 
     @Test
@@ -122,7 +122,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(bandit.isTransformed()).isFalse();
+        assertThat(bandit.isFlipped()).isFalse();
     }
 
     @Test
@@ -135,7 +135,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(bandit.isTransformed()).isFalse();
+        assertThat(bandit.isFlipped()).isFalse();
     }
 
     @Test
@@ -149,7 +149,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(bandit.isTransformed()).isFalse();
+        assertThat(bandit.isFlipped()).isFalse();
     }
 
     @Test
@@ -162,7 +162,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(bandit.isTransformed()).isTrue();
+        assertThat(bandit.isFlipped()).isTrue();
     }
 
     @Test
@@ -222,7 +222,7 @@ class CunningBanditTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(bandit.isTransformed()).isTrue();
+        assertThat(bandit.isFlipped()).isTrue();
         assertThat(bandit.getCounterCount(CounterType.KI)).isEqualTo(2);
         assertThat(aura.getAttachedTo()).isEqualTo(bandit.getId());
     }

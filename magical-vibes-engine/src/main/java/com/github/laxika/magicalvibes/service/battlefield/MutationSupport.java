@@ -105,7 +105,7 @@ public class MutationSupport {
             host.getMutatedComponentCards().add(component);
         }
 
-        Card merged = mergeCharacteristics(host.getCard(), entry.getCard(), onTop);
+        Card merged = mergeCharacteristics(host.getUnflippedCard(), entry.getCard(), onTop);
         merged = withTokenStatus(merged, host.getMutatedComponentCards().getFirst().isToken());
         host.setCard(merged);
         PermanentCopierService.updateCopies(gameData, host, copied -> copied,
@@ -116,11 +116,11 @@ public class MutationSupport {
         }
         UUID hostControllerId = gameQueryService.findPermanentController(gameData, host.getId());
         if (!host.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, host)) {
-            ActionEvents.mutated(gameData, host, List.of(merged), hostControllerId);
+            ActionEvents.mutated(gameData, host, List.of(host.getCard()), hostControllerId);
         } else {
             host.recordMutation();
         }
-        gameLogService.append(gameData, GameLog.cardThen(merged, " mutates."));
+        gameLogService.append(gameData, GameLog.cardThen(host.getCard(), " mutates."));
     }
 
     private Card mergeCharacteristics(Card existing, Card mutating, boolean onTop) {
@@ -147,6 +147,10 @@ public class MutationSupport {
         String topText = top.getCardText() == null ? "" : top.getCardText();
         String underlyingText = underlying.getCardText() == null ? "" : underlying.getCardText();
         merged.setCardText(topText + (underlyingText.isBlank() ? "" : "\n" + underlyingText));
+        if (existing.isFlipCard() || mutating.isFlipCard()) {
+            // Flipped, a flip card in it has its alternative characteristics (CR 731.2h).
+            merged.setFlippedHalf(mergeCharacteristics(existing.flipped(), mutating.flipped(), onTop));
+        }
         merged.freeze();
         return merged;
     }
@@ -157,6 +161,9 @@ public class MutationSupport {
         }
         Card result = merged.createRuntimeCopy();
         result.setToken(token);
+        if (result.isFlipCard()) {
+            result.setFlippedHalf(withTokenStatus(result.getBackFaceCard(), token));
+        }
         result.freeze();
         return result;
     }

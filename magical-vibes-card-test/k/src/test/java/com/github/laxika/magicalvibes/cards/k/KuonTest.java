@@ -42,7 +42,7 @@ class KuonTest extends BaseCardTest {
         advanceToEndStep();
         harness.passBothPriorities();
 
-        assertThat(kuon.isTransformed()).isTrue();
+        assertThat(kuon.isFlipped()).isTrue();
     }
 
     @Test
@@ -64,15 +64,14 @@ class KuonTest extends BaseCardTest {
 
         advanceToEndStep();
 
-        assertThat(kuon.isTransformed()).isFalse();
+        assertThat(kuon.isFlipped()).isFalse();
     }
 
     @Test
     @DisplayName("Kuon's Essence makes the active player sacrifice a creature at each upkeep")
     void essenceSacrificesCreatureOfActivePlayerAtUpkeep() {
         Permanent kuon = harness.addToBattlefieldAndReturn(player1, new Kuon());
-        kuon.setTransformed(true);
-        kuon.setCard(kuon.getOriginalCard().getBackFaceCard());
+        kuon.setFlipped(true);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GnatMiser());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GnatMiser());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new PithingNeedle());
@@ -110,7 +109,7 @@ class KuonTest extends BaseCardTest {
         advanceToEndStep();
         harness.passBothPriorities();
 
-        assertThat(kuon.isTransformed()).isFalse();
+        assertThat(kuon.isFlipped()).isFalse();
         harness.assertNotOnBattlefield(player2, "Pithing Needle");
     }
 
@@ -118,8 +117,7 @@ class KuonTest extends BaseCardTest {
     @DisplayName("Kuon's Essence lets the active player choose which creature to sacrifice")
     void essenceLetsActivePlayerChooseCreature() {
         Permanent kuon = harness.addToBattlefieldAndReturn(player1, new Kuon());
-        kuon.setTransformed(true);
-        kuon.setCard(kuon.getOriginalCard().getBackFaceCard());
+        kuon.setFlipped(true);
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new GnatMiser());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new GnatMiser());
 
@@ -159,15 +157,14 @@ class KuonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Kuon's Essence");
-        assertThat(kuon.isTransformed()).isTrue();
+        assertThat(kuon.isFlipped()).isTrue();
     }
 
     @Test
     @DisplayName("Kuon's Essence does not sacrifice another player's creature when the active player has none")
     void essenceDoesNothingWhenActivePlayerHasNoCreatures() {
         Permanent kuon = harness.addToBattlefieldAndReturn(player1, new Kuon());
-        kuon.setTransformed(true);
-        kuon.setCard(kuon.getOriginalCard().getBackFaceCard());
+        kuon.setFlipped(true);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GnatMiser());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new PithingNeedle());
 
@@ -203,7 +200,7 @@ class KuonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Kuon's Essence");
-        assertThat(kuon.isTransformed()).isTrue();
+        assertThat(kuon.isFlipped()).isTrue();
     }
 
     private void advanceToEndStep() {

@@ -26,12 +26,12 @@ public class TransformToBackFaceEffectHandler implements NormalEffectHandlerBean
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Permanent self = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (self == null || self.isTransformed()) {
+        if (self == null) {
             return;
         }
         if (((TransformToBackFaceEffect) effect).flip()) {
-            animationSupport.flipToBackFace(gameData, self);
-        } else if (!entry.sourceTransformedSince(self)) {
+            animationSupport.flip(gameData, self);
+        } else if (!self.isTransformed() && !entry.sourceTransformedSince(self)) {
             animationSupport.transformToBackFace(gameData, self);
         }
     }

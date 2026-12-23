@@ -20,7 +20,7 @@ import java.util.List;
 public class NezumiGraverobber extends Card {
 
     public NezumiGraverobber() {
-        setBackFaceCard(new NighteyesTheDesecrator());
+        setFlippedHalf(new NighteyesTheDesecrator());
 
         // {1}{B}: Exile target card from an opponent's graveyard. If no cards are in that
         // graveyard, flip this creature. The exile resolves first, so the flip condition sees

@@ -19,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class NezumiShortfang extends Card {
 
     public NezumiShortfang() {
-        setBackFaceCard(new StabwhiskerTheOdious());
+        setFlippedHalf(new StabwhiskerTheOdious());
 
         // {1}{B}, {T}: Target opponent discards a card. Then if that player has no cards in hand,
         // flip this creature.

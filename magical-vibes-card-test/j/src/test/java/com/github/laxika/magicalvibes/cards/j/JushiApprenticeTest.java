@@ -32,7 +32,7 @@ class JushiApprenticeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
-        assertThat(apprentice.isTransformed()).isFalse();
+        assertThat(apprentice.isFlipped()).isFalse();
     }
 
     @Test
@@ -47,15 +47,14 @@ class JushiApprenticeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);
-        assertThat(apprentice.isTransformed()).isTrue();
+        assertThat(apprentice.isFlipped()).isTrue();
     }
 
     @Test
     @DisplayName("Tomoya makes the target player draw cards equal to the controller's hand size")
     void tomoyaDrawsEqualToHandSize() {
         Permanent apprentice = addApprentice();
-        apprentice.setTransformed(true);
-        apprentice.setCard(apprentice.getOriginalCard().getBackFaceCard());
+        apprentice.setFlipped(true);
         harness.setHand(player1, hand(3));
         harness.setHand(player2, hand(0));
         harness.setLibrary(player2, hand(10));
@@ -72,8 +71,7 @@ class JushiApprenticeTest extends BaseCardTest {
     @DisplayName("Tomoya can target its controller and draws a fixed amount based on the initial hand size")
     void tomoyaCanTargetController() {
         Permanent apprentice = addApprentice();
-        apprentice.setTransformed(true);
-        apprentice.setCard(apprentice.getOriginalCard().getBackFaceCard());
+        apprentice.setFlipped(true);
         harness.setHand(player1, hand(2));
         harness.setLibrary(player1, hand(5));
         harness.addMana(player1, ManaColor.BLUE, 5);
@@ -100,7 +98,7 @@ class JushiApprenticeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);
-        assertThat(apprentice.isTransformed()).isTrue();
+        assertThat(apprentice.isFlipped()).isTrue();
         assertThat(aura.getAttachedTo()).isEqualTo(apprentice.getId());
     }
 
@@ -117,15 +115,14 @@ class JushiApprenticeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
-        assertThat(apprentice.isTransformed()).isFalse();
+        assertThat(apprentice.isFlipped()).isFalse();
     }
 
     @Test
     @DisplayName("Tomoya counts the ability controller's hand at resolution")
     void tomoyaCountsHandAtResolution() {
         Permanent apprentice = addApprentice();
-        apprentice.setTransformed(true);
-        apprentice.setCard(apprentice.getOriginalCard().getBackFaceCard());
+        apprentice.setFlipped(true);
         harness.setHand(player1, hand(2));
         harness.setHand(player2, hand(0));
         harness.setLibrary(player2, hand(10));
@@ -143,8 +140,7 @@ class JushiApprenticeTest extends BaseCardTest {
     @DisplayName("Tomoya draws no cards when the ability controller has an empty hand")
     void tomoyaDrawsZeroWithEmptyHand() {
         Permanent apprentice = addApprentice();
-        apprentice.setTransformed(true);
-        apprentice.setCard(apprentice.getOriginalCard().getBackFaceCard());
+        apprentice.setFlipped(true);
         harness.setHand(player1, hand(0));
         harness.setHand(player2, hand(1));
         harness.setLibrary(player2, hand(5));

@@ -57,9 +57,9 @@ public class TurnFaceDownEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Whether {@code card} has a back face it can be on the battlefield as: an adventurer or omen card keeps its other
-     * half there, which is no face of a double-faced card (CR 712.1).
+     * half there, which is no face of a double-faced card (CR 712.1), and a flip card has the normal card back (CR 710.1).
      */
     private static boolean isDoubleFaced(Card card) {
-        return card.getBackFaceCard() != null && !card.hasInsetSpell();
+        return card.getTransformedFace() != null && !card.hasInsetSpell();
     }
 }

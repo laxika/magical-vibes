@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.t.TokTokVolcanoBorn;
+import com.github.laxika.magicalvibes.cards.a.AkkiLavarunner;
 import com.github.laxika.magicalvibes.cards.a.AcademyRuins;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
@@ -10,13 +12,15 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Ixidron.class, AshcoatBear.class, AcademyRuins.class, HerdGnarr.class, DressDown.class})
+@CardUsed({Ixidron.class, AshcoatBear.class, AcademyRuins.class, HerdGnarr.class, DressDown.class,
+        AkkiLavarunner.class, TokTokVolcanoBorn.class})
 class IxidronTest extends BaseCardTest {
 
     @Test
@@ -175,5 +179,15 @@ class IxidronTest extends BaseCardTest {
     private void castIxidron() {
         harness.castFromHand(player1, new Ixidron(), "{3}{U}{U}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Turns a flip card face down, which has the normal card back")
+    void turnsFlipCardFaceDown() {
+        Permanent akki = addCreatureReady(player2, new AkkiLavarunner());
+
+        castIxidron();
+
+        assertThat(akki.isFaceDown()).isTrue();
     }
 }

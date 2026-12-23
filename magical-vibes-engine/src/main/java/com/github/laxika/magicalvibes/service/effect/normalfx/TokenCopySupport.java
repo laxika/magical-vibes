@@ -1110,8 +1110,13 @@ public class TokenCopySupport {
             if (backFace.hasType(CardType.INSTANT) || backFace.hasType(CardType.SORCERY)) {
                 tokenCard.setBackFaceCard(backFace);
             } else {
-                tokenCard.setBackFaceCard(buildTokenCopyCard(backFace, effect,
-                        isCreatureSubtype, targetingSourceCard, deathGrantsOnPermanent));
+                Card otherFace = buildTokenCopyCard(backFace, effect,
+                        isCreatureSubtype, targetingSourceCard, deathGrantsOnPermanent);
+                if (sourceCard.isFlipCard()) {
+                    tokenCard.setFlippedHalf(otherFace);
+                } else {
+                    tokenCard.setBackFaceCard(otherFace);
+                }
             }
         }
         CardColor color = colorless ? null

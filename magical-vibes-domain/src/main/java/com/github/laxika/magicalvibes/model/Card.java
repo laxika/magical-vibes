@@ -300,6 +300,8 @@ public class Card {
     private TargetFilter castTimeTargetFilter;
     private String watermark;
     private Card backFaceCard;
+    /** Whether this is a flip card (CR 710.1), its {@link #backFaceCard} the alternative characteristics of a flipped one. */
+    private boolean flipCard;
     /** True when this card's face is chosen while it is played from a zone, rather than transformed. */
     private boolean modalDoubleFaced;
     /** True when this card is one half of a meld pair (CR 712.4), a kind of double-faced card that can't transform. */
@@ -494,6 +496,7 @@ public class Card {
         this.castTimeTargetFilter = source.castTimeTargetFilter;
         this.watermark = source.watermark;
         this.backFaceCard = source.backFaceCard;
+        this.flipCard = source.flipCard;
         this.modalDoubleFaced = source.modalDoubleFaced;
         this.meldCard = source.meldCard;
         this.castingOptions = new ArrayList<>(source.castingOptions);
@@ -825,7 +828,14 @@ public class Card {
     public void setFlashCastTargetPredicate(PermanentPredicate flashCastTargetPredicate) { assertMutable(); this.flashCastTargetPredicate = flashCastTargetPredicate; }
     public void setAttachRestriction(PermanentPredicate attachRestriction) { assertMutable(); this.attachRestriction = attachRestriction; }
     public void setWatermark(String watermark) { assertMutable(); this.watermark = watermark; }
-    public void setBackFaceCard(Card backFaceCard) { assertMutable(); this.backFaceCard = backFaceCard; }
+    public void setBackFaceCard(Card backFaceCard) { assertMutable(); this.backFaceCard = backFaceCard; this.flipCard = false; }
+
+    /** Makes this a flip card with {@code flippedHalf} as its alternative characteristics (CR 710.1b). */
+    public void setFlippedHalf(Card flippedHalf) {
+        setBackFaceCard(flippedHalf);
+        this.flipCard = true;
+    }
+
     public void setModalDoubleFaced(boolean modalDoubleFaced) { assertMutable(); this.modalDoubleFaced = modalDoubleFaced; }
     public void setMeldCard(boolean meldCard) { assertMutable(); this.meldCard = meldCard; }
 
@@ -2449,9 +2459,19 @@ public class Card {
                 && (backFaceCard.hasType(CardType.INSTANT) || backFaceCard.hasType(CardType.SORCERY));
     }
 
+    /** The characteristics this card has on a flipped permanent: a flip card's flipped half (CR 710.1b), else its own. */
+    public Card flipped() {
+        return flipCard ? backFaceCard : this;
+    }
+
+    /** The card a permanent this card represents transforms into, or {@code null}: a flip card has no back face (CR 710.1). */
+    public Card getTransformedFace() {
+        return flipCard ? null : backFaceCard;
+    }
+
     /**
-     * Whether this card has a back face that is a face of its own, as a double-faced card has, not an inset frame, an
-     * aftermath half or the permanent it melds into.
+     * Whether this card has a back face that is a face of its own, as a double-faced card has, or the flipped half of a
+     * flip card, not an inset frame, an aftermath half or the permanent it melds into.
      */
     public boolean hasOtherCardFace() {
         return backFaceCard != null && !meldCard && !hasInsetSpell() && !hasPrepareSpell() && !isAftermathSplitCard();

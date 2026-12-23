@@ -42,7 +42,8 @@ public class PermanentCopierService {
         applyCloneCopy(clonePerm, copiableCard(targetPerm), powerOverride, toughnessOverride, additionalTypesOverride);
     }
 
-    /** The copiable values of {@code permanent} (CR 707.2): its card as copy and as-enters effects left it. */
+    /** The copiable values of {@code permanent} (CR 707.2): its unflipped card as copy and as-enters effects
+     *  left it. */
     public Card copiableCard(Permanent permanent) {
         return printedCopiableCard(permanent);
     }
@@ -136,7 +137,7 @@ public class PermanentCopierService {
             return faceDownCopiableCard(permanent);
         }
         // The Aura characteristics a bestowed creature has are type-changing, so they are not copiable (CR 707.2).
-        Card original = permanent.isBestow() ? permanent.getOriginalCard() : permanent.getCard();
+        Card original = permanent.isBestow() ? permanent.getOriginalCard() : permanent.getUnflippedCard();
         if (permanent.getFullTextCopyBaseCard() != null) {
             // Text borrowed from the graveyard (Volrath's Shapeshifter) is not copiable (CR 707.2).
             original = permanent.getFullTextCopyBaseCard();
@@ -211,16 +212,41 @@ public class PermanentCopierService {
                                List<ActivatedAbility> retainedAbilities, boolean copyColor) {
         clonePerm.setFullTextCopyBaseCard(null);
         clonePerm.setFullTextCopySourceCard(null);
-        Card copy = new Card();
+        Card currentCard = clonePerm.getCard();
+        Card copy = copyOf(currentCard, target, powerOverride, toughnessOverride, additionalTypesOverride,
+                retainedAbilities, copyColor);
         // CR 707.7: the abilities this copy gets are linked only to each other, never to a choice made before.
         copy.setCopyScopeId(copy.getId());
+        if (target.isFlipCard()) {
+            // The copiable values of a flip card include its alternative characteristics; the copy has them once it is
+            // flipped, by its own ability or because it already was (CR 110.5c, 707.3).
+            Card flippedHalf = copyOf(currentCard, target.getBackFaceCard(), powerOverride, toughnessOverride,
+                    additionalTypesOverride, retainedAbilities, copyColor);
+            flippedHalf.setCopyScopeId(copy.getId());
+            copy.setFlippedHalf(flippedHalf);
+        }
+        clonePerm.setCard(copy);
+    }
+
+    /**
+     * The cards an exception to the copy {@code permanent} just became applies to: the copy and, when it is one of a flip
+     * card, its flipped half (CR 707.9a).
+     */
+    public static List<Card> halves(Permanent permanent) {
+        Card card = permanent.getUnflippedCard();
+        return card.isFlipCard() ? List.of(card, card.getBackFaceCard()) : List.of(card);
+    }
+
+    private static Card copyOf(Card currentCard, Card target, Integer powerOverride, Integer toughnessOverride,
+                               Set<CardType> additionalTypesOverride, List<ActivatedAbility> retainedAbilities,
+                               boolean copyColor) {
+        Card copy = new Card();
         copy.setName(target.getName());
         copy.setType(target.getType());
         copy.setAdditionalTypes(target.getAdditionalTypes());
         copy.copyRoomDoorsFrom(target);
         copy.copyInsetFrameFrom(target);
         copy.setManaCost(target.getManaCost());
-        Card currentCard = clonePerm.getCard();
         copy.setColor(copyColor ? target.getColor() : currentCard.getColor());
         copy.setColors(copyColor ? target.getColors() : currentCard.getColors());
         copy.setSupertypes(target.getSupertypes());
@@ -230,7 +256,7 @@ public class PermanentCopierService {
         copy.setPower(powerOverride != null ? powerOverride : target.getPower());
         copy.setToughness(toughnessOverride != null ? toughnessOverride : target.getToughness());
         copy.setLoyalty(target.getLoyalty());
-        copy.setToken(clonePerm.getCard().isToken());
+        copy.setToken(currentCard.isToken());
         copy.setKeywords(target.getKeywords());
         copy.copyMorphFrom(target);
         copy.setSetCode(target.getSetCode());
@@ -264,8 +290,7 @@ public class PermanentCopierService {
             }
             copy.setAdditionalTypes(merged);
         }
-
-        clonePerm.setCard(copy);
+        return copy;
     }
 
     /** "This is every creature type": a static ability of a card that defines its own creature types (CR 604.3a). */
@@ -291,30 +316,32 @@ public class PermanentCopierService {
         EnumSet<CardType> exactTypes = EnumSet.copyOf(cardTypesOverride);
         CardType primaryType = exactTypes.iterator().next();
         exactTypes.remove(primaryType);
-        permanent.getCard().setType(primaryType);
-        permanent.getCard().setAdditionalTypes(exactTypes);
+        for (Card half : halves(permanent)) {
+            half.setType(primaryType);
+            half.setAdditionalTypes(exactTypes);
+        }
     }
 
     /**
-     * The card {@code permanent} showed before its active copy effects from resolutions: the one they keep, or its
-     * current card when it has none (the card a new such copy keeps).
+     * The unflipped card {@code permanent} was before its active copy effects from resolutions: the one they keep, or
+     * its current card when it has none (the card a new such copy keeps).
      */
     public static Card preCopyCard(GameData gameData, Permanent permanent) {
         List<FloatingContinuousEffect> copies = resolvedCopies(gameData, permanent.getId());
-        return copies.isEmpty() ? permanent.getCard()
+        return copies.isEmpty() ? permanent.getUnflippedCard()
                 : ((ResolvedCopyEffect) copies.getFirst().effect()).preCopyCard();
     }
 
     /**
      * Records the copy just applied to {@code permanent} as a layer-1 floating effect (CR 613.1a) with
      * {@code duration}, made by {@code sourceCardName}'s {@code sourcePermanentId} (whose state a "for as long as"
-     * duration follows). It keeps the card the permanent now shows and {@code preCopyCard}, from {@link #preCopyCard}
-     * before the copy applied.
+     * duration follows). It keeps the unflipped card the permanent now is and {@code preCopyCard}, from
+     * {@link #preCopyCard} before the copy applied.
      */
     public static void beginCopy(GameData gameData, String sourceCardName, UUID sourcePermanentId, UUID controllerId,
                                  Permanent permanent, Card preCopyCard, Duration duration) {
         gameData.addEffectOnPermanent(sourceCardName, sourcePermanentId, controllerId,
-                new ResolvedCopyEffect(permanent.getCard(), preCopyCard), permanent.getId(), duration);
+                new ResolvedCopyEffect(permanent.getUnflippedCard(), preCopyCard), permanent.getId(), duration);
     }
 
     /**
@@ -340,9 +367,10 @@ public class PermanentCopierService {
     }
 
     /**
-     * What {@code affected} shows once its copy effects from resolutions in {@code ended} have ended together: when the
-     * newest of them was newer than every copy effect left, the newest one left applies again (CR 613.7), or, with none
-     * left, the card it showed before them. A copy effect ending under a newer one leaves the newer one in place.
+     * Which card {@code affected} is, flipped or not, once its copy effects from resolutions in {@code ended} have ended
+     * together: when the newest of them was newer than every copy effect left, the newest one left applies again
+     * (CR 613.7), or, with none left, the card it was before them. A copy effect ending under a newer one leaves the
+     * newer one in place.
      */
     public static void endCopies(GameData gameData, Permanent affected, List<FloatingContinuousEffect> ended) {
         FloatingContinuousEffect newestEnded = ended.stream()

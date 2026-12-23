@@ -21,7 +21,7 @@ import java.util.List;
 public class BudokaPupil extends Card {
 
     public BudokaPupil() {
-        setBackFaceCard(new IchigaWhoTopplesOaks());
+        setFlippedHalf(new IchigaWhoTopplesOaks());
 
         addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardAnyOfPredicate(List.of(

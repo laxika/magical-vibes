@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AkkiLavarunner extends Card {
 
     public AkkiLavarunner() {
-        setBackFaceCard(new TokTokVolcanoBorn());
+        setFlippedHalf(new TokTokVolcanoBorn());
 
         // Includes combat and noncombat damage, but only to an opponent.
         addTrigger(Triggers.dealsDamageToOpponent(), new TransformToBackFaceEffect(true));

@@ -120,11 +120,14 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         CopyExceptions exceptions = become.exceptions();
         permanentCopierService.applyCloneCopy(copier, copied, exceptions.power(), exceptions.toughness(),
                 exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
-        for (TriggeredAbility kept : keptTriggered) {
-            copier.getCard().addTriggeredAbility(kept);
-            kept.effects().forEach(registration -> keepTargetGroup(keptOn, copier.getCard(), registration.effect()));
+        permanentCopierService.applyCardTypesOverride(copier, exceptions.cardTypes());
+        for (Card copy : PermanentCopierService.halves(copier)) {
+            for (TriggeredAbility kept : keptTriggered) {
+                copy.addTriggeredAbility(kept);
+                kept.effects().forEach(registration -> keepTargetGroup(keptOn, copy, registration.effect()));
+            }
+            applyExceptions(copy, exceptions);
         }
-        applyExceptions(copier, exceptions);
         // The copy's activated abilities are new instances: "activate only once each turn" counts again (Lazav, the
         // Multifarious's ruling).
         gameData.activatedAbilityUsesThisTurn.remove(copier.getId());
@@ -150,13 +153,11 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
      * abilities are added, and removed supertypes taken away ("except it isn't legendary"). A kept color is the
      * copier's own, not copied (CR 707.9c).
      */
-    private void applyExceptions(Permanent copier, CopyExceptions exceptions) {
-        Card copy = copier.getCard();
+    private static void applyExceptions(Card copy, CopyExceptions exceptions) {
         if (exceptions.name() != null) {
             copy.setName(exceptions.name());
         }
         if (!exceptions.cardTypes().isEmpty()) {
-            permanentCopierService.applyCardTypesOverride(copier, exceptions.cardTypes());
             copy.setSubtypes(exceptions.creatureTypes());
             if (!exceptions.creatureTypes().isEmpty()) {
                 PermanentCopierService.removeCreatureTypeDefiningAbilities(copy);

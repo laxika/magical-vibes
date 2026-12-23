@@ -127,8 +127,7 @@ class ShidakoBroodmistressTest extends BaseCardTest {
     private Permanent addTransformedEggwatcher(Player player) {
         OrochiEggwatcher card = new OrochiEggwatcher();
         Permanent permanent = addCreatureReady(player, card);
-        permanent.setCard(card.getBackFaceCard());
-        permanent.setTransformed(true);
+        permanent.setFlipped(true);
         return permanent;
     }
 }

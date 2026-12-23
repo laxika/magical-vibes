@@ -28,8 +28,7 @@ class TokTokVolcanoBornTest extends BaseCardTest {
     /** Puts a flipped Akki Lavarunner (i.e. Tok-Tok) onto {@code player}'s battlefield. */
     private Permanent addTokTok(Player player) {
         Permanent tokTok = addCreatureReady(player, new AkkiLavarunner());
-        tokTok.setTransformed(true);
-        tokTok.setCard(tokTok.getOriginalCard().getBackFaceCard());
+        tokTok.setFlipped(true);
         return tokTok;
     }
 

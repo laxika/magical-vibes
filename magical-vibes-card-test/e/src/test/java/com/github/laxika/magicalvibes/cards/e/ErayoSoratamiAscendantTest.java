@@ -34,11 +34,11 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.castInstant(player2, 0, player1.getId());
 
-        assertThat(erayo.isTransformed()).isFalse();
+        assertThat(erayo.isFlipped()).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
     }
 
     @Test
@@ -58,7 +58,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(fourthSpell.getId()));
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
@@ -73,8 +73,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
     void essenceCountersOnlyOpponentsFirstSpellEachTurn() {
         ErayoSoratamiAscendant front = new ErayoSoratamiAscendant();
         Permanent erayo = harness.addToBattlefieldAndReturn(player1, front);
-        erayo.setTransformed(true);
-        erayo.setCard(front.getBackFaceCard());
+        erayo.setFlipped(true);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -127,7 +126,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
-        assertThat(erayo.isTransformed()).isFalse();
+        assertThat(erayo.isFlipped()).isFalse();
     }
 
     @Test
@@ -145,7 +144,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
     }
 
     @Test
@@ -164,7 +163,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(fourthSpell.getId());
         assertThat(equipment.isTransformed()).isFalse();
@@ -185,11 +184,11 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent erayo = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(erayo.isTransformed()).isFalse();
+        assertThat(erayo.isFlipped()).isFalse();
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(erayo.isTransformed()).isFalse();
+        assertThat(erayo.isFlipped()).isFalse();
     }
 
     @Test
@@ -205,7 +204,7 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         }
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
 
@@ -228,11 +227,11 @@ class ErayoSoratamiAscendantTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent erayo = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(erayo.isTransformed()).isFalse();
+        assertThat(erayo.isFlipped()).isFalse();
 
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(erayo.isTransformed()).isTrue();
+        assertThat(erayo.isFlipped()).isTrue();
     }
 }

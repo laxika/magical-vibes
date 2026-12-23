@@ -616,11 +616,12 @@ public class ActivationLegality {
     /**
      * The index {@code ability} is counted under within its object ({@link ActivationUseLedger#useIndex}): a printed
      * ability by its position among the card's printed abilities in the source's zone, one face of a transformed
-     * permanent apart from the other.
+     * or flipped permanent apart from the other.
      */
     private int useIndex(GameData gameData, ActivationSources.ResolvedSource source, ActivatedAbility ability,
                          int abilityIndex) {
-        boolean transformed = source.permanent() != null && source.permanent().isTransformed();
+        boolean transformed = source.permanent() != null
+                && (source.permanent().isTransformed() || source.permanent().isShowingFlippedHalf());
         return activationUseLedger.useIndex(gameData, source.useKey().objectId(),
                 source.card().getActivatedAbilities(source.zone()), transformed, source::abilities, ability,
                 abilityIndex);

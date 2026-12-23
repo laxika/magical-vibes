@@ -43,7 +43,10 @@ public class Permanent {
     }
 
     private final UUID id;
+    /** The card it is, or a copy effect made it, unflipped; {@link #getCard} is what it shows. */
     private Card card;
+    /** Whether it has been flipped, a status it keeps whatever it becomes a copy of (CR 110.5c). */
+    @Setter private boolean flipped;
     private Card originalCard;
     @Setter private boolean bestow;
     /** The graveyard card currently supplying this permanent's dynamic full-text copy, if any. */
@@ -613,6 +616,7 @@ public class Permanent {
     public Permanent(Permanent source) {
         this.id = source.id;
         this.card = source.card;
+        this.flipped = source.flipped;
         this.originalCard = source.originalCard;
         this.bestow = source.bestow;
         this.fullTextCopySourceCard = source.fullTextCopySourceCard;
@@ -975,6 +979,24 @@ public class Permanent {
         this.manifested = false;
     }
 
+    /**
+     * The characteristics it has as copy effects left it: those of {@link #getUnflippedCard()}, of its flipped half
+     * once a flip card is flipped (CR 710.1b).
+     */
+    public Card getCard() {
+        return flipped ? card.flipped() : card;
+    }
+
+    /** The card with its normal characteristics, whether or not it's flipped: what a copy of it copies (CR 707.2). */
+    public Card getUnflippedCard() {
+        return card;
+    }
+
+    /** Whether it has a flip card's alternative characteristics. */
+    public boolean isShowingFlippedHalf() {
+        return flipped && card.isFlipCard();
+    }
+
     public void setCard(Card card) {
         this.card = card;
     }
@@ -1003,7 +1025,8 @@ public class Permanent {
         if (card.isToken() && otherFaceIsToken) return card;
         Card token = card.createRuntimeCopy();
         token.setToken(true);
-        if (!otherFaceIsToken) token.setBackFaceCard(tokenVersionOf(otherFace));
+        if (!otherFaceIsToken && card.isFlipCard()) token.setFlippedHalf(tokenVersionOf(otherFace));
+        else if (!otherFaceIsToken) token.setBackFaceCard(tokenVersionOf(otherFace));
         token.freeze();
         return token;
     }
@@ -1557,7 +1580,7 @@ public class Permanent {
         if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
             return 8;
         }
-        return card.getPower() != null ? card.getPower() : 0;
+        return getCard().getPower() != null ? getCard().getPower() : 0;
     }
 
     /** The base toughness counterpart of {@link #getBasePower()} — same fallback caveats. */
@@ -1568,7 +1591,7 @@ public class Permanent {
         if (!faceDown && getCounterCount(CounterType.AWAKENING) > 0) {
             return 8;
         }
-        return card.getToughness() != null ? card.getToughness() : 0;
+        return getCard().getToughness() != null ? getCard().getToughness() : 0;
     }
 
     public CardColor getEffectiveColor() {
@@ -1578,7 +1601,7 @@ public class Permanent {
         if (faceDown) {
             return null;
         }
-        return card.getColor();
+        return getCard().getColor();
     }
 
     /**
@@ -1596,11 +1619,11 @@ public class Permanent {
         if (faceDown) {
             return List.of();
         }
-        List<CardColor> intrinsic = card.getColors();
+        List<CardColor> intrinsic = getCard().getColors();
         if (intrinsic != null && !intrinsic.isEmpty()) {
             return intrinsic;
         }
-        CardColor single = card.getColor();
+        CardColor single = getCard().getColor();
         return single != null ? List.of(single) : List.of();
     }
 
@@ -1633,7 +1656,7 @@ public class Permanent {
         };
         return (keyword == Keyword.MENACE && suspected)
                 || (keyword == Keyword.HASTE && hasAlternativeCostHaste())
-                || (!faceDown && card.hasKeyword(keyword))
+                || (!faceDown && getCard().hasKeyword(keyword))
                 || (keywordCounter != null && getCounterCount(keywordCounter) > 0);
     }
 
@@ -1644,7 +1667,7 @@ public class Permanent {
      * layered pass like any printed ability) and, for dash, with the dash keyword (a copy effect).
      */
     public boolean hasAlternativeCostHaste() {
-        return !faceDown && (isBlitzCostPaid() || isDashCostPaid() && card.hasKeyword(Keyword.DASH));
+        return !faceDown && (isBlitzCostPaid() || isDashCostPaid() && getCard().hasKeyword(Keyword.DASH));
     }
 
     public void setRepeatedAdditionalCosts(List<String> repeatedAdditionalCosts) {

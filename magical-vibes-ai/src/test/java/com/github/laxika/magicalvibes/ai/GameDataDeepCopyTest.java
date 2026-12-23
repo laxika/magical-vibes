@@ -1928,6 +1928,22 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps a permanent flipped")
+    void deepCopyKeepsFlippedStatus() {
+        Card front = new GrizzlyBears();
+        Card half = new Card();
+        half.setName("Flipped half");
+        front.setFlippedHalf(half);
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, front);
+        permanent.setFlipped(true);
+
+        Permanent copied = gd.simulationCopy().playerBattlefields.get(player1.getId()).getLast();
+
+        assertThat(copied.isFlipped()).isTrue();
+        assertThat(copied.getCard()).isSameAs(half);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps which ability a stack entry is of, how often its source had transformed, and that it went on the stack during a resolution")
     void deepCopyKeepsAbilityKeyTransformationsAndPutDuringResolution() {
         gd.resolvingEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(), player1.getId(),

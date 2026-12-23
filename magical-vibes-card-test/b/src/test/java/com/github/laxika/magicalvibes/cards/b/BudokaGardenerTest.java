@@ -52,7 +52,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gardener.isTransformed()).isFalse();
+        assertThat(gardener.isFlipped()).isFalse();
     }
 
     @Test
@@ -68,7 +68,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gardener.isTransformed()).isTrue();
+        assertThat(gardener.isFlipped()).isTrue();
     }
 
     @Test
@@ -82,7 +82,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gardener.isTransformed()).isTrue();
+        assertThat(gardener.isFlipped()).isTrue();
     }
 
     @Test
@@ -97,7 +97,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gardener.isTransformed()).isFalse();
+        assertThat(gardener.isFlipped()).isFalse();
     }
 
     private void addForests(Player player, int count) {
@@ -120,7 +120,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gardener.isTransformed()).isTrue();
+        assertThat(gardener.isFlipped()).isTrue();
     }
 
     @Test
@@ -138,7 +138,7 @@ class BudokaGardenerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
-        assertThat(gardener.isTransformed()).isTrue();
+        assertThat(gardener.isFlipped()).isTrue();
         assertThat(heirloom.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
