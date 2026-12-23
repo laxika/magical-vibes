@@ -136,7 +136,8 @@ public class CopySupport {
      * other pending may abilities but after the prompts of copies staged earlier, so copies created
      * together are decided in creation order. {@link #commitDecidedStagedCopies} later puts it onto the
      * stack. Without a prompt the copy is put onto the stack at once. Extra copies from global spell-copy
-     * replacements each get their own "choose new targets" prompt.</p>
+     * replacements each get their own "choose new targets" prompt.
+     * A copy put onto the stack at once makes its targets become the target of it, so it must have its final targets.</p>
      *
      * <p>A staged copy is found through {@link #findStagedOrStackEntry}; code that changes its targets fires no
      * becomes-the-target trigger for it ({@link #isStagedCopy}), because the commit fires them for the final
@@ -158,6 +159,7 @@ public class CopySupport {
             gameData.stack.add(copyEntry);
             if (targetTriggers != null) {
                 gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.Copied(copyEntry, copyEntry.getControllerId())));
+                checkBecomesTarget(gameData, copyEntry);
             }
         }
 
@@ -282,14 +284,23 @@ public class CopySupport {
             gameData.stack.add(next);
             if (targetTriggers != null) {
                 gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.Copied(next, next.getControllerId())));
-                if (next.getTargetId() != null || !next.getTargetIds().isEmpty()) {
-                    if (StackEntryType.ABILITIES.contains(next.getEntryType())) {
-                        targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, next);
-                    } else {
-                        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, next);
-                    }
-                }
+                checkBecomesTarget(gameData, next);
             }
+        }
+    }
+
+    /**
+     * A copy put onto the stack has its targets (CR 707.10), so each becomes the target of it. What an ability is about
+     * without targeting is no target.
+     */
+    private void checkBecomesTarget(GameData gameData, StackEntry copy) {
+        if (copy.isNonTargeting() || copy.getTargetId() == null && copy.getTargetIds().isEmpty()) {
+            return;
+        }
+        if (StackEntryType.ABILITIES.contains(copy.getEntryType())) {
+            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, copy);
+        } else {
+            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, copy);
         }
     }
 

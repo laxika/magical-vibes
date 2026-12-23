@@ -41,8 +41,8 @@ class CopyControllerCastSpellEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new CopyControllerCastSpellEffectHandler(gameLogService, new CopySupport(), psychicBattleSupport,
-                amountEvaluationService, targetTriggers);
+        handler = new CopyControllerCastSpellEffectHandler(gameLogService, new CopySupport(targetTriggers), psychicBattleSupport,
+                amountEvaluationService);
         you = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", you, "You");
     }

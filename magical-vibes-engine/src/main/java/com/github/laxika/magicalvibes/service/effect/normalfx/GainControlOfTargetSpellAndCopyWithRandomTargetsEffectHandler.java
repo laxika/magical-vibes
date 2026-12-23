@@ -67,11 +67,12 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
         copyEntry.setTargetGroupSizes(targetSpell.getTargetGroupSizes());
         copyEntry.setPrimaryTargetStoredSeparately(targetSpell.isPrimaryTargetStoredSeparately());
         copyEntry.setNonTargeting(targetSpell.isNonTargeting());
-        copySupport.addCopyToStack(gameData, copyEntry);
 
         List<UUID> previousTargetIds = psychicBattleSupport.targetIds(targetSpell);
         reselectTargetsAtRandom(gameData, targetSpell, controllerId);
         reselectTargetsAtRandom(gameData, copyEntry, controllerId);
+        // The copy is put onto the stack with its targets, which makes each of them become the target of it.
+        copySupport.addCopyToStack(gameData, copyEntry);
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())
@@ -80,9 +81,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
                 .text(".")
                 .build());
 
-        // The copy is put onto the stack with its targets; none of them was its target before.
         targetTriggers.checkChangedTargetTriggers(gameData, targetSpell, previousTargetIds);
-        targetTriggers.checkChangedTargetTriggers(gameData, copyEntry, List.of());
     }
 
     private StackEntry findTargetSpell(GameData gameData, UUID targetId, StackEntryPredicate predicate,

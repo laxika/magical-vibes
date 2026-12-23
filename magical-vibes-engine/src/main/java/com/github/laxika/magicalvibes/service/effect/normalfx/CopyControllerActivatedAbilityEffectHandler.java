@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilit
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +33,6 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
     private final GameLogService gameLogService;
     private final CopySupport copySupport;
     private final PsychicBattleSupport psychicBattleSupport;
-    private final TargetTriggers targetTriggers;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -79,11 +77,6 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
         gameLogService.append(gameData, GameLog.builder().text("A copy of ")
                 .ref(FaceDownVisibility.descriptionRef(gameData, original)).text(" is created.").build());
         log.info("Game {} - copy of {} created", gameData.id, original.getDescription());
-
-        if (retargetPrompt == null && !copyEntry.isNonTargeting()
-                && (copyEntry.getTargetId() != null || !copyEntry.getTargetIds().isEmpty())) {
-            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, copyEntry);
-        }
     }
 
     /**

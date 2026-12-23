@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ChurningEddy;
 import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.l.Liquify;
 import com.github.laxika.magicalvibes.cards.n.NantukoShade;
+import com.github.laxika.magicalvibes.cards.s.SkulkingGhost;
 import com.github.laxika.magicalvibes.cards.s.Skullscorch;
 import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.cards.t.TaintedIsle;
@@ -22,7 +23,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Radiate.class, FieryTemper.class, NantukoShade.class, TaintedIsle.class,
+@CardUsed({SkulkingGhost.class, Radiate.class, FieryTemper.class, NantukoShade.class, TaintedIsle.class,
         Skullscorch.class, ChurningEddy.class, Liquify.class, SeedsOfStrength.class,
         ViolentEruption.class})
 class RadiateTest extends BaseCardTest {
@@ -213,5 +214,22 @@ class RadiateTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player1, "Nantuko Shade");
         harness.assertOnBattlefield(player2, "Nantuko Shade");
+    }
+
+    @Test
+    @DisplayName("Each other target of the copies becomes the target of a spell")
+    void copyTargetsBecomeTargets() {
+        FieryTemper fieryTemper = new FieryTemper();
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new NantukoShade());
+        Permanent ghost = harness.addToBattlefieldAndReturn(player2, new SkulkingGhost());
+        harness.setHand(player1, List.of(fieryTemper, new Radiate()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        harness.castInstant(player1, 0, target.getId());
+        harness.castAndResolveInstant(player1, 0, fieryTemper.getId());
+
+        assertThat(gd.stack.getLast().getSourcePermanentId()).isEqualTo(ghost.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Skulking Ghost");
     }
 }

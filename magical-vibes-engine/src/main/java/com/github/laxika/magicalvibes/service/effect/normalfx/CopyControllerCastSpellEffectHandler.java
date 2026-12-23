@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -39,7 +38,6 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
     private final CopySupport copySupport;
     private final PsychicBattleSupport psychicBattleSupport;
     private final AmountEvaluationService amountEvaluationService;
-    private final TargetTriggers targetTriggers;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -135,12 +133,6 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
 
         gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
         log.info("Game {} - copy of {} created for controller", gameData.id, spellCard.getName());
-
-        // A copy put on the stack at once with the original's targets makes each of them the target of a spell its
-        // controller controls; a staged copy does so when it is committed with its final targets.
-        if (retargetAbility == null && (copyEntry.getTargetId() != null || !copyEntry.getTargetIds().isEmpty())) {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, copyEntry);
-        }
     }
 
     /** Gives {@code copyCard}, a face of the copy, the copy effect's exceptions to its copiable values. */

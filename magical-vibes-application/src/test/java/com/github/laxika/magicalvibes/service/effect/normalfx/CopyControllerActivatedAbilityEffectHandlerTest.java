@@ -48,8 +48,7 @@ class CopyControllerActivatedAbilityEffectHandlerTest {
     @BeforeEach
     void setUp() {
         copySupport = new CopySupport(targetTriggers);
-        handler = new CopyControllerActivatedAbilityEffectHandler(gameLogService, copySupport, psychicBattleSupport,
-                targetTriggers);
+        handler = new CopyControllerActivatedAbilityEffectHandler(gameLogService, copySupport, psychicBattleSupport);
         you = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", you, "You");
         copier = TestStackDoor.triggered(card("Resonator"), you, "Resonator's ability", List.of());
