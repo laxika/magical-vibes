@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WarWingSiren;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BassaraTowerArcher.class, WarWingSiren.class, Shock.class})
+@CardUsed({BassaraTowerArcher.class, WarWingSiren.class, Shock.class, ProdigalPyromancer.class})
 class BassaraTowerArcherTest extends BaseCardTest {
 
     @Test
@@ -46,6 +47,22 @@ class BassaraTowerArcherTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, archer.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({BassaraTowerArcher.class, ProdigalPyromancer.class})
+    @DisplayName("Cannot be targeted by an opponent's activated ability")
+    void cannotBeTargetedByOpponentAbility() {
+        Permanent archer = addCreatureReady(player1, new BassaraTowerArcher());
+        addCreatureReady(player2, new ProdigalPyromancer());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, archer.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Bassara Tower Archer");
     }
 
     @Test
