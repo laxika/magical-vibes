@@ -1163,7 +1163,7 @@ public class PredicateEvaluationService {
             case CardHasForetellPredicate ignored ->
                     card.getCastingOption(ForetellCast.class).isPresent();
             case CardHasKickerPredicate ignored ->
-                    card.getStaticEffects().stream().anyMatch(KickerEffect.class::isInstance)
+                    KickerEffect.kicksWhenPaid(card)
                             || card.getCastingCosts().stream()
                             .filter(RepeatableAdditionalManaCost.class::isInstance)
                             .map(RepeatableAdditionalManaCost.class::cast)

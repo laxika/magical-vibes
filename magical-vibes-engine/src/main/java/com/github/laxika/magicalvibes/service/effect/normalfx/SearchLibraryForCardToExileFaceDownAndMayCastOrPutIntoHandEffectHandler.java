@@ -25,7 +25,7 @@ public class SearchLibraryForCardToExileFaceDownAndMayCastOrPutIntoHandEffectHan
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         SearchLibraryForCardToExileFaceDownAndMayCastOrPutIntoHandEffect searchEffect =
                 (SearchLibraryForCardToExileFaceDownAndMayCastOrPutIntoHandEffect) effect;
-        Integer maxManaValue = entry.wasKicked() ? searchEffect.maxManaValue() : null;
+        Integer maxManaValue = entry.isKicked() ? searchEffect.maxManaValue() : null;
         librarySearchSupport.performLibrarySearch(
                 gameData,
                 entry.getControllerId(),

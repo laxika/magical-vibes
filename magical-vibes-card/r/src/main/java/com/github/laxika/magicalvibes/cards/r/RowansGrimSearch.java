@@ -11,25 +11,12 @@ import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
-
-import java.util.List;
 
 @CardRegistration(set = "WOE", collectorNumber = "104")
 public class RowansGrimSearch extends Card {
 
     public RowansGrimSearch() {
-        addStaticEffect(new KickerEffect(
-                new PermanentAnyOfPredicate(List.of(
-                        new PermanentIsArtifactPredicate(),
-                        new PermanentIsEnchantmentPredicate(),
-                        new PermanentIsTokenPredicate()
-                )),
-                "an artifact, enchantment, or token"
-        ));
+        addStaticEffect(KickerEffect.bargain());
         addSpellEffect(new ConditionalEffect(
                 new Kicked(),
                 new LookAtTopCardsEffect(

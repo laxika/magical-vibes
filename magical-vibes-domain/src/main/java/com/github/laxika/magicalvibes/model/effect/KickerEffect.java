@@ -1,11 +1,17 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -28,7 +34,8 @@ import java.util.Set;
  * @param xColorRestrictions colors that may be spent on a kicker X cost
  * @param xUsesEachColorAtMostOnce whether each restricted color may pay at most one X
  * @param forageCost the forage cost for a forage kicker, or null otherwise
- * @param countsAsKicker whether paying this optional cost counts as kicking the spell for cast triggers
+ * @param countsAsKicker whether this optional cost is a kicker cost, so that paying it kicks the spell (CR 702.33d):
+ *                       {@code false} for bargain and offspring, whose payment the {@code Kicked} condition reads too
  */
 public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, String sacrificeDescription,
                            PermanentPredicate tapPredicate, String tapDescription,
@@ -138,6 +145,31 @@ public record KickerEffect(String cost, PermanentPredicate sacrificePredicate, S
     public static KickerEffect forage() {
         return new KickerEffect(null, null, null, null, null, null, null, null, null, 0, null, null, false,
                 new ForageCost());
+    }
+
+    /**
+     * Bargain (CR 702.166a): "As an additional cost to cast this spell, you may sacrifice an artifact, enchantment, or
+     * token." Paying it doesn't kick the spell; "if this spell was bargained" is the {@code Kicked} condition.
+     */
+    public static KickerEffect bargain() {
+        return new KickerEffect(null, new PermanentAnyOfPredicate(List.of(
+                new PermanentIsArtifactPredicate(),
+                new PermanentIsEnchantmentPredicate(),
+                new PermanentIsTokenPredicate())),
+                "an artifact, enchantment, or token", null, null, null, null, null, null, 1, null, null, false, null,
+                false);
+    }
+
+    /**
+     * Whether the optional cost {@code card} itself declares is a kicker cost, so that paying it kicks the spell
+     * (CR 702.33d).
+     */
+    public static boolean kicksWhenPaid(Card card) {
+        return card.getStaticEffects().stream()
+                .filter(KickerEffect.class::isInstance)
+                .map(KickerEffect.class::cast)
+                .findFirst().map(KickerEffect::countsAsKicker)
+                .orElse(false);
     }
 
     public boolean hasSacrificeCost() {

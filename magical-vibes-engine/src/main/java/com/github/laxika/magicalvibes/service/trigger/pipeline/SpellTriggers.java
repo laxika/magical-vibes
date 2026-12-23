@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilit
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DemonstrateEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -1011,15 +1012,9 @@ public class SpellTriggers {
     }
 
     private int kickedCount(StackEntry spellEntry) {
-        // Only the spell's own kicker kicks it (CR 702.33d): not an optional cost that isn't kicker, nor one perpetually
-        // granted to its card (offspring, CR 702.175a).
-        boolean ownKickerPaid = spellEntry.getCard().getStaticEffects().stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::isInstance)
-                .map(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::cast)
-                .findFirst().map(com.github.laxika.magicalvibes.model.effect.KickerEffect::countsAsKicker)
-                .orElse(false);
-        int count = spellEntry.isKicked() && ownKickerPaid
-                && !spellEntry.getCard().getKeywords().contains(Keyword.BARGAIN) ? 1 : 0;
+        // Only the spell's own kicker kicks it (CR 702.33d): not an optional cost that isn't kicker (bargain), nor one
+        // perpetually granted to its card (offspring, CR 702.175a).
+        int count = spellEntry.isKicked() && KickerEffect.kicksWhenPaid(spellEntry.getCard()) ? 1 : 0;
         int repeatedMultikickerCount = spellEntry.getCard().getCastingCosts().stream()
                 .filter(RepeatableAdditionalManaCost.class::isInstance)
                 .map(RepeatableAdditionalManaCost.class::cast)

@@ -4134,7 +4134,7 @@ public class SpellCastingService {
             int modeAdditionalCost = castingCostService.getCastCostModifier(
                     gameData, playerId, castFace, modeXValue, null, kicked, collectEvidenceCostPaid);
             ManaSpendContext modeContext = spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), modeXValue));
+                    ManaPaidFor.Spell.of(castFace, kicked, modeXValue));
             List<ManaColor> modePlannedConvoke = planConvokeContributions(gameData, playerId, castFace,
                     convokeCreatureIds, modeCost, modeAdditionalCost);
             boolean modeAffordable = modePlannedConvoke.isEmpty()
@@ -5203,7 +5203,7 @@ public class SpellCastingService {
                                 sacrificedManaCost);
                 ManaSpendContext context = spellContext(gameData, playerId, castingFaceDown
                         ? ManaSpendRules.faceDownSpell(card)
-                        : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue));
+                        : ManaPaidFor.Spell.of(card, kicked, effectiveXValue));
                 boolean canPay = altCast.reduceManaBySacrificedManaCost()
                         ? manaCost.get().treasureManaOnly()
                                 ? pool.canPayWithTreasureManaAfterReduction(cost, context, sacrificedManaCost)
@@ -5275,7 +5275,7 @@ public class SpellCastingService {
                     castSourceZone, kicked, collectEvidenceCostPaid, null, changeOutsideModifiers);
             boolean usingBattlefieldAlternativeCost = false;
             ManaSpendContext spendContext = spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue));
+                    ManaPaidFor.Spell.of(castFace, kicked, castFaceXValue));
             String ownManaCost = gameData.baseManaCostOf(castFace);
             String manaCostString = ownManaCost != null
                     ? ownManaCost + perTargetManaCost + escalateManaSuffix : escalateManaSuffix;
@@ -5392,7 +5392,7 @@ public class SpellCastingService {
                     castSourceZone, kicked, collectEvidenceCostPaid, "", targetingTax);
             ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
             if (!escalateOnly.canPay(pool, spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue)),
+                    ManaPaidFor.Spell.of(castFace, kicked, castFaceXValue)),
                     0, additionalCost)) {
                 throw new NotEnoughManaException("Not enough mana to pay escalate cost");
             }
@@ -13356,7 +13356,7 @@ public class SpellCastingService {
         // whose riders fire for it.
         ManaSpendContext spendContext = spellContext(gameData, playerId, (castFaceDown
                 ? ManaSpendRules.faceDownSpell(card)
-                : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue))
+                : ManaPaidFor.Spell.of(card, kicked, effectiveXValue))
                 .withCast(ManaSpendRules.castFacts(gameData, playerId, effectiveSourceZone)));
         return computeSpellManaPaymentInternal(gameData, playerId, card, effectiveXValue,
                 convokeContributions, phyrexianLifeCount, kicked, extraCostReduction, targetingTax,
@@ -15964,7 +15964,7 @@ public class SpellCastingService {
                         targetCostIncrease, emergeReduction, sacrificedManaCost);
         ManaSpendContext context = spellContext(gameData, playerId, castingFaceDown
                 ? ManaSpendRules.faceDownSpell(card)
-                : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), xValue));
+                : ManaPaidFor.Spell.of(card, kicked, xValue));
         if (altCast.reduceManaBySacrificedManaCost()) {
             if (manaCostOpt.get().treasureManaOnly()) {
                 pool.payWithTreasureManaAfterReduction(cost, context, sacrificedManaCost);

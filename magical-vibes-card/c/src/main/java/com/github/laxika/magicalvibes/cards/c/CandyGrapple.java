@@ -6,26 +6,13 @@ import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
-
-import java.util.List;
 
 @CardRegistration(set = "WOE", collectorNumber = "83")
 public class CandyGrapple extends Card {
 
     public CandyGrapple() {
-        addStaticEffect(new KickerEffect(
-                new PermanentAnyOfPredicate(List.of(
-                        new PermanentIsArtifactPredicate(),
-                        new PermanentIsEnchantmentPredicate(),
-                        new PermanentIsTokenPredicate()
-                )),
-                "an artifact, enchantment, or token"
-        ));
+        addStaticEffect(KickerEffect.bargain());
         target(TargetFilters.creature()).addSpellEffect(new ConditionalReplacementEffect(
                 new Kicked(),
                 BoostEffect.target(-3, -3),

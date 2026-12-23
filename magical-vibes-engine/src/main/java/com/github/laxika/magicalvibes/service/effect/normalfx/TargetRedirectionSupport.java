@@ -98,7 +98,7 @@ public class TargetRedirectionSupport {
 
         return targetLegalityService.checkSpellTargeting(gameData, spellCard, candidateTargetId, null,
                 spellControllerId, EffectResolution.needsTarget(spellCard),
-                targetSpell.getXValue(), targetSpell.wasKicked(), targetSpell.isMadness()).isEmpty();
+                targetSpell.getXValue(), targetSpell.isKicked(), targetSpell.isMadness()).isEmpty();
     }
 
     private boolean isValidNewTargetForAbility(GameData gameData, StackEntry abilityEntry, UUID candidateTargetId) {

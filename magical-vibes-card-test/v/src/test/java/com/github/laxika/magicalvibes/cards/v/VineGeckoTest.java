@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.ArchonsGlory;
+import com.github.laxika.magicalvibes.cards.c.CandyTrail;
 import com.github.laxika.magicalvibes.cards.g.GnarlidColony;
+import com.github.laxika.magicalvibes.cards.j.JohannsStopgap;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,6 +13,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -157,4 +161,38 @@ class VineGeckoTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Gnarlid Colony")).isEqualTo(2);
     }
 
+    @Test
+    @CardUsed({ArchonsGlory.class, CandyTrail.class})
+    @DisplayName("A bargained spell isn't kicked, so it neither costs less nor uses up the first kicked spell's reduction")
+    void bargainedSpellNeitherGetsNorUsesUpTheReduction() {
+        Permanent gecko = harness.addToBattlefieldAndReturn(player1, new VineGecko());
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        harness.setHand(player1, List.of(new ArchonsGlory(), new GnarlidColony()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castKickedInstantWithSacrifice(player1, 0, gecko.getId(), sacrifice.getId());
+        harness.passBothPriorities();
+        assertThat(gecko.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gecko.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({JohannsStopgap.class, CandyTrail.class})
+    @DisplayName("A bargained spell doesn't cost one less as the first kicked spell of the turn")
+    void bargainedSpellDoesNotCostLess() {
+        Permanent gecko = harness.addToBattlefieldAndReturn(player1, new VineGecko());
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        harness.setHand(player1, List.of(new JohannsStopgap()));
+        // {3}{U}, {2} less when bargained: {1}{U}.
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.castKickedInstantWithSacrifice(player1, 0, gecko.getId(), sacrifice.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player1, "Candy Trail");
+    }
 }

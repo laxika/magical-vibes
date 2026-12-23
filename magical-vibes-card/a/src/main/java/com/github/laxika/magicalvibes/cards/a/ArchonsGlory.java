@@ -9,27 +9,15 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "WOE", collectorNumber = "2")
 public class ArchonsGlory extends Card {
 
     public ArchonsGlory() {
-        addStaticEffect(new KickerEffect(
-                new PermanentAnyOfPredicate(List.of(
-                        new PermanentIsArtifactPredicate(),
-                        new PermanentIsEnchantmentPredicate(),
-                        new PermanentIsTokenPredicate()
-                )),
-                "an artifact, enchantment, or token"
-        ));
+        addStaticEffect(KickerEffect.bargain());
         target(TargetFilters.creature())
                 .addSpellEffect(BoostEffect.target(2, 2))
                 .addSpellEffect(new ConditionalEffect(new Kicked(),

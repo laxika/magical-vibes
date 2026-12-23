@@ -90,7 +90,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
             return;
         }
 
-        if (e.bargainedBattlefieldMaxManaValue() != null && entry.wasKicked()) {
+        if (e.bargainedBattlefieldMaxManaValue() != null && entry.isKicked()) {
             List<Card> eligibleCards = entry.getTargetCardIdsForEffect(e).stream()
                     .map(cardId -> gameData.playerGraveyards
                             .getOrDefault(entry.getControllerId(), List.of()).stream()

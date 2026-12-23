@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
@@ -414,14 +415,11 @@ public class StackEntry {
 
     /**
      * Whether this spell paid a kicker or multikicker cost (CR 702.33d). An optional cost paid that is not the spell's
-     * own kicker, such as an offspring perpetually granted to its card (CR 702.175a), doesn't kick it.
+     * own kicker, such as bargain (CR 702.166a) or an offspring perpetually granted to its card (CR 702.175a), doesn't
+     * kick it: {@link #isKicked} says whether that cost was paid.
      */
     public boolean wasKicked() {
-        if (kicked && card.getStaticEffects().stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::isInstance)
-                .map(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::cast)
-                .findFirst().map(com.github.laxika.magicalvibes.model.effect.KickerEffect::countsAsKicker)
-                .orElse(false)) {
+        if (kicked && KickerEffect.kicksWhenPaid(card)) {
             return true;
         }
         if (repeatedAdditionalCosts.isEmpty()) {
@@ -2683,7 +2681,7 @@ public class StackEntry {
                 if (!(targetGroup.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
                     continue;
                 }
-                int groupSize = Math.min(wasKicked() ? targetGroup.getKickedMaxTargets() : targetGroup.getMaxTargets(),
+                int groupSize = Math.min(isKicked() ? targetGroup.getKickedMaxTargets() : targetGroup.getMaxTargets(),
                         declaredTargetCardIds.size() - graveyardTargetOffset);
                 if (targetGroup.getIndex() == group) {
                     if (groupSize <= 0) {

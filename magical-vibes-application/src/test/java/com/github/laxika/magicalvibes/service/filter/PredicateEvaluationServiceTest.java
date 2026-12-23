@@ -522,8 +522,11 @@ class PredicateEvaluationServiceTest {
             kickerCard.addStaticEffect(new KickerEffect("{1}{G}"));
             Card multikickerCard = new Card();
             multikickerCard.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")));
+            Card bargainCard = new Card();
+            bargainCard.addStaticEffect(KickerEffect.bargain());
             Card ordinary = new Card();
 
+            assertThat(evaluator.matchesCardPredicate(bargainCard, new CardHasKickerPredicate(), null, null)).isFalse();
             assertThat(evaluator.matchesCardPredicate(kickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(multikickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasKickerPredicate(), null, null)).isFalse();

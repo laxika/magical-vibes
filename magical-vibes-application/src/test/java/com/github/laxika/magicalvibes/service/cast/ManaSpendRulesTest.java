@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -387,10 +388,14 @@ class ManaSpendRulesTest {
         }
 
         @Test
-        @DisplayName("Kicked-only mana pays only for casting a kicked spell")
+        @DisplayName("Kicked-only mana pays only for casting a kicked spell, not a bargained one")
         void kickedManaPaysOnlyKickedSpells() {
             ManaRestriction kicked = new ManaRestriction.KickedCosts();
+            spell.addStaticEffect(new KickerEffect("{1}"));
+            Card bargained = new Card();
+            bargained.addStaticEffect(KickerEffect.bargain());
 
+            assertThat(rules.accepts(gd, playerId, kicked, ManaPaidFor.Spell.kicked(bargained, true))).isFalse();
             assertThat(rules.accepts(gd, playerId, kicked, ManaPaidFor.Spell.kicked(spell, true))).isTrue();
             assertThat(rules.accepts(gd, playerId, kicked, new ManaPaidFor.Spell(spell))).isFalse();
             assertThat(rules.accepts(gd, playerId, kicked, activatedAbility)).isFalse();
@@ -401,6 +406,7 @@ class ManaSpendRulesTest {
         void kickedOrInstantSorceryMana() {
             ManaRestriction restriction = new ManaRestriction.KickedOrInstantSorceryCosts();
             Card creature = new Card();
+            creature.addStaticEffect(new KickerEffect("{1}"));
             when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId),
                     any(), any(), eq(0)))
                     .thenReturn(true);

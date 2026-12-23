@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 
 /**
  * What a mana payment pays for, as a restriction on the mana judges it (CR 106.6): a spell being cast, an
@@ -44,14 +45,17 @@ public sealed interface ManaPaidFor {
             return new Spell(card, faceDown, kicked, xValue, newCast);
         }
 
-        /** Casting {@code card} face up, kicked or not, with no X announced. */
+        /**
+         * Casting {@code card} face up with no X announced. {@code kicked} says whether it pays its optional cost, which
+         * kicks it only when that cost is a kicker cost (CR 702.33d), not bargain or offspring.
+         */
         public static Spell kicked(Card card, boolean kicked) {
-            return new Spell(card, false, kicked, 0);
+            return of(card, kicked, 0);
         }
 
-        /** Casting {@code card} face up, kicked or not, with X announced as {@code xValue}. */
+        /** {@link #kicked(Card, boolean)} with X announced as {@code xValue}. */
         public static Spell of(Card card, boolean kicked, int xValue) {
-            return new Spell(card, false, kicked, xValue);
+            return new Spell(card, false, kicked && KickerEffect.kicksWhenPaid(card), xValue);
         }
 
         @Override

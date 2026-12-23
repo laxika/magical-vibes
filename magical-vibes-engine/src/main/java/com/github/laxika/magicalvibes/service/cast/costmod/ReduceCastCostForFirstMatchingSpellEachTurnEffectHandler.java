@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast.costmod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForFirstMatchingSpellEachTurnEffect;
 import com.github.laxika.magicalvibes.service.cast.CostModificationContext;
 import com.github.laxika.magicalvibes.service.cast.CostModificationHandlerBean;
@@ -31,7 +32,7 @@ public class ReduceCastCostForFirstMatchingSpellEachTurnEffectHandler implements
         if (!source.controlledBy(context.castingPlayerId())) {
             return 0;
         }
-        if (reduce.kickedOnly() && !context.kicked()) {
+        if (reduce.kickedOnly() && !(context.kicked() && KickerEffect.kicksWhenPaid(context.spell()))) {
             return 0;
         }
         if (reduce.faceDownOnly() && !context.castFaceDown()) {

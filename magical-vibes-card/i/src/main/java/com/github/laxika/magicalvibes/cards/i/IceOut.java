@@ -8,24 +8,13 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
-
-import java.util.List;
 
 @CardRegistration(set = "WOE", collectorNumber = "54")
 public class IceOut extends Card {
 
     public IceOut() {
         addSpellEffect(new CounterSpellEffect());
-        addStaticEffect(new KickerEffect(
-                new PermanentAnyOfPredicate(List.of(
-                        new PermanentIsArtifactPredicate(),
-                        new PermanentIsEnchantmentPredicate(),
-                        new PermanentIsTokenPredicate())),
-                "an artifact, enchantment, or token"));
+        addStaticEffect(KickerEffect.bargain());
         addStaticEffect(new ConditionalEffect(
                 new Kicked(), new ReduceOwnCastCostEffect(new Fixed(1))));
     }
