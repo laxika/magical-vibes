@@ -154,7 +154,8 @@ final class TriggerMatcher {
      * was a creature" does when its filter matches the object as it last existed. So does an ability whose
      * object may be the source itself, as the object last existed on the battlefield (CR 603.10a): "whenever a
      * creature you control dies" on a creature that dies, or on an enchantment that was animated; "whenever this
-     * or another creature dies" whatever it was.
+     * or another creature dies" whatever it was; "whenever a creature dealt damage by this creature this turn dies" on
+     * a creature that dealt damage to itself.
      */
     private static boolean relatesToItself(GameData gameData, PredicateEvaluationService predicates,
                                            ZoneChangeTrigger trigger, TriggerCandidate candidate,
@@ -167,6 +168,12 @@ final class TriggerMatcher {
         if (relation == ObjectRelation.THIS) {
             return trigger.filter() == null || ownFilterMatches(gameData, predicates, trigger.filter(), candidate,
                     event);
+        }
+        if (relation == ObjectRelation.DAMAGED_BY_THIS) {
+            Permanent moved = event.permanent();
+            return event.leftBattlefield() && candidate.zone() == Zone.BATTLEFIELD && moved != null
+                    && moved.getPermanentIdsThatDealtDamageThisTurn().contains(moved.getId())
+                    && filterMatches(gameData, predicates, trigger, candidate, event);
         }
         return event.leftBattlefield() && candidate.zone() == Zone.BATTLEFIELD && relation.includesThis()
                 && ownsAsTheRelationSays(gameData, trigger, candidate, event)

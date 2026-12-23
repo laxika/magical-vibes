@@ -232,6 +232,22 @@ class AbattoirGhoulTest extends BaseCardTest {
         harness.assertLife(player1, lifeBefore + 2);
     }
 
+    @Test
+    @DisplayName("Doesn't trigger on its own death when it dealt no damage to itself")
+    void doesNotGainLifeWhenItDiesWithoutDamagingItself() {
+        ghoulDamagesFortressCrab();
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+        harness.setHand(player1, List.of(new DeadWeight()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castEnchantment(player1, 0, harness.getPermanentId(player1, "Abattoir Ghoul"));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Abattoir Ghoul");
+        resolveAllTriggers();
+
+        harness.assertLife(player1, lifeBefore);
+    }
+
     /**
      * An attacking Abattoir Ghoul deals its first-strike damage to a blocking Fortress Crab, which survives it; the
      * game is then in player1's postcombat main phase.

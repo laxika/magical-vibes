@@ -38,7 +38,10 @@ public enum ObjectRelation {
      * functions from exile (CR 702.55c).
      */
     HAUNTED,
-    /** An object the source dealt damage to this turn: "a creature dealt damage by this creature this turn". */
+    /**
+     * An object the source dealt damage to this turn: "a creature dealt damage by this creature this turn", the source
+     * itself when it dealt damage to itself.
+     */
     DAMAGED_BY_THIS,
     /**
      * An object the permanent the source is attached to dealt damage to this turn: "a creature dealt damage by
@@ -59,7 +62,7 @@ public enum ObjectRelation {
      */
     OPPONENT_OWNS;
 
-    /** Whether the source itself can be the object. */
+    /** Whether the source itself can be the object, whatever happened to it ({@link #DAMAGED_BY_THIS} needs the damage). */
     public boolean includesThis() {
         return this == THIS || this == YOU_CONTROL || this == ANY
                 || this == THIS_OR_ANOTHER_YOU_CONTROL || this == THIS_OR_ANOTHER || this == YOU_OWN

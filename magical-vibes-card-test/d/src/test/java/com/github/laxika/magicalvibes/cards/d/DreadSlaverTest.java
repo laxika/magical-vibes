@@ -103,6 +103,24 @@ class DreadSlaverTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It returns itself when it dies after dealing damage to itself")
+    void returnsItselfAfterDamagingItself() {
+        Permanent slaver = harness.addToBattlefieldAndReturn(player1, new DreadSlaver());
+        DamageHistoryFixtures.damageToCreatureBy(gd, slaver.getId(), slaver);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new CruelEdict()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        resolveAllTriggers();
+
+        harness.assertNotInGraveyard(player1, "Dread Slaver");
+        assertThat(findPermanent(player1, "Dread Slaver").getId()).isNotEqualTo(slaver.getId());
+    }
+
+    @Test
     @DisplayName("Actual fight damage enables Dread Slaver's return trigger")
     void returnsCreatureKilledByFightDamage() {
         Permanent tracker = harness.addToBattlefieldAndReturn(player1, new UlvenwaldTracker());
