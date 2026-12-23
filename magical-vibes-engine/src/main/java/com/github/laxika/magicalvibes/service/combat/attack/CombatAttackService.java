@@ -1050,8 +1050,9 @@ public class CombatAttackService {
                 }
 
                 // A printed exalted ability is implemented as an ON_ALLY_CREATURE_ATTACKS trigger on the
-                // card, so only the instances beyond the printed one are granted ones.
-                int printedInstances = perm.getCard().getKeywords().contains(Keyword.EXALTED) ? 1 : 0;
+                // card, so only the instances beyond the printed one are granted ones. A face-down permanent
+                // doesn't have its card's printed one (CR 708.2).
+                int printedInstances = !perm.isFaceDown() && perm.getCard().getKeywords().contains(Keyword.EXALTED) ? 1 : 0;
                 int instances = gameQueryService.triggerKeywordInstances(gameData, perm, Keyword.EXALTED)
                         - printedInstances;
                 // Each granted instance is the ability "whenever a creature you control attacks alone, that creature
