@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.a.ArmadaWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -61,6 +62,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Costs its full mana without a Wurm, and the token loses the boost when Baru leaves")
     void paysFullCostWithoutOwnWurmsAndTokenLosesBoostWhenBaruLeaves() {
         Permanent baru = addCreatureReady(player1, new BaruWurmspeaker());
         harness.addMana(player1, ManaColor.GREEN, 8);
@@ -84,6 +86,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A boosted Wurm token reduces the next activation to one generic and one green mana")
     void ownTokenReducesNextActivationToOneGenericAndOneGreen() {
         Permanent baru = addCreatureReady(player1, new BaruWurmspeaker());
         harness.addMana(player1, ManaColor.GREEN, 8);
@@ -100,6 +103,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Wurm an opponent controls does not reduce the activation cost")
     void opposingWurmDoesNotReduceActivationCost() {
         addCreatureReady(player1, new BaruWurmspeaker());
         addCreatureReady(player2, new ArmadaWurm());
@@ -111,6 +115,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Colorless mana cannot pay the green mana left after the reduction")
     void reductionCannotPayColoredMana() {
         addCreatureReady(player1, new BaruWurmspeaker());
         addCreatureReady(player1, new ArmadaWurm());
@@ -121,6 +126,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while Baru is summoning sick")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new BaruWurmspeaker());
         harness.addMana(player1, ManaColor.GREEN, 8);
@@ -130,6 +136,7 @@ class BaruWurmspeakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated again while Baru is tapped")
     void cannotActivateTwiceWithoutUntapping() {
         addCreatureReady(player1, new BaruWurmspeaker());
         harness.addMana(player1, ManaColor.GREEN, 10);
@@ -139,5 +146,69 @@ class BaruWurmspeakerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Wurm")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A Wurm with power greater than seven still leaves one green mana to pay")
+    void excessReductionStillRequiresGreenMana() {
+        addCreatureReady(player1, new BaruWurmspeaker());
+        Permanent wurm = addCreatureReady(player1, new ArmadaWurm());
+        wurm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        assertThat(countPermanents(player1, "Wurm")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The reduction uses the greatest power among Wurms, not their total power")
+    void reductionUsesGreatestPowerNotTotal() {
+        addCreatureReady(player1, new BaruWurmspeaker());
+        Permanent first = addCreatureReady(player1, new ArmadaWurm());
+        Permanent second = addCreatureReady(player1, new ArmadaWurm());
+        first.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
+        second.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A non-Wurm creature's power does not reduce the activation cost")
+    void nonWurmDoesNotReduceActivationCost() {
+        addCreatureReady(player1, new BaruWurmspeaker());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.GREEN, 7);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The ability still creates an unboosted Wurm if Baru leaves before it resolves")
+    void createsTokenAfterBaruLeaves() {
+        Permanent baru = addCreatureReady(player1, new BaruWurmspeaker());
+        harness.addMana(player1, ManaColor.GREEN, 8);
+        harness.activateAbility(player1, 0, null, null);
+        gd.playerBattlefields.get(player1.getId()).remove(baru);
+
+        harness.passBothPriorities();
+
+        Permanent token = findPermanent(player1, "Wurm");
+        assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, token, Keyword.TRAMPLE)).isFalse();
     }
 }
