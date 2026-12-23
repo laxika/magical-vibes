@@ -65,9 +65,11 @@ import java.util.Objects;
  *                             which entered earlier in the resolution that makes it. It triggers only on an entry that
  *                             causes abilities to trigger, each permanent judged as it exists on the battlefield: none
  *                             named, or every one's entering stopped from causing triggers (Torpor Orb, Hushbringer,
- *                             Doorkeeper Thrull, their rulings; Elesh Norn, Mother of Machines when the ability has a
- *                             source permanent an opponent of hers controls) makes no ability. Its source stays the
- *                             resolving entry's: a spell's (CR 603.7d). {@code null} is no such condition
+ *                             Doorkeeper Thrull, their rulings; Elesh Norn, Mother of Machines when the ability is a
+ *                             permanent's that an opponent of hers controls) makes no ability. Its source stays the
+ *                             resolving entry's: a spell's (CR 603.7d). With {@code aboutPickedPermanent} ("when an
+ *                             Equipment enters this way, attach it ...") the picked permanent is judged alone and is
+ *                             the ability's source permanent. {@code null} is no such condition
  */
 public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                            boolean aboutPickedPermanent, DynamicAmount eventValue,
@@ -143,6 +145,17 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
     }
 
     /**
+     * "When an Equipment enters this way, attach it to target creature you control", "when a creature is put onto the
+     * battlefield this way, it deals damage ...": {@link #aboutPickedPermanent} whose trigger event is that permanent
+     * entering, so a permanent whose entering doesn't cause abilities to trigger ({@link #whenEnters()}) makes no ability
+     * (Adaptive Armorer under Doorkeeper Thrull). For a picked permanent an earlier step put onto the battlefield, never
+     * one a player chose among those already there.
+     */
+    public static QueueReflexiveAbilityEffect whenPickedPermanentEnters(CardEffect effect) {
+        return new QueueReflexiveAbilityEffect(effect, false, true, null, null, null, null, null, Subjects.picked());
+    }
+
+    /**
      * The reflexive ability whose source permanent is the one {@code permanent} names in the resolution that makes it
      * ("that creature deals damage equal to its power to up to one target creature", Thorin, Mountain-king): the
      * permanent "does" the effect (CR 608.2h).
@@ -197,7 +210,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
             throw new IllegalArgumentException("One ability for each of several permanents is about that permanent: "
                     + eachAbout);
         }
-        if (whenEnters != null && (eachAbout != null || aboutPickedPermanent || actingPermanent != null)) {
+        if (whenEnters != null && (eachAbout != null || actingPermanent != null)) {
             throw new IllegalArgumentException("An enters trigger a resolution makes keeps the resolving entry's"
                     + " source: " + whenEnters);
         }

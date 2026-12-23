@@ -21,15 +21,8 @@ public interface LibrarySelectionFollowUp {
      */
     CardEffect effect();
 
-    String prompt();
-
     /** Whether the follow-up is applicable to the selected permanents at this point in resolution. */
     default boolean shouldOffer(GameData gameData, List<UUID> selectedPermanentIds) {
-        return true;
-    }
-
-    /** Whether the follow-up is offered as a separate reflexive may ability. */
-    default boolean optional() {
         return true;
     }
 
@@ -51,16 +44,6 @@ public interface LibrarySelectionFollowUp {
             }
 
             @Override
-            public String prompt() {
-                return "";
-            }
-
-            @Override
-            public boolean optional() {
-                return false;
-            }
-
-            @Override
             public boolean entersAttacking() {
                 return true;
             }
@@ -79,38 +62,18 @@ public interface LibrarySelectionFollowUp {
             public CardEffect effect() {
                 return effect;
             }
-
-            @Override
-            public String prompt() {
-                return effect instanceof MayEffect may ? may.prompt() : "";
-            }
-
-            @Override
-            public boolean optional() {
-                return false;
-            }
         };
     }
 
     /**
      * "When you put one or more Equipment onto the battlefield this way, you may attach one of them to a Samurai you
-     * control": {@code effect} is a reflexive ability of its own (CR 603.12), put on the stack once any permanent was put
-     * onto the battlefield, its "you may" ({@code prompt}) asked as it resolves; it reads the permanents as
-     * {@code Subjects.picked(...)}.
+     * control": {@code effect} is a reflexive ability of its own (CR 603.12), put on the stack once any permanent whose
+     * entering causes abilities to trigger was put onto the battlefield
+     * ({@link QueueReflexiveAbilityEffect#whenEnters()}), its "you may" ({@code prompt}) asked as it resolves (CR 603.5);
+     * it reads the permanents as {@code Subjects.picked(...)}.
      */
     static LibrarySelectionFollowUp reflexive(CardEffect effect, String prompt) {
-        Objects.requireNonNull(effect, "effect");
-        Objects.requireNonNull(prompt, "prompt");
-        return new LibrarySelectionFollowUp() {
-            @Override
-            public CardEffect effect() {
-                return effect;
-            }
-
-            @Override
-            public String prompt() {
-                return prompt;
-            }
-        };
+        return inResolution(QueueReflexiveAbilityEffect.whenEnters(new MayEffect(effect, prompt), Subjects.picked(),
+                null));
     }
 }

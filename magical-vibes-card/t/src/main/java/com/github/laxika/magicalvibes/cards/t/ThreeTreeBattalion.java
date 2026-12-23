@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
@@ -20,24 +19,10 @@ import java.util.List;
 @CardRegistration(set = "YBLB", collectorNumber = "4")
 public class ThreeTreeBattalion extends Card {
 
-    private static final LibrarySelectionFollowUp DUPLICATE_FOLLOW_UP = new LibrarySelectionFollowUp() {
-        @Override
-        public CardEffect effect() {
-            return SequenceEffect.of(
-                    ConjureCardsEffect.duplicateOf(Subjects.searched(), ConjureDestination.ontoBattlefield()),
-                    new PerpetuallySetSourceBasePowerToughnessEffect(1, 1, Subjects.createdThisResolution()));
-        }
-
-        @Override
-        public String prompt() {
-            return "Create a duplicate of that card.";
-        }
-
-        @Override
-        public boolean optional() {
-            return false;
-        }
-    };
+    private static final LibrarySelectionFollowUp DUPLICATE_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
+            SequenceEffect.of(
+                ConjureCardsEffect.duplicateOf(Subjects.searched(), ConjureDestination.ontoBattlefield()),
+                new PerpetuallySetSourceBasePowerToughnessEffect(1, 1, Subjects.createdThisResolution())));
 
     public ThreeTreeBattalion() {
         addSpellEffect(LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(

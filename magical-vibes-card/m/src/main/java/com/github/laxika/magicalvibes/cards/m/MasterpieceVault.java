@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
@@ -28,23 +27,9 @@ public class MasterpieceVault extends Card {
             new DraftFromSpellbookEffect.SpellbookCard("DST", "149"),
             new DraftFromSpellbookEffect.SpellbookCard("NPH", "161"));
 
-    private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = new LibrarySelectionFollowUp() {
-        @Override
-        public CardEffect effect() {
-            return QueueReflexiveAbilityEffect.aboutPickedPermanent(
-                    SequenceEffect.upToOneTarget(AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl()));
-        }
-
-        @Override
-        public String prompt() {
-            return "Attach that Equipment to up to one target creature you control.";
-        }
-
-        @Override
-        public boolean optional() {
-            return false;
-        }
-    };
+    private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
+            QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
+                SequenceEffect.upToOneTarget(AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl())));
 
     public MasterpieceVault() {
         addTrigger(Triggers.dies(ObjectRelation.THIS),

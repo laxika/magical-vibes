@@ -68,7 +68,6 @@ import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
@@ -96,7 +95,6 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
-import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
@@ -194,9 +192,6 @@ public class LibraryChoiceHandlerService
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport chosenOpponentSupport;
-
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService battlefieldPlacementService;
@@ -4095,17 +4090,8 @@ public class LibraryChoiceHandlerService
 
         StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
         CardEffect followUpEffect = followUp.effect();
-        if (followUp.optional()) {
-            StackEntry record = ReflexiveAbilitySupport.record(gameData, sourceEntry,
-                    List.of(new MayEffect(followUpEffect, followUp.prompt())));
-            recordSelectedPermanents(record, selectedPermanentIds);
-            // An optional follow-up is a reflexive ability of its own (CR 603.12), put on the stack through the stack
-            // door; its "you may" is asked as it resolves (CR 603.5).
-            triggeredAbilityStackService.putMade(gameData, record);
-        } else {
-            recordSelectedPermanents(sourceEntry, selectedPermanentIds);
-            sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(followUpEffect));
-        }
+        recordSelectedPermanents(sourceEntry, selectedPermanentIds);
+        sourceEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(followUpEffect));
     }
 
     /**

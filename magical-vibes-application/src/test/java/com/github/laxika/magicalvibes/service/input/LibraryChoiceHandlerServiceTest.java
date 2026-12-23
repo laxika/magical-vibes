@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeForetoldEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -424,30 +423,24 @@ class LibraryChoiceHandlerServiceTest {
     }
 
     @Test
-    @DisplayName("An optional follow-up is a reflexive may ability that reads the entered permanents as its picks")
+    @DisplayName("A follow-up is the next step of the resolution and reads the entered permanents as the picks")
     void simultaneousSelectionPassesEnteredPermanentsToFollowUp() {
         CardEffect attach = new DrawCardEffect(1);
-        var stackDoor = mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService.class);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "triggeredAbilityStackService", stackDoor);
         Card equipment = createCard("Equipment", CardType.ARTIFACT);
         List<UUID> ids = List.of(equipment.getId());
         gd.pendingEffectResolutionEntry = TestStackDoor.triggered(createCard("Source", CardType.CREATURE), player1Id, "Search", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
                 player1Id, List.of(equipment), ids, false, false, false, true, false,
                 0, null, 1, "Choose.", false, 0, false, false, false,
-                false, false, LibrarySelectionFollowUp.reflexive(attach, "Attach one of them?"), false, true));
+                false, false, LibrarySelectionFollowUp.inResolution(attach), false, true));
 
         service.handleLibraryRevealChoice(gd, player1, ids);
 
         ArgumentCaptor<Permanent> entered = ArgumentCaptor.forClass(Permanent.class);
         verify(battlefieldEntryService).putPermanentOntoBattlefield(
                 eq(gd), eq(player1Id), entered.capture(), any(Set.class), any(List.class), isNull());
-        // The optional follow-up is a reflexive ability, handed to the stack door with the entered permanents.
-        ArgumentCaptor<StackEntry> followUp = ArgumentCaptor.forClass(StackEntry.class);
-        verify(stackDoor).putMade(eq(gd), followUp.capture());
-        assertThat(followUp.getValue().getEffectsToResolve()).containsExactly(new MayEffect(
-                attach, "Attach one of them?"));
-        assertThat(followUp.getValue().getResolutionResults().pickedIds())
+        assertThat(gd.pendingEffectResolutionEntry.getEffectsToResolve()).containsExactly(attach);
+        assertThat(gd.pendingEffectResolutionEntry.getResolutionResults().pickedIds())
                 .containsExactly(entered.getValue().getId());
     }
 

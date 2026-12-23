@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.c.ChampionsHelm;
+import com.github.laxika.magicalvibes.cards.d.DoorkeeperThrull;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningGreaves;
 import com.github.laxika.magicalvibes.cards.s.SwordOfBodyAndMind;
@@ -22,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({
-        MasterpieceVault.class,
+        DoorkeeperThrull.class, MasterpieceVault.class,
         ChampionsHelm.class,
         LightningGreaves.class,
         SwordOfBodyAndMind.class,
@@ -146,6 +147,24 @@ class MasterpieceVaultTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(selected.getId())
                         && ownCreature.getId().equals(permanent.getAttachedTo()));
+    }
+
+    @Test
+    @DisplayName("Under Doorkeeper Thrull the drafted Equipment's entering doesn't trigger the attachment ability")
+    void doorkeeperThrullStopsAttachmentAbility() {
+        harness.addToBattlefield(player1, new MasterpieceVault());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new DoorkeeperThrull());
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        Card selected = chooseDraftedCard();
+
+        harness.assertOnBattlefield(player1, selected.getName());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
     }
 
     private Card chooseDraftedCard() {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ViviensInvocation.class, ColossalDreadmaw.class, GreenwoodSentinel.class, Shock.class})
+@CardUsed({TorporOrb.class, ViviensInvocation.class, ColossalDreadmaw.class, GreenwoodSentinel.class, Shock.class})
 class ViviensInvocationTest extends BaseCardTest {
 
     @Test
@@ -139,6 +140,23 @@ class ViviensInvocationTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(0);
         harness.passBothPriorities();
         assertThat(target.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Under Torpor Orb the creature put onto the battlefield deals no damage, as nothing triggers on its entering")
+    void torporOrbStopsTheDamageAbility() {
+        harness.addToBattlefield(player2, new TorporOrb());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        Card chosen = new GreenwoodSentinel();
+        setLibrary(chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        castInvocation();
+
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+
+        harness.assertOnBattlefield(player1, "Greenwood Sentinel");
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(target.getMarkedDamage()).isZero();
     }
 
     private void castInvocation() {

@@ -151,17 +151,8 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         MAY_THEN(effect -> new MayEffect(new QueueReflexiveAbilityEffect(effect), "Do it?")),
         PAID_COST_THEN(effect -> UnlessPaysEffect.youMayPayLife(1, new QueueReflexiveAbilityEffect(effect))),
         LIBRARY_FOLLOW_UP(effect -> LookAtTopCardsEffect.mayPutMatchingOntoBattlefieldRestOnBottomRandom(3,
-                new CardTypePredicate(CardType.CREATURE), new LibrarySelectionFollowUp() {
-                    @Override
-                    public CardEffect effect() {
-                        return effect;
-                    }
-
-                    @Override
-                    public String prompt() {
-                        return "Follow up?";
-                    }
-                })),
+                new CardTypePredicate(CardType.CREATURE),
+                LibrarySelectionFollowUp.reflexive(effect, "Follow up?"))),
         AFTER_CAST(effect -> CastCardEffect.of(Subjects.targetCard(new CardAllOfPredicate(List.of(CardPredicateUtils.instantOrSorcery(), new CardTypePredicate(CardType.SORCERY))), GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost().ifCast(new QueueReflexiveAbilityEffect(effect)));
 
         private final Function<CardEffect, CardEffect> wrap;

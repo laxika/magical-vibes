@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
@@ -33,23 +32,9 @@ public class AdaptiveArmorer extends Card {
             new DraftFromSpellbookEffect.SpellbookCard("BRO", "253"),
             new DraftFromSpellbookEffect.SpellbookCard("OTJ", "35"));
 
-    private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = new LibrarySelectionFollowUp() {
-        @Override
-        public CardEffect effect() {
-            return QueueReflexiveAbilityEffect.aboutPickedPermanent(
-                    AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl());
-        }
-
-        @Override
-        public String prompt() {
-            return "Attach that Equipment to target creature you control.";
-        }
-
-        @Override
-        public boolean optional() {
-            return false;
-        }
-    };
+    private static final LibrarySelectionFollowUp ATTACHMENT_FOLLOW_UP = LibrarySelectionFollowUp.inResolution(
+            QueueReflexiveAbilityEffect.whenPickedPermanentEnters(
+                AttachSourceEquipmentToTargetCreatureEffect.forCreatureYouControl()));
 
     public AdaptiveArmorer() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),

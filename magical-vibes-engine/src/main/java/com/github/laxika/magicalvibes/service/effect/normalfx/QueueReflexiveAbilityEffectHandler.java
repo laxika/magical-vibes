@@ -60,7 +60,9 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             resolveEach(gameData, entry, queueEffect, recordSetup);
             return;
         }
-        if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry, queueEffect)) {
+        if (queueEffect.whenEnters() != null && !queueEffect.aboutPickedPermanent()
+                && !entryCausesTriggers(gameData, entry, subjectResolutionService.permanents(gameData, entry,
+                queueEffect, queueEffect.whenEnters()))) {
             return;
         }
         // What the ability records is the same whichever route it takes: the resolving entry's X, event, source and
@@ -76,9 +78,13 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             }
             UUID pickedPermanentId = picks.getFirst();
             entry.recordPicks(picks.subList(1, picks.size()));
+            Permanent reflexiveSource = gameQueryService.findPermanentById(gameData, pickedPermanentId);
+            if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry,
+                    reflexiveSource == null ? List.of() : List.of(reflexiveSource))) {
+                return;
+            }
             record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
                     FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability", pickedPermanentId);
-            Permanent reflexiveSource = gameQueryService.findPermanentById(gameData, pickedPermanentId);
             record.setSourcePermanentSnapshot(reflexiveSource == null ? null : new Permanent(reflexiveSource));
         } else if (queueEffect.actingPermanent() != null) {
             // "That creature deals damage equal to its power": the permanent an earlier step named is the ability's
@@ -152,15 +158,14 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
     }
 
     /**
-     * {@link QueueReflexiveAbilityEffect#whenEnters}: whether one of the permanents it names, each as it exists on the
-     * battlefield, entered in a way that causes abilities to trigger: not stopped by a static ability that stops every
-     * player's abilities triggering on its entering (Torpor Orb's and Hushbringer's rulings), nor, for an ability with a
-     * source permanent, by one that stops its controller's permanents' abilities (Elesh Norn, Mother of Machines).
+     * {@link QueueReflexiveAbilityEffect#whenEnters}: whether one of the {@code entered} permanents, each as it exists on
+     * the battlefield, entered in a way that causes abilities to trigger: not stopped by a static ability that stops every
+     * player's abilities triggering on its entering (Torpor Orb's and Hushbringer's rulings), nor, for an ability whose
+     * source is still a permanent, by one that stops its controller's permanents' abilities (Elesh Norn, Mother of
+     * Machines).
      */
-    private boolean entryCausesTriggers(GameData gameData, StackEntry entry, QueueReflexiveAbilityEffect queueEffect) {
-        List<Permanent> entered = subjectResolutionService.permanents(gameData, entry, queueEffect,
-                queueEffect.whenEnters());
-        if (entered.isEmpty() || (entry.getSourcePermanentId() != null
+    private boolean entryCausesTriggers(GameData gameData, StackEntry entry, List<Permanent> entered) {
+        if (entered.isEmpty() || (gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null
                 && gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, entry.getControllerId()))) {
             return false;
         }

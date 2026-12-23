@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.a.AkkiRonin;
 import com.github.laxika.magicalvibes.cards.b.BusterSword;
+import com.github.laxika.magicalvibes.cards.d.DoorkeeperThrull;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GilgameshMasterAtArms.class, LeoninScimitar.class, StriderHarness.class, Shock.class,
+@CardUsed({DoorkeeperThrull.class, GilgameshMasterAtArms.class, LeoninScimitar.class, StriderHarness.class, Shock.class,
         BusterSword.class, AkkiRonin.class, ElvishWarrior.class})
 class GilgameshMasterAtArmsTest extends BaseCardTest {
 
@@ -192,5 +193,22 @@ class GilgameshMasterAtArmsTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, ronin.getId());
 
         assertThat(findPermanent(player1, "Leonin Scimitar").getAttachedTo()).isEqualTo(ronin.getId());
+    }
+
+    @Test
+    @DisplayName("Under Doorkeeper Thrull putting Equipment onto the battlefield doesn't trigger the attachment ability")
+    void doorkeeperThrullStopsAttachmentAbility() {
+        Permanent gilgamesh = addCreatureReady(player1, new GilgameshMasterAtArms());
+        harness.addToBattlefield(player2, new DoorkeeperThrull());
+        Card scimitar = new LeoninScimitar();
+        harness.setLibrary(player1, List.of(scimitar, new Shock()));
+        declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(gilgamesh)));
+        resolveAllTriggers();
+
+        harness.handleMultipleCardsChosen(player1, List.of(scimitar.getId()));
+
+        harness.assertOnBattlefield(player1, "Leonin Scimitar");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
     }
 }
