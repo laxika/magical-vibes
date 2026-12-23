@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
+import java.util.EnumSet;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.cards.m.MosscoatGoriak;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -103,5 +107,47 @@ class BrokkosApexOfForeverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.GREEN, 2);
+    }
+
+    @Test
+    @DisplayName("A frozen card mutates from the graveyard, and leaves the frozen card as printed")
+    void frozenCardMutatesFromGraveyard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new MosscoatGoriak());
+        Card brokkos = new BrokkosApexOfForever();
+        brokkos.freeze();
+        harness.setGraveyard(player1, List.of(brokkos));
+        addMutateMana();
+
+        harness.castFromGraveyardTargeting(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "TOP");
+
+        assertThat(target.getCard().getName()).isEqualTo("Brokkos, Apex of Forever");
+        assertThat(brokkos.getCastTimeTargetFilter()).isNull();
+    }
+
+    @Test
+    @DisplayName("Cast step by step from hand for its mutate cost, a frozen card asks for the creature to mutate onto")
+    void stepwiseMutateCastFromHandAsksForItsTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new MosscoatGoriak());
+        harness.addToBattlefield(player2, new MosscoatGoriak());
+        Card brokkos = new BrokkosApexOfForever();
+        brokkos.freeze();
+        harness.setHand(player1, List.of(brokkos));
+        addMutateMana();
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
+                .openSteps(EnumSet.allOf(CastStep.class)).build());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                PendingInteraction.PermanentChoice.class,
+                choice -> assertThat(choice.validIds()).containsExactly(target.getId()));
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "TOP");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(target);
+        assertThat(target.getCard().getName()).isEqualTo("Brokkos, Apex of Forever");
     }
 }

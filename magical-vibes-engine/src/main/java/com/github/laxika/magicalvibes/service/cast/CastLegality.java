@@ -497,7 +497,7 @@ public class CastLegality {
                         || validTargetService.hasValidTargetsForSpell(
                         gameData, card, playerId, maxXValue, true);
             }
-            if (!hasValidTarget) {
+            if (!hasValidTarget && !alternativeCostHasTarget(gameData, candidate, pool, maxXValue)) {
                 return false;
             }
         }
@@ -510,6 +510,22 @@ public class CastLegality {
         }
 
         return true;
+    }
+
+    /**
+     * Whether the spell could pay its printed alternative cost from {@code pool} and has a legal target when it does: a
+     * cleave cost removes text that restricts the target (CR 702.148a), and it is chosen before the targets are
+     * (CR 601.2b, 601.2c). A card in a graveyard is cast from there for the cost its permission names.
+     */
+    private boolean alternativeCostHasTarget(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                             Integer maxXValue) {
+        Card card = candidate.face();
+        AlternateHandCast alternative = card.getCastingOption(AlternateHandCast.class).orElse(null);
+        return alternative != null && alternative.alternateTargetFilter() != null
+                && candidate.zone() != Zone.GRAVEYARD
+                && castingCostService.canPayAlternateHandCast(gameData, candidate.playerId(), card, pool)
+                && validTargetService.hasValidTargetsForSpell(gameData, alternative.withAlternateTargets(card),
+                candidate.playerId(), maxXValue);
     }
 
     /**

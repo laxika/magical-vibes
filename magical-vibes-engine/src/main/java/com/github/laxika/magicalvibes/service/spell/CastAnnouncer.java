@@ -158,6 +158,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private CastingPermissionService castingPermissionService;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.MutationSupport mutationSupport;
 
     /**
      * Announces the face {@code card} is cast as, before it moves (CR 712.8b): of the faces the effect lets it be cast
@@ -809,11 +810,13 @@ public class CastAnnouncer {
      * @param xPrice       the price that includes {X} a resolution cast pays instead of the mana cost (a miracle,
      *                     madness or suspend cost), whose X is announced instead (CR 107.3b, 601.2b); {@code null} for
      *                     none
+     * @param mutates      whether the spell is cast for its mutate cost, so it has a target (CR 702.140a)
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                       CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
+                       CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice,
+                       boolean mutates) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER)
                 && !request.isOpen(CastStep.BUYBACK) && !request.isOpen(CastStep.REPEATS)
                 && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.PHYREXIAN)
@@ -906,6 +909,9 @@ public class CastAnnouncer {
             request = announcePhyrexian(gameData, playerId, face, request, paysManaCost);
         }
         if (request.isOpen(CastStep.TARGETS)) {
+            if (mutates) {
+                askMutateTarget(gameData, playerId, face, request);
+            }
             Card prepared = face.createRuntimeCopy();
             if (paymentsBuyTargets(face)) {
                 prepared.setTargetGroupCount(0, 1 + request.repeatedAdditionalCosts().size());
@@ -2895,6 +2901,27 @@ public class CastAnnouncer {
     static CastRequest withX(CastRequest request, int x, boolean modalX) {
         CastRequest.Builder builder = request.answering(CastStep.X).toBuilder();
         return (modalX ? builder.modalXValue(x) : builder.xValue(x)).build();
+    }
+
+    /** Stops the cast to ask for the creature {@code face} mutates onto (CR 601.2c, 702.140a). */
+    private void askMutateTarget(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        List<UUID> candidates = new ArrayList<>();
+        gameData.forEachPermanent((ignored, permanent) -> {
+            try {
+                mutationSupport.validateCastTarget(gameData, face, playerId, permanent.getId());
+                candidates.add(permanent.getId());
+            } catch (IllegalStateException | IllegalArgumentException illegalTarget) {
+                // Not a creature the spell can mutate onto.
+            }
+        });
+        if (candidates.isEmpty()) {
+            throw new IllegalStateException("The spell has no legal target");
+        }
+        throw new CastStepStop(request, cast -> {
+            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CastStepTargets(cast));
+            playerInputService.beginPermanentChoice(gameData, playerId, candidates,
+                    "Choose a creature for " + face.getName() + " to mutate onto.");
+        });
     }
 
     private static boolean needsTarget(Card card, List<CardEffect> effects) {

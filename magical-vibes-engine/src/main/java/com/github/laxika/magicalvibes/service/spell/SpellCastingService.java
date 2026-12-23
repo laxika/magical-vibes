@@ -3438,6 +3438,28 @@ public class SpellCastingService {
     }
 
     /**
+     * The alternative cost {@code alternative} pays for {@code face} whose targets the spell then has
+     * ({@link AlternateHandCast#alternateTargetFilter()}): its cleave or mutate cost, or the mutate ability a graveyard
+     * cast uses (Brokkos, Apex of Forever); null when the cost it pays changes no target.
+     */
+    private static AlternateHandCast castThatSetsTargets(Card face, AlternativeCostChoice alternative) {
+        if (face == null) {
+            return null;
+        }
+        Optional<AlternateHandCast> printed = face.getCastingOption(AlternateHandCast.class);
+        if (alternative.chosenAlternativeCostSource() == HandAlternativeCost.Source.GRAVEYARD_CAST
+                && face.getCastingOption(GraveyardCast.class).filter(GraveyardCast::mutate).isPresent()) {
+            return printed.filter(AlternateHandCast::mutate).orElse(null);
+        }
+        if (!alternative.usingAlternateCost() || alternative.usingWarpAlternativeCost()) {
+            return null;
+        }
+        return (alternative.payingUnprintedAlternativeCost()
+                ? Optional.ofNullable(alternative.chosenAlternativeCost()).map(HandAlternativeCost::cast) : printed)
+                .filter(cast -> cast.alternateTargetFilter() != null).orElse(null);
+    }
+
+    /**
      * The face the cast puts on the stack and the permission it is cast under (CR 601.2a, 712.8c): face down,
      * a modal double-faced card's back, transformed, an aftermath half or a bestowed Aura. Checks the cast's timing,
      * its source's permission, the life a resolution cast's price includes, the hand and commander restrictions and
@@ -3565,13 +3587,19 @@ public class SpellCastingService {
         }
         if (!castRequest.openSteps().isEmpty()) {
             String resolutionCastCostId = gameData.resolutionCastAlternativeCostIds.get(physicalHandCard.getId());
-            castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
+            // The targets of a spell that pays its cleave or mutate cost are chosen as that cost has them (CR 601.2c).
+            AlternateHandCast targetingCast = castingFaceDown ? null
+                    : castThatSetsTargets(handCardForTiming, alternative);
+            Card announcedFace = targetingCast == null ? handCardForTiming
+                    : targetingCast.withAlternateTargets(handCardForTiming);
+            castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, announcedFace,
                     castRequest, castingFaceDown, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
                             && chosenAlternativeCost == null && (resolutionCastCostId == null
                             || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)),
                     !castingFaceDown && sourceUse != null && sourceUse.freePlay() && chosenAlternativeCost == null
                             && priceIncludesX(sourceUse.replacementManaCost())
-                            ? sourceUse.replacementManaCost() : null);
+                            ? sourceUse.replacementManaCost() : null,
+                    targetingCast != null && targetingCast.mutate());
         }
         if (castSource != null && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
@@ -3683,15 +3711,15 @@ public class SpellCastingService {
         }
         boolean playingModalBackLand = selectingModalBackFace
                 && preparedCard.getBackFaceCard().hasType(CardType.LAND);
-        final Card card = adventure || playingModalBackLand ? preparedCard.getBackFaceCard()
+        Card castFace = adventure || playingModalBackLand ? preparedCard.getBackFaceCard()
                 : (chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB || castingTransformedByEffect)
                 && castingTransformedAlternateCost
                 ? preparedCard.createRuntimeCopyWithFace(preparedCard.getBackFaceCard())
                 : castingAftermathHalf ? preparedCard.createRuntimeCopyWithFace(preparedCard.graveyardCastHalf())
                 : preparedCard.isAftermathSplitCard() ? SplitCards.castableHalves(preparedCard).getFirst()
                 : preparedCard;
-        final String printedManaCost = card == null ? null : printedManaCostOf(card);
-        if (card == null) {
+        final String printedManaCost = castFace == null ? null : printedManaCostOf(castFace);
+        if (castFace == null) {
             throw new IllegalStateException("Card does not have an Adventure face");
         }
         AlternateHandCast alternateHandCast = usingWarpAlternativeCost
@@ -3700,7 +3728,10 @@ public class SpellCastingService {
                 ? null
                 : payingUnprintedAlternativeCost
                 ? chosenAlternativeCost.cast()
-                : card.getCastingOption(AlternateHandCast.class).orElse(null);
+                : castFace.getCastingOption(AlternateHandCast.class).orElse(null);
+        AlternateHandCast targetingCast = castThatSetsTargets(castFace, alternative);
+        boolean mutatesFromGraveyard = !usingAlternateCost && targetingCast != null;
+        final Card card = targetingCast == null ? castFace : targetingCast.withAlternateTargets(castFace);
         // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
         // above, so with any of them that option's cost wasn't the one paid.
         boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
@@ -3724,9 +3755,6 @@ public class SpellCastingService {
                     && declaredTargetCount < card.getMinTargetsWhenCastForAlternateCost()) {
                 throw new IllegalStateException("Spell requires additional targets when cast for its alternate cost");
             }
-            Optional.ofNullable(alternateHandCast)
-                    .map(AlternateHandCast::alternateTargetFilter)
-                    .ifPresent(card::setCastTimeTargetFilter);
             if (alternateHandCast != null && alternateHandCast.mutate()) {
                 if (!targetIds.isEmpty()) {
                     throw new IllegalStateException("Mutate requires exactly one target creature");
@@ -3734,16 +3762,11 @@ public class SpellCastingService {
                 mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
             }
         }
-        if (chosenAlternativeCostSource == HandAlternativeCost.Source.GRAVEYARD_CAST
-                && card.getCastingOption(GraveyardCast.class).filter(GraveyardCast::mutate).isPresent()) {
-            // Cast from a graveyard using its mutate ability (Brokkos, Apex of Forever): a mutating creature spell with
-            // the target of its mutate cost (CR 702.140a).
+        if (mutatesFromGraveyard) {
+            // A mutating creature spell with the target of its mutate cost (CR 702.140a).
             if (!targetIds.isEmpty()) {
                 throw new IllegalStateException("Mutate requires exactly one target creature");
             }
-            card.getCastingOption(AlternateHandCast.class).filter(AlternateHandCast::mutate)
-                    .map(AlternateHandCast::alternateTargetFilter)
-                    .ifPresent(card::setCastTimeTargetFilter);
             mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
         }
         if (!paysCardsOwnAlternativeCost && card.getSpellTargetGroups().stream()

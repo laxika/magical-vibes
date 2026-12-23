@@ -40,6 +40,7 @@ class CardImmutabilityArchTest {
             "CardPrinting",            // stamps printing data on freshly constructed cards and their back faces
             "GameSetupService",        // stamps ownerId, then freezes
             "SpellCastingService",     // mutates the modal runtime copy it just created
+            "AlternateHandCast",       // sets the cleave or mutate target filter on a fresh runtime copy
             "SpellCastFinalizer",      // assembles a fresh face-down spell's characteristics, then freezes them
             "ReduceCastCostForMatchingSpellsEffectHandler", // assembles a fresh face-down card for cost evaluation
             "AbilityActivationService", // records effective sacrificed-land types on a fresh runtime copy

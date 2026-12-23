@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
+import java.util.EnumSet;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HonoredHeirloom;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -182,5 +186,31 @@ class AlchemistsRetrievalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInHand(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Cast step by step for its cleave cost, it asks for any nonland permanent and leaves the frozen card as printed")
+    void stepwiseCleaveCastOffersOpponentsPermanent() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new Island());
+        AlchemistsRetrieval retrieval = new AlchemistsRetrieval();
+        retrieval.freeze();
+        harness.setHand(player1, List.of(retrieval));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
+                .openSteps(EnumSet.allOf(CastStep.class)).build());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                PendingInteraction.PermanentChoice.class,
+                choice -> assertThat(choice.validIds()).containsExactly(bears.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertInHand(player2, "Grizzly Bears");
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(retrieval);
+        assertThat(retrieval.getCastTimeTargetFilter()).isNull();
     }
 }

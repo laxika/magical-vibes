@@ -136,4 +136,18 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                 false, false, false, false, false, targetFilter,
                 false, false, true);
     }
+
+    /**
+     * {@code card} as a spell that pays this cost has it: a runtime copy whose targets {@link #alternateTargetFilter()}
+     * judges (CR 702.148a, 702.140a), the live card being frozen, or {@code card} itself when this cost changes no
+     * target.
+     */
+    public Card withAlternateTargets(Card card) {
+        if (alternateTargetFilter == null) {
+            return card;
+        }
+        Card copy = card.createRuntimeCopy();
+        copy.setCastTimeTargetFilter(alternateTargetFilter);
+        return copy;
+    }
 }
