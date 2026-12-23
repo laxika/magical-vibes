@@ -174,7 +174,6 @@ class AleshaWhoLaughsAtFateTest extends BaseCardTest {
     void raidCountsAttackMadeBeforeAleshaEntered() {
         Permanent attacker = addCreatureReady(player1, new CentaurCourser());
         declareAttack();
-        harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(attacker);
 
         addReadyAlesha();
