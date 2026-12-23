@@ -17961,3 +17961,28 @@ the chosen face.
 The failing test, added from reading the code and not run, is BarkchannelPathwayTest, "Playing the card as Howltooth
 Hollow's ability resolves lets the player choose the face". It expects the player to be asked for a face after accepting
 the play, before the land enters.
+
+---
+
+## 657. Baron Strucker, HYDRA Overlord doesn't trigger when another noncreature Villain its controller controls enters
+
+**Found:** 2026-12-23, card review of MSH 88 (Baron Strucker, HYDRA Overlord).
+
+Baron Strucker, HYDRA Overlord (MSH 88) says "Whenever another Villain you control enters, you may have it connive. Do
+this only once each turn." It doesn't say "Villain creature". CR 109.2 says that a description using a subtype without
+the word "card" means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as
+creatures. Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR
+702.73a), so Baron Strucker should trigger when it enters even though it isn't a creature. CR 701.50a has a permanent
+connive, not only a creature, so Firdoch Core can connive and get the +1/+1 counter.
+
+The BaronStruckerHYDRAOverlord constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
+Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.VILLAIN). A Villain that isn't a creature as it enters
+fails the first predicate, so no ability triggers and the player is never offered the connive. This is the same kind of
+mistake as the Aether Charge entry (107), the April O'Neil entry (355) and the Avatar Enthusiasts entry (554), but in a
+different card class that needs its own correction.
+
+The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.VILLAIN) as the filter and remove
+Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
+
+The failing test is in BaronStruckerHYDRAOverlordTest: "Triggers when a noncreature Villain enters under your control".
+It was not run during the review; the defect was confirmed by reading the code.
