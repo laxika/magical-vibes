@@ -18156,3 +18156,25 @@ offered the order of Grist and another creature card.
 
 The failing test is BarrowGhoulTest, "Grist on top of the graveyard is the top creature card and is the one exiled". It
 was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 664. Undercity's Trap! room lets the venturing player move to Catacombs, though it leads only to Archives
+
+**Found:** 2026-12-23, card review of AFR 218 (Barrowin of Clan Undurr).
+
+Undercity's Oracle text (TCLB 20) says "Trap! — Target player loses 5 life. (Leads to: Archives)". Only Arena leads to
+both Archives and Catacombs. A player who ventures into the dungeon moves their venture marker to an adjacent room by
+following an arrow that points away from the current room (CR 701.49b), so from Trap! the marker must go to Archives
+with no choice. This applies to any venture by a player already in Undercity, including the one from Barrowin of Clan
+Undurr's enters ability.
+
+Dungeon.nextRooms handles rooms 3 (Trap!) and 4 (Arena) of UNDERCITY in one case that returns rooms 6 and 7.
+VentureIntoDungeonEffectHandler.resolve therefore sees two outgoing arrows from Trap! and prompts the player to choose
+between Archives and Catacombs. Choosing Catacombs is accepted and creates the 4/1 Skeleton.
+
+The likely fix is to split that case in Dungeon.nextRooms, so that room 3 returns only room 6 and room 4 keeps returning
+rooms 6 and 7.
+
+The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! room leads only to Archives (CR
+701.49b)". It has not been run yet.
