@@ -651,7 +651,7 @@ public record CreateTokenEffect(
                 )), false, false, false, 0, Set.of());
     }
 
-    /** Heartwood token: red and green artifact with "{T}: Add {R} or {G}." */
+    /** Heartwood token: red and green Heartwood artifact with "{T}: Add {R} or {G}." */
     public static CreateTokenEffect ofHeartwoodToken(int amount) {
         return new CreateTokenEffect(CardType.ARTIFACT, amount, "Heartwood", 0, 0, CardColor.RED,
                 Set.of(CardColor.RED, CardColor.GREEN), List.of(CardSubtype.HEARTWOOD), Set.of(), Set.of(), false, false, List.of(),
