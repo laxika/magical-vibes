@@ -93,6 +93,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPredicate;
@@ -6969,23 +6970,18 @@ public class GameData {
         return StackHistory.committedCrime(turnHistory(), playerId);
     }
 
+    /**
+     * Whether any target of {@code entry} is an opponent, a permanent, spell or ability an opponent controls, or a card
+     * in an opponent's graveyard (CR 700.13). A spell or ability may target objects of several zones, so each target
+     * is looked for in all of them; ids are unique.
+     */
     private boolean targetsOpponentOrOpponentObject(StackEntry entry) {
         UUID controllerId = entry.getControllerId();
-        if (entry.getTargetZone() == Zone.GRAVEYARD) {
-            return targetsOpponentGraveyardCard(entry.getTargetId(), controllerId)
-                    || entry.getTargetCardIds().stream()
-                    .anyMatch(cardId -> targetsOpponentGraveyardCard(cardId, controllerId));
-        }
-        if (entry.getTargetZone() == Zone.STACK) {
-            return targetsOpponentStackObject(entry.getTargetId(), controllerId)
-                    || entry.getTargetIds().stream()
-                    .anyMatch(targetId -> targetsOpponentStackObject(targetId, controllerId));
-        }
-        return targetsOpponentPlayerOrPermanent(entry.getTargetId(), controllerId)
-                || entry.getTargetIds().stream()
-                .anyMatch(targetId -> targetsOpponentPlayerOrPermanent(targetId, controllerId))
-                || entry.getTargetCardIds().stream()
-                .anyMatch(cardId -> targetsOpponentGraveyardCard(cardId, controllerId));
+        return Stream.concat(Stream.ofNullable(entry.getTargetId()),
+                        Stream.concat(entry.getTargetIds().stream(), entry.getTargetCardIds().stream()))
+                .anyMatch(targetId -> targetsOpponentPlayerOrPermanent(targetId, controllerId)
+                        || targetsOpponentStackObject(targetId, controllerId)
+                        || targetsOpponentGraveyardCard(targetId, controllerId));
     }
 
     private boolean targetsOpponentPlayerOrPermanent(UUID targetId, UUID controllerId) {
@@ -7013,8 +7009,7 @@ public class GameData {
         if (targetId == null) return false;
         synchronized (stack) {
             return stack.stream()
-                    .filter(stackEntry -> stackEntry.getCard() != null
-                            && stackEntry.getCard().getId().equals(targetId))
+                    .filter(stackEntry -> stackEntry.isIdentifiedBy(targetId))
                     .anyMatch(stackEntry -> !controllerId.equals(stackEntry.getControllerId()));
         }
     }

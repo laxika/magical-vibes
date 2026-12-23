@@ -6212,56 +6212,6 @@ It has not been run yet.
 
 ---
 
-## 516. Targeting an opponent's activated or triggered ability on the stack isn't treated as committing a crime
-
-**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
-
-CR 700.13 says that a player commits a crime as they cast a spell, activate an ability or put a triggered ability on the
-stack that targets, among other things, at least one spell or ability an opponent controls. Casting Stifle on an
-opponent's activated ability must therefore trigger At Knifepoint (OTJ 193) and every other "whenever you commit a
-crime" ability, and count for effects that ask whether a player committed a crime this turn.
-
-The engine doesn't see the crime. GameData.isCommittedCrime calls targetsOpponentStackObject for a spell or ability
-whose target zone is the stack, and that method looks for a stack entry whose card id equals the target id. An activated
-or triggered ability is targeted by its own stack id, StackEntry.getTargetableId(), which differs from its source card's
-id; TargetLegalityService.findAnyEntryOnStack accepts only that id as a target. No entry matches, so
-ActionEvents.crimeCommitted raises no event. A spell cast face down also has a stack id of its own and is missed in the
-same way.
-
-The likely fix is to compare the target id with StackEntry.getTargetableId(), or use StackEntry.isIdentifiedBy, in
-GameData.targetsOpponentStackObject. The check that the entry has a card should be dropped too, so that abilities
-without a card source are found.
-
-The failing test is AtKnifepointTest, "Targeting an opponent's activated ability on the stack is a crime". It was not
-run during the review; the defect was confirmed by reading the code.
-
----
-
-## 517. A spell that targets a card in its controller's own graveyard and also an opponent or an opponent's permanent isn't treated as committing a crime
-
-**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
-
-CR 700.13 says that a player commits a crime as they cast a spell that targets at least one opponent, at least one
-permanent, spell or ability an opponent controls, and/or at least one card in an opponent's graveyard. One such target
-is enough, whatever else the spell targets. Kolaghan's Command cast to return a creature card from its controller's
-graveyard and to deal 2 damage to the opponent targets that opponent, so it must trigger At Knifepoint (OTJ 193).
-
-The engine raises no crime event. SpellCastingService builds the stack entry of a spell with both graveyard and other
-targets with the target zone Zone.GRAVEYARD, the graveyard cards in targetCardIds and all the targets in targetIds.
-GameData.targetsOpponentOrOpponentObject returns early for that zone and checks only whether targetId or targetCardIds
-name a card in an opponent's graveyard, so the player or permanent in targetIds is never examined. The Zone.STACK branch
-returns early in the same way and looks at targets only as stack objects, so a spell that targets its controller's own
-spell and an opponent's permanent would be missed too.
-
-The likely fix is to have GameData.targetsOpponentOrOpponentObject check every target id (targetId, targetIds and
-targetCardIds) as a player, a permanent, a stack object and a graveyard card, whatever the entry's target zone is. The
-ids are unique, so checking each kind should not give false matches.
-
-The failing test is AtKnifepointTest, "A spell that targets a card in your graveyard and an opponent is a crime". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 520. Teamwork isn't offered in the cast session when a creature with negative power lowers the sum of the caster's creatures below the required power
 
 **Found:** 2026-12-22, card review of MSH 46 (Atlantis Attacks).
