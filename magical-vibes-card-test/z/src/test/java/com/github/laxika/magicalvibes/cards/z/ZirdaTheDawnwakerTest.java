@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.a.AmaranthineWall;
 import com.github.laxika.magicalvibes.cards.f.FiendArtisan;
+import com.github.laxika.magicalvibes.cards.f.Fluctuator;
 import com.github.laxika.magicalvibes.cards.f.FrillscareMentor;
 import com.github.laxika.magicalvibes.cards.g.GreaterSandwurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
 import com.github.laxika.magicalvibes.cards.p.Prismite;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ZirdaTheDawnwaker.class, AmaranthineWall.class, Prismite.class, GrizzlyBears.class, FrillscareMentor.class, GreaterSandwurm.class,
-        FiendArtisan.class})
+        FiendArtisan.class, Fluctuator.class, HazeOfPollen.class})
 class ZirdaTheDawnwakerTest extends BaseCardTest {
 
     @Test
@@ -149,6 +151,21 @@ class ZirdaTheDawnwakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInHand(player1, "Frillscare Mentor");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its reduction can be applied to a cycling cost before Fluctuator's, making cycling {3} free")
+    void reductionIsAppliedBeforeAnUnlimitedCyclingReduction() {
+        harness.addToBattlefield(player1, new ZirdaTheDawnwaker());
+        harness.addToBattlefield(player1, new Fluctuator());
+        harness.setHand(player1, List.of(new HazeOfPollen()));
+        harness.setLibrary(player1, List.of(new FrillscareMentor()));
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Haze of Pollen");
+        harness.assertInHand(player1, "Frillscare Mentor");
     }
 
     @Test

@@ -2125,34 +2125,6 @@ creature after it triggered".
 
 ---
 
-## 90. An activated ability of a permanent whose cost is replaced with {0} can be activated with any X for free
-
-**Found:** 2026-12-22, card review of MSC 712 (Advancing the Spirit).
-
-Advancing the Spirit says "You may pay {0} rather than pay the power-up cost of the first power-up ability you activate
-during each of your turns." That is an optional alternative cost, announced as the ability is activated (CR 601.2b,
-applied to abilities by CR 602.2b). If the player pays {0}, no cost including X is paid, so the only legal choice for X
-is 0. CR 107.3b states this for spells, and activating an ability follows the same process. A player who wants a larger
-X has to decline the {0} and pay the printed cost.
-
-The engine applies the {0} whenever it is available and never looks at X.
-AbilityActivationService.activateAbilityInternalImpl and validateActivationLegality set the ability's mana cost to null
-when CastingCostService.paysZeroRatherThanAbilityCost returns true, getActivatedAbilityAdditionalGenericCost returns
-early in the same case, and the announced X is still passed on to the resolving ability. With Stature, Size Shifter
-("Power-up — {X}{U}{U}: Put X +1/+1 counters on Stature"), the player can announce X = 3, or any other number, with no
-mana and get that many counters. If they do have the mana, it isn't spent. The path for abilities of cards in other
-zones already guards against this for cycling: AbilityActivationPipeline.paysZeroRatherThanCost refuses a nonzero X.
-
-The likely fix is to use the {0} for a permanent's ability only when the announced X is 0 or the cost has no X, and
-otherwise charge the printed cost with its usual reductions. This has to be decided the same way in the three
-AbilityActivationService methods. An announced nonzero X then counts as declining the {0}, which also gives the player
-the choice that "may" requires. The client should ask for X or for the choice of cost in this case.
-
-Failing tests: AdvancingTheSpiritTest, "X can't be more than 0 for a power-up ability activated without mana for {0}"
-and "Can pay the full power-up cost instead of {0} to choose a nonzero X".
-
----
-
 ## 91. Adventurers' Guildhouse, Seafarer's Quay and Cathedral of Serra don't grant "bands with other legendary creatures" to themselves when they are qualifying legendary creatures
 
 **Found:** 2026-12-22, card review of LEG 300 (Adventurers' Guildhouse).
@@ -3478,35 +3450,6 @@ effects from the card. Entries 86 and 128 cover a wrong X in other retarget path
 
 The failing test is AgadeemsAwakeningTest, "A copy can be given a different creature card in the graveyard as its new
 target". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 139. An activated ability's cost reduction that can't go below one mana is applied after Boom Scholar's unlimited reduction, so the player pays one mana too much
-
-**Found:** 2026-12-22, card review of WOE 199 (Agatha of the Vile Cauldron).
-
-Agatha of the Vile Cauldron makes activated abilities of creatures you control cost {X} less, where X is Agatha's power,
-and that effect can't reduce the mana in the cost to less than one mana. Boom Scholar makes exhaust abilities of other
-permanents you control cost {2} less with no such limit. If multiple cost reductions apply, the player may apply them in
-any order (CR 601.2f, applied to abilities by CR 602.2b). With a 1-power Agatha and Boom Scholar, Camera Launcher's
-exhaust ability, which costs {3}, can be reduced to {2} by Agatha and then to {0} by Boom Scholar.
-
-The engine charges {1}. AbilityActivationService.getActivatedAbilityAdditionalGenericCost first subtracts the
-controller-scoped reductions from CastingCostService.getActivatedAbilityCostReduction, which include Boom Scholar's,
-then the targeting reductions. Only afterwards does it ask CastingCostService.getActivatedAbilityActivationCostReduction
-for the symmetric reductions, which include Agatha's, and it caps the limited ones at the mana that remains minus one.
-Boom Scholar has already brought the cost to {1}, so Agatha's reduction is capped at 0. Each of the two
-CastingCostService methods handles the order correctly among its own reductions, but not across the two calls. Training
-Grounds is registered the same way as Agatha, so it is affected too, as is any other limited symmetric reduction
-combined with an unlimited controller-scoped or targeting reduction.
-
-The likely fix is to collect the limited and unlimited reductions from all sources separately, apply the limited ones
-first, capped so that one mana remains, and then apply the unlimited ones down to no generic mana. That order is always
-the cheapest for the player. The branch for abilities with no mana cost, or with {0} paid instead, already computes both
-limits from the same starting total.
-
-The failing test is AgathaOfTheVileCauldronTest, "Agatha's reduction can be applied before Boom Scholar's to make an
-exhaust ability free".
 
 ---
 

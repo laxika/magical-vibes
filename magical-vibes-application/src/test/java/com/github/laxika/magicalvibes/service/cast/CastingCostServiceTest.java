@@ -1039,6 +1039,41 @@ class CastingCostServiceTest {
     @DisplayName("Activated ability cost reductions")
     class ActivatedAbilityCostReductions {
 
+        private int controllerReduction(UUID playerId, Permanent source, ActivatedAbility ability) {
+            AbilityCostReductions reductions = new AbilityCostReductions();
+            svc.addControllerAbilityCostReductions(reductions, gd, playerId, source, ability, null, List.of());
+            return reductions.amountOff(Integer.MAX_VALUE, Integer.MAX_VALUE);
+        }
+
+        private int symmetricReduction(Permanent source, ActivatedAbility ability, int totalCost) {
+            AbilityCostReductions reductions = new AbilityCostReductions();
+            svc.addSymmetricAbilityCostReductions(reductions, gd, source, ability, null, List.of());
+            return reductions.amountOff(totalCost, totalCost);
+        }
+
+        @Test
+        @DisplayName("A reduction that leaves one mana is applied before an unlimited one")
+        void limitedReductionIsAppliedFirst() {
+            AbilityCostReductions reductions = new AbilityCostReductions();
+            reductions.add(2, false);
+            reductions.add(1, true);
+
+            assertThat(reductions.amountOff(3, 3)).isEqualTo(3);
+            assertThat(reductions.amountOff(1, 1)).isEqualTo(1);
+            assertThat(reductions.amountOff(1, 3)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A reduction that leaves one mana counts the colored mana left in the cost")
+        void limitedReductionCountsColoredMana() {
+            AbilityCostReductions reductions = new AbilityCostReductions();
+            reductions.add(5, true);
+
+            assertThat(reductions.amountOff(2, 3)).isEqualTo(2);
+            assertThat(reductions.amountOff(2, 2)).isEqualTo(1);
+            assertThat(reductions.amountOff(0, 0)).isZero();
+        }
+
         @Test
         @DisplayName("Equip cost reduction applies only to equip abilities")
         void equipCostReductionAppliesOnlyToEquipAbilities() {
@@ -1055,9 +1090,9 @@ class CastingCostServiceTest {
                     any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                     .thenReturn(true);
 
-            assertThat(svc.getActivatedAbilityCostReduction(gd, player1Id, equipment, equipAbility))
+            assertThat(controllerReduction(player1Id, equipment, equipAbility))
                     .isEqualTo(1);
-            assertThat(svc.getActivatedAbilityCostReduction(gd, player1Id, equipment, otherAbility))
+            assertThat(controllerReduction(player1Id, equipment, otherAbility))
                     .isZero();
         }
 
@@ -1075,11 +1110,11 @@ class CastingCostServiceTest {
                     any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                     .thenReturn(true);
 
-            assertThat(svc.getActivatedAbilityCostReduction(gd, player1Id, equipment, equipAbility))
+            assertThat(controllerReduction(player1Id, equipment, equipAbility))
                     .isEqualTo(1);
 
             gd.activePlayerId = player2Id;
-            assertThat(svc.getActivatedAbilityCostReduction(gd, player1Id, equipment, equipAbility))
+            assertThat(controllerReduction(player1Id, equipment, equipAbility))
                     .isZero();
         }
 
@@ -1098,9 +1133,9 @@ class CastingCostServiceTest {
                     any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                     .thenReturn(true);
 
-            assertThat(svc.getActivatedAbilityCostReduction(gd, player1Id, creature, ability))
+            assertThat(controllerReduction(player1Id, creature, ability))
                     .isZero();
-            assertThat(svc.getActivatedAbilityActivationCostReduction(gd, creature, ability))
+            assertThat(symmetricReduction(creature, ability, Integer.MAX_VALUE))
                     .isEqualTo(2);
         }
 
@@ -1119,7 +1154,7 @@ class CastingCostServiceTest {
                     any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                     .thenReturn(true);
 
-            assertThat(svc.getActivatedAbilityActivationCostReduction(gd, creature, ability, 1))
+            assertThat(symmetricReduction(creature, ability, 2))
                     .isEqualTo(2);
         }
 
@@ -1138,7 +1173,7 @@ class CastingCostServiceTest {
                     any(Permanent.class), any(PermanentPredicate.class), any(FilterContext.class)))
                     .thenReturn(true);
 
-            assertThat(svc.getActivatedAbilityActivationCostReduction(gd, creature, ability, 1))
+            assertThat(symmetricReduction(creature, ability, 2))
                     .isEqualTo(1);
         }
 
@@ -1162,7 +1197,7 @@ class CastingCostServiceTest {
                     .thenReturn(true);
             when(gameQueryService.getEffectivePower(gd, reducingPermanent)).thenReturn(2);
 
-            assertThat(svc.getActivatedAbilityActivationCostReduction(gd, creature, ability))
+            assertThat(symmetricReduction(creature, ability, Integer.MAX_VALUE))
                     .isEqualTo(2);
         }
 
@@ -1185,10 +1220,8 @@ class CastingCostServiceTest {
                                 && reducer.getId().equals(context.sourcePermanentId());
                     });
 
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, otherEquipment, equipAbility)).isEqualTo(1);
-            assertThat(svc.getActivatedAbilityCostReduction(
-                    gd, player1Id, reducer, equipAbility)).isZero();
+            assertThat(controllerReduction(player1Id, otherEquipment, equipAbility)).isEqualTo(1);
+            assertThat(controllerReduction(player1Id, reducer, equipAbility)).isZero();
         }
 
     }

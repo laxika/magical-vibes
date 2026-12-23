@@ -1475,55 +1475,37 @@ public class CastingCostService {
     }
 
     /**
-     * Generic mana removed from an activated ability's cost by controller-scoped reductions on the
-     * activating player's battlefield. Symmetric reductions are collected by
-     * {@link #getActivatedAbilityActivationCostReduction(GameData, Permanent, ActivatedAbility)}.
-     * Only the generic portion of the ability's own mana cost is reducible; additional costs are
-     * handled separately by their respective payment rules.
+     * Adds to {@code reductions} the generic mana that controller-scoped reductions on the activating player's
+     * battlefield take off the cost of {@code sourcePermanent}'s {@code ability} with these targets. Symmetric
+     * reductions are collected by {@link #addSymmetricAbilityCostReductions}.
      */
-    public int getActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId,
-                                                Permanent sourcePermanent, ActivatedAbility ability) {
-        return getActivatedAbilityCostReduction(gameData, activatingPlayerId, sourcePermanent, ability,
-                null, List.of());
-    }
-
-    public int getActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId,
-                                                Permanent sourcePermanent, ActivatedAbility ability,
-                                                UUID targetId, List<UUID> targetIds) {
-        return getActivatedAbilityCostReduction(gameData, activatingPlayerId, sourcePermanent, ability,
-                targetId, targetIds, Integer.MAX_VALUE);
-    }
-
-    public int getActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId,
-                                                Permanent sourcePermanent, ActivatedAbility ability,
-                                                UUID targetId, List<UUID> targetIds,
-                                                int maximumReductionForMinimumOneMana) {
-        return activatedAbilityCostReduction(gameData, activatingPlayerId, ability, targetId, targetIds,
-                maximumReductionForMinimumOneMana, (predicate, context, effectSource) ->
+    public void addControllerAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                   UUID activatingPlayerId, Permanent sourcePermanent,
+                                                   ActivatedAbility ability, UUID targetId, List<UUID> targetIds) {
+        addControllerAbilityCostReductions(reductions, gameData, activatingPlayerId, ability, targetId, targetIds,
+                (predicate, context, effectSource) ->
                         predicateEvaluationService.matchesPermanentPredicate(sourcePermanent, predicate, context));
     }
 
     /**
-     * Generic mana removed from the cost of {@code ability} of {@code card}, a card that isn't a permanent, by
-     * controller-scoped reductions, as for a permanent's ability: a reduction of every ability its player activates
-     * (Zirda, the Dawnwaker) or of the abilities of sources with a chosen name reaches it; one of the abilities of
-     * permanents of some kind (Boom Scholar's other permanents you control) doesn't (CR 109.2).
+     * Adds to {@code reductions} the generic mana that controller-scoped reductions take off the cost of
+     * {@code ability} of {@code card}, a card that isn't a permanent, as for a permanent's ability: a reduction of
+     * every ability its player activates (Zirda, the Dawnwaker) or of the abilities of sources with a chosen name
+     * reaches it; one of the abilities of permanents of some kind (Boom Scholar's other permanents you control)
+     * doesn't (CR 109.2).
      */
-    public int getActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId, Card card,
-                                                ActivatedAbility ability, int maximumReductionForMinimumOneMana) {
-        return activatedAbilityCostReduction(gameData, activatingPlayerId, ability, null, List.of(),
-                maximumReductionForMinimumOneMana,
+    public void addControllerAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                   UUID activatingPlayerId, Card card, ActivatedAbility ability) {
+        addControllerAbilityCostReductions(reductions, gameData, activatingPlayerId, ability, null, List.of(),
                 (predicate, context, effectSource) -> reachesCardSource(gameData, card, predicate, effectSource));
     }
 
-    private int activatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId, ActivatedAbility ability,
-                                              UUID targetId, List<UUID> targetIds,
-                                              int maximumReductionForMinimumOneMana,
-                                              AbilitySourceMatcher sourceMatcher) {
-        if (gameData.playerBattlefields.get(activatingPlayerId) == null) return 0;
+    private void addControllerAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                    UUID activatingPlayerId, ActivatedAbility ability,
+                                                    UUID targetId, List<UUID> targetIds,
+                                                    AbilitySourceMatcher sourceMatcher) {
+        if (gameData.playerBattlefields.get(activatingPlayerId) == null) return;
 
-        int unrestrictedReduction = 0;
-        int restrictedReduction = 0;
         for (GameQueryService.ActiveStaticEffect<CardEffect> active
                 : gameQueryService.activeStaticEffects(gameData, activatingPlayerId, CardEffect.class)) {
             Permanent permanent = active.source();
@@ -1541,11 +1523,7 @@ public class CastingCostService {
                             .withSourcePermanentId(permanent.getId()), permanent)) {
                 int amount = evaluateActivatedAbilityCostReduction(
                         gameData, reducer, permanent, activatingPlayerId);
-                if (reducer.preventsReductionBelowOneMana()) {
-                    restrictedReduction += amount;
-                } else {
-                    unrestrictedReduction += amount;
-                }
+                reductions.add(amount, reducer.preventsReductionBelowOneMana());
             }
         }
         synchronized (gameData.floatingEffects) {
@@ -1560,16 +1538,10 @@ public class CastingCostService {
                                 : gameQueryService.findPermanentById(gameData, floating.sourcePermanentId()))) {
                     int amount = evaluateActivatedAbilityCostReduction(
                             gameData, reducer, null, floating.controllerId());
-                    if (reducer.preventsReductionBelowOneMana()) {
-                        restrictedReduction += amount;
-                    } else {
-                        unrestrictedReduction += amount;
-                    }
+                    reductions.add(amount, reducer.preventsReductionBelowOneMana());
                 }
             }
         }
-        // "can't reduce the mana in that cost to less than one mana" limits only the reducer that carries it.
-        return unrestrictedReduction + Math.min(restrictedReduction, maximumReductionForMinimumOneMana);
     }
 
     /**
@@ -1600,15 +1572,6 @@ public class CastingCostService {
             case UNEARTH -> gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.contains(playerId);
             default -> throw new IllegalArgumentException("No per-turn activation record for " + kind + " abilities");
         };
-    }
-
-    /**
-     * Generic mana removed from the activation cost of {@code sourcePermanent}'s activated ability,
-     * summed over every matching reduction effect on every battlefield. Symmetric — applies
-     * regardless of who controls the source or the reducing permanent.
-     */
-    public int getActivatedAbilityActivationCostReduction(GameData gameData, Permanent sourcePermanent) {
-        return getActivatedAbilityActivationCostReduction(gameData, sourcePermanent, null);
     }
 
     /**
@@ -1643,40 +1606,14 @@ public class CastingCostService {
         return keywordActivationCostReduction(gameData, activatingPlayerId, KeywordCost.NINJUTSU);
     }
 
-    public int getActivatedAbilityActivationCostReduction(GameData gameData, Permanent sourcePermanent,
-                                                          ActivatedAbility ability) {
-        return getActivatedAbilityActivationCostReduction(gameData, sourcePermanent, ability,
-                Integer.MAX_VALUE);
-    }
-
-    public int getActivatedAbilityActivationCostReduction(GameData gameData, Permanent sourcePermanent,
-                                                          ActivatedAbility ability, UUID targetId,
-                                                          List<UUID> targetIds) {
-        return getActivatedAbilityActivationCostReduction(gameData, sourcePermanent, ability,
-                targetId, targetIds, Integer.MAX_VALUE);
-    }
-
     /**
-     * Generic mana removed from an activated ability, honoring reducers that explicitly require
-     * at least one mana to remain while allowing other reducers to make an ability free.
+     * Adds to {@code reductions} the generic mana that the symmetric reductions on every battlefield take off the
+     * cost of {@code sourcePermanent}'s {@code ability} with these targets, whoever controls the source or the
+     * reducing permanent.
      */
-    public int getActivatedAbilityActivationCostReduction(GameData gameData, Permanent sourcePermanent,
-                                                          ActivatedAbility ability,
-                                                          int maximumReductionForMinimumOneMana) {
-        return getActivatedAbilityActivationCostReduction(gameData, sourcePermanent, ability,
-                null, List.of(), maximumReductionForMinimumOneMana);
-    }
-
-    /**
-     * Generic mana removed from a targeted activated ability, including reductions that depend on
-     * the ability having a target.
-     */
-    public int getActivatedAbilityActivationCostReduction(GameData gameData, Permanent sourcePermanent,
-                                                          ActivatedAbility ability, UUID targetId,
-                                                          List<UUID> targetIds,
-                                                          int maximumReductionForMinimumOneMana) {
-        int unrestrictedReduction = 0;
-        int restrictedReduction = 0;
+    public void addSymmetricAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                  Permanent sourcePermanent, ActivatedAbility ability,
+                                                  UUID targetId, List<UUID> targetIds) {
         for (GameQueryService.ActiveStaticEffect<CardEffect> active
                 : gameQueryService.activeStaticEffects(gameData, CardEffect.class)) {
             Permanent perm = active.source();
@@ -1686,9 +1623,8 @@ public class CastingCostService {
                     gameData, effect, perm, pid);
             if (reducingEffect != null
                     && reducingEffect.appliesSymmetrically()
-                    && (ability == null
-                    || appliesToActivatedAbilityCostReduction(gameData, reducingEffect, pid,
-                    perm, ability, targetId, targetIds))
+                    && appliesToActivatedAbilityCostReduction(gameData, reducingEffect, pid,
+                    perm, ability, targetId, targetIds)
                     && predicateEvaluationService.matchesPermanentPredicate(
                         sourcePermanent, reducingEffect.affectedPermanents(),
                         FilterContext.of(gameData)
@@ -1697,15 +1633,9 @@ public class CastingCostService {
                                 .withSourcePermanentId(perm.getId()))) {
                 int amount = evaluateActivatedAbilityCostReduction(
                         gameData, reducingEffect, perm, pid);
-                if (reducingEffect.preventsReductionBelowOneMana()) {
-                    restrictedReduction += amount;
-                } else {
-                    unrestrictedReduction += amount;
-                }
+                reductions.add(amount, reducingEffect.preventsReductionBelowOneMana());
             }
         }
-        // "can't reduce the mana in that cost to less than one mana" limits only the reducer that carries it.
-        return unrestrictedReduction + Math.min(restrictedReduction, maximumReductionForMinimumOneMana);
     }
 
     /** Records a successful activation for once-each-turn controller-scoped reducers. */

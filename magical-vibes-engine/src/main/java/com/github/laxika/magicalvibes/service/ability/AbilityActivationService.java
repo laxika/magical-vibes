@@ -102,6 +102,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.cast.AbilityCostReductions;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -1488,7 +1489,7 @@ public class AbilityActivationService {
             return;
         }
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
-        if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
+        if (paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, effectiveXValue)) {
             abilityCost = null;
         }
         gameData.abilityActivationTreasureManaSpent.remove(permanent.getCard().getId());
@@ -1895,6 +1896,19 @@ public class AbilityActivationService {
         return enchantedManaCost == null ? null : enchantedManaCost.toManaCostString();
     }
 
+    /**
+     * Whether {@code playerId} pays {0} rather than {@code abilityCost}, the mana cost of a permanent's
+     * {@code ability} (Advancing the Spirit). A player who pays {0} can choose no X but 0 (CR 107.3b, 601.2b, 602.2b),
+     * so an announced X above 0 in that cost declines the {0} and the printed cost is paid.
+     */
+    private boolean paysZeroRatherThanManaCost(GameData gameData, UUID playerId, ActivatedAbility ability,
+                                               String abilityCost, int xValue) {
+        if (xValue > 0 && abilityCost != null && new ManaCost(abilityCost).hasX()) {
+            return false;
+        }
+        return castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability);
+    }
+
     private ManaCost effectiveAbilityManaCostForPayment(GameData gameData, Permanent permanent,
                                                         ActivatedAbility ability) {
         String abilityManaCost = effectiveAbilityManaCost(gameData, permanent, ability);
@@ -2043,46 +2057,29 @@ public class AbilityActivationService {
                         + castingCostService.getActivatedAbilityActivationTax(
                         gameData, playerId, permanent, ability, isManaAbility(ability));
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
-        if (abilityCost == null
-                || castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
-            // No mana cost, or {0} paid rather than it: the increases and reductions still apply to that cost
-            // (CR 118.9d, 601.2f, 602.2b), so a reduction lowers an increase, never below {0}.
-            if (additionalGenericCost > 0) {
-                int maximumForMinimumOneMana = Math.max(0, additionalGenericCost - 1);
-                int reduction = castingCostService.getActivatedAbilityActivationCostReduction(
-                        gameData, permanent, ability, targetId, targetIds, maximumForMinimumOneMana);
-                if (abilityCost != null) {
-                    reduction += castingCostService.getActivatedAbilityCostReduction(
-                            gameData, playerId, permanent, ability, targetId, targetIds, maximumForMinimumOneMana);
-                }
-                reduction += castingCostService.getTargetingAbilityCostReduction(
-                        gameData, playerId, permanent, ability, targetId, targetIds);
-                additionalGenericCost -= Math.min(reduction, additionalGenericCost);
-            }
+        // With no mana cost, or {0} paid rather than it, the increases and reductions still apply to that cost
+        // (CR 118.9d, 601.2f, 602.2b).
+        boolean paysManaCost = abilityCost != null
+                && !paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, effectiveXValue);
+        ManaCost manaCost = paysManaCost
+                ? effectiveAbilityManaCostForPayment(gameData, permanent, ability) : new ManaCost("{0}");
+        int genericCost = manaCost.getGenericCost();
+        int xAndIncreases = effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost;
+        AbilityCostReductions reductions = new AbilityCostReductions();
+        if (abilityCost != null) {
+            castingCostService.addControllerAbilityCostReductions(
+                    reductions, gameData, playerId, permanent, ability, targetId, targetIds);
+        }
+        castingCostService.addSymmetricAbilityCostReductions(
+                reductions, gameData, permanent, ability, targetId, targetIds);
+        reductions.add(castingCostService.getTargetingAbilityCostReduction(
+                gameData, playerId, permanent, ability, targetId, targetIds), false);
+        // The reductions lower the total cost, its increases included (CR 601.2f), down to no generic mana.
+        additionalGenericCost -= reductions.amountOff(
+                genericCost + xAndIncreases, manaCost.getManaValue() + xAndIncreases);
+        if (!paysManaCost) {
             return additionalGenericCost;
         }
-
-        ManaCost manaCost = effectiveAbilityManaCostForPayment(gameData, permanent, ability);
-        int totalManaCost = manaCost.getManaValue()
-                + effectiveXValue * manaCost.getXSymbolCount();
-        int genericCost = manaCost.getGenericCost();
-        // A reduction lowers the total cost, its increases included (CR 601.2f), down to no generic mana.
-        int equipReduction = Math.min(
-                castingCostService.getActivatedAbilityCostReduction(
-                        gameData, playerId, permanent, ability, targetId, targetIds,
-                        Math.max(0, totalManaCost + additionalGenericCost - 1)),
-                Math.max(0, genericCost + effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost));
-        additionalGenericCost -= equipReduction;
-        int targetingReduction = Math.min(
-                castingCostService.getTargetingAbilityCostReduction(
-                        gameData, playerId, permanent, ability, targetId, targetIds),
-                Math.max(0, genericCost + effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost));
-        additionalGenericCost -= targetingReduction;
-        int battlefieldReduction = castingCostService.getActivatedAbilityActivationCostReduction(
-                gameData, permanent, ability,
-                targetId, targetIds,
-                Math.max(0, totalManaCost + additionalGenericCost - 1));
-        additionalGenericCost -= battlefieldReduction;
         AmountContext activationCostContext = new AmountContext(
                 playerId, permanent, targetId, effectiveXValue, 0).withTargetIds(targetIds);
         for (CardEffect effect : ability.getEffects()) {
@@ -2198,7 +2195,7 @@ public class AbilityActivationService {
                 permanent.getId()), ability, ActivationCosts.costsOf(ability), xValue);
 
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
-        if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
+        if (paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, xValue)) {
             abilityCost = null;
         }
         if (ability.isManaCostOfEnchantedPermanent() && abilityCost == null) {

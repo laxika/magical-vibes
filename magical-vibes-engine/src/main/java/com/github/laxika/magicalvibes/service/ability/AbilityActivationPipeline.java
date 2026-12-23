@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.cast.AbilityCostReductions;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -535,34 +536,31 @@ public class AbilityActivationPipeline {
 
     /**
      * The total cost's change from the activation cost of {@code ability} of {@code card}, a card in a hand (CR
-     * 601.2f): less a cycling reduction (no more than the generic mana {@code manaCost} has), plus the activation
-     * taxes, less the reductions of activated abilities' costs (leaving at least one mana where a reduction says so)
-     * and the ability's own cost modifiers. The card isn't a permanent, so a tax or a reduction on the abilities of
-     * permanents of some kind doesn't reach it (CR 109.2).
+     * 601.2f): plus the activation taxes, less the cycling reductions, the reductions of activated abilities' costs
+     * (leaving at least one mana where a reduction says so) and the ability's own cost modifiers. The card isn't a
+     * permanent, so a tax or a reduction on the abilities of permanents of some kind doesn't reach it (CR 109.2).
      *
      * @param manaCost the mana cost paid, or {@code null} when {0} is paid rather than the ability's cost
      */
     private int handCostChange(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
                                String manaCost, int xValue) {
-        ManaCost printed = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
-        int generic = printed.getGenericCost() + xValue * printed.getXSymbolCount();
-        int change = manaCost != null && ability.isCyclingAbility()
-                ? -Math.min(castingCostService.getCyclingAbilityCostReduction(gameData, playerId),
-                new ManaCost(manaCost).getGenericCost())
-                : 0;
-        change += castingCostService.getActivatedAbilityActivationTax(gameData, playerId, card, ability,
+        ManaCost cost = new ManaCost(manaCost == null ? "{0}" : manaCost);
+        int change = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, card, ability,
                 AbilityActivationService.isManaAbility(ability));
-        int total = printed.getManaValue() + xValue * printed.getXSymbolCount();
-        int reduction = castingCostService.getActivatedAbilityCostReduction(gameData, playerId, card, ability,
-                Math.max(0, total + change - 1));
-        change -= Math.min(reduction, Math.max(0, generic + change));
+        AbilityCostReductions reductions = new AbilityCostReductions();
+        if (ability.isCyclingAbility()) {
+            reductions.add(castingCostService.getCyclingAbilityCostReduction(gameData, playerId), false);
+        }
+        castingCostService.addControllerAbilityCostReductions(reductions, gameData, playerId, card, ability);
+        int xAndIncreases = xValue * cost.getXSymbolCount() + change;
+        change -= reductions.amountOff(cost.getGenericCost() + xAndIncreases, cost.getManaValue() + xAndIncreases);
         AmountContext amountContext = new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(),
                 card);
         for (CardEffect effect : ability.getEffects()) {
             if (effect instanceof ActivationCostModifierEffect modifier && modifier.modifiesGenericCost()) {
                 int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), amountContext);
                 change += modifier.reducesGenericCost()
-                        ? -Math.min(amount, Math.max(0, printed.getGenericCost() + change))
+                        ? -Math.min(amount, Math.max(0, cost.getGenericCost() + change))
                         : amount;
             }
         }

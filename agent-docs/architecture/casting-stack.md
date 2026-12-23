@@ -142,7 +142,7 @@ Why: graveyard, exile and stack abilities carried "once each turn" but never enf
 
 ### A card's ability is taxed as a card (CR 109.2, 114.3, 601.2f)
 Taxes and reductions of an ability of a card that isn't a permanent (hand, graveyard, exile, command zone, library, a spell) are judged against the card: a tax on any ability (Suppression Field) or on a chosen name reaches it, one on abilities of a kind of permanent (Gloom) doesn't; an emblem takes only the taxes on every ability.
-Owner: `CastingCostService.getActivatedAbilityActivationTax(…, Card, …)`, `getActivatedAbilityCostReduction(…, Card, …)`, `getEmblemAbilityActivationTax`.
+Owner: `CastingCostService.getActivatedAbilityActivationTax(…, Card, …)`, `addControllerAbilityCostReductions(…, Card, …)`, `getEmblemAbilityActivationTax`.
 Why: a `new Permanent(card)` stand-in was taxed as the permanent the card isn't.
 
 ### Every cost is chosen and checked before any is paid (CR 601.2h via 602.2b, 616.1)
