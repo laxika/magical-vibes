@@ -1391,8 +1391,9 @@ public class GameQueryService {
      * only the card's natural subtypes.
      */
     public boolean cardHasSubtype(Card card, CardSubtype subtype, GameData gameData, UUID cardOwnerId) {
+        UUID grantPlayerId = creatureTypeGrantPlayer(gameData, card, cardOwnerId);
         if (gameData != null && cardOwnerId != null && isCreatureSubtype(subtype)
-                && hasAllZoneCreatureTypeOverride(gameData, cardOwnerId)
+                && hasAllZoneCreatureTypeOverride(gameData, grantPlayerId)
                 && cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
             return getCardSubtypes(card, gameData, cardOwnerId).contains(subtype);
         }
@@ -1419,7 +1420,7 @@ public class GameQueryService {
                 || selfOutsideBattlefieldGrantedSubtypes(card, gameData).contains(subtype))) return true;
         if (gameData == null || cardOwnerId == null) return false;
         if (!cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) return false;
-        if (computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card).contains(subtype)) {
+        if (computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card).contains(subtype)) {
             return true;
         }
         return isCardInGraveyard(gameData, cardOwnerId, card)
@@ -1669,10 +1670,11 @@ public class GameQueryService {
             subtypes.addAll(selfOutsideBattlefieldGrantedSubtypes(card, gameData));
         }
         if (gameData != null && cardOwnerId != null && creature) {
-            if (hasAllZoneCreatureTypeOverride(gameData, cardOwnerId)) {
+            UUID grantPlayerId = creatureTypeGrantPlayer(gameData, card, cardOwnerId);
+            if (hasAllZoneCreatureTypeOverride(gameData, grantPlayerId)) {
                 subtypes.removeIf(this::isCreatureSubtype);
             }
-            subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card));
+            subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card));
             if (isCardInGraveyard(gameData, cardOwnerId, card)) {
                 subtypes.addAll(computeGrantedGraveyardSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card));
             }
@@ -1698,6 +1700,17 @@ public class GameQueryService {
             if (count == greatest) mostPrevalent.add(subtype);
         });
         return mostPrevalent;
+    }
+
+    /**
+     * The player whose "creature spells you control and creature cards you own" grants (Arcane Adaptation, Conspiracy)
+     * reach {@code card}: the controller of the spell it is, which needn't be its owner (CR 112.2), else
+     * {@code cardOwnerId}.
+     */
+    private UUID creatureTypeGrantPlayer(GameData gameData, Card card, UUID cardOwnerId) {
+        StackEntry spell = gameData == null ? null : findStackEntryByCardId(gameData, card.getId());
+        return spell != null && isSpellStackEntry(spell.getEntryType()) && spell.getCard() != null
+                && spell.getCard().getId().equals(card.getId()) ? spell.getControllerId() : cardOwnerId;
     }
 
     private boolean hasAllZoneCreatureTypeOverride(GameData gameData, UUID ownerId) {

@@ -1343,31 +1343,6 @@ can't be attacked". They were added in the card review and have not been run the
 
 ---
 
-## 383. A creature spell controlled by a player who doesn't own it is judged by its owner's creature type grants instead of its controller's when an effect checks the spell's subtype
-
-**Found:** 2026-12-22, card review of XLN 46 (Arcane Adaptation).
-
-Arcane Adaptation (XLN 46) gives the chosen type to "creature spells you control". On a static ability, "you" is the
-current controller of the object it's on (CR 109.5), and a spell's controller is by default the player who put it on the
-stack, whoever owns the card (CR 112.2). If the Adaptation's controller chose Faerie and casts an opponent's Jungle
-Delver exiled with Hostage Taker, that spell is a Faerie spell and Faerie Trickery ("Counter target non-Faerie spell")
-can't target it.
-
-TargetLegalityService.matchesSeenEntry evaluates StackEntrySubtypeInPredicate by calling GameQueryService.cardHasSubtype
-with stackCard.getOwnerId(). That method passes the id on to computeGrantedSubtypesForOwnedCreatureCard, which reads
-GrantChosenSubtypeToOwnCreaturesEffect and GrantAllCreatureTypesToOwnCreaturesEffect only from that player's
-battlefield. For a spell cast by a player who doesn't own it, the caster's Arcane Adaptation is never found, so the
-spell counts as a non-Faerie spell and Faerie Trickery can target and counter it. Leyline of Transformation, Conspiracy
-and Maskwood Nexus also apply to creature spells their controller controls and are affected in the same way.
-
-The likely fix is to pass stackEntry.getControllerId() instead of the card's owner when StackEntrySubtypeInPredicate is
-evaluated, since the entry being tested is a spell on the stack.
-
-The failing test is ArcaneAdaptationTest, "A creature spell you control but an opponent owns is the chosen type". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 413. A permanent returned by persist, undying and several other graveyard returns doesn't count as having entered from a graveyard for its own "if it entered from your graveyard" ability
 
 **Found:** 2026-12-22, card review of M21 88 (Archfiend's Vessel).

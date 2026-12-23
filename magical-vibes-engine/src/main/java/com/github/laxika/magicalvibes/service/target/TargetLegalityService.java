@@ -6481,7 +6481,7 @@ public class TargetLegalityService {
             Card stackCard = stackEntry.getCard();
             return subtypeInPredicate.subtypes().stream()
                     .anyMatch(subtype -> stackEntry.getGrantedSubtypesOnEntry().contains(subtype)
-                            || gameQueryService.cardHasSubtype(stackCard, subtype, gameData, stackCard.getOwnerId()));
+                            || gameQueryService.cardHasSubtype(stackCard, subtype, gameData, stackEntry.getControllerId()));
         }
         if (predicate instanceof StackEntrySupertypeInPredicate supertypeInPredicate) {
             return ownSupertypes(gameData, stackEntry).stream()

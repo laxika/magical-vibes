@@ -188,7 +188,6 @@ import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.room.RoomNameSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LandManaTypeSupport;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -5802,8 +5801,8 @@ public class PredicateEvaluationService {
                     .anyMatch(cardTypeIn.cardTypes()::contains)
                     : cardTypeIn.cardTypes().stream().anyMatch(entry.getCard()::hasType);
             case StackEntrySubtypeInPredicate subtypeIn ->
-                    TextChangeTransformer.typeLineSubtypes(gameData, entry.getCard()).stream()
-                            .anyMatch(subtypeIn.subtypes()::contains);
+                    subtypeIn.subtypes().stream().anyMatch(subtype -> entry.getGrantedSubtypesOnEntry().contains(subtype)
+                            || gameQueryService.cardHasSubtype(entry.getCard(), subtype, gameData, entry.getControllerId()));
             case StackEntrySupertypeInPredicate supertypeIn ->
                     cardSupertypes(entry.isCastFaceDown() ? null : gameData, entry.getCard()).stream()
                             .anyMatch(supertypeIn.supertypes()::contains);
