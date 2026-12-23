@@ -8736,6 +8736,10 @@ public class GameQueryService {
 
     private boolean hasProtectionFromOpponentCreature(GameData gameData, Permanent target, Card source,
                                                        UUID sourceControllerId) {
+        Permanent sourcePermanent = source == null ? null : findPermanentByCardId(gameData, source.getId());
+        if (sourcePermanent != null) {
+            return hasProtectionFromOpponentCreature(gameData, target, sourcePermanent);
+        }
         if (target == null || source == null || sourceControllerId == null
                 || (source.getType() != CardType.CREATURE
                 && !source.getAdditionalTypes().contains(CardType.CREATURE))
@@ -9075,8 +9079,7 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the target permanent has protection from any of the source
-     * permanent's card types. Accounts for artifact status (including granted) and creature
-     * status (including animation).
+     * permanent's card types as it is now (CR 702.16a): with those effects gave it, without those it lost.
      */
     public boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Permanent source) {
         if (target == null) {
@@ -9109,11 +9112,7 @@ public class GameQueryService {
         if (protectedTypes.isEmpty()) return false;
         if (protectedTypes.contains(CardType.ARTIFACT) && isArtifact(gameData, source)) return true;
         if (protectedTypes.contains(CardType.CREATURE) && isCreature(gameData, source)) return true;
-        if (protectedTypes.contains(source.getCard().getType())) return true;
-        for (CardType type : source.getCard().getAdditionalTypes()) {
-            if (protectedTypes.contains(type)) return true;
-        }
-        return false;
+        return protectedTypes.stream().anyMatch(type -> hasEffectiveCardType(gameData, source, type));
     }
 
     /**
@@ -9147,11 +9146,17 @@ public class GameQueryService {
     }
 
     /**
-     * Card-source overload: the target's printed protection and the protection the layered state grants it.
+     * Card-source overload: the target's printed protection and the protection the layered state grants it. A card that
+     * is a permanent now (the source of an ability) is judged as that permanent.
      */
     public boolean hasProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard) {
         if (target == null) {
             return false;
+        }
+        Permanent sourcePermanent = sourceCard == null ? null : findPermanentByCardId(gameData, sourceCard.getId());
+        if (sourcePermanent != null) {
+            return hasProtectionFromSourceCardTypes(gameData, target, sourcePermanent)
+                    || hasProtectionFromMatchingPermanent(gameData, target, sourcePermanent);
         }
         if (hasProtectionFromEnemyColoredMulticolored(gameData, target, sourceCard)
                 || hasProtectionFromMulticolored(gameData, target, sourceCard)
@@ -9362,11 +9367,16 @@ public class GameQueryService {
      * Returns {@code true} if the target permanent has protection from any of the source card's
      * subtypes. Used for sources with no battlefield permanent (a dead Zombie's death trigger, a spell
      * on the stack). Unlike the card-only overload, this also sees subtype protection granted by
-     * another permanent's static effect (e.g. Diregraf Escort's pair grant).
+     * another permanent's static effect (e.g. Diregraf Escort's pair grant). A card that is a permanent now is judged
+     * as that permanent.
      */
     public boolean hasProtectionFromSourceSubtypes(GameData gameData, Permanent target, Card sourceCard) {
         if (target == null) {
             return false;
+        }
+        Permanent sourcePermanent = sourceCard == null ? null : findPermanentByCardId(gameData, sourceCard.getId());
+        if (sourcePermanent != null) {
+            return hasProtectionFromSourceSubtypes(gameData, target, sourcePermanent);
         }
         Set<CardSubtype> protectedSubtypes = EnumSet.noneOf(CardSubtype.class);
         Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);

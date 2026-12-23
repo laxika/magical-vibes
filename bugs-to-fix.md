@@ -3382,35 +3382,6 @@ The failing test is in AngelTest: "Angel is a token, not a card, so it can't be 
 
 ---
 
-## 303. Protection from a card type still applies against a permanent that has lost that card type
-
-**Found:** 2026-12-22, card review of ULG 1 (Angelic Curator).
-
-Angelic Curator (ULG 1) has protection from artifacts. When the quality is a card type, protection applies to sources
-that are permanents with that card type (CR 702.16a), and an effect that sets an object's card type normally replaces
-its existing card types (CR 205.1a). Iron Myr enchanted by Frogify is a creature and no longer an artifact, so its
-damage to Angelic Curator must not be prevented (CR 702.16e covers only sources with the stated quality), and it may
-block the Curator if it is otherwise able to (CR 702.16f).
-
-By reading the code, the engine still treats the Myr as an artifact. The Permanent overload of
-GameQueryService.hasProtectionFromSourceCardTypes first checks the layered types through isArtifact and isCreature, but
-then also compares the protected types with source.getCard().getType() and source.getCard().getAdditionalTypes(), which
-are the printed types. The printed artifact type therefore matches even when the layered state says that the card types
-were replaced. CombatDamageService reaches this method through hasProtectionFromDamageSource and prevents the damage,
-and BlockLegalityService reaches it through hasProtectionFromSource and denies the block. Every permanent with
-protection from a card type is affected.
-
-The likely fix is for the Permanent overload to compare the protected types only with the source's effective card types,
-for example through hasEffectiveCardType or getEffectiveCardTypes, and to drop the printed type checks. The Card
-overload of the same method also reads printed types. TargetValidationService.checkProtection and TargetLegalityService
-call it for abilities whose source is on the battlefield, so those callers should judge the source permanent's effective
-types as well.
-
-The failing test is AngelicCuratorTest, "Takes combat damage from an artifact creature that has lost the artifact type".
-It was added from reading the code and has not been run locally.
-
----
-
 ## 306. A static ability that works from the graveyard, such as Anger's haste, is applied before every other effect instead of at the time its card entered the graveyard
 
 **Found:** 2026-12-22, card review of JUD 77 (Anger).
