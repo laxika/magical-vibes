@@ -196,6 +196,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.permanentsThatHaveDealtCombatDamage.clear();
         gameData.damageRecipientsBySource.clear();
         gameData.combatBlockOpponentIdsThisCombat.clear();
+        gameData.matchingBlockersSeenThisCombat.clear();
         gameData.combatDamagePlayerAssignments.clear();
         gameData.combatDamagePendingIndices.clear();
         gameData.combatDamageBlockerAssignments.clear();

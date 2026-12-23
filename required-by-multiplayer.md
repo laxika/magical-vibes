@@ -442,3 +442,17 @@ the prompt with one opponent, so those paths are exercised only in multiplayer.
 **Needs.** A decider that can be a team (and the acting-seat check accepting any teammate), and APNAP ordering of
 choosers by turn order from the active player. Test: in a three-player vote the players are asked in turn order starting
 with the active player, and in Two-Headed Giant either teammate can answer the team's choice.
+
+## 32. An attacker whose attacked planeswalker or battle is gone may be made blocked by a creature of any opponent
+
+**Found:** 2026-12-23, bug-fix batch B27 (Balduvian Warlord)
+
+**Problem.** A creature may be made to block only a creature attacking its controller, a planeswalker they control or a
+battle they protect. Once the attacked permanent has left the battlefield, `CombatBlockService.isDefendingPlayerFor`
+takes every player but the attacker's controller for the defending player, because the attacking permanent doesn't
+remember whom it attacked. With two players that is always right. With more, a creature of a player who was not attacked
+may block it.
+
+**Needs.** The defending player of each attacker, recorded as it attacks (CR 508.5), and read once the attacked permanent
+is gone. Test: in a three-player game a creature attacks the second player's planeswalker, which then leaves; the third
+player's creature can't be made to block it, the second player's can.

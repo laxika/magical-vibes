@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeAllUnblockedCreaturesAttackingControllerBlockedBySourceEffect;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import lombok.RequiredArgsConstructor;
@@ -52,8 +51,7 @@ public class MakeAllUnblockedCreaturesAttackingControllerBlockedBySourceEffectHa
                 .toList();
 
         for (Permanent attacker : attackers) {
-            combatBlockService.applyBlockFromEffect(
-                    gameData, source, attacker, false, FaceDownVisibility.ref(gameData, source).renderPublic());
+            combatBlockService.applyBlockFromEffect(gameData, source, attacker);
         }
     }
 }

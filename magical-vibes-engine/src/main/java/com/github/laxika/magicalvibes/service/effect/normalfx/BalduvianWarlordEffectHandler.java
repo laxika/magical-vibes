@@ -98,7 +98,7 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
         }
 
         UUID defenderId = gameQueryService.findPermanentController(gameData, blocker.getId());
-        if (defenderId == null || !attacks(gameData, defenderId, attacker)) {
+        if (defenderId == null || !combatBlockService.isDefendingPlayerFor(gameData, defenderId, attacker)) {
             return;
         }
 
@@ -109,9 +109,7 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        boolean wasBlocked = attacker.isBlockedWithoutBlockers()
-                || gameQueryService.isBlockedByAnyCreature(gameData, attacker);
-        combatBlockService.applyBlockFromEffect(gameData, blocker, attacker, wasBlocked, context.sourceCardName());
+        combatBlockService.applyBlockFromEffect(gameData, blocker, attacker);
     }
 
     private List<UUID> legalAttackerIds(GameData gameData, Permanent blocker) {
@@ -127,7 +125,7 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
         gameData.forEachPermanent((ignored, attacker) -> {
             if (attacker.isAttacking()
                     && gameQueryService.isCreature(gameData, attacker)
-                    && attacks(gameData, defenderId, attacker)
+                    && combatBlockService.isDefendingPlayerFor(gameData, defenderId, attacker)
                     && blockLegalityService.canBeMadeToBlockAttacker(blockContext, blocker, attacker)
                     && !gameQueryService.cantBeChosen(gameData, attacker)) {
                 result.add(attacker.getId());
@@ -141,13 +139,5 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
             return requiredAttackers;
         }
         return result;
-    }
-
-    private boolean attacks(GameData gameData, UUID defenderId, Permanent attacker) {
-        UUID attackTarget = attacker.getAttackTarget();
-        return defenderId.equals(attackTarget)
-                || (attackTarget != null
-                && !gameData.playerIds.contains(attackTarget)
-                && defenderId.equals(gameQueryService.findPermanentController(gameData, attackTarget)));
     }
 }

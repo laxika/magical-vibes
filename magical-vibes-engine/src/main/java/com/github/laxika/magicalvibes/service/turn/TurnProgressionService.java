@@ -446,6 +446,7 @@ public class TurnProgressionService {
             permanent.setBlockedThisCombat(false);
         });
         gameData.combatBlockOpponentIdsThisCombat.clear();
+        gameData.matchingBlockersSeenThisCombat.clear();
         gameData.combatDamageToPlayersThisCombat.clear();
         stepTriggerService.handleBeginningOfCombatTriggers(gameData);
         logPlayerControlBegun(gameData, Duration.Start.AFFECTED_CONTROLLERS_NEXT_COMBAT);

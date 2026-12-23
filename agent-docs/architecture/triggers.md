@@ -328,6 +328,13 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   chosen; an undeclared one is that creature (CR 115.10a). A "[filter] creature (you control) becomes blocked" watcher is
   the source (CR 113.7) and records the blocked creature; its `EACH_BLOCKER` form (No Quarter, Righteous Indignation)
   triggers once per declared pair, the blocker its target and the comparison its event condition.
+- A block made outside the declaration (`BlockEvent.Kind.EFFECT`, `ENTERED_BLOCKING`, `WITHOUT_BLOCKERS`) comes only
+  from `CombatBlockService.applyBlockFromEffect`, `markTokenAsBlocking` and
+  `makeAttackingCreatureBlockedWithoutBlockers`, which extend it to the attacker's band (CR 702.22h, 702.22i) and pass
+  over pairs that already are. "Becomes blocked" and the watchers trigger only for an attacker that was unblocked
+  (CR 509.3c); "becomes blocked by a creature" and flanking for each added blocker (CR 509.3d); "by one or more [quality]
+  creatures" for the first one of that quality this combat (CR 509.3e, `GameData.matchingBlockersSeenThisCombat`). A
+  creature that entered blocking never "blocks" (CR 509.4).
 - For an ability its source's own attack caused (`causedBySourceAttacking()`, CR 508.3a) the door calls
   `AttackTriggers.triggerAttackingSourceAbility`: "a creature you control attacking causes a triggered ability of that
   creature to trigger" abilities (Firebender Ascension) go on the stack above it, the attacker as triggering permanent
@@ -1045,6 +1052,10 @@ or one limited to once each turn.
   `TriggeringPermanentHasSubtype` "if" or "instead".
 - `TriggeringPermanentPower` / `TriggeringPermanentToughness`: current value on the battlefield, else the value
   recorded as it triggered, else the departure snapshot.
+- A permanent leaves combat while staying on the battlefield only through `CombatRemoval.removeFromCombat` (CR 506.4):
+  its pairs end on both sides and an attacker that lost its last blocker stays blocked (CR 509.1h). One that leaves the
+  battlefield takes the creatures it was blocking or blocked by along
+  (`Permanent.lastKnownCombatOpponentIds`, CR 608.2h), which `PermanentInCombatWithSourcePredicate` reads.
 - A spell that left the stack is read from its snapshot (CR 608.2h); a source that left before its ability is put is
   read as it last existed.
 

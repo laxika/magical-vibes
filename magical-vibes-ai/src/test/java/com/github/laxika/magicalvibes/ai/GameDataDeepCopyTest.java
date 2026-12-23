@@ -375,6 +375,18 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the matching blockers seen this combat independently")
+    void deepCopyKeepsMatchingBlockersSeen() {
+        gd.matchingBlockersSeenThisCombat.add("seen");
+
+        GameData copy = gd.simulationCopy();
+        copy.matchingBlockersSeenThisCombat.add("later");
+
+        assertThat(copy.matchingBlockersSeenThisCombat).containsExactlyInAnyOrder("seen", "later");
+        assertThat(gd.matchingBlockersSeenThisCombat).containsExactly("seen");
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a permanent's prevention and regeneration shields and uses them independently")
     void deepCopyKeepsPermanentShields() {
         UUID permanentId = UUID.randomUUID();

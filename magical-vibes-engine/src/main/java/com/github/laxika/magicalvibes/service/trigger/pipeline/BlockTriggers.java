@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 
 /**
  * Triggers the block abilities of a {@link BlockEvent}, each handed whole to the stack door with the record of the
@@ -101,7 +102,7 @@ public class BlockTriggers {
                             .filter(other -> other.blocker() == pair.blocker()).map(Pair::attacker).toList();
                     ownBlock(gameData, pair.blocker(), pair.attacker(), defenderId, blockedByBlocker,
                             blockedOnce.add(pair.blocker().getId()));
-                    attachedCombat(gameData, pair.blocker(), Triggers.blocks(), pair.attacker(), oncePerBlock);
+                    attachedBlocks(gameData, pair.blocker(), pair.attacker(), false, oncePerBlock);
                 }
                 Map<Permanent, Integer> blocksPerBlocker = new LinkedHashMap<>();
                 pairs.forEach(pair -> blocksPerBlocker.merge(pair.blocker(), 1, Integer::sum));
@@ -115,7 +116,7 @@ public class BlockTriggers {
                     List<Permanent> blockers = pairs.stream().filter(pair -> pair.attacker() == attacker)
                             .map(Pair::blocker).toList();
                     becomesBlocked(gameData, attacker, activeId, blockers, true);
-                    attachedCombat(gameData, attacker, Triggers.becomesBlocked(), null, oncePerBlock);
+                    attachedBecomesBlocked(gameData, attacker, blockers, true);
                     attachedPerBlocker(gameData, attacker, blockers);
                     creatureYouControlBecomesBlocked(gameData, activeId, attacker, blockers, true);
                 }
@@ -130,50 +131,82 @@ public class BlockTriggers {
                 if (pairs.isEmpty()) {
                     return;
                 }
-                Pair pair = pairs.getFirst();
-                ownBlock(gameData, pair.blocker(), pair.attacker(), defenderId, List.of(pair.attacker()),
-                        !event.blockerWasBlocking());
-                attachedCombat(gameData, pair.blocker(), Triggers.blocks(), pair.attacker(), oncePerBlock);
-                if (pair.blocker().getBlockingTargetIds().size() >= 2) {
-                    blocksTwoOrMore(gameData, pair.blocker(), defenderId);
+                // One creature, which an effect makes block an attacker and so the rest of its band (CR 702.22h).
+                Permanent blocker = pairs.getFirst().blocker();
+                List<Permanent> attackers = pairs.stream().map(Pair::attacker).toList();
+                for (Pair pair : pairs) {
+                    ownBlock(gameData, blocker, pair.attacker(), defenderId, attackers,
+                            !event.blockerWasBlocking() && pair == pairs.getFirst());
+                    attachedBlocks(gameData, blocker, pair.attacker(), event.blockerWasBlocking(), oncePerBlock);
+                }
+                int blockedCount = blocker.getBlockingTargetIds().size();
+                if (blockedCount >= 2 && blockedCount - pairs.size() < 2) {
+                    blocksTwoOrMore(gameData, blocker, defenderId);
                 }
                 if (!event.blockerWasBlocking()) {
                     creatureBlocks(gameData, pairs);
                 }
-                // "Becomes blocked" triggers only for an attacker the block newly blocks (CR 509.3c); "becomes blocked
-                // by a creature" for every creature an effect makes block it, an already blocked one too (CR 509.3d).
-                boolean newlyBlocked = !blocked.isEmpty();
-                becomesBlocked(gameData, pair.attacker(), activeId, List.of(pair.blocker()), newlyBlocked);
-                if (newlyBlocked) {
-                    attachedCombat(gameData, pair.attacker(), Triggers.becomesBlocked(), null, oncePerBlock);
-                }
-                attachedPerBlocker(gameData, pair.attacker(), List.of(pair.blocker()));
-                creatureYouControlBecomesBlocked(gameData, activeId, pair.attacker(), List.of(pair.blocker()),
-                        newlyBlocked);
-                creatureBecomesBlocked(gameData, newlyBlocked ? List.of(pair.attacker()) : List.of(), pairs);
+                becomeBlocked(gameData, activeId, pairs, blocked);
                 creaturesBlock(gameData, pairs);
             }
-            case ENTERED_BLOCKING -> {
-                if (pairs.isEmpty()) {
-                    return;
-                }
-                Pair pair = pairs.getFirst();
-                becomesBlocked(gameData, pair.attacker(), activeId, List.of(pair.blocker()), event.newlyBlocked());
-                if (event.newlyBlocked()) {
-                    attachedCombat(gameData, pair.attacker(), Triggers.becomesBlocked(), null, null);
-                }
-                creatureYouControlBecomesBlocked(gameData, activeId, pair.attacker(), List.of(pair.blocker()),
-                        event.newlyBlocked());
-            }
+            case ENTERED_BLOCKING -> becomeBlocked(gameData, activeId, pairs, blocked);
             case WITHOUT_BLOCKERS -> {
                 for (Permanent attacker : blocked) {
                     becomesBlocked(gameData, attacker, activeId, List.of(), true);
-                    attachedCombat(gameData, attacker, Triggers.becomesBlocked(), null, null);
+                    attachedBecomesBlocked(gameData, attacker, List.of(), true);
                     creatureYouControlBecomesBlocked(gameData, activeId, attacker, List.of(), true);
                     creatureBecomesBlocked(gameData, attacker);
                 }
+                creaturesYouControlBecomeBlocked(gameData, activeId, blocked);
             }
         }
+    }
+
+    /**
+     * The attackers' side of the blocks an effect or an entering creature makes: "becomes blocked" abilities trigger
+     * only for an attacker that is {@code newlyBlocked} (CR 509.3c), "becomes blocked by a creature" ones for each
+     * block, an already blocked attacker's too (CR 509.3d).
+     */
+    private void becomeBlocked(GameData gameData, UUID activeId, List<Pair> pairs, List<Permanent> newlyBlocked) {
+        for (Pair pair : pairs) {
+            Permanent attacker = pair.attacker();
+            List<Permanent> blockers = List.of(pair.blocker());
+            boolean newly = newlyBlocked.contains(attacker);
+            becomesBlocked(gameData, attacker, activeId, blockers, newly);
+            attachedBecomesBlocked(gameData, attacker, blockers, newly);
+            attachedPerBlocker(gameData, attacker, blockers);
+            creatureYouControlBecomesBlocked(gameData, activeId, attacker, blockers, newly);
+        }
+        creaturesYouControlBecomeBlocked(gameData, activeId, newlyBlocked);
+        creatureBecomesBlocked(gameData, newlyBlocked, pairs);
+    }
+
+    /**
+     * Whether a "becomes blocked" ability that triggers once ({@code watcherId}'s {@code ability}) triggers as
+     * {@code blockers} begin to block {@code attacker}. One without a filter does when the attacker becomes blocked
+     * (CR 509.3c). "Becomes blocked by one or more [quality] creatures" does when one of them matches and none that
+     * matches had blocked the attacker before (CR 509.3e), judged on each creature as it began to block (CR 509.3f)
+     * and, for an ability that wasn't there then, on the other creatures blocking it now. Adds to {@code seen} the
+     * keys to keep in {@link GameData#matchingBlockersSeenThisCombat} once every ability is judged.
+     */
+    private boolean becomesBlockedOnce(GameData gameData, UUID watcherId, TriggeredAbility ability,
+                                       Permanent attacker, List<Permanent> blockers, boolean newlyBlocked,
+                                       Set<String> seen) {
+        PermanentPredicate filter = filter(ability, Triggers.becomesBlocked());
+        if (filter == null) {
+            return newlyBlocked;
+        }
+        if (blockers.stream().noneMatch(blocker ->
+                predicateEvaluationService.matchesPermanentPredicate(gameData, blocker, filter))) {
+            return false;
+        }
+        String key = watcherId + ":" + attacker.getId() + ":" + ability.limitKey();
+        seen.add(key);
+        return newlyBlocked || !gameData.matchingBlockersSeenThisCombat.contains(key)
+                && gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                .noneMatch(other -> other.isBlocking() && other.getBlockingTargetIds().contains(attacker.getId())
+                        && !blockers.contains(other)
+                        && predicateEvaluationService.matchesPermanentPredicate(gameData, other, filter));
     }
 
     private List<Permanent> permanents(GameData gameData, List<UUID> ids) {
@@ -316,14 +349,47 @@ public class BlockTriggers {
     }
 
     /**
-     * "Whenever enchanted (equipped) creature blocks / becomes blocked" of the Auras and Equipment attached to
-     * {@code creature}: the filter on the creature on the other side of the block, {@code combatOpponent} or, without
-     * one, any creature blocking it ("becomes blocked by one or more colorless creatures", Hedron Blade). An Aura's
-     * ability granted to the creature is lost with the creature's abilities (Turn to Frog). {@code oncePerBlock} holds
-     * the "blocks" once each combat abilities that triggered in this declaration (CR 509.3a).
+     * "Whenever enchanted (equipped) creature blocks" of the Auras and Equipment attached to {@code blocker}, for its
+     * block of {@code attacker}: the filter on the attacker. {@code oncePerBlock} holds the "blocks" once each combat
+     * abilities that triggered in this declaration; they don't trigger for a creature that {@code wasBlocking}
+     * already (CR 509.3a).
+     */
+    private void attachedBlocks(GameData gameData, Permanent blocker, Permanent attacker, boolean wasBlocking,
+                                Set<String> oncePerBlock) {
+        CombatTrigger watched = Triggers.blocks();
+        attachedCombat(gameData, blocker, watched, attacker, (attached, ability) -> {
+            if (ability.options().multiplicity() == TriggerMultiplicity.ONE_OR_MORE
+                    && (wasBlocking || oncePerBlock.contains(attached.getId() + ":" + ability.limitKey()))) {
+                return false;
+            }
+            PermanentPredicate filter = filter(ability, watched);
+            return filter == null || predicateEvaluationService.matchesPermanentPredicate(gameData, attacker, filter);
+        }, oncePerBlock);
+    }
+
+    /**
+     * "Whenever enchanted (equipped) creature becomes blocked" and "becomes blocked by one or more colorless creatures"
+     * (Hedron Blade) of the Auras and Equipment attached to {@code attacker}, as {@code blockers} begin to block it
+     * ({@link #becomesBlockedOnce}).
+     */
+    private void attachedBecomesBlocked(GameData gameData, Permanent attacker, List<Permanent> blockers,
+                                        boolean newlyBlocked) {
+        Set<String> seen = new HashSet<>();
+        attachedCombat(gameData, attacker, Triggers.becomesBlocked(), null, (attached, ability) ->
+                becomesBlockedOnce(gameData, attached.getId(), ability, attacker, blockers, newlyBlocked, seen),
+                new HashSet<>());
+        gameData.matchingBlockersSeenThisCombat.addAll(seen);
+    }
+
+    /**
+     * The combat abilities of the Auras and Equipment attached to {@code creature} for which {@code triggers} holds,
+     * {@code combatOpponent} "that creature" where there is one. An Aura's ability granted to the creature is lost with
+     * the creature's abilities (Turn to Frog). The "one or more" abilities that trigger are added to
+     * {@code oncePerBlock}.
      */
     private void attachedCombat(GameData gameData, Permanent creature, CombatTrigger watched,
-                                Permanent combatOpponent, Set<String> oncePerBlock) {
+                                Permanent combatOpponent, BiPredicate<Permanent, TriggeredAbility> triggers,
+                                Set<String> oncePerBlock) {
         UUID creatureControllerId = gameData.findControllerOf(creature);
         if (creatureControllerId == null) {
             return;
@@ -347,16 +413,7 @@ public class BlockTriggers {
                 if (multiplicity == TriggerMultiplicity.EACH_BLOCKER) {
                     continue;
                 }
-                boolean oneOrMore = multiplicity == TriggerMultiplicity.ONE_OR_MORE;
-                String key = attached.getId() + ":" + ability.limitKey();
-                if (oneOrMore && oncePerBlock != null && oncePerBlock.contains(key)) {
-                    continue;
-                }
-                if (!eventConditionMet(gameData, ability, context)) {
-                    continue;
-                }
-                PermanentPredicate blockFilter = filter(ability, watched);
-                if (blockFilter != null && !matchesCombatOpponent(gameData, creature, combatOpponent, blockFilter)) {
+                if (!triggers.test(attached, ability) || !eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 if (stackService.put(gameData, new TriggeredAbilityRequest(ability, attached.getCard(), attached,
@@ -364,34 +421,13 @@ public class BlockTriggers {
                         + "'s triggered ability", context,
                         entry -> attackTriggers.recordAttachedEvent(gameData, entry, creature, creatureControllerId,
                                 combatOpponent, attached)))) {
-                    if (oneOrMore && oncePerBlock != null) {
-                        oncePerBlock.add(key);
+                    if (multiplicity == TriggerMultiplicity.ONE_OR_MORE) {
+                        oncePerBlock.add(attached.getId() + ":" + ability.limitKey());
                     }
                     gameLogService.append(gameData, GameLog.abilityTriggers(attached.getCard()));
                 }
             }
         });
-    }
-
-    private boolean matchesCombatOpponent(GameData gameData, Permanent creature, Permanent combatOpponent,
-                                          PermanentPredicate filter) {
-        if (combatOpponent != null) {
-            return predicateEvaluationService.matchesPermanentPredicate(gameData, combatOpponent, filter);
-        }
-        for (UUID blockedId : creature.getBlockingTargetIds()) {
-            Permanent blocked = gameQueryService.findPermanentById(gameData, blockedId);
-            if (blocked != null && predicateEvaluationService.matchesPermanentPredicate(gameData, blocked, filter)) {
-                return true;
-            }
-        }
-        boolean[] matches = {false};
-        gameData.forEachPermanent((ownerId, permanent) -> {
-            if (!matches[0] && permanent.isBlocking() && permanent.getBlockingTargetIds().contains(creature.getId())
-                    && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
-                matches[0] = true;
-            }
-        });
-        return matches[0];
     }
 
     /**
@@ -526,8 +562,7 @@ public class BlockTriggers {
     /**
      * "Whenever this creature becomes blocked" of {@code attacker}, its "this" the attacker: the delayed ones about it
      * ("when that creature becomes blocked this turn", Barreling Attack, CR 603.7c) first, then the attacker's own.
-     * Once (CR 509.3c) when it is {@code newlyBlocked}, the ones that trigger once, a filter on the blockers ("becomes
-     * blocked by one or more Walls"; with no blockers, CR 509.1h, only those with none), then "becomes blocked by a
+     * First the ones that trigger once, as {@link #becomesBlockedOnce} judges them, then "becomes blocked by a
      * creature" ({@code EACH_BLOCKER}) once for each of {@code blockers} (CR 509.3d) with that blocker as "that
      * creature". The event condition is read from the attacker. A delayed ability's source is the spell or ability that
      * created it (CR 603.7d, 603.7e), not the attacker.
@@ -543,35 +578,33 @@ public class BlockTriggers {
         }
         watchers.add(Watcher.of(attacker, activeId));
         ConditionContext attackerContext = ConditionContext.forPermanent(attacker, activeId);
+        Set<String> seen = new HashSet<>();
         for (Watcher watcher : watchers) {
             List<TriggeredAbility> abilities = abilities(gameData, watcher, watched);
             ConditionContext context = watcher.permanent() != null ? attackerContext
                     : watcher.conditionContext().withTriggeringPermanentId(attacker.getId());
             Permanent snapshot = watcher.permanent() == null ? null : new Permanent(attacker);
-            if (newlyBlocked) {
-                for (TriggeredAbility ability : abilities) {
-                    PermanentPredicate filter = filter(ability, watched);
-                    boolean blockersMatch = filter == null || blockers.stream().anyMatch(blocker ->
-                            predicateEvaluationService.matchesPermanentPredicate(gameData, blocker, filter));
-                    if (ability.options().multiplicity() == TriggerMultiplicity.EACH_BLOCKER || !blockersMatch
-                            || !eventConditionMet(gameData, ability, context)) {
-                        continue;
-                    }
-                    UUID attackedTarget = attacker.getAttackTarget();
-                    put(gameData, EventAbilitySupport.request(watcher, ability, "'s becomes-blocked trigger", context,
-                            entry -> {
-                                entry.setTargetId(attacker.getId());
-                                entry.setNonTargeting(true);
-                                if (snapshot != null) {
-                                    entry.setSourcePermanentSnapshot(snapshot);
-                                }
-                                entry.setAttackedTargetId(attackedTarget);
-                                if (attackedTarget != null) {
-                                    entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(
-                                            gameData, attackedTarget));
-                                }
-                            }), watcher.card(), "'s becomes-blocked ability triggers.");
+            UUID watcherId = watcher.permanent() != null ? attacker.getId() : watcher.card().getId();
+            for (TriggeredAbility ability : abilities) {
+                if (ability.options().multiplicity() == TriggerMultiplicity.EACH_BLOCKER
+                        || !becomesBlockedOnce(gameData, watcherId, ability, attacker, blockers, newlyBlocked, seen)
+                        || !eventConditionMet(gameData, ability, context)) {
+                    continue;
                 }
+                UUID attackedTarget = attacker.getAttackTarget();
+                put(gameData, EventAbilitySupport.request(watcher, ability, "'s becomes-blocked trigger", context,
+                        entry -> {
+                            entry.setTargetId(attacker.getId());
+                            entry.setNonTargeting(true);
+                            if (snapshot != null) {
+                                entry.setSourcePermanentSnapshot(snapshot);
+                            }
+                            entry.setAttackedTargetId(attackedTarget);
+                            if (attackedTarget != null) {
+                                entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(
+                                        gameData, attackedTarget));
+                            }
+                        }), watcher.card(), "'s becomes-blocked ability triggers.");
             }
             for (Permanent blocker : blockers) {
                 ConditionContext blockerContext = context.withTriggeringPermanentId(blocker.getId());
@@ -590,6 +623,7 @@ public class BlockTriggers {
                 }
             }
         }
+        gameData.matchingBlockersSeenThisCombat.addAll(seen);
     }
 
     /**
@@ -664,7 +698,7 @@ public class BlockTriggers {
                 });
     }
 
-    /** "Whenever one or more creatures you control become blocked", once for the declaration. */
+    /** "Whenever one or more creatures you control become blocked", once for the creatures that become blocked together. */
     private void creaturesYouControlBecomeBlocked(GameData gameData, UUID activeId, List<Permanent> blocked) {
         if (blocked.isEmpty()) {
             return;

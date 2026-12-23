@@ -704,45 +704,90 @@ public class CombatBlockService {
     }
 
     /**
-     * Applies a block created by a resolving effect and collects the triggers caused by that
-     * block. The effect has already checked pair legality and does not pay declaration-time taxes.
+     * A resolving effect makes {@code blocker} block {@code attacker}, and so every other creature of the attacker's
+     * band (CR 702.22h), and collects the triggers of the blocks it wasn't already making. The effect has already
+     * checked the legality of the pair and pays no costs of a declaration.
      */
-    public void applyBlockFromEffect(GameData gameData, Permanent blocker, Permanent attacker,
-                                     boolean attackerWasBlocked, String sourceCardName) {
+    public void applyBlockFromEffect(GameData gameData, Permanent blocker, Permanent attacker) {
         UUID defenderId = gameData.findControllerOf(blocker);
         UUID activeId = gameData.findControllerOf(attacker);
         if (defenderId == null || activeId == null) {
             return;
         }
+        boolean blockerWasBlocking = blocker.isBlocking();
+        blocker.setBlockedThisTurn(true);
+        addBlocks(gameData, BlockEvent.Kind.EFFECT, blocker, defenderId, attacker, activeId, blockerWasBlocking);
+    }
 
-        List<Permanent> defenderBattlefield = gameData.playerBattlefields.getOrDefault(defenderId, List.of());
-        List<Permanent> attackerBattlefield = gameData.playerBattlefields.getOrDefault(activeId, List.of());
-        int blockerIndex = defenderBattlefield.indexOf(blocker);
-        int attackerIndex = attackerBattlefield.indexOf(attacker);
-        if (blockerIndex < 0 || attackerIndex < 0) {
+    /**
+     * {@code blocker} blocks {@code attacker} and the rest of its band (CR 702.22h), each block that it isn't already
+     * making a part of one event of {@code kind}, whose triggers and the flanking abilities of the attackers it
+     * collects in APNAP order (CR 603.3b). The added blocks bypass the legality of blocks.
+     */
+    private void addBlocks(GameData gameData, BlockEvent.Kind kind, Permanent blocker, UUID defenderId,
+                           Permanent attacker, UUID activeId, boolean blockerWasBlocking) {
+        List<Permanent> attackers = withBand(gameData, attacker, activeId).stream()
+                .filter(member -> !blocker.getBlockingTargetIds().contains(member.getId()))
+                .toList();
+        if (attackers.isEmpty()) {
             return;
         }
-
-        boolean blockerWasBlocking = blocker.isBlocking();
+        // An attacker that was already blocked doesn't become blocked again (CR 509.3c).
+        List<UUID> newlyBlockedIds = attackers.stream().filter(member -> !isBlocked(gameData, member))
+                .map(Permanent::getId).toList();
+        List<Permanent> attackerBattlefield = gameData.playerBattlefields.getOrDefault(activeId, List.of());
         blocker.setBlocking(true);
-        blocker.setBlockedThisTurn(true);
-        blocker.addBlockingTarget(attackerIndex);
-        blocker.addBlockingTargetId(attacker.getId());
-        attacker.setBlockedWithoutBlockers(false);
-        recordCombatOpponents(gameData, blocker, attacker);
+        for (Permanent blocked : attackers) {
+            blocker.addBlockingTarget(attackerBattlefield.indexOf(blocked));
+            blocker.addBlockingTargetId(blocked.getId());
+            blocked.setBlockedWithoutBlockers(false);
+            recordCombatOpponents(gameData, blocker, blocked);
+        }
 
-        BlockerAssignment assignment = new BlockerAssignment(blockerIndex, attackerIndex);
-        List<BlockerAssignment> assignments = List.of(assignment);
         int stackSizeBeforeTriggers = gameData.stack.size();
-        emitBlockEvent(gameData, BlockEvent.Kind.EFFECT, activeId, defenderId,
-                List.of(block(gameData, blocker, attacker)),
-                attackerWasBlocked ? List.of() : List.of(attacker.getId()), List.of(), !attackerWasBlocked,
-                blockerWasBlocking);
-        if (gameQueryService.hasKeyword(gameData, attacker, Keyword.FLANKING)
-                && !gameQueryService.hasKeyword(gameData, blocker, Keyword.FLANKING)) {
-            putFlankingAbilities(gameData, activeId, attacker, blocker);
+        emitBlockEvent(gameData, kind, activeId, defenderId,
+                attackers.stream().map(blocked -> block(gameData, blocker, blocked)).toList(),
+                newlyBlockedIds, List.of(), !newlyBlockedIds.isEmpty(), blockerWasBlocking);
+        // An attacker becomes blocked by each creature that blocks it, an entering one too (CR 509.3d, 702.25a).
+        for (Permanent blocked : attackers) {
+            if (gameQueryService.hasKeyword(gameData, blocked, Keyword.FLANKING)
+                    && !gameQueryService.hasKeyword(gameData, blocker, Keyword.FLANKING)) {
+                putFlankingAbilities(gameData, activeId, blocked, blocker);
+            }
         }
         combatTriggerService.reorderTriggersAPNAP(gameData, stackSizeBeforeTriggers, gameData.activePlayerId);
+    }
+
+    /** {@code attacker}, then every other attacking creature in its band. */
+    private static List<Permanent> withBand(GameData gameData, Permanent attacker, UUID attackerControllerId) {
+        List<Permanent> members = new ArrayList<>();
+        members.add(attacker);
+        if (attacker.getBandId() != null) {
+            for (Permanent other : gameData.playerBattlefields.getOrDefault(attackerControllerId, List.of())) {
+                if (other != attacker && other.isAttacking() && attacker.getBandId().equals(other.getBandId())) {
+                    members.add(other);
+                }
+            }
+        }
+        return members;
+    }
+
+    private boolean isBlocked(GameData gameData, Permanent attacker) {
+        return attacker.isBlockedWithoutBlockers() || gameQueryService.isBlockedByAnyCreature(gameData, attacker);
+    }
+
+    /**
+     * Whether {@code playerId}'s creatures can block {@code attacker}: it attacks that player, a planeswalker they
+     * control or a battle they protect (CR 509.1a), or a planeswalker or battle that has left the battlefield, after
+     * which it may still be blocked (CR 506.4c).
+     */
+    public boolean isDefendingPlayerFor(GameData gameData, UUID playerId, Permanent attacker) {
+        if (playerId == null) {
+            return false;
+        }
+        UUID defendingPlayerId = gameQueryService.defendingPlayerOfAttackTarget(gameData, attacker.getAttackTarget());
+        return defendingPlayerId != null ? playerId.equals(defendingPlayerId)
+                : !playerId.equals(gameQueryService.findPermanentController(gameData, attacker.getId()));
     }
 
     /** Emits the block {@link BlockEvent} as an occurrence of its own, which the trigger pipeline matches at once. */
@@ -935,64 +980,43 @@ public class CombatBlockService {
         return bandMembers;
     }
 
-    /** Records a token that entered the battlefield already blocking an attacking creature. */
-    public void markTokenAsBlocking(GameData gameData, Permanent token, Permanent attacker) {
-        if (token == null || attacker == null || !attacker.isAttacking()) {
+    /**
+     * {@code entered} entered the battlefield blocking {@code attacker}, and so blocks the rest of its band as well
+     * (CR 702.22h). It isn't a blocking creature if the attacker is no longer attacking or its controller isn't a
+     * defending player for it (CR 509.4a).
+     */
+    public void markTokenAsBlocking(GameData gameData, Permanent entered, Permanent attacker) {
+        if (entered == null || attacker == null || !attacker.isAttacking()) {
             return;
         }
-
-        UUID defendingPlayerId = attacker.getAttackTarget() == null
-                ? null
-                : gameData.playerIds.contains(attacker.getAttackTarget())
-                        ? attacker.getAttackTarget()
-                        : gameQueryService.findPermanentController(gameData, attacker.getAttackTarget());
-        UUID tokenControllerId = gameData.findControllerOf(token);
-        if (defendingPlayerId == null || !defendingPlayerId.equals(tokenControllerId)) {
-            return;
-        }
-
-        boolean newlyBlocked = !attacker.isBlockedWithoutBlockers()
-                && !gameQueryService.isBlockedByAnyCreature(gameData, attacker);
-        token.setBlocking(true);
-        token.addBlockingTargetId(attacker.getId());
-        attacker.setBlockedWithoutBlockers(false);
+        UUID defenderId = gameData.findControllerOf(entered);
         UUID attackerControllerId = gameData.findControllerOf(attacker);
-        List<Permanent> attackerBattlefield = gameData.playerBattlefields.get(attackerControllerId);
-        if (attackerBattlefield != null) {
-            int attackerIndex = attackerBattlefield.indexOf(attacker);
-            if (attackerIndex >= 0) {
-                token.addBlockingTarget(attackerIndex);
-            }
-        }
-        recordCombatOpponents(gameData, token, attacker);
-        emitBlockEvent(gameData, BlockEvent.Kind.ENTERED_BLOCKING, attackerControllerId, tokenControllerId,
-                List.of(block(gameData, token, attacker)), List.of(attacker.getId()), List.of(),
-                newlyBlocked, false);
-
-    }
-
-    /** Makes an attacking creature blocked without adding a creature that blocks it. */
-    public void makeAttackingCreatureBlockedWithoutBlockers(GameData gameData, Permanent attacker) {
-        if (attacker == null || !attacker.isAttacking() || attacker.isBlockedWithoutBlockers()
-                || gameQueryService.isBlockedByAnyCreature(gameData, attacker)) {
+        if (attackerControllerId == null || !isDefendingPlayerFor(gameData, defenderId, attacker)) {
             return;
         }
-
-        attacker.setBlockedWithoutBlockers(true);
-        gameLogService.append(gameData, GameLog.cardThen(attacker.getCard(), " becomes blocked."));
-        log.info("Game {} - {} becomes blocked with no blockers", gameData.id, attacker.getCard().getName());
-        fireBecomesBlockedTriggersWithoutBlockers(gameData, attacker);
+        addBlocks(gameData, BlockEvent.Kind.ENTERED_BLOCKING, entered, defenderId, attacker, attackerControllerId,
+                false);
     }
 
     /**
-     * Fires the "becomes blocked" triggers for an attacker that an effect made blocked without any
-     * creature blocking it (CR 509.1h, e.g. Dazzling Beauty). Only triggers that don't reference a
-     * blocker fire — "becomes blocked by a creature" abilities and per-blocker attached triggers are skipped, since
-     * there is no blocker.
+     * Makes an attacking creature, and with it its whole band (CR 702.22i), blocked without adding a creature that
+     * blocks it. "Becomes blocked" abilities trigger for each that wasn't blocked yet, but not those that name a
+     * blocker, as there is none (CR 509.1h, 509.3d, e.g. Dazzling Beauty).
      */
-    public void fireBecomesBlockedTriggersWithoutBlockers(GameData gameData, Permanent attacker) {
+    public void makeAttackingCreatureBlockedWithoutBlockers(GameData gameData, Permanent attacker) {
+        if (attacker == null || !attacker.isAttacking() || isBlocked(gameData, attacker)) {
+            return;
+        }
+        List<Permanent> newlyBlocked = withBand(gameData, attacker, gameData.findControllerOf(attacker)).stream()
+                .filter(member -> !isBlocked(gameData, member))
+                .toList();
+        for (Permanent blocked : newlyBlocked) {
+            blocked.setBlockedWithoutBlockers(true);
+            gameLogService.append(gameData, GameLog.cardThen(blocked.getCard(), " becomes blocked."));
+            log.info("Game {} - {} becomes blocked with no blockers", gameData.id, blocked.getCard().getName());
+        }
         emitBlockEvent(gameData, BlockEvent.Kind.WITHOUT_BLOCKERS, gameData.activePlayerId, null, List.of(),
-                List.of(attacker.getId()), List.of(), true, false);
+                newlyBlocked.stream().map(Permanent::getId).toList(), List.of(), true, false);
     }
 
     public int getMaxBlocksForCreature(GameData gameData, Permanent creature, List<Permanent> battlefield) {

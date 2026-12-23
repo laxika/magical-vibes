@@ -65,8 +65,11 @@ public class SwapBlockingAssignmentsBetweenTwoCreaturesEffectHandler implements 
             return;
         }
 
-        reassignBlocker(gameData, blockerA, attackersBlockedByB, entry.getCard().getName());
-        reassignBlocker(gameData, blockerB, attackersBlockedByA, entry.getCard().getName());
+        // Each attacker stays blocked while its blockers change places, as if none were left for that moment.
+        attackersBlockedByA.forEach(attacker -> attacker.setBlockedWithoutBlockers(true));
+        attackersBlockedByB.forEach(attacker -> attacker.setBlockedWithoutBlockers(true));
+        reassignBlocker(gameData, blockerA, attackersBlockedByB);
+        reassignBlocker(gameData, blockerB, attackersBlockedByA);
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())
@@ -141,13 +144,12 @@ public class SwapBlockingAssignmentsBetweenTwoCreaturesEffectHandler implements 
      * Removes {@code blocker} from combat and has it block {@code attackers}. Each block is a new block, so
      * "whenever this creature blocks" abilities trigger again; the attackers stay blocked throughout.
      */
-    private void reassignBlocker(GameData gameData, Permanent blocker, List<Permanent> attackers,
-                                 String sourceCardName) {
+    private void reassignBlocker(GameData gameData, Permanent blocker, List<Permanent> attackers) {
         blocker.setBlocking(false);
         blocker.getBlockingTargets().clear();
         blocker.getBlockingTargetIds().clear();
         for (Permanent attacker : attackers) {
-            combatBlockService.applyBlockFromEffect(gameData, blocker, attacker, true, sourceCardName);
+            combatBlockService.applyBlockFromEffect(gameData, blocker, attacker);
         }
     }
 

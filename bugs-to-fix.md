@@ -1161,59 +1161,6 @@ expects the same number prompt that spells use.
 
 ---
 
-## 126. Flanking doesn't trigger for a creature that is put onto the battlefield blocking
-
-**Found:** 2026-12-22, card review of GPT 22 (Aetherplasm).
-
-Flanking means "Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1
-until end of turn" (CR 702.25a). An ability that triggers whenever a creature becomes blocked by a creature also
-triggers if a creature is put onto the battlefield blocking that creature (CR 509.3d). So when Aetherplasm blocks a
-creature with flanking, returns to hand and puts a creature without flanking onto the battlefield blocking that
-attacker, flanking must trigger again and give the new blocker -1/-1.
-
-Instead the new blocker is unaffected. Flanking abilities are put on the stack only by
-CombatBlockService.putFlankingAbilities, which is called for declared blocks and by applyBlockFromEffect.
-CombatBlockService.markTokenAsBlocking, which handles every creature that enters the battlefield blocking, emits its
-ENTERED_BLOCKING event without calling it. Brimaz, King of Oreskos, Flash Foliage and Mirror Match use the same method
-for their tokens and are affected too.
-
-The likely fix is for markTokenAsBlocking to make the same check as applyBlockFromEffect after it emits the event: if
-the attacker has flanking and the entering creature doesn't, call putFlankingAbilities, then order the new triggers in
-APNAP order.
-
-The failing test is AetherplasmTest, "Flanking of the attacker triggers for the creature put onto the battlefield
-blocking it".
-
----
-
-## 127. "Becomes blocked by a creature" abilities of attachments and of permanents watching any creature don't trigger for a creature put onto the battlefield blocking
-
-**Found:** 2026-12-22, card review of GPT 22 (Aetherplasm).
-
-Infiltration Lens says "Whenever equipped creature becomes blocked by a creature, you may draw two cards." Such an
-ability triggers once for each creature that blocks, and also if a creature is put onto the battlefield blocking that
-creature (CR 509.3d). If Aetherplasm blocks the equipped creature and is replaced by another creature that enters
-blocking it, the Lens must trigger once for Aetherplasm and once more for the replacement.
-
-Instead it triggers only for Aetherplasm. In BlockTriggers.trigger, the ENTERED_BLOCKING case calls becomesBlocked,
-attachedCombat (only for a newly blocked attacker) and creatureYouControlBecomesBlocked, but never attachedPerBlocker,
-which handles the EACH_BLOCKER abilities of Auras and Equipment. The EFFECT case does call it.
-
-The ENTERED_BLOCKING case also omits creatureBecomesBlocked. Abilities of permanents that watch any creature becoming
-blocked by a creature, such as No Quarter and Righteous Indignation, are therefore missed for an entering blocker.
-Abilities that watch any creature becoming blocked, such as Spined Sliver and Berserk Murlodont, are missed when the
-entering creature blocks a previously unblocked attacker, for which CR 509.3c requires a trigger.
-
-The likely fix is to add both calls to the ENTERED_BLOCKING case as the EFFECT case has them: attachedPerBlocker for the
-attacker and the entering blocker, and creatureBecomesBlocked with the attacker in its blocked list only when the event
-is newly blocked. The "blocks" abilities must stay out of that case, because they don't trigger for a creature put onto
-the battlefield blocking (CR 509.3a, CR 509.3b).
-
-The failing test is AetherplasmTest, "Infiltration Lens triggers again for the creature put onto the battlefield
-blocking the equipped creature".
-
----
-
 ## 129. Aetherspouts asks the owners of attacking creatures in battlefield order instead of starting with the active player
 
 **Found:** 2026-12-22, card review of M15 44 (Aetherspouts).
@@ -2319,34 +2266,6 @@ the first loop that collects granting permanents use the same check.
 
 The failing test is AmorphousAxeTest, "Creature cards in the library don't become every creature type while the Axe is
 on the battlefield". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 267. "Becomes blocked by one or more [quality] creatures" abilities don't trigger when an effect adds the first matching blocker to an already blocked attacker
-
-**Found:** 2026-12-22, card review of PLS 78 (Amphibious Kavu).
-
-Amphibious Kavu (PLS 78) says "Whenever this creature blocks or becomes blocked by one or more blue and/or black
-creatures, this creature gets +3/+3 until end of turn." An ability that triggers when a creature becomes blocked by at
-least a certain number of creatures can also be triggered by effects that add blockers (CR 509.3e). So if the attacking
-Kavu is blocked only by a green creature and Balduvian Warlord then makes a blue creature block it, the Kavu is blocked
-by one or more blue or black creatures for the first time that combat and the ability must trigger.
-
-Instead nothing triggers. BlockTriggers.becomesBlocked considers abilities without the EACH_BLOCKER multiplicity only
-when its newlyBlocked argument is true. In BlockTriggers.trigger, the EFFECT and ENTERED_BLOCKING cases pass false when
-the attacker was already blocked, whatever the qualities of its earlier blockers. That is right for a plain "becomes
-blocked" ability (CR 509.3c), but not for one with a filter on the blockers. A creature put onto the battlefield
-blocking the Kavu is missed in the same way. Serra Inquisitors is written the same way and is affected. Hedron Blade is
-affected through attachedCombat, which both cases call only for a newly blocked attacker.
-
-The likely fix is to treat an ability with a blocker filter and no EACH_BLOCKER multiplicity separately in the EFFECT
-and ENTERED_BLOCKING cases: trigger it when the added blocker matches the filter and no matching creature had already
-blocked that attacker this combat, and do the same in attachedCombat. It must not trigger again when a matching creature
-had already blocked, because the official ruling says the ability triggers only once per combat. Unfiltered "becomes
-blocked" abilities must keep the newlyBlocked check.
-
-The failing test is AmphibiousKavuTest, "Blocked by a green creature, Amphibious Kavu gets the boost when an effect adds
-a blue blocker". It has not been run yet.
 
 ---
 
@@ -5867,33 +5786,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 625. Balduvian Warlord and False Orders can't make a creature block an attacker that is attacking a protected battle or whose attacked planeswalker has left the battlefield
-
-**Found:** 2026-12-23, card review of CSP 77 (Balduvian Warlord).
-
-Balduvian Warlord (CSP 77) says the removed creature "blocks an attacking creature of your choice". A creature attacking
-a battle can be blocked by the creatures of the player who protects that battle (CR 509.1a). A creature whose attacked
-planeswalker or battle was removed from combat continues to be an attacking creature and may be blocked (CR 506.4c).
-Both kinds of attacker must therefore be available for the choice.
-
-The engine leaves both out. BalduvianWarlordEffectHandler.legalAttackerIds and completeChoice call the private method
-attacks, which compares the blocker's controller with the attacker's attack target or, when that target isn't a player,
-with the result of GameQueryService.findPermanentController for it. A Siege is controlled by the attacking player and
-protected by the opponent, so the comparison fails. For a planeswalker or battle that has left the battlefield the
-lookup returns null, so it fails as well. If that attacker is the only one, the creature is removed from combat, the
-attacker becomes unblocked and no new block is made. False Orders uses the same handler and is affected in the same way.
-
-The likely fix is to have attacks use GameQueryService.defendingPlayerOfAttackTarget, which already returns a battle's
-protector, and to accept an attacker whose attacked permanent is no longer on the battlefield. In a two-player game such
-an attacker can always be blocked by the attacking player's opponent. With more players, the defending player would have
-to be remembered from when the permanent left.
-
-The failing tests are in BalduvianWarlordTest: "The removed creature can block a creature attacking a battle its
-controller protects" and "The removed creature can block an attacker whose attacked planeswalker has left the
-battlefield". They have not been run yet; the defect was found by reading the code.
-
----
-
 ## 635. Myriad creates a token attacking the defending player when the attacked planeswalker changes control before the trigger resolves
 
 **Found:** 2026-12-23, card review of C15 16 (Banshee of the Dread Choir).
@@ -6386,37 +6278,6 @@ BogardanHellkite does for its "any number of targets", and to correct the filter
 DealDamageEffect.toEachTarget without a target filter, needs no change to its own target declaration.
 
 The failing test is BatrocTheLeaperTest, "Batroc can deal damage to a battle". It was added without being run.
-
----
-
-## 671. A block created by an effect or by a creature entering the battlefield blocking does not spread to the rest of the attacking band
-
-**Found:** 2026-12-23, card review of 5ED 353 (Battering Ram).
-
-If an attacking creature becomes blocked by a creature, each other creature in the same band becomes blocked by that
-same blocking creature (CR 702.22h). If one member of a band would become blocked due to an effect, the entire band
-becomes blocked (CR 702.22i). Battering Ram (5ED 353) says "Whenever this creature becomes blocked by a Wall, destroy
-that Wall at end of combat." If the Ram attacks in a band with Giant Spider and Balduvian Warlord makes a Wall block
-that Giant Spider, the Wall must also block the Ram, and the Ram's ability must trigger.
-
-The engine makes the Wall block only the chosen attacker. CombatBlockService applies the band rule only to declared
-blocks, through applyBandSharedBlocking and addBandMatesOfBlockedAttackers. CombatBlockService.applyBlockFromEffect,
-used by Balduvian Warlord, False Orders and other effects that create or swap blocks, records and emits a block for the
-single attacker it is given and never reads its band id. CombatBlockService.markTokenAsBlocking does the same for
-creatures that enter the battlefield blocking. CombatBlockService.makeAttackingCreatureBlockedWithoutBlockers likewise
-marks only the one attacker as blocked when an effect makes it blocked without a blocker. The other band members
-therefore stay unblocked if nothing else blocks them, deal their combat damage to the defending player, and miss their
-"becomes blocked" abilities.
-
-The likely fix is for all three methods to extend the block to every other attacking creature with the same band id. The
-first two should add the blocker to each member it isn't already blocking and emit the block for each, with the newly
-blocked state judged separately for each member. The third should mark each member that isn't blocked yet and fire its
-"becomes blocked" triggers. The added blocks must bypass block legality, as applyBandSharedBlocking already does for
-declared blocks. Effects that swap blocks must not add the same pair twice.
-
-The failing test is BatteringRamTest, "An effect that makes a Wall block another member of Battering Ram's band also
-makes it block the Ram". It has not been run yet; the defect was found by reading the code. The entering-blocking and
-blocked-without-a-blocker cases have no test yet.
 
 ---
 

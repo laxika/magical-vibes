@@ -2933,6 +2933,14 @@ public class GameData {
      *  combat relationships remain precise while end-of-combat triggers resolve. */
     public final Map<UUID, Set<UUID>> combatBlockOpponentIdsThisCombat = new ConcurrentHashMap<>();
 
+    /**
+     * The "becomes blocked by one or more [quality] creatures" abilities for which a matching creature has blocked the
+     * attacker in the current combat, each as its source's id, the attacker's id and the ability's
+     * {@code TriggeredAbility.limitKey()}: another matching blocker that an effect adds doesn't trigger them again
+     * (CR 509.3e).
+     */
+    public final Set<String> matchingBlockersSeenThisCombat = ConcurrentHashMap.newKeySet();
+
     /** Tracks which Leonin Arbiter permanent IDs each player has paid {2} for this turn. */
     public final Map<UUID, Set<UUID>> paidSearchTaxPermanentIds = new ConcurrentHashMap<>();
 
@@ -10741,6 +10749,7 @@ public class GameData {
                 copy.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, List.copyOf(abilities)));
         this.combatBlockOpponentIdsThisCombat.forEach((k, v) ->
                 copy.combatBlockOpponentIdsThisCombat.put(k, new HashSet<>(v)));
+        copy.matchingBlockersSeenThisCombat.addAll(this.matchingBlockersSeenThisCombat);
 
         // --- Map<UUID, Set<TurnStep>> ---
         this.playerAutoStopSteps.forEach((k, v) -> copy.playerAutoStopSteps.put(k, new HashSet<>(v)));
