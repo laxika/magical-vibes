@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -22,19 +22,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({LuckBobblehead.class, BrazenDwarf.class, MarneusCalgar.class})
 class LuckBobbleheadTest extends BaseCardTest {
 
-    private RollD6EffectHandler rollD6EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        rollD6EffectHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD6EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -102,7 +102,7 @@ class LuckBobbleheadTest extends BaseCardTest {
     @Test
     void countsBobbleheadsAtResolution() {
         addBobbleheads(1);
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(2, 4));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(2, 4));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.addToBattlefield(player1, new LuckBobblehead());
@@ -114,7 +114,7 @@ class LuckBobbleheadTest extends BaseCardTest {
     @Test
     void abilityResolvesAfterSourceLeavesUsingRemainingBobbleheads() {
         addBobbleheads(2);
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(4));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(4));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
         Permanent source = gd.playerBattlefields.get(player1.getId()).removeFirst();
@@ -128,7 +128,7 @@ class LuckBobbleheadTest extends BaseCardTest {
     @Test
     void noBobbleheadsAtResolutionMeansNoDiceOrTreasures() {
         addBobbleheads(1);
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService());
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
         Permanent source = gd.playerBattlefields.get(player1.getId()).removeFirst();
@@ -185,7 +185,7 @@ class LuckBobbleheadTest extends BaseCardTest {
     }
 
     private void activateRollFrom(int permanentIndex, int... rolls) {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(rolls));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(rolls));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, permanentIndex, 1, null, null);
         resolveAllTriggers();

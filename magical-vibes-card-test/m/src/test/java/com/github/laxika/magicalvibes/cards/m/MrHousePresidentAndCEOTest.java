@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.t.Treasure;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -21,19 +21,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({MrHousePresidentAndCEO.class, Treasure.class, KambalProfiteeringMayor.class})
 class MrHousePresidentAndCEOTest extends BaseCardTest {
 
-    private RollD6EffectHandler rollD6EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        rollD6EffectHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD6EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -70,7 +70,7 @@ class MrHousePresidentAndCEOTest extends BaseCardTest {
 
     @Test
     void resultBelowFourDoesNotTrigger() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(3));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(3));
         Permanent house = addCreatureReady(player1, new MrHousePresidentAndCEO());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(house), null, null);
@@ -129,7 +129,7 @@ class MrHousePresidentAndCEOTest extends BaseCardTest {
     }
 
     private void activateHouseWithColorlessMana(int colorlessMana, int... rolls) {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(rolls));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(rolls));
         Permanent house = addCreatureReady(player1, new MrHousePresidentAndCEO());
         harness.addMana(player1, ManaColor.COLORLESS, colorlessMana);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(house), null, null);

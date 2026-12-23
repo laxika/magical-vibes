@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTarget
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -24,7 +24,7 @@ import java.util.stream.IntStream;
 public class MaddeningHex extends Card {
 
     public MaddeningHex() {
-        RollD6Effect roll = new RollD6Effect(IntStream.rangeClosed(1, 6)
+        RollDiceEffect roll = new RollDiceEffect(6, IntStream.rangeClosed(1, 6)
                 .<CardEffect>mapToObj(result -> SequenceEffect.of(
                         DealDamageEffect.to(Subjects.triggeringPlayer(), result),
                         new ChoosePlayerAtRandomEffect(

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD8EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -26,12 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
         PixieGuide.class})
 class BagOfTricksTest extends BaseCardTest {
 
-    private RollD8EffectHandler effectHandler;
+    private RollDiceEffectHandler effectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(RollD8EffectHandler.class);
+        effectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
     }
 

@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -26,19 +26,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({PixieGuide.class, ClownCar.class})
 class ClownCarTest extends BaseCardTest {
 
-    private RollD6EffectHandler rollD6EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        rollD6EffectHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD6EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -86,7 +86,7 @@ class ClownCarTest extends BaseCardTest {
 
     @Test
     void enteringWithoutBeingCastRollsNoDice() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService());
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService());
         Permanent car = harness.enterBattlefieldAndReturn(player1, new ClownCar());
         resolveAllTriggers();
 
@@ -117,7 +117,7 @@ class ClownCarTest extends BaseCardTest {
     }
 
     private Permanent castClownCar(int... rolls) {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(rolls));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(rolls));
         ClownCar clownCar = new ClownCar();
         harness.setHand(player1, List.of(clownCar));
         harness.addMana(player1, ManaColor.COLORLESS, rolls.length);
@@ -148,7 +148,7 @@ class ClownCarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PixieGuide());
         FixedDiceRollService dice = new FixedDiceRollService(1, 2, 4);
         ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", dice);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", dice);
         harness.setHand(player1, List.of(new ClownCar()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castArtifact(player1, 0, 2);

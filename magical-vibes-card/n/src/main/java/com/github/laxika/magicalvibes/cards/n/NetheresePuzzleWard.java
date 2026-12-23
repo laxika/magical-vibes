@@ -2,10 +2,11 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD4Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -14,7 +15,7 @@ public class NetheresePuzzleWard extends Card {
 
     public NetheresePuzzleWard() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
-                new RollD4Effect(null, new ScryEffect(new EventValue())));
+                SequenceEffect.of(new RollDiceEffect(4), new ScryEffect(new XValue())));
         addTrigger(Triggers.youRollHighestNaturalResult(),
                 new DrawCardEffect());
     }

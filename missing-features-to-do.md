@@ -387,6 +387,39 @@ Read AGENTS.md first; verify CR numbers with get_rule. Run only touched tests. D
 
 ---
 
+## 127. Pokey, the Scallywagg replaces every d20 roll without asking
+
+**Status:** open · **Found:** 2026-12-23, folding the dice-roll effects
+
+**Failing tests:** none; no test declines the replacement yet.
+
+**What the rules require.** Pokey, the Scallywagg (`MB2` 600) reads "If you would roll a d20, you may instead flip a
+coin." Its rulings (2024-11-08) say "each time a spell or ability instructs you to roll a d20, you may apply" that
+ability, so the player chooses for each roll. `D20RollService` (`rollResult`, `rollEach`) flips a coin whenever the
+rolling player controls Pokey and never asks. A player who would rather roll can't, and with Pixie Guide they always lose
+the extra die. The other direction already asks: `CoinFlipService.beginPokeyReplacementChoice` offers a d20 in place of a
+coin flip.
+
+**Why it's large.** The question comes before the roll, so the resolving effect has to stop and be resolved again with
+the answer, as the coin-flip direction and Krark's Thumb's kept result already do. The answer has to survive a further
+stop for Krark's Thumb. An effect that rolls two d20 (Berserker's Frenzy) needs an answer for each die, so one roll can
+mix a die and a coin, and "each player rolls a d20" (Chaos Dragon) needs one from each player who controls Pokey. Every
+d20 card runs through this code.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 127: Pokey, the Scallywagg's "If you would roll a d20, you may instead flip a coin"
+must ask the rolling player for each d20 instead of always flipping. Follow CoinFlipService.beginPokeyReplacementChoice /
+answerPokeyReplacement (the opposite direction) and cover D20RollService.rollResult with several dice (Berserker's
+Frenzy), rollEach (Chaos Dragon), Krark's Thumb stopping the same effect again, and Pixie Guide's extra die when the
+player declines. Check Pokey's rulings first (get_rulings MB2 600). Update the tests that expect the flip unasked
+(PokeyTheScallywaggTest, KrarksThumbTest, BerserkersFrenzyTest) and add tests for declining. Read AGENTS.md first. Run
+only touched tests. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

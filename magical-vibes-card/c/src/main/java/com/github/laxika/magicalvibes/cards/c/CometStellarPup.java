@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetCreatureOrP
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 
@@ -51,7 +51,7 @@ public class CometStellarPup extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new RollD6Effect(List.of(
+                List.of(new RollDiceEffect(6, List.of(
                         squirrels,
                         squirrels,
                         returnCard,

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ChaosWarp;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD4EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,19 +24,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({BucknardsEverfullPurse.class, ChaosWarp.class})
 class BucknardsEverfullPurseTest extends BaseCardTest {
 
-    private RollD4EffectHandler rollD4EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        rollD4EffectHandler = GameTestEngineContext.get().getBean(RollD4EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD4EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -143,7 +143,7 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
     }
 
     private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", new FixedDiceRollService(result));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(result));
     }
 
     private static final class FixedDiceRollService extends DiceRollService {

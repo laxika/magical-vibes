@@ -114,9 +114,12 @@ public class CoinFlipService {
         consumeChoiceWindow(gameData);
     }
 
-    /** Performs coin-flip replacement without allowing Pokey to replace the event again. */
-    public CoinFlipResult flipWithoutPokey(GameData gameData, UUID playerId) {
-        return toResult(flipEvent(gameData, playerId, 1, false, consumeChoiceWindow(gameData), false).getFirst());
+    /**
+     * Like {@link #flipCoins}, for the {@code count} d20 of one roll Pokey, the Scallywagg replaced with a coin flip
+     * each, which Pokey does not replace again.
+     */
+    public List<CoinFlipResult> flipCoinsWithoutPokey(GameData gameData, UUID playerId, int count) {
+        return toResults(flipEvent(gameData, playerId, count, false, consumeChoiceWindow(gameData), false));
     }
 
     /**

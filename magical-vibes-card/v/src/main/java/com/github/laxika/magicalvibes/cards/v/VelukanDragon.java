@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,7 +13,7 @@ import java.util.List;
 public class VelukanDragon extends Card {
 
     public VelukanDragon() {
-        RollD6Effect roll = new RollD6Effect(List.of(
+        RollDiceEffect roll = new RollDiceEffect(6, List.of(
                 BoostEffect.self(0, 0),
                 BoostEffect.self(1, 0),
                 BoostEffect.self(2, 0),

@@ -38,11 +38,12 @@ public class RollD20EffectHandler implements NormalEffectHandlerBean, ChoosesCoi
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         RollD20Effect rollEffect = (RollD20Effect) effect;
-        D20RollService.D20RollResult rollResult = d20RollService.rollResult(gameData, entry.getControllerId());
+        D20RollService.D20RollResult rollResult = d20RollService.rollResult(
+                gameData, entry.getControllerId(), rollEffect.diceCount());
         int rawResult = rollResult.result();
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
-                + (rollResult.wasD20Roll() ? " rolls a d20 for " : " flips a coin for ")
-                + entry.getCard().getName() + ": " + rawResult + "."));
+                + rollDescription(rollEffect.diceCount(), rollResult.wasD20Roll(), entry.getCard().getName())
+                + ": " + rawResult + "."));
         entry.setEventValue(rawResult);
         if (rollResult.wasD20Roll()) {
             ActionEvents.diceRolled(
@@ -84,29 +85,17 @@ public class RollD20EffectHandler implements NormalEffectHandlerBean, ChoosesCoi
             return;
         }
 
-        int effectIndex = -1;
-        for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
-            if (entry.getEffectsToResolve().get(i) == effect) {
-                effectIndex = i;
-                break;
-            }
+        List<CardEffect> next = rollEffect.repeatOnHighBranch() && result > rollEffect.firstBranchMax()
+                ? List.of(branch, new MayEffect(rollEffect.copyForRepeat(), "Roll again?"))
+                : List.of(branch);
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, next);
+    }
+
+    private static String rollDescription(int diceCount, boolean rolled, String cardName) {
+        if (diceCount == 1) {
+            return (rolled ? " rolls a d20 for " : " flips a coin for ") + cardName;
         }
-        if (effectIndex < 0) {
-            for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
-                CardEffect current = entry.getEffectsToResolve().get(i);
-                if (current instanceof MayEffect may && may.wrapped() == effect) {
-                    effectIndex = i;
-                    break;
-                }
-            }
-        }
-        if (effectIndex >= 0) {
-            if (rollEffect.repeatOnHighBranch() && result > rollEffect.firstBranchMax()) {
-                entry.insertEffectsToResolve(effectIndex + 1,
-                        List.of(branch, new MayEffect(rollEffect.copyForRepeat(), "Roll again?")));
-            } else {
-                entry.insertEffectsToResolve(effectIndex + 1, List.of(branch));
-            }
-        }
+        return (rolled ? " rolls " + diceCount + " d20 for " : " flips " + diceCount + " coins for ") + cardName
+                + " and keeps the highest result";
     }
 }

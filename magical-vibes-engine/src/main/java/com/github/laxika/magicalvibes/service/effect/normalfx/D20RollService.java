@@ -31,23 +31,21 @@ public class D20RollService {
         return rollResult(gameData, rollingPlayerId).result();
     }
 
-    /** Rolls the requested number of d20s while applying the player's extra-die effects. */
-    public int roll(GameData gameData, UUID rollingPlayerId, int baseDiceCount) {
-        return rollResult(gameData, rollingPlayerId, baseDiceCount).result();
-    }
-
     /** Rolls a d20, retaining whether Pokey replaced it with a coin flip for trigger handling. */
     public D20RollResult rollResult(GameData gameData, UUID rollingPlayerId) {
         return rollResult(gameData, rollingPlayerId, 1);
     }
 
+    /** Rolls {@code baseDiceCount} d20s, and any the player's extra-die effects add, and keeps the highest result. */
     public D20RollResult rollResult(GameData gameData, UUID rollingPlayerId, int baseDiceCount) {
         if (baseDiceCount < 1) {
             throw new IllegalArgumentException("At least one d20 must be rolled");
         }
         if (pokeyReplacesRoll(gameData, rollingPlayerId)) {
-            CoinFlipService.CoinFlipResult result = coinFlipService.flipWithoutPokey(gameData, rollingPlayerId);
-            return new D20RollResult(result.heads() ? 20 : 1, false);
+            // Each d20 of the roll is replaced with its own flip (Pokey ruling), and the highest is kept.
+            boolean anyHeads = coinFlipService.flipCoinsWithoutPokey(gameData, rollingPlayerId, baseDiceCount).stream()
+                    .anyMatch(CoinFlipService.CoinFlipResult::heads);
+            return new D20RollResult(anyHeads ? 20 : 1, false);
         }
         if (gameData != null && coinFlipService != null) {
             coinFlipService.closeChoiceWindow(gameData);

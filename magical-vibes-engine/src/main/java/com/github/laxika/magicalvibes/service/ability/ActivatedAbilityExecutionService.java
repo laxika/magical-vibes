@@ -91,6 +91,7 @@ import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -1578,9 +1579,11 @@ public class ActivatedAbilityExecutionService {
         }
         int stackBeforeRollCosts = gameData.stack.size();
         for (CardEffect effect : List.copyOf(entry.getEffectsToResolve())) {
-            if (effect instanceof com.github.laxika.magicalvibes.model.effect.RollD8Effect roll
-                    && roll.activationCost()) {
+            if (effect instanceof RollDiceEffect roll && roll.activationCost()) {
                 effectHandlerRegistry.getHandler(roll).resolve(gameData, entry, roll);
+                entry.replaceEffectsToResolve(entry.getEffectsToResolve().stream()
+                        .filter(remaining -> remaining != roll)
+                        .toList());
             }
         }
         List<StackEntry> rollCostTriggers = new ArrayList<>(

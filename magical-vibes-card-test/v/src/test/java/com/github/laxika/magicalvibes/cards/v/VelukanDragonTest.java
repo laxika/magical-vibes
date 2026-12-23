@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -24,19 +24,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({VelukanDragon.class, GrizzlyBears.class})
 class VelukanDragonTest extends BaseCardTest {
 
-    private RollD6EffectHandler rollD6EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        rollD6EffectHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD6EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreDiceRollService() {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -110,7 +110,7 @@ class VelukanDragonTest extends BaseCardTest {
     }
 
     private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(result));
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", new FixedDiceRollService(result));
     }
 
     private static final class FixedDiceRollService extends DiceRollService {

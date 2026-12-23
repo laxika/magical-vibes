@@ -7,8 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -18,11 +17,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
+/** Rolls the dice of a {@link RollDiceEffect} and puts the branches of their results next. */
 @Component
 @RequiredArgsConstructor
-public class RollD6EffectHandler implements NormalEffectHandlerBean {
+public class RollDiceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final DiceRollService diceRollService;
@@ -31,12 +33,12 @@ public class RollD6EffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return RollD6Effect.class;
+        return RollDiceEffect.class;
     }
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        RollD6Effect rollEffect = (RollD6Effect) effect;
+        RollDiceEffect rollEffect = (RollDiceEffect) effect;
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         int diceCount = amountEvaluationService.evaluate(gameData, rollEffect.diceCount(),
@@ -45,51 +47,31 @@ public class RollD6EffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        List<Integer> results = new ArrayList<>(diceCount);
-        List<CardEffect> branchEffects = new ArrayList<>(diceCount);
-        int trackedResultCount = 0;
-        for (int result : diceRollService.rollDice(gameData, entry.getControllerId(), 6, diceCount)) {
-            results.add(result);
-            if (rollEffect.trackedResult() != null && result == rollEffect.trackedResult()) {
-                trackedResultCount++;
-            }
-            ActionEvents.dieResults(
-                    gameData, entry.getControllerId(), 6, result);
-            if (!rollEffect.branches().isEmpty()) {
-                CardEffect branch = rollEffect.branches().get(result - 1);
-                if (branch != null) {
-                    branchEffects.add(branch);
-                }
-            }
-        }
-        ActionEvents.diceRolled(
-                gameData, entry.getControllerId(), diceCount, results.get(results.size() - 1));
+        List<Integer> results = diceRollService.rollDice(
+                gameData, entry.getControllerId(), rollEffect.sides(), diceCount);
+        String dice = diceCount == 1 ? "a d" + rollEffect.sides() + " for " : diceCount + " d" + rollEffect.sides() + " for ";
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
-                + " rolls " + diceCount + " d6 for " + entry.getCard().getName() + ": " + results + "."));
+                + " rolls " + dice + entry.getCard().getName() + ": "
+                + (diceCount == 1 ? results.getFirst() : results) + "."));
+        if (rollEffect.rollsOneDie()) {
+            entry.setXValue(results.getFirst());
+        }
         if (rollEffect.trackedResult() != null) {
-            entry.setEventValue(trackedResultCount);
+            entry.setEventValue(Collections.frequency(results, rollEffect.trackedResult()));
         }
+        ActionEvents.diceRolled(gameData, entry.getControllerId(), diceCount, results.getLast());
+        ActionEvents.dieResults(gameData, entry.getControllerId(), rollEffect.sides(),
+                results.stream().mapToInt(Integer::intValue).toArray());
 
-        int effectIndex = -1;
-        for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
-            if (entry.getEffectsToResolve().get(i) == effect) {
-                effectIndex = i;
-                break;
-            }
+        if (rollEffect.branches().isEmpty()) {
+            return;
         }
-        if (effectIndex < 0) {
-            for (int i = 0; i < entry.getEffectsToResolve().size(); i++) {
-                CardEffect current = entry.getEffectsToResolve().get(i);
-                if (current instanceof MayEffect may && may.wrapped() == effect) {
-                    effectIndex = i;
-                    break;
-                }
-            }
-        }
-        if (effectIndex >= 0) {
-            if (!branchEffects.isEmpty()) {
-                entry.insertEffectsToResolve(effectIndex + 1, combineTokenBranches(branchEffects));
-            }
+        List<CardEffect> branchEffects = results.stream()
+                .map(result -> rollEffect.branches().get(result - 1))
+                .filter(Objects::nonNull)
+                .toList();
+        if (!branchEffects.isEmpty()) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, combineTokenBranches(branchEffects));
         }
     }
 
@@ -99,7 +81,7 @@ public class RollD6EffectHandler implements NormalEffectHandlerBean {
      */
     private static List<CardEffect> combineTokenBranches(List<CardEffect> branchEffects) {
         List<CreateTokenEffect> tokenBranches = branchEffects.stream()
-                .filter(RollD6EffectHandler::isCombinableTokenBranch)
+                .filter(RollDiceEffectHandler::isCombinableTokenBranch)
                 .map(CreateTokenEffect.class::cast)
                 .toList();
         if (tokenBranches.size() < 2) {

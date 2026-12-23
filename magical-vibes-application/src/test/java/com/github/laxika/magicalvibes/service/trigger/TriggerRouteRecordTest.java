@@ -62,7 +62,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RenownEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -519,7 +519,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         TriggerRouteRecordTest::dayBecomesNight),
                 watch("you roll a die", "youRollDie", Triggers::youRollDie, CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
-                                new RollD6Effect(new Fixed(1), List.of()))));
+                                new RollDiceEffect(6))));
     }
 
     /**

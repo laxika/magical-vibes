@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD10EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -227,7 +227,7 @@ class BagOfDevouringTest extends BaseCardTest {
     }
 
     private void withRoll(int result, Runnable test) {
-        RollD10EffectHandler handler = GameTestEngineContext.get().getBean(RollD10EffectHandler.class);
+        RollDiceEffectHandler handler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         Object original = ReflectionTestUtils.getField(handler, "diceRollService");
         ReflectionTestUtils.setField(handler, "diceRollService", new DiceRollService() {
             @Override

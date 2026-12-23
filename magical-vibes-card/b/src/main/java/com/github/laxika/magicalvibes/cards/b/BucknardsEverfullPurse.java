@@ -1,16 +1,16 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerSeatedInDirectionPredicate;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerDirection;
-import com.github.laxika.magicalvibes.model.effect.RollD4Effect;
 
 import java.util.List;
 
@@ -22,7 +22,8 @@ public class BucknardsEverfullPurse extends Card {
                 true,
                 "{1}",
                 List.of(
-                        new RollD4Effect(null, CreateTokenEffect.ofTreasureToken(new EventValue())),
+                        new RollDiceEffect(4),
+                        CreateTokenEffect.ofTreasureToken(new XValue()),
                         GainControlOfTargetEffect.of(Subjects.source(), Duration.PERMANENT).gainedBy(
                                 Subjects.matching(Subjects.eachPlayer(),
                                         new PlayerSeatedInDirectionPredicate(PlayerDirection.RIGHT)))),

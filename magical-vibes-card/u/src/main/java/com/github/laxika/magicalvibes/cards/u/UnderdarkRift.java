@@ -6,10 +6,10 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.PutTargetPermanentIntoLibraryNFromTopEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD10Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -32,8 +32,8 @@ public class UnderdarkRift extends Card {
                 "{5}",
                 List.of(
                         new ExileSelfCost(),
-                        new RollD10Effect(new PutTargetPermanentIntoLibraryNFromTopEffect(
-                                new EventValue()))),
+                        new RollDiceEffect(10),
+                        new PutTargetPermanentIntoLibraryNFromTopEffect(new XValue())),
                 "{5}, {T}, Exile this land: Roll a d10. Put target artifact, creature, or planeswalker "
                         + "into its owner's library just beneath the top X cards of that library, where X "
                         + "is the result. Activate only as a sorcery.",

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseBlockersThisCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
-import com.github.laxika.magicalvibes.model.effect.RollTwoD20IgnoreLowerEffect;
+import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -17,7 +17,7 @@ public class BerserkersFrenzy extends Card {
 
     public BerserkersFrenzy() {
         setSpellCastTimingRestriction(SpellCastTimingRestriction.BEFORE_BLOCKERS_DECLARED);
-        addSpellEffect(new RollTwoD20IgnoreLowerEffect(
+        addSpellEffect(RollD20Effect.keepingHighest(2,
                 SequenceEffect.of(
                         ChoosePermanentsEffect.anyNumber(Subjects.allCreatures(), "any number of creatures"),
                         new SetCombatRequirementThisTurnEffect(

@@ -36,7 +36,7 @@ import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -60,6 +60,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -1079,8 +1080,8 @@ public class Card {
                 if (e.tenToNineteen() != null) bindEffectToTargetGroup(e.tenToNineteen(), targetIndex);
                 if (e.twenty() != null) bindEffectToTargetGroup(e.twenty(), targetIndex);
             }
-            case RollD6Effect e -> e.branches().forEach(branch ->
-                    bindEffectToTargetGroup(branch, targetIndex));
+            case RollDiceEffect e -> e.branches().stream().filter(Objects::nonNull)
+                    .forEach(branch -> bindEffectToTargetGroup(branch, targetIndex));
             // SequenceEffect splices its steps into the resolution list; each step must keep the
             // sequence's target group (fuse halves that bundle multi-step one-target instructions).
             case SequenceEffect e -> {

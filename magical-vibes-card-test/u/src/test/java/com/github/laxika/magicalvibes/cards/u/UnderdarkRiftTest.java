@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import org.springframework.test.util.ReflectionTestUtils;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD10EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.cards.p.PixieGuide;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -197,7 +197,7 @@ class UnderdarkRiftTest extends BaseCardTest {
     @Test
     @DisplayName("Pixie Guide adds one die to the d10 roll and the lower result is ignored")
     void pixieGuideAddsADieAndTheLowerIsIgnored() {
-        RollD10EffectHandler rollHandler = GameTestEngineContext.get().getBean(RollD10EffectHandler.class);
+        RollDiceEffectHandler rollHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         Object original = ReflectionTestUtils.getField(rollHandler, "diceRollService");
         try {
             SequencedDiceRollService dice = new SequencedDiceRollService(1, 10);

@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,12 +30,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({CometStellarPup.class, GrizzlyBears.class, GlimpseTheUnthinkablePlaytest.class})
 class CometStellarPupTest extends BaseCardTest {
 
-    private RollD6EffectHandler rollHandler;
+    private RollDiceEffectHandler rollHandler;
     private DiceRollService originalDice;
 
     @BeforeEach
     void captureDice() {
-        rollHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDice = (DiceRollService) ReflectionTestUtils.getField(rollHandler, "diceRollService");
     }
 

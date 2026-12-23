@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD6EffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -35,7 +35,7 @@ class BarbarianClassTest extends BaseCardTest {
 
     private RollD20EffectHandler rollD20EffectHandler;
     private D20RollService originalD20RollService;
-    private RollD6EffectHandler rollD6EffectHandler;
+    private RollDiceEffectHandler rollDiceEffectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
@@ -44,15 +44,15 @@ class BarbarianClassTest extends BaseCardTest {
         originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
                 rollD20EffectHandler, "d20RollService");
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", wired(new FixedD20RollService(9)));
-        rollD6EffectHandler = GameTestEngineContext.get().getBean(RollD6EffectHandler.class);
+        rollDiceEffectHandler = GameTestEngineContext.get().getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
-                rollD6EffectHandler, "diceRollService");
+                rollDiceEffectHandler, "diceRollService");
     }
 
     @AfterEach
     void restoreRollServices() {
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", originalDiceRollService);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -264,7 +264,7 @@ class BarbarianClassTest extends BaseCardTest {
         SequenceDiceRollService rolls = new SequenceDiceRollService(results);
         ReflectionTestUtils.setField(rolls, "gameQueryService",
                 ReflectionTestUtils.getField(originalDiceRollService, "gameQueryService"));
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", rolls);
+        ReflectionTestUtils.setField(rollDiceEffectHandler, "diceRollService", rolls);
         Permanent fly = addCreatureReady(player1, new EbonyFly());
         prepareForSorcery();
         harness.addMana(player1, ManaColor.COLORLESS, 4);

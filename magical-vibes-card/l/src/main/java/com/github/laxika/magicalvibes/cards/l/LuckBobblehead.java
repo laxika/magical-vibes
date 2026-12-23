@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.RollD6Effect;
+import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
@@ -31,8 +31,9 @@ public class LuckBobblehead extends Card {
         // {1}, {T}: Roll X six-sided dice, where X is the number of Bobbleheads you control.
         // Create a tapped Treasure token for each even result. If you rolled 6 exactly seven
         // times, you win the game.
-        RollD6Effect roll = new RollD6Effect(
+        RollDiceEffect roll = new RollDiceEffect(
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.BOBBLEHEAD), CountScope.CONTROLLER),
+                6,
                 Arrays.asList(
                         null,
                         CreateTokenEffect.ofTappedTreasureToken(1),

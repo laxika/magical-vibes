@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RollD12AndResolveIfGreaterThanEventValueEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollDiceEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -29,13 +29,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({PixieGuide.class, SwordOfHours.class, GrizzlyBears.class, MagneticTheft.class})
 class SwordOfHoursTest extends BaseCardTest {
 
-    private RollD12AndResolveIfGreaterThanEventValueEffectHandler rollHandler;
+    private RollDiceEffectHandler rollHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
         rollHandler = GameTestEngineContext.get()
-                .getBean(RollD12AndResolveIfGreaterThanEventValueEffectHandler.class);
+                .getBean(RollDiceEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
                 rollHandler, "diceRollService");
     }
