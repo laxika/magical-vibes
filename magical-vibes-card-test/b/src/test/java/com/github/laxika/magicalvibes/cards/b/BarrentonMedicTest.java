@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.t.Tarfire;
 import com.github.laxika.magicalvibes.cards.w.WiltLeafCavaliers;
 import com.github.laxika.magicalvibes.cards.m.MeliraSylvokOutcast;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrentonMedic.class, WiltLeafCavaliers.class, MeliraSylvokOutcast.class})
+@CardUsed({BarrentonMedic.class, WiltLeafCavaliers.class, MeliraSylvokOutcast.class, Tarfire.class,
+        JaceBeleren.class, Mountain.class})
 class BarrentonMedicTest extends BaseCardTest {
 
     @Test
@@ -193,6 +198,85 @@ class BarrentonMedicTest extends BaseCardTest {
 
         assertThat(medic.isTapped()).isTrue();
         assertThat(medic.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Untapping in response lets the Medic put two prevention abilities on the stack")
+    void untapInResponseToOwnPreventionAbility() {
+        addReadyMedic(player1);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Tarfire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.activateAbility(player1, 0, null, player2.getId());
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Prevention still applies after the Medic dies to its own counter cost")
+    void preventionResolvesAfterMedicDies() {
+        Permanent medic = addReadyMedic(player1);
+        medic.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new Tarfire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.assertInGraveyard(player1, "Barrenton Medic");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Tap ability prevents the next 1 damage to a targeted planeswalker")
+    void tapAbilityPreventsDamageToPlaneswalker() {
+        addReadyMedic(player1);
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+        harness.setHand(player1, List.of(new Tarfire()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, null, jace.getId());
+        harness.passBothPriorities();
+        harness.castAndResolveInstant(player1, 0, jace.getId());
+
+        assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Tap ability can't target a noncreature land")
+    void tapAbilityCannotTargetLand() {
+        Permanent medic = addReadyMedic(player1);
+        Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, mountain.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(medic.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 
