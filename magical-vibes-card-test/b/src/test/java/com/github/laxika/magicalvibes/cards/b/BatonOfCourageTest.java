@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GoblinBrawler;
 import com.github.laxika.magicalvibes.cards.g.GuardianIdol;
+import com.github.laxika.magicalvibes.cards.l.LithoformEngine;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,8 +18,33 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BatonOfCourage.class, GoblinBrawler.class, GuardianIdol.class})
+@CardUsed({BatonOfCourage.class, GoblinBrawler.class, GuardianIdol.class, LithoformEngine.class})
 class BatonOfCourageTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A copy of the spell enters without charge counters because no mana was spent to cast it")
+    void copyOfTheSpellEntersWithoutChargeCounters() {
+        harness.addToBattlefield(player1, new LithoformEngine());
+        BatonOfCourage baton = new BatonOfCourage();
+        harness.setHand(player1, List.of(baton));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castArtifact(player1, 0);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 2, null, baton.getId());
+        resolveAllTriggers();
+
+        List<Permanent> batons = findPermanents(player1, "Baton of Courage");
+        assertThat(batons).hasSize(2);
+        assertThat(batons).filteredOn(permanent -> !permanent.getCard().isToken())
+                .singleElement()
+                .satisfies(original -> assertThat(original.getCounterCount(CounterType.CHARGE)).isEqualTo(3));
+        assertThat(batons).filteredOn(permanent -> permanent.getCard().isToken())
+                .singleElement()
+                .satisfies(token -> assertThat(token.getCounterCount(CounterType.CHARGE)).isZero());
+    }
 
     @Test
     void sunburstPutsOneChargeCounterForEachColorSpent() {
