@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.v.VoiceOfResurgence;
+import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BattleForBretagard.class, VoiceOfResurgence.class, QueenAllenalOfRuadach.class})
+@CardUsed({BattleForBretagard.class, VoiceOfResurgence.class, QueenAllenalOfRuadach.class, WitnessProtection.class})
 class BattleForBretagardTest extends BaseCardTest {
 
     @Test
@@ -134,6 +135,62 @@ class BattleForBretagardTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(CardColor.GREEN, CardColor.WHITE);
         assertThat(copy.isTapped()).isFalse();
         assertThat(copy.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Chapter III can copy both the Human Warrior and the Elf Warrior made by the earlier chapters")
+    void chapterIIICopiesTokensOfEarlierChapters() {
+        harness.addToBattlefield(player1, new BattleForBretagard());
+        saga().setCounterCount(CounterType.LORE, 0);
+        advanceToNextChapter();
+        advanceToNextChapter();
+        Permanent human = findPermanent(player1, "Human Warrior");
+        Permanent elf = findPermanent(player1, "Elf Warrior");
+
+        advanceToNextChapter();
+        harness.handleMultiplePermanentsChosen(player1, List.of(human.getId(), elf.getId()));
+
+        assertThat(countOf("Human Warrior")).isEqualTo(2);
+        assertThat(countOf("Elf Warrior")).isEqualTo(2);
+        harness.assertInGraveyard(player1, "Battle for Bretagard");
+    }
+
+    @Test
+    @DisplayName("Chapter III can copy two Elf Warrior tokens when Witness Protection has renamed one of them")
+    void chapterIIIAcceptsTokenRenamedByWitnessProtection() {
+        harness.addToBattlefield(player1, new BattleForBretagard());
+        Permanent elf = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
+        Permanent renamedElf = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
+        enchantWithWitnessProtection(renamedElf);
+        saga().setCounterCount(CounterType.LORE, 2);
+
+        advanceToNextChapter();
+        harness.handleMultiplePermanentsChosen(player1, List.of(elf.getId(), renamedElf.getId()));
+
+        // The name Witness Protection sets isn't copiable, so both copies are Elf Warriors.
+        assertThat(countOf("Elf Warrior")).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Chapter III can't copy two tokens that Witness Protection has given the same name")
+    void chapterIIIRefusesTokensRenamedToTheSameName() {
+        harness.addToBattlefield(player1, new BattleForBretagard());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, token("Bear", CardType.CREATURE, 2, 2));
+        Permanent elf = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
+        enchantWithWitnessProtection(bear);
+        enchantWithWitnessProtection(elf);
+        saga().setCounterCount(CounterType.LORE, 2);
+
+        advanceToNextChapter();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
+                player1, List.of(bear.getId(), elf.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different names");
+    }
+
+    private void enchantWithWitnessProtection(Permanent creature) {
+        harness.addToBattlefieldAndReturn(player1, new WitnessProtection()).setAttachedTo(creature.getId());
     }
 
     private void advanceToNextChapter() {
