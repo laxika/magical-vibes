@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,7 +22,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarretAvalancheLeader.class, LeoninScimitar.class})
+@CardUsed({BarretAvalancheLeader.class, LeoninScimitar.class, LizardBlades.class, MaskwoodNexus.class,
+        WordOfSeizing.class})
 class BarretAvalancheLeaderTest extends BaseCardTest {
 
     @Test
@@ -61,6 +65,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Equipment entering under an opponent's control does not create a Rebel")
     void opposingEquipmentDoesNotCreateRebel() {
         addCreatureReady(player1, new BarretAvalancheLeader());
 
@@ -72,6 +77,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Equipment that enters under your control creates its own Rebel")
     void eachEquipmentEntryCreatesAnotherRebel() {
         addCreatureReady(player1, new BarretAvalancheLeader());
 
@@ -86,6 +92,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Barret can be the target Rebel, and opposing Equipment and Rebels can't be targeted")
     void canAttachEquipmentToBarretHimselfAndExcludeOpposingPermanents() {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent opposingBarret = addCreatureReady(player2, new BarretAvalancheLeader());
@@ -107,6 +114,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller can choose no Equipment but still targets a Rebel")
     void canDeclineEquipmentWhileStillChoosingRebel() {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
@@ -124,6 +132,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The combat ability still targets a Rebel when its controller has no Equipment")
     void stillTargetsRebelWhenNoEquipmentIsAvailable() {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
 
@@ -139,6 +148,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The combat ability does not trigger on an opponent's turn")
     void doesNotTriggerAtOpponentsBeginningOfCombat() {
         addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
@@ -151,6 +161,65 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equipment moves from its current creature to the target Rebel")
+    void movesEquipmentFromAnotherCreature() {
+        Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        equipment.setAttachedTo(blades.getId());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handlePermanentChosen(player1, barret.getId());
+        harness.passBothPriorities();
+
+        assertThat(equipment.getAttachedTo()).isEqualTo(barret.getId());
+        assertThat(gqs.getEffectivePower(gd, barret)).isEqualTo(5);
+        assertThat(gqs.getEffectivePower(gd, blades)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Does not attach an Equipment that an opponent gained control of before resolution")
+    void doesNotAttachEquipmentStolenInResponse() {
+        Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, equipment.getId());
+        harness.handlePermanentChosen(player1, barret.getId());
+        harness.setHand(player2, List.of(new WordOfSeizing()));
+        harness.addMana(player2, ManaColor.RED, 5);
+        harness.castInstant(player2, 0, equipment.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(equipment);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(equipment.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("An Equipment that is also a Rebel can be chosen for both targets and does not attach to itself")
+    void equipmentThatIsARebelCanBeBothTargets() {
+        Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, blades.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(barret.getId(), blades.getId());
+        harness.handlePermanentChosen(player1, blades.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("Does not attach the Equipment when the target Rebel leaves the battlefield before resolution")
     void doesNotAttachWhenTargetRebelLeavesBeforeResolution() {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
