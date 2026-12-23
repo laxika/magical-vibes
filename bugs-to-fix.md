@@ -2768,32 +2768,6 @@ Soldier". It was written from reading the code and had not been run when this wa
 
 ---
 
-## 234. A "choose a nonbasic land card name" prompt refuses the name of a land that is the back face of a double-faced card
-
-**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
-
-Alpine Moon (M19 128) says "As this enchantment enters, choose a nonbasic land card name." CR 201.4d lets a player
-choose the name of the back face of a double-faced card, and says that only the back face's characteristics determine
-whether a name with certain characteristics can be chosen. Azcanta, the Sunken Ruin, the back face of Search for Azcanta
-(XLN 74), is a nonbasic land, so its name is a legal choice.
-
-The engine neither offers nor accepts it. PlayerInputService.nonbasicLandCardNamesOfferedTo combines the names of cards
-the chooser can know with CatalogNames.nonbasicLands. CatalogNames.cards builds one entry per printing from the front
-face's names and types only, and collectCardNamesKnownTo also reads only the front face of a card that isn't showing its
-back. CardNameContinuation.isCardNameAllowed then treats a nonbasic land prompt as limited to the offered names, so
-typing the name is rejected as an invalid nonbasic land card name. The name is offered only while a permanent already
-shows that back face. LibraryRevealSupport.isCatalogCardNameAllowed does check back faces, but it is not consulted for
-this prompt. Prompts with a required card type build their lists from the same catalog entries and are also limited to
-the offered names, so they have the same gap.
-
-The likely fix is to add a separate CatalogCard entry for each card's back face in CatalogNames.cards, with the back
-face's own names, types and supertypes, and to test the back face as its own candidate in collectCardNamesKnownTo.
-
-The failing test, added from reading the code and not run, is AlpineMoonTest, "The land name of a double-faced card's
-back face can be chosen".
-
----
-
 ## 235. A land that loses its abilities to a static effect such as Alpine Moon's still asks its controller to pay life or enter tapped
 
 **Found:** 2026-12-22, card review of M19 128 (Alpine Moon).

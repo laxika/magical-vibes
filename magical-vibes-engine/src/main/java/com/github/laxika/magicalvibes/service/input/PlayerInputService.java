@@ -178,9 +178,12 @@ public class PlayerInputService {
                     continue;
                 }
                 Card card = printing.createCard();
-                if (card.getName() != null) {
-                    built.add(new CatalogCard(card.getNames(), card.getType(), Set.copyOf(card.getAdditionalTypes()),
-                            Set.copyOf(card.getSupertypes()), card.isToken() && !card.isTokenCard()));
+                for (Card face : nameableFaces(card)) {
+                    if (face.getName() != null) {
+                        built.add(new CatalogCard(face.getNames(), face.getType(),
+                                Set.copyOf(face.getAdditionalTypes()), Set.copyOf(face.getSupertypes()),
+                                card.isToken() && !card.isTokenCard()));
+                    }
                 }
             }
             List<CatalogCard> result = List.copyOf(built);
@@ -2390,11 +2393,8 @@ public class PlayerInputService {
      */
     private Set<String> collectCardNamesKnownTo(GameData gameData, UUID viewerId, Predicate<Card> candidate) {
         Set<String> names = new TreeSet<>();
-        Consumer<Card> offer = card -> {
-            if (candidate.test(card)) {
-                names.addAll(card.getNames());
-            }
-        };
+        Consumer<Card> offer = card -> nameableFaces(card).stream()
+                .filter(candidate).forEach(face -> names.addAll(face.getNames()));
         for (UUID playerId : gameData.playerIds) {
             gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                     .filter(permanent -> !permanent.isFaceDown())
@@ -2410,6 +2410,15 @@ public class PlayerInputService {
                 .filter(entry -> FaceDownVisibility.showsNameOnStack(gameData, entry))
                 .forEach(entry -> offer.accept(entry.getCard()));
         return names;
+    }
+
+    /**
+     * The faces of {@code card} whose names can be chosen, each judged by its own characteristics alone: its front and
+     * a double-faced card's back (CR 201.4d).
+     */
+    private static List<Card> nameableFaces(Card card) {
+        Card back = card.getBackFaceCard();
+        return back == null ? List.of(card) : List.of(card, back);
     }
 
     /**
@@ -2496,25 +2505,25 @@ public class PlayerInputService {
         Set<String> names = new TreeSet<>();
         for (UUID pid : gameData.playerIds) {
             gameData.playerBattlefields.getOrDefault(pid, List.of()).stream()
-                    .flatMap(p -> ownCardsOf(p).stream())
+                    .flatMap(p -> ownCardsOf(p).stream()).flatMap(card -> nameableFaces(card).stream())
                     .filter(candidate)
                     .forEach(c -> names.addAll(c.getNames()));
             gameData.playerHands.getOrDefault(pid, List.of()).stream()
-                    .filter(candidate)
+                    .flatMap(card -> nameableFaces(card).stream()).filter(candidate)
                     .forEach(c -> names.addAll(c.getNames()));
             gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
-                    .filter(candidate)
+                    .flatMap(card -> nameableFaces(card).stream()).filter(candidate)
                     .forEach(c -> names.addAll(c.getNames()));
             gameData.playerDecks.getOrDefault(pid, List.of()).stream()
-                    .filter(candidate)
+                    .flatMap(card -> nameableFaces(card).stream()).filter(candidate)
                     .forEach(c -> names.addAll(c.getNames()));
             gameData.getPlayerExiledCards(pid).stream()
-                    .filter(candidate)
+                    .flatMap(card -> nameableFaces(card).stream()).filter(candidate)
                     .forEach(c -> names.addAll(c.getNames()));
         }
         gameData.stack.stream()
-                .filter(se -> candidate.test(se.getCard()))
-                .forEach(se -> names.addAll(se.getCard().getNames()));
+                .flatMap(se -> nameableFaces(se.getCard()).stream()).filter(candidate)
+                .forEach(face -> names.addAll(face.getNames()));
         return new ArrayList<>(names);
     }
 

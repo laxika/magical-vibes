@@ -1231,6 +1231,18 @@ class PlayerInputServiceTest {
         }
 
         @Test
+        @DisplayName("A double-faced card's faces are each offered by their own types")
+        void offersABackFaceByItsOwnTypes() {
+            Card front = createCard("Front Enchantment", CardType.ENCHANTMENT);
+            front.setBackFaceCard(createCard("Back Land", CardType.LAND));
+            gd.playerHands.get(PLAYER1_ID).add(front);
+
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(CardType.LAND), createCreature("Source"));
+
+            assertThat(projectedPrompt().options()).contains("Back Land").doesNotContain("Front Enchantment");
+        }
+
+        @Test
         @DisplayName("Returns sorted unique names")
         void returnsSortedUniqueNames() {
             Card card1 = createCreature("Zebra");
