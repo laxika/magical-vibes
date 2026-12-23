@@ -757,6 +757,25 @@
     </div>
   }
 
+  @if (choice.choosingPermanent && choice.permanentChoiceCards.length > 0) {
+    <div class="reveal-hand-layer">
+      <div class="reveal-hand-window">
+        <div class="reveal-hand-titlebar">{{ choice.permanentChoicePrompt }}</div>
+        <div class="reveal-hand-body">
+          <div class="reveal-hand-cards">
+            @for (card of choice.permanentChoiceCards; track card.id) {
+              <app-card-display [card]="card"
+                class="choosable-card"
+                (click)="choice.choosePermanent(card.id!)"
+                (mouseenter)="onCardHover(card)"
+                (mouseleave)="onCardHoverEnd()" />
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
   @if (choice.choosingMultiplePermanents && choice.multiPermanentChoiceCards.length > 0) {
     <div class="reveal-hand-layer">
       <div class="reveal-hand-window">

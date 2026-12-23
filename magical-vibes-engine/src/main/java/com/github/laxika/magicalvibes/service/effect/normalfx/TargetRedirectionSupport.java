@@ -1,18 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
-import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -102,33 +97,7 @@ public class TargetRedirectionSupport {
     }
 
     private boolean isValidNewTargetForAbility(GameData gameData, StackEntry abilityEntry, UUID candidateTargetId) {
-        List<CardEffect> effects = abilityEntry.getEffectsToResolve() == null
-                ? List.of() : abilityEntry.getEffectsToResolve();
-        TargetFilter targetFilter = abilityEntry.getTargetFilter();
-        if (targetFilter == null && abilityEntry.getTargetIds().size() == 1
-                && !abilityEntry.getTargetFilters().isEmpty()) {
-            targetFilter = abilityEntry.getTargetFilters().getFirst();
-        }
-        ActivatedAbility syntheticAbility = new ActivatedAbility(
-                false, null, effects, "retarget", targetFilter);
-        int sourcePermanentIndex = findPermanentIndex(gameData, abilityEntry.getSourcePermanentId());
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
-                gameData, abilityEntry.getCard(), syntheticAbility,
-                abilityEntry.getControllerId(), sourcePermanentIndex);
-        return validTargets.validPermanentIds().contains(candidateTargetId)
-                || validTargets.validPlayerIds().contains(candidateTargetId)
-                || validTargets.validGraveyardCardIds().contains(candidateTargetId);
-    }
-
-    private int findPermanentIndex(GameData gameData, UUID permanentId) {
-        if (permanentId == null) return -1;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (int i = 0; i < battlefield.size(); i++) {
-                if (permanentId.equals(battlefield.get(i).getId())) return i;
-            }
-        }
-        return -1;
+        return validTargetService.computeNewTargetsForAbility(gameData, abilityEntry, null, abilityEntry.getControllerId())
+                .allTargetIds().contains(candidateTargetId);
     }
 }

@@ -45,6 +45,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostXPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -82,6 +83,7 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
@@ -1053,6 +1055,25 @@ class ValidTargetServiceTest {
             assertThat(response.validPlayerIds()).isEmpty();
             assertThat(response.minTargets()).isEqualTo(1);
             assertThat(response.maxTargets()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("judges a target restriction with X by the X given")
+        void judgesXRestrictionByTheGivenX() {
+            Card sourceCard = createCreatureCard();
+            ActivatedAbility ability = new ActivatedAbility(true, "{X}",
+                    List.of(DealDamageEffect.toTargetCreature(2)), "Deal 2 damage to target creature with power X or less",
+                    new PermanentPredicateTargetFilter(new PermanentPowerAtMostXPredicate(),
+                            "Target must be a creature with power X or less"));
+            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
+            lenient().doThrow(new IllegalStateException("power too high")).when(predicateEvaluationService)
+                    .validateTargetFilter(any(), eq(creature), argThat(context -> context == null
+                            || !Integer.valueOf(2).equals(context.xValue())));
+
+            assertThat(validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0,
+                    List.of(), 2).allTargetIds()).containsExactly(creature.getId());
+            assertThat(validTargetService.computeValidTargetsForAbility(gameData, sourceCard, ability, player1Id, 0,
+                    List.of(), 0).allTargetIds()).isEmpty();
         }
 
         @Test

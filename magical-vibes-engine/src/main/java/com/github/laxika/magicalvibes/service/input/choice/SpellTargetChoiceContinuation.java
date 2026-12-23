@@ -359,6 +359,10 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
         if (graveyardCard != null) return GameText.plain(graveyardCard.getName());
 
+        if (gameData.findExiledCard(targetId) != null) {
+            return GameText.of(FaceDownVisibility.exiledRef(gameData, targetId));
+        }
+
         return GameText.plain(targetId.toString());
     }
 }

@@ -24,6 +24,28 @@ function card(id: string, type = 'CREATURE'): Card {
   return { id, name: id, type } as unknown as Card;
 }
 
+describe('GameChoiceService permanent pick', () => {
+  it('shows the choices that are cards in a graveyard or in exile and answers with the one picked', () => {
+    const { service, sent } = setup();
+    service.handleInteractionPrompt(prompt({
+      shape: 'PERMANENT_PICK', permanentIds: ['bear', 'exiled'], playerIds: [], cards: [card('exiled')],
+    }));
+    expect(service.permanentChoiceCards.map(c => c.id)).toEqual(['exiled']);
+
+    service.choosePermanent('exiled');
+
+    expect(sent.length).toBe(1);
+    expect(sent[0].id).toBe('exiled');
+    expect(service.permanentChoiceCards).toEqual([]);
+  });
+
+  it('shows no cards when every choice is on the battlefield', () => {
+    const { service } = setup();
+    service.handleInteractionPrompt(prompt({ shape: 'PERMANENT_PICK', permanentIds: ['bear'], playerIds: [] }));
+    expect(service.permanentChoiceCards).toEqual([]);
+  });
+});
+
 describe('GameChoiceService multi-permanent pick', () => {
   it('does not answer below the minimum count', () => {
     const { service, sent } = setup();

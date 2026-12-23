@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -314,10 +313,10 @@ public class MayCopyHandlerService {
 
     /**
      * "You may choose new targets for the copy" of an activated or triggered ability (CR 707.10c). The legal targets
-     * are recomputed for the copy, which is still staged off the stack: from the activated ability {@code retarget} names (Rings of
-     * Brighthearth: its target filter, blocking restriction and modes), else from a synthetic {@link ActivatedAbility}
-     * of the copy's own effects and target filter (Strionic Resonator); then the {@link PermanentChoiceContext.SpellRetarget}
-     * flow applies the chosen target.
+     * are recomputed for the copy, which is still staged off the stack
+     * ({@link ValidTargetService#computeNewTargetsForAbility}): from the activated ability {@code retarget} names (Rings
+     * of Brighthearth), else from the copy's own effects (Strionic Resonator); then the
+     * {@link PermanentChoiceContext.SpellRetarget} flow applies the chosen target.
      */
     public void handleCopyAbilityRetargetChoice(GameData gameData, Player player, boolean accepted,
                                                 PendingMayAbility ability, CopyAbilityRetargetEffect retarget) {
@@ -338,36 +337,9 @@ public class MayCopyHandlerService {
             return;
         }
 
-        UUID sourcePermanentId = copyEntry.getSourcePermanentId();
-        ActivatedAbility targeting = retarget != null && retarget.ability() != null ? retarget.ability()
-                : new ActivatedAbility(false, null, List.copyOf(copyEntry.getEffectsToResolve()),
-                        "copy retarget", copyEntry.getTargetFilter());
-        // A known ability's source is looked for on the copy's controller's battlefield, as at activation.
-        List<UUID> searched = retarget != null && retarget.ability() != null
-                ? List.of(ability.controllerId()) : gameData.orderedPlayerIds;
-        int permanentIndex = -1;
-        if (sourcePermanentId != null) {
-            for (UUID pid : searched) {
-                List<Permanent> bf = gameData.playerBattlefields.get(pid);
-                if (bf == null) continue;
-                for (int i = 0; i < bf.size(); i++) {
-                    if (bf.get(i).getId().equals(sourcePermanentId)) {
-                        permanentIndex = i;
-                        break;
-                    }
-                }
-                if (permanentIndex >= 0) break;
-            }
-        }
-
-        ValidTargetsResponse valid = validTargetService.computeValidTargetsForAbility(
-                gameData, copyEntry.getCard(), targeting, ability.controllerId(), permanentIndex);
-        List<UUID> validTargets = new ArrayList<>();
-        validTargets.addAll(valid.validPermanentIds());
-        validTargets.addAll(valid.validPlayerIds());
-        if (valid.validGraveyardCardIds() != null) {
-            validTargets.addAll(valid.validGraveyardCardIds());
-        }
+        ValidTargetsResponse valid = validTargetService.computeNewTargetsForAbility(gameData, copyEntry,
+                retarget == null ? null : retarget.ability(), ability.controllerId());
+        List<UUID> validTargets = valid.allTargetIds();
 
         if (validTargets.isEmpty()) {
             gameLogService.append(gameData, GameLog.text("No valid new targets available for the copy."));
@@ -450,29 +422,9 @@ public class MayCopyHandlerService {
                     gameData, targetSpellEntry, List.of()));
         } else if (targetSpellEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || targetSpellEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-            int permanentIndex = -1;
-            UUID sourcePermanentId = targetSpellEntry.getSourcePermanentId();
-            if (sourcePermanentId != null) {
-                for (UUID playerId : gameData.orderedPlayerIds) {
-                    List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                    if (battlefield == null) continue;
-                    for (int i = 0; i < battlefield.size(); i++) {
-                        if (battlefield.get(i).getId().equals(sourcePermanentId)) {
-                            permanentIndex = i;
-                            break;
-                        }
-                    }
-                    if (permanentIndex >= 0) break;
-                }
-            }
-
-            ActivatedAbility synthetic = new ActivatedAbility(
-                    false, null, List.copyOf(targetSpellEntry.getEffectsToResolve()),
-                    "redirect retarget", targetSpellEntry.getTargetFilter());
-            ValidTargetsResponse valid = validTargetService.computeValidTargetsForAbility(
-                    gameData, spellCard, synthetic, targetSpellEntry.getControllerId(), permanentIndex);
-            validTargets.addAll(valid.validPermanentIds());
-            validTargets.addAll(valid.validPlayerIds());
+            ValidTargetsResponse valid = validTargetService.computeNewTargetsForAbility(
+                    gameData, targetSpellEntry, null, targetSpellEntry.getControllerId());
+            validTargets.addAll(valid.allTargetIds());
             validTargets.removeAll(targetSpellEntry.getTargetIds());
             if (targetSpellEntry.getTargetId() != null) {
                 validTargets.remove(targetSpellEntry.getTargetId());

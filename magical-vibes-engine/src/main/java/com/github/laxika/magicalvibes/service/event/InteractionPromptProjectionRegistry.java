@@ -1526,12 +1526,27 @@ public class InteractionPromptProjectionRegistry {
 
     /**
      * The pick as {@code recipientId} reads it: its prompt rendered for that player, so a face-down object it names
-     * is named only to a recipient who may look at it (CR 708.5, 708.6).
+     * is named only to a recipient who may look at it (CR 708.5, 708.6). Candidates that are cards in a graveyard or
+     * in exile (new targets for a copied spell or ability) come with their views, as that player may see them.
      */
     private InteractionPromptMessage projectPermanentChoice(
             GameData gameData, PendingInteraction.PermanentChoice interaction, UUID recipientId) {
+        List<CardView> cards = new ArrayList<>();
+        List<UUID> shownIds = new ArrayList<>();
+        for (UUID id : interaction.validPermanentIds()) {
+            shownIds.add(FaceDownVisibility.exiledCardIdShownTo(gameData, id, recipientId));
+            ExiledCardEntry exiled = gameData.findExiledCard(id);
+            if (exiled != null) {
+                cards.add(exiledCardView(gameData, recipientId, exiled.card()));
+                continue;
+            }
+            gameData.playerGraveyards.values().stream().flatMap(List::stream)
+                    .filter(card -> card.getId().equals(id))
+                    .findFirst()
+                    .ifPresent(card -> cards.add(cardViewFactory.create(card)));
+        }
         return InteractionPromptMessage.permanentPick(
-                interaction.validPermanentIds(), interaction.validPlayerIds(),
+                shownIds, cards, interaction.validPlayerIds(),
                 interaction.prompt().renderFor(recipientId));
     }
 

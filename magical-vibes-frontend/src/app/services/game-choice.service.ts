@@ -79,6 +79,7 @@ export class GameChoiceService {
     this.choosingPermanent = false;
     this.choosablePermanentIds.set(new Set());
     this.choosablePlayerIds.set(new Set());
+    this.permanentChoiceCards = [];
     this.permanentChoicePrompt = '';
     // Multi-permanent
     this.choosingMultiplePermanents = false;
@@ -157,6 +158,8 @@ export class GameChoiceService {
   choosingPermanent = false;
   choosablePermanentIds = signal(new Set<string>());
   choosablePlayerIds = signal(new Set<string>());
+  /** The choices that are cards in a graveyard or in exile, which the board doesn't show. */
+  permanentChoiceCards: Card[] = [];
   permanentChoicePrompt = '';
 
   // --- Multi-permanent state ---
@@ -259,6 +262,7 @@ export class GameChoiceService {
         this.choosingPermanent = true;
         this.choosablePermanentIds.set(new Set(msg.permanentIds ?? []));
         this.choosablePlayerIds.set(new Set(msg.playerIds ?? []));
+        this.permanentChoiceCards = msg.cards ?? [];
         this.permanentChoicePrompt = msg.prompt;
         break;
       case 'MULTI_PERMANENT_PICK':
@@ -463,6 +467,7 @@ export class GameChoiceService {
     this.choosingPermanent = false;
     this.choosablePermanentIds.set(new Set());
     this.choosablePlayerIds.set(new Set());
+    this.permanentChoiceCards = [];
     this.permanentChoicePrompt = '';
   }
 

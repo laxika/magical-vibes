@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.BalmOfRestoration;
 import com.github.laxika.magicalvibes.cards.b.BogardanHellkite;
 import com.github.laxika.magicalvibes.cards.g.GraveyardShovel;
 import com.github.laxika.magicalvibes.cards.m.MinamoSightbender;
@@ -139,6 +140,30 @@ class AdricMathematicalGeniusTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput())
                 .as("The other card exiled from the graveyard this turn is a legal new target")
                 .isTrue();
+        assertThat(harness.getConn1().getMessagesContaining("Choose a new target for the copy of").getLast())
+                .as("The prompt shows the exiled card, which isn't on the battlefield")
+                .contains("\"name\":\"Angel of Mercy\"", secondExiled.getId().toString());
+        harness.handlePermanentChosen(player1, secondExiled.getId());
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(secondExiled.getId());
+        assertThat(gd.stack.getLast().getTargetZone()).isEqualTo(Zone.EXILE);
+    }
+
+    @Test
+    @CardUsed(BalmOfRestoration.class)
+    @DisplayName("A copy of an ability whose mode was chosen may choose any legal target of that mode")
+    void copyOfModalAbilityMayChooseANewTargetOfItsMode() {
+        addCreatureReady(player1, new AdricMathematicalGenius());
+        harness.addToBattlefield(player1, new BalmOfRestoration());
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.activateAbility(player1, 1, 1, player2.getId());
+        UUID target = gd.stack.getLast().getTargetableId();
+        harness.activateAbility(player1, 0, null, target);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        assertThat(gd.stack.getLast().isCopy()).isTrue();
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player1.getId());
     }
 
     @Test

@@ -117,9 +117,14 @@ public record InteractionPromptMessage(
                 null, null, canFailToFind, null, null, null, null, null);
     }
 
-    public static InteractionPromptMessage permanentPick(List<UUID> permanentIds,
+    /**
+     * A pick of one permanent, player or card. {@code cards} are the views of the choices among
+     * {@code permanentIds} that are cards in a graveyard or in exile, which the board doesn't show; left out when
+     * there are none.
+     */
+    public static InteractionPromptMessage permanentPick(List<UUID> permanentIds, List<CardView> cards,
                                                          List<UUID> playerIds, String prompt) {
-        return of(InteractionShape.PERMANENT_PICK, prompt, null, null, null, permanentIds,
+        return of(InteractionShape.PERMANENT_PICK, prompt, null, cards.isEmpty() ? null : cards, null, permanentIds,
                 playerIds, null, null, null, null, null, null, null, null);
     }
 

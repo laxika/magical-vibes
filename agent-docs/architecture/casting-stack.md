@@ -366,6 +366,11 @@ A spell or ability copy with a retarget prompt waits in `GameData.stagedCopies`;
 Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 
+### New targets for an activated or triggered ability are judged from its stack entry (CR 115.7, 707.10c)
+Every path that offers new targets for an ability or a copy of one asks `computeNewTargetsForAbility`, which carries the entry's X and chosen mode and reads the source from the battlefield, and collects every kind of target through `ValidTargetsResponse.allTargetIds` (cards in exile and graveyards too).
+Owner: `ValidTargetService.computeNewTargetsForAbility`.
+Why: an X or a target kind left out offers illegal targets and withholds legal ones.
+
 ### Copies made together are all on the stack before anything they trigger (CR 603.3)
 An effect making several copies wraps them in `GameData.inCopyBatch`; while a batch is open or a copy is staged, the stack door holds new triggers unchosen in `triggersHeldForCopies` and `endCopyBatch` puts them on above the last copy.
 Owner: `GameData` (`holdsTriggersForCopies`, `endCopyBatch`), `TriggeredAbilityStackService.put`.

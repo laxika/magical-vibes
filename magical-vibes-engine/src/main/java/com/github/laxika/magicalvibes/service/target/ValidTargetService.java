@@ -794,9 +794,45 @@ public class ValidTargetService {
     }
 
     /**
+     * The legal new targets for {@code entry}, an activated or triggered ability on the stack or a copy of one, for
+     * {@code controllerId} (CR 115.7, 707.10c). They are legal for its X, and judged from its source as it is on the
+     * battlefield, since a copy's own card is a new object. {@code ability} is the activated ability it came from when
+     * known, else {@code null}: then, as for an ability whose mode was chosen at activation, the targets follow from
+     * the entry's own effects and target filter.
+     */
+    public ValidTargetsResponse computeNewTargetsForAbility(GameData gameData, StackEntry entry,
+                                                            ActivatedAbility ability, UUID controllerId) {
+        boolean known = ability != null && !ability.isModalChoiceAtActivation();
+        ActivatedAbility targeting = ability;
+        if (!known) {
+            TargetFilter filter = entry.getTargetFilter();
+            if (filter == null && entry.getTargetIds().size() == 1 && !entry.getTargetFilters().isEmpty()) {
+                filter = entry.getTargetFilters().getFirst();
+            }
+            targeting = new ActivatedAbility(false, null, List.copyOf(entry.getEffectsToResolve()), "new targets",
+                    filter);
+        }
+        Card sourceCard = entry.getCard();
+        int permanentIndex = -1;
+        UUID sourcePermanentId = entry.getSourcePermanentId();
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+            for (int i = 0; i < battlefield.size(); i++) {
+                if (battlefield.get(i).getId().equals(sourcePermanentId)) {
+                    sourceCard = battlefield.get(i).getCard();
+                    permanentIndex = i;
+                }
+            }
+        }
+        return computeValidTargetsForAbility(gameData, sourceCard, targeting, controllerId, permanentIndex, List.of(),
+                entry.getXValue());
+    }
+
+    /**
      * Enumerates an ability's legal targets. {@code xValue} is the X the player announced for an
-     * {@code {X}} cost and bounds the target count for X-scaled abilities (Runed Arch's
-     * "X target creatures with power 2 or less").
+     * {@code {X}} cost: it bounds the target count for X-scaled abilities (Runed Arch's "X target creatures with
+     * power 2 or less") and is the X a target restriction reads ("target creature with power X or less"). For an
+     * ability whose mode is chosen at activation it is the encoded mode instead.
      */
     public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds, Integer xValue) {
         List<UUID> validPermanentIds = new ArrayList<>();
@@ -807,6 +843,8 @@ public class ValidTargetService {
             targetingEffects = EffectResolution.resolveEffects(
                     targetingEffects, null, ability.modalEffectAtActivation().decodeModeIndices(xValue).getFirst());
         }
+        // A mode chosen at activation takes the place of X, so such an ability's restrictions have none to read.
+        Integer targetXValue = ability.isModalChoiceAtActivation() ? null : xValue;
         Set<UUID> excludeIds = alreadySelectedIds != null && !alreadySelectedIds.isEmpty()
                 && !ability.isAllowSharedTargets() ? Set.copyOf(alreadySelectedIds) : Set.of();
         // Source-relative player predicates ("dealt damage by this creature this turn") key their
@@ -905,7 +943,7 @@ public class ValidTargetService {
                 if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 gameData.forEachPermanent((playerId, perm) -> {
                     if (excludeIds.contains(perm.getId())) return;
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter)) {
+                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
@@ -951,7 +989,7 @@ public class ValidTargetService {
                                     .withGainLink(ability.getGainLink()))) {
                         return;
                     }
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter)) {
+                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
@@ -972,7 +1010,7 @@ public class ValidTargetService {
                         trial.add(perm.getId());
                         if (ability.getMultiTargetFilters().stream().anyMatch(slotFilter ->
                                 isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId,
-                                        false, permanentIndex, slotFilter))
+                                        false, permanentIndex, slotFilter, targetXValue))
                                 && targetLegalityService.fitsOptionalTargetSlots(
                                 gameData, ability, sourceCard, controllerId, trial)) {
                             validPermanentIds.add(perm.getId());
@@ -1116,7 +1154,7 @@ public class ValidTargetService {
 
         if (targetsPermanent) {
             gameData.forEachPermanent((playerId, perm) -> {
-                if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, targetsBlockingThis, permanentIndex, null)) {
+                if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, targetsBlockingThis, permanentIndex, null, targetXValue)) {
                     validPermanentIds.add(perm.getId());
                 }
             });
@@ -1139,7 +1177,7 @@ public class ValidTargetService {
         List<UUID> validExiledCardIds = new ArrayList<>();
         boolean targetsExile = ability.getEffects().stream()
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-        if (targetsExile && abilitySourcePermanentId != null) {
+        if (targetsExile) {
             validExiledCardIds.addAll(computeValidExiledTargetsForAbility(
                     gameData, ability, sourceCard, controllerId, abilitySourcePermanentId, excludeIds,
                     effectiveTargetScalingValue));
@@ -1294,10 +1332,10 @@ public class ValidTargetService {
                                                             Card sourceCard, UUID controllerId,
                                                             UUID sourcePermanentId, Set<UUID> excludeIds,
                                                             int xValue) {
-        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (sourcePermanent == null) {
-            return List.of();
-        }
+        // Without its source on the battlefield (an ability on the stack choosing new targets), an ability still finds
+        // every card in exile it names other than as one exiled with the source.
+        Permanent sourcePermanent = sourcePermanentId == null
+                ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         FilterContext context = targetFilterContext(gameData, sourceCard.getId(), controllerId, xValue)
                 .withGainLink(ability.getGainLink());
         Set<UUID> validIds = new java.util.LinkedHashSet<>();
@@ -1308,11 +1346,12 @@ public class ValidTargetService {
             UUID readingScope = LinkedCopyScope.readingScope(effect.targetSpec().targetPredicate()
                     .leaf(TargetPredicate.Kind.EXILED_CARD)
                     .map(leaf -> ((TargetPredicate.ExiledCards) leaf).linkedScope()).orElse(null),
-                    sourcePermanent.getCard());
+                    sourcePermanent == null ? sourceCard : sourcePermanent.getCard());
             List<Card> candidateCards = effect.targetsAllExiledCardsInAbility()
                     ? gameData.exiledCards.stream().map(entry -> entry.card()).toList()
                     : gameData.exiledCards.stream()
-                    .filter(entry -> entry.exiledWithUnderScope(sourcePermanentId, readingScope))
+                    .filter(entry -> sourcePermanent != null
+                            && entry.exiledWithUnderScope(sourcePermanentId, readingScope))
                     .map(entry -> entry.card()).toList();
             for (Card exiledCard : candidateCards) {
                 if (excludeIds.contains(exiledCard.getId())) {
@@ -1716,7 +1755,7 @@ public class ValidTargetService {
                                                             Permanent target, UUID controllerId) {
         ActivatedAbility targeting = new ActivatedAbility(false, null, effects, "", filter);
         return isValidAbilityPermanentTarget(gameData, sourceCard, targeting, target, controllerId,
-                false, -1, filter);
+                false, -1, filter, null);
     }
 
     public boolean isValidAbilityPermanentTargetForPosition(GameData gameData, Card sourceCard,
@@ -1724,13 +1763,13 @@ public class ValidTargetService {
                                                              UUID controllerId, int sourcePermanentIndex,
                                                              TargetFilter positionFilter) {
         return isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId,
-                false, sourcePermanentIndex, positionFilter);
+                false, sourcePermanentIndex, positionFilter, null);
     }
 
     private boolean isValidAbilityPermanentTarget(GameData gameData, Card sourceCard, ActivatedAbility ability,
                                                    Permanent perm, UUID controllerId,
                                                    boolean targetsBlockingThis, int sourcePermanentIndex,
-                                                   TargetFilter positionFilter) {
+                                                   TargetFilter positionFilter, Integer xValue) {
         if (gameQueryService.isPeaceTalksActive(gameData)) {
             return false;
         }
@@ -1792,7 +1831,7 @@ public class ValidTargetService {
         }
 
         // TargetFilter from ability
-        if (!passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId, null,
+        if (!passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId, xValue,
                 ability.getGainLink())) {
             return false;
         }
@@ -1822,7 +1861,7 @@ public class ValidTargetService {
         }
 
         // Per-position filter for multi-target abilities
-        if (!passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId, null,
+        if (!passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId, xValue,
                 ability.getGainLink())) {
             return false;
         }
@@ -1837,7 +1876,7 @@ public class ValidTargetService {
         if (!ability.isMultiTarget()
                 && targetValidationService.checkEffectTargets(ability.getEffects(),
                         new TargetValidationContext(gameData, perm.getId(), null, sourceCard,
-                                0, controllerId, null, false,
+                                xValue != null ? xValue : 0, controllerId, null, false,
                                 targetLegalityService.findSourcePermanentIdByCardId(
                                         gameData, sourceCard.getId()), null)
                                 .withGainLink(ability.getGainLink())).isPresent()) {
