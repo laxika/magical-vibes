@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -2200,5 +2201,22 @@ class SpellEvaluatorTest {
             assertThat(warded).isGreaterThan(0.0).isLessThan(unwarded);
             assertThat(atThreeLife).isLessThanOrEqualTo(0.0);
         }
+    }
+
+    @Test
+    @DisplayName("A sacrifice ransom counts only permanents that can be sacrificed and is never paid without enough")
+    void sacrificeRansomLeavesOutWhatCantBeSacrificed() {
+        java.util.UUID payer = player2.getId();
+        var creature = com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost.creature();
+        var totalPower = new com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost(2);
+        harness.addToBattlefield(player2, new AlexiosDeimosOfKosmos());
+
+        assertThat(spellEvaluator.ransomCost(gd, creature, payer)).isInfinite();
+        assertThat(spellEvaluator.ransomCost(gd, totalPower, payer)).isInfinite();
+
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        assertThat(spellEvaluator.ransomCost(gd, creature, payer)).isPositive().isFinite();
+        assertThat(spellEvaluator.ransomCost(gd, totalPower, payer)).isPositive().isFinite();
     }
 }

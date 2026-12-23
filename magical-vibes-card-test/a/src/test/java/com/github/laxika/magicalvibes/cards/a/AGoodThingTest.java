@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.s.ShimatsuTheBloodcloaked;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.FracturingGust;
@@ -17,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AGoodThing.class, Disenchant.class, FracturingGust.class, AbzanAdvantage.class, GroundSeal.class,
-        SelectiveObliteration.class})
+        SelectiveObliteration.class, ShimatsuTheBloodcloaked.class})
 class AGoodThingTest extends BaseCardTest {
 
     @Test
@@ -193,5 +195,18 @@ class AGoodThingTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "A Good Thing");
         harness.assertOnBattlefield(player1, "A Good Thing");
+    }
+
+    @Test
+    @DisplayName("An \"as this enters, sacrifice any number of permanents\" of its controller's permanent doesn't offer it")
+    void ownEntryReplacementDoesNotOfferIt() {
+        harness.addToBattlefield(player1, new AGoodThing());
+        var seal = harness.addToBattlefieldAndReturn(player1, new GroundSeal());
+
+        harness.castFromHand(player1, new ShimatsuTheBloodcloaked(), "{3}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(seal.getId());
     }
 }

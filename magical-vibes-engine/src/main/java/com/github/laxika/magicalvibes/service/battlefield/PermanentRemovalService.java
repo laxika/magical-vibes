@@ -437,7 +437,7 @@ public class PermanentRemovalService {
             return false;
         }
         if (gameQueryService.cantBeAffectedByOwnEffects(
-                gameData, target, gameData.currentlyResolvingControllerId)) {
+                gameData, target, gameData.causingControllerId())) {
             return false;
         }
         return emitLeaveCue(gameData, target,
@@ -460,7 +460,7 @@ public class PermanentRemovalService {
     private boolean destroyPermanentToGraveyard(GameData gameData, Permanent target,
                                                 DeathExileReplacement chosenReplacement) {
         if (gameQueryService.cantBeAffectedByOwnEffects(
-                gameData, target, gameData.currentlyResolvingControllerId)) {
+                gameData, target, gameData.causingControllerId())) {
             return false;
         }
         return emitLeaveCue(gameData, target, destroyPermanentToGraveyard(gameData, target, true, chosenReplacement),
@@ -1445,7 +1445,7 @@ public class PermanentRemovalService {
             }
             boolean dynamicToken = markDynamicToken(gameData, target);
             if (gameQueryService.cantBeAffectedByOwnEffects(
-                    gameData, target, gameData.currentlyResolvingControllerId)) {
+                    gameData, target, gameData.causingControllerId())) {
                 return false;
             }
             List<Card> leavingCards = new ArrayList<>(target.cardsLeavingBattlefield());
@@ -1941,7 +1941,7 @@ public class PermanentRemovalService {
     private boolean destroyPermanentInEnclosingBatch(GameData gameData, Permanent target, boolean cannotBeRegenerated,
                                                      boolean cleanUpAttachments) {
         if (gameQueryService.cantBeAffectedByOwnEffects(
-                gameData, target, gameData.currentlyResolvingControllerId)) {
+                gameData, target, gameData.causingControllerId())) {
             return false;
         }
         if (gameQueryService.hasKeyword(gameData, target, Keyword.INDESTRUCTIBLE)) {

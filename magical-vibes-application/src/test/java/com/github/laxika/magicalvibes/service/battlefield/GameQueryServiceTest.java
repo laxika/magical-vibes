@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect;
+import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
@@ -1673,6 +1675,47 @@ class GameQueryServiceTest {
             perm.setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
             assertThat(gqs.cantBeChosenToSacrifice(gd, perm)).isFalse();
+        }
+
+        @Test
+        @DisplayName("a permanent protected from its controller's effects is excluded while one resolves or waits")
+        void protectedFromOwnResolvingEffect() {
+            Permanent perm = addPermanent(player1Id, createEnchantmentWithStaticEffect(
+                    "A Good Thing", new OwnEffectsCantAffectSourceEffect()));
+            assertThat(gqs.cantBeChosenToSacrifice(gd, perm)).isFalse();
+
+            gd.currentlyResolvingControllerId = player1Id;
+            assertThat(gqs.cantBeChosenToSacrifice(gd, perm)).isTrue();
+            assertThat(gqs.cantBeChosenToSacrifice(gd, perm,
+                    new PermanentIsSpecificPermanentPredicate(perm.getId()))).isTrue();
+
+            gd.currentlyResolvingControllerId = player2Id;
+            assertThat(gqs.cantBeChosenToSacrifice(gd, perm)).isFalse();
+
+            gd.currentlyResolvingControllerId = null;
+            gd.pendingEffectResolutionEntry = new StackEntry(StackEntryType.INSTANT_SPELL,
+                    createCreature("Source", 1, 1, CardColor.WHITE), player1Id, "Source", List.of());
+            assertThat(gqs.cantBeChosenToSacrifice(gd, perm)).isTrue();
+            assertThat(gd.payWithPermanents(() -> gqs.cantBeChosenToSacrifice(gd, perm))).isFalse();
+            assertThat(gd.movingPermanentsAsCost).isFalse();
+        }
+
+        @Test
+        @DisplayName("a creature token protected from its controller's triggered abilities is excluded while one resolves")
+        void tokenProtectedFromOwnTriggeredAbility() {
+            addPermanent(player1Id, createCreatureWithStaticEffect("The Master, Multiplied", 4, 3, CardColor.BLACK,
+                    new TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect()));
+            Card tokenCard = createCreature("Harpy", 1, 1, CardColor.BLACK);
+            tokenCard.setToken(true);
+            Permanent token = addPermanent(player1Id, tokenCard);
+            assertThat(gqs.cantBeChosenToSacrifice(gd, token)).isFalse();
+
+            gd.currentlyResolvingTriggeredAbilityControllerId = player1Id;
+            assertThat(gqs.cantBeChosenToSacrifice(gd, token)).isTrue();
+            assertThat(gd.payWithPermanents(() -> gqs.triggeredAbilityCanMoveCreatureToken(gd, token))).isTrue();
+
+            gd.currentlyResolvingTriggeredAbilityControllerId = player2Id;
+            assertThat(gqs.cantBeChosenToSacrifice(gd, token)).isFalse();
         }
     }
 

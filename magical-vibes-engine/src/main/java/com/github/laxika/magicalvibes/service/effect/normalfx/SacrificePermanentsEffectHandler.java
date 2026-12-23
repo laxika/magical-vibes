@@ -122,7 +122,6 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(p, effect.filter(), filterContext))
                 .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, effect.filter()))
-                .filter(p -> !gameQueryService.isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, p))
                 .map(Permanent::getId)
                 .toList();
     }
@@ -149,7 +148,6 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         List<UUID> matchingIds = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(p, e.filter(), filterContext))
                 .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter()))
-                .filter(p -> !gameQueryService.isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, p))
                 .map(Permanent::getId)
                 .toList();
         String playerName = gameData.playerIdToName.get(playerId);
@@ -205,7 +203,6 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         List<Permanent> matching = battlefield.stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(p, e.filter(), filterContext))
                 .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter()))
-                .filter(p -> !gameQueryService.isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, p))
                 .toList();
 
         if (matching.isEmpty()) {
@@ -285,7 +282,6 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
             List<Permanent> matching = battlefield.stream()
                     .filter(p -> predicateEvaluationService.matchesPermanentPredicate(p, e.filter(), filterContext))
                     .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, e.filter()))
-                    .filter(p -> !gameQueryService.isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, p))
                     .toList();
 
             if (matching.isEmpty()) {

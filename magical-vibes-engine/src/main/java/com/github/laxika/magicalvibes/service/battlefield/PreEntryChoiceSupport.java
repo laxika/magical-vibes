@@ -813,6 +813,8 @@ public class PreEntryChoiceSupport {
                 .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
                 .filter(filter)
                 .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent))
+                // The entering permanent's own ability asks for the sacrifice, whether or not anything resolves.
+                .filter(permanent -> !gameQueryService.cantBeAffectedByOwnEffects(gameData, permanent, controllerId))
                 .map(Permanent::getId)
                 .toList();
     }

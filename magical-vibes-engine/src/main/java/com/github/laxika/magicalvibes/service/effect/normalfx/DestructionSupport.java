@@ -576,7 +576,7 @@ public class DestructionSupport {
      */
     public void askDeathReplacementsBeforeSacrifice(GameData gameData, List<Permanent> permanents) {
         permanentRemovalService.askDeathReplacementsBeforeRemoval(gameData, permanents.stream()
-                .filter(permanent -> !gameQueryService.cantBeSacrificed(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, permanent))
                 .toList());
     }
 
@@ -585,7 +585,7 @@ public class DestructionSupport {
                 .distinct()
                 .map(permId -> gameQueryService.findPermanentById(gameData, permId))
                 .filter(java.util.Objects::nonNull)
-                .filter(permanent -> !gameQueryService.cantBeSacrificed(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, permanent))
                 .toList();
         sacrificeTogether(gameData, permanents, null);
     }

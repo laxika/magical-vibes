@@ -136,7 +136,7 @@ public class GameData {
      * {@link RulesEventLog}). The zone lists below report every card added to them here.
      */
     public final RulesEventLog rulesEvents = new RulesEventLog(this::rulesEventBatchClosed,
-            this::resolvingControllerForRulesEvents, this::turnStamp);
+            this::causingControllerId, this::turnStamp);
     /**
      * The drained rules events of the current turn ({@link TurnHistory}). Immutable and shared by reference with every
      * copy of the game; replaced, never mutated, as batches are drained and as each turn's records begin.
@@ -3023,19 +3023,39 @@ public class GameData {
     public UUID currentlyResolvingControllerId;
 
     /**
-     * True only while a sacrifice cost of a spell or an activated ability is being paid. Paying such a cost is the
-     * player's own action, not something a resolving spell or ability causes (Sacred Ground), even when it is paid
-     * while one waits for a player's input (a mana ability activated to pay an opponent's "unless" cost).
+     * True only while permanents are sacrificed, exiled or otherwise moved to pay a cost of a spell or an activated
+     * ability. Paying such a cost is the player's own action, not something a resolving spell or ability causes (Sacred
+     * Ground), even when it is paid while one waits for a player's input (a mana ability activated to pay an opponent's
+     * "unless" cost).
      */
-    public boolean sacrificingAsCost;
+    public boolean movingPermanentsAsCost;
 
     /**
-     * The controller of the spell or ability whose resolution causes a zone change now, as rules events record it:
-     * the resolving one, or the one whose resolution waits for a player's input. Paying the sacrifice cost of a spell
-     * or an activated ability is the player's own action, not something a resolving spell or ability causes.
+     * Makes {@code payment}, which moves permanents to pay a cost of a spell or an activated ability, as its player's own
+     * action: no resolving spell or ability causes it, though one may be resolving or waiting for an answer.
      */
-    private UUID resolvingControllerForRulesEvents() {
-        if (sacrificingAsCost) {
+    public <T> T payWithPermanents(Supplier<T> payment) {
+        boolean previousAsCost = movingPermanentsAsCost;
+        UUID previousResolvingController = currentlyResolvingControllerId;
+        movingPermanentsAsCost = true;
+        currentlyResolvingControllerId = null;
+        try {
+            return payment.get();
+        } finally {
+            movingPermanentsAsCost = previousAsCost;
+            currentlyResolvingControllerId = previousResolvingController;
+        }
+    }
+
+    /**
+     * The controller of the spell or ability whose resolution causes what happens now, or {@code null}: the resolving
+     * one, or the one whose resolution waits for a player's input or goes on after an answer. Rules events record it as
+     * a zone change's cause, and "spells and abilities you control can't ..." is judged by it. Paying a cost of a spell
+     * or an activated ability with permanents is the player's own action, not something a resolving spell or ability
+     * causes.
+     */
+    public UUID causingControllerId() {
+        if (movingPermanentsAsCost) {
             return null;
         }
         if (currentlyResolvingControllerId != null) {
@@ -11240,7 +11260,7 @@ public class GameData {
         copy.activationLoyaltyCountersRemoved = this.activationLoyaltyCountersRemoved;
         copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);
         copy.lostPrintedAbilityWatcherIdsBeforeLeave.addAll(this.lostPrintedAbilityWatcherIdsBeforeLeave);
-        copy.sacrificingAsCost = this.sacrificingAsCost;
+        copy.movingPermanentsAsCost = this.movingPermanentsAsCost;
         copy.permanentTapTriggerBatchDepth = this.permanentTapTriggerBatchDepth;
         this.permanentTapTriggerBatchFiredAbilities.forEach((sourceId, abilities) -> {
             Set<String> copiedAbilities = ConcurrentHashMap.newKeySet();

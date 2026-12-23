@@ -2734,7 +2734,21 @@ public class GameQueryService {
                 TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect.class);
     }
 
+    /**
+     * Whether a resolving spell or ability {@code entry} can't make its controller sacrifice {@code permanent}, which
+     * that player controls: the permanent is protected from its controller's spells and abilities (A Good Thing), or it
+     * is a creature token protected from their triggered abilities (The Master, Multiplied). For a check made for an
+     * entry that may not be resolving yet; {@link #cantBeSacrificedByResolvingEffect} asks about the resolving one.
+     */
+    public boolean isProtectedFromSacrificeBy(GameData gameData, Permanent permanent, StackEntry entry) {
+        return entry != null && (cantBeAffectedByOwnEffects(gameData, permanent, entry.getControllerId())
+                || isCreatureTokenProtectedFromTriggeredAbility(gameData, permanent, entry));
+    }
+
     private static UUID resolvingTriggeredAbilityControllerId(GameData gameData) {
+        if (gameData.movingPermanentsAsCost) {
+            return null;
+        }
         UUID abilityControllerId = gameData.currentlyResolvingTriggeredAbilityControllerId;
         if (abilityControllerId == null && gameData.pendingEffectResolutionEntry != null
                 && gameData.pendingEffectResolutionEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
@@ -14719,23 +14733,37 @@ public class GameQueryService {
 
     /**
      * Whether {@code permanent} is out of the running when a player chooses which permanent to
-     * sacrifice to a resolving spell or ability ("sacrifice a creature"): it can't be sacrificed, or
-     * it can't be chosen (Glimpse, the Unthinkable). Only for sacrifices that involve a choice —
-     * "sacrifice all" and "sacrifice this" sacrifices use {@link #cantBeSacrificed} alone.
+     * sacrifice to a resolving spell or ability ("sacrifice a creature"): that spell or ability can't
+     * make them sacrifice it ({@link #cantBeSacrificedByResolvingEffect}), or it can't be chosen
+     * (Glimpse, the Unthinkable). Only for sacrifices that involve a choice — "sacrifice all" and
+     * "sacrifice this" sacrifices use {@link #cantBeSacrificedByResolvingEffect} alone.
      */
     public boolean cantBeChosenToSacrifice(GameData gameData, Permanent permanent) {
-        return cantBeSacrificed(gameData, permanent) || cantBeChosen(gameData, permanent);
+        return cantBeSacrificedByResolvingEffect(gameData, permanent) || cantBeChosen(gameData, permanent);
+    }
+
+    /**
+     * Whether the spell or ability resolving now can't make {@code permanent}'s controller sacrifice it: it can't be
+     * sacrificed at all, or it is protected from the spells and abilities (A Good Thing) or the triggered abilities (The
+     * Master, Multiplied) of its controller, who controls the resolving one. Such a permanent is no option of a
+     * sacrifice choice (CR 608.2d). For costs of spells and activated abilities, which no effect causes, ask
+     * {@link #canSacrificePermanentForCosts}.
+     */
+    public boolean cantBeSacrificedByResolvingEffect(GameData gameData, Permanent permanent) {
+        return cantBeSacrificed(gameData, permanent)
+                || cantBeAffectedByOwnEffects(gameData, permanent, gameData.causingControllerId())
+                || isCreatureTokenProtectedFromResolvingTriggeredAbility(gameData, permanent);
     }
 
     /**
      * As {@link #cantBeChosenToSacrifice(GameData, Permanent)} for a sacrifice described by
      * {@code filter}, except that a filter naming one specific object ("sacrifice it", "sacrifice
-     * this creature") involves no choice, so only "can't be sacrificed" applies to it.
+     * this creature") involves no choice, so whether it can be chosen doesn't matter.
      */
     public boolean cantBeChosenToSacrifice(GameData gameData, Permanent permanent,
                                            com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter) {
         return designatesSpecificObject(filter)
-                ? cantBeSacrificed(gameData, permanent)
+                ? cantBeSacrificedByResolvingEffect(gameData, permanent)
                 : cantBeChosenToSacrifice(gameData, permanent);
     }
 

@@ -412,7 +412,7 @@ public class MayCastHandlerService {
         }
         return gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
                 .anyMatch(permanent -> gameQueryService.isCreature(gameData, permanent)
-                        && !gameQueryService.cantBeSacrificed(gameData, permanent));
+                        && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent));
     }
 
     /**

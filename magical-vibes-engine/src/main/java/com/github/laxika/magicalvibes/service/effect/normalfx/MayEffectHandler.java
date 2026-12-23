@@ -359,7 +359,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             var source = sacrificedId == null ? null : gameQueryService.findPermanentById(gameData, sacrificedId);
             cannotSacrifice = source == null
                     || !choicePlayerId.equals(gameQueryService.findPermanentController(gameData, source.getId()))
-                    || gameQueryService.cantBeSacrificed(gameData, source);
+                    || gameQueryService.cantBeSacrificedByResolvingEffect(gameData, source);
         }
         if (optionalAction instanceof SacrificePermanentsEffect sacrifice
                 && sacrifice.count() instanceof Fixed count
@@ -581,7 +581,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         var enchanted = subjectResolutionService.permanent(gameData, entry, sacrifice, sacrifice.subject());
         return enchanted != null
                 && choicePlayerId.equals(gameQueryService.findPermanentController(gameData, enchanted.getId()))
-                && !gameQueryService.cantBeSacrificed(gameData, enchanted);
+                && !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, enchanted);
     }
 
     private UUID targetPermanentController(GameData gameData, StackEntry entry, UUID targetId) {

@@ -88,7 +88,7 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
                 : subjectResolutionService.player(gameData, entry, effect, sacrifice.sacrificer());
         if (currentControllerId == null || !currentControllerId.equals(sacrificerId)
                 || sacrifice.subject().declaresTarget() && !isStillLegalTarget(gameData, entry, sacrifice, sacrificed)
-                || gameQueryService.cantBeSacrificed(gameData, sacrificed)
+                || gameQueryService.cantBeSacrificedByResolvingEffect(gameData, sacrificed)
                 || !gameQueryService.canEffectCauseSacrifice(gameData, sacrificerId, entry.getControllerId())) {
             entry.recordDepartures(List.of());
             return;
@@ -120,7 +120,7 @@ public class SacrificeSelfEffectHandler implements NormalEffectHandlerBean, Asks
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             if (controllerId == null || !sacrificers.contains(controllerId)
                     || targets && !isStillLegalTarget(gameData, entry, sacrifice, permanent)
-                    || gameQueryService.cantBeSacrificed(gameData, permanent)
+                    || gameQueryService.cantBeSacrificedByResolvingEffect(gameData, permanent)
                     || !gameQueryService.canEffectCauseSacrifice(gameData, controllerId, entry.getControllerId())) {
                 continue;
             }

@@ -7250,7 +7250,7 @@ public class SpellCastingService {
         if (selection.beholdPermanentId() != null) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, selection.beholdPermanentId());
             ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), player.getId());
-            if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
+            if (!gameData.payWithPermanents(() -> permanentRemovalService.removePermanentToExile(gameData, permanent))) {
                 throw new IllegalStateException("Beheld permanent is no longer on the battlefield");
             }
         } else {

@@ -387,7 +387,8 @@ public class SpellEvaluator {
      */
     private double sacrificesReachingPower(GameData gameData, UUID payerId, UUID opponentId, int totalPower) {
         List<Permanent> creatures = gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
-                .filter(p -> gameQueryService.isCreature(gameData, p))
+                .filter(p -> gameQueryService.isCreature(gameData, p)
+                        && !gameQueryService.cantBeChosenToSacrifice(gameData, p))
                 .sorted(Comparator.comparingInt((Permanent p) -> gameQueryService.getEffectivePower(gameData, p))
                         .reversed())
                 .toList();
@@ -403,17 +404,22 @@ public class SpellEvaluator {
         return power >= totalPower ? cost : Double.POSITIVE_INFINITY;
     }
 
-    /** The value of the {@code count} cheapest of {@code payerId}'s permanents matching {@code filter} to sacrifice. */
+    /**
+     * The value of the {@code count} cheapest of {@code payerId}'s permanents matching {@code filter} that they could
+     * choose to sacrifice; with fewer of them, never paid.
+     */
     private double cheapestSacrifices(GameData gameData, UUID payerId, UUID opponentId,
                                       com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
                                       int count) {
-        return gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
+        double[] costs = gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
                 .filter(p -> filter == null || predicateEvaluationService.matchesPermanentPredicate(gameData, p,
                         filter))
+                .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p, filter))
                 .mapToDouble(p -> permanentValue(gameData, p, payerId, opponentId))
                 .sorted()
-                .limit(count)
-                .sum();
+                .toArray();
+        return costs.length < count ? Double.POSITIVE_INFINITY
+                : java.util.Arrays.stream(costs, 0, count).sum();
     }
 
     /**

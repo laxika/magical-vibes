@@ -519,9 +519,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `DamageFromSourceCost` (dealt by `Payment.entry`, CR 608.2h), fixed `WaterbendCost` (CR 701.67a; its mana is a tax),
   `TapMultiplePermanentsCost` (`TapMultiplePermanentsCostHandler`; `withDescription` names the kind in its text), `SourceControllerDrawsCost`, `AnyOfCost`, `AllOfCost`. A sacrifice
   offers only what the payer could sacrifice for that entry (U3c): none while an opponent's effect can't make them sacrifice (Sigarda,
-  `canEffectCauseSacrifice`), never a permanent that can't be sacrificed or chosen (`cantBeChosenToSacrifice`), nor a creature token the
-  asking triggered ability can't make its controller sacrifice (`GameQueryService.isCreatureTokenProtectedFromTriggeredAbility`, The
-  Master, Multiplied); its filter context names the entry's target's card, so "another" than the target (`PermanentIsTargetCardPredicate`, Torment of Venom) is judged (U3b1). `DiscardHandCost` pays through `DiscardHandEffectHandler` (U3b1). Discards and sacrifices go through the shared
+  `canEffectCauseSacrifice`), never a permanent that can't be sacrificed or chosen, nor one the effect can't make its controller sacrifice (A Good Thing;
+  a creature token under The Master, Multiplied): `GameQueryService.cantBeChosenToSacrifice` for the resolving effect,
+  `isProtectedFromSacrificeBy` for a given entry; its filter context names the entry's target's card, so "another" than the target (`PermanentIsTargetCardPredicate`, Torment of Venom) is judged (U3b1). `DiscardHandCost` pays through `DiscardHandEffectHandler` (U3b1). Discards and sacrifices go through the shared
   prompts, opponent-caused when the payer isn't the source's controller; one context pair, `PermanentChoiceContext.ResolutionCostPayment`
   / `MultiPermanentChoiceContext.ResolutionCostPayment`, completed by `completePermanentChoice` / `completeMultiPermanentChoice`. Mana
   raises `ActionEvents.taxPaid` for the mana spent when the payer isn't `sourceControllerId`; `payManaFromPool` is the hand-rolled pool

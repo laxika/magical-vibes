@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.v.VolunteerReserves;
+import com.github.laxika.magicalvibes.cards.f.FoodChain;
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BloodSpeaker;
+import com.github.laxika.magicalvibes.cards.s.SidisisFaithful;
 import com.github.laxika.magicalvibes.cards.f.FleshbagMarauder;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheMasterMultiplied.class, FleshbagMarauder.class})
+@CardUsed({TheMasterMultiplied.class, FleshbagMarauder.class, SidisisFaithful.class, BloodSpeaker.class, AshnodsAltar.class, FoodChain.class, VolunteerReserves.class})
 class TheMasterMultipliedTest extends BaseCardTest {
 
     @Test
@@ -167,5 +172,73 @@ class TheMasterMultipliedTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         gs.declareAttackers(gd, player1, List.of(attackerIndex), java.util.Map.of(attackerIndex, target.getId()));
+    }
+
+    @Test
+    @DisplayName("Your own exploit ability doesn't offer creature tokens")
+    void ownExploitDoesNotOfferTokens() {
+        Permanent master = harness.addToBattlefieldAndReturn(player1, new TheMasterMultiplied());
+        Permanent token = addMasterToken(player1);
+        harness.setHand(player1, List.of(new SidisisFaithful()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(master.getId())
+                .doesNotContain(token.getId());
+    }
+
+    @Test
+    @DisplayName("A token's \"you may sacrifice this creature\" trigger offers nothing when it can't make you sacrifice it")
+    void ownMaySacrificeItselfTriggerIsNotOfferedForAToken() {
+        harness.addToBattlefield(player1, new TheMasterMultiplied());
+        BloodSpeaker card = new BloodSpeaker();
+        card.setToken(true);
+        Permanent speaker = harness.addToBattlefieldAndReturn(player1, card);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(speaker);
+    }
+
+    @Test
+    @DisplayName("A token can be sacrificed as a mana ability's cost while your own triggered ability waits for a payment")
+    void tokenPaysSacrificeCostDuringOwnTrigger() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        Permanent token = beginOwnUpkeepPaymentWithMasterAndToken();
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar), null, null);
+        harness.handlePermanentChosen(player1, token.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A token can be exiled as a mana ability's cost while your own triggered ability waits for a payment")
+    void tokenPaysExileCostDuringOwnTrigger() {
+        Permanent foodChain = harness.addToBattlefieldAndReturn(player1, new FoodChain());
+        Permanent token = beginOwnUpkeepPaymentWithMasterAndToken();
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(foodChain), 0, null, null);
+        harness.handlePermanentChosen(player1, token.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
+    }
+
+    /** Stops at the cumulative upkeep payment of a permanent whose controller has The Master and a creature token. */
+    private Permanent beginOwnUpkeepPaymentWithMasterAndToken() {
+        harness.addToBattlefield(player1, new TheMasterMultiplied());
+        harness.addToBattlefield(player1, new VolunteerReserves());
+        Permanent token = addMasterToken(player1);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        return token;
     }
 }

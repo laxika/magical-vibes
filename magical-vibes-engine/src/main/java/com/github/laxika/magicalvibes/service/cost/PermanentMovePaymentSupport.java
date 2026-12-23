@@ -200,6 +200,14 @@ public class PermanentMovePaymentSupport {
      */
     public PaidCost move(CostContext context, List<Permanent> permanents, Destination destination,
                          UUID exiledWithId, Set<UUID> unlogged) {
+        return context.purpose() == CostPurpose.RESOLUTION
+                ? moveTogether(context, permanents, destination, exiledWithId, unlogged)
+                : context.gameData().payWithPermanents(
+                        () -> moveTogether(context, permanents, destination, exiledWithId, unlogged));
+    }
+
+    private PaidCost moveTogether(CostContext context, List<Permanent> permanents, Destination destination,
+                                  UUID exiledWithId, Set<UUID> unlogged) {
         List<Permanent> distinct = List.copyOf(new LinkedHashSet<>(permanents));
         if (distinct.isEmpty()) {
             return PaidCost.NOTHING;

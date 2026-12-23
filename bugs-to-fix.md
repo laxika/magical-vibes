@@ -22,55 +22,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 14. A player can choose A Good Thing for their own sacrifice effect and sacrifice nothing
-
-**Found:** 2026-12-22, card review of MB1 86 (A Good Thing).
-
-A Good Thing says that spells and abilities its controller controls can't cause that player to sacrifice it. Under CR
-608.2d a player can't choose an illegal or impossible option while an effect is applied, so when its controller's own
-Abzan Advantage makes them sacrifice an enchantment, they must sacrifice another enchantment if they control one.
-
-The engine builds the candidates in SacrificePermanentsEffectHandler (resolveSinglePlayer, resolveSelectedPlayers,
-resolveUpToCount and sacrificeCandidates) with GameQueryService.cantBeChosenToSacrifice. That method checks only
-cantBeSacrificed and cantBeChosen, never cantBeAffectedByOwnEffects. A Good Thing is therefore offered beside the other
-enchantment. If it is chosen, DepartureService.isUnaffected keeps it on the battlefield and nothing is sacrificed.
-
-The likely fix is to give the candidate check the controller of the resolving spell or ability and leave out permanents
-for which cantBeAffectedByOwnEffects is true, at every place that offers a sacrifice choice to a resolving effect.
-Sacrifices caused by an opponent's spell must still offer it.
-
-The failing test is AGoodThingTest, "The controller's own sacrifice spell takes another enchantment, as A Good Thing
-can't be chosen".
-
----
-
-## 15. A Good Thing's protection from its controller's own effects is lost after a resolution pauses for a choice
-
-**Found:** 2026-12-22, card review of MB1 86 (A Good Thing).
-
-A Good Thing says that spells and abilities its controller controls can't destroy or exile it, or cause that player to
-sacrifice it. This holds for the whole resolution of such a spell, including the steps after a player has made a choice,
-and CR 101.2 gives the "can't" effect precedence.
-
-PermanentRemovalService (removePermanentToExile, destroyPermanentToGraveyard, sacrificePermanentToGraveyard) and
-DepartureService.isUnaffected pass GameData.currentlyResolvingControllerId to
-GameQueryService.cantBeAffectedByOwnEffects. StackResolutionService clears that field when the resolution stops for
-input, and EffectResolutionService doesn't set it again when the parked resolution resumes. The check then receives null
-and returns false, so the protection is ignored. With Selective Obliteration, each player chooses a color and the exile
-that follows takes its caster's own A Good Thing. Only
-SacrificeOrDestroyChosenContinuation.performForcedSacrificeWithResolvingController restores the controller, and only for
-forced sacrifices. Its forcedDestroy method has the same gap.
-
-The likely fix is for these checks to use the controller of the resolving or parked entry, as
-GameData.resolvingControllerForRulesEvents already does for rules events, including its exception for sacrifices paid as
-a cost. Restoring currentlyResolvingControllerId on resume would need care, because EffectResolutionService uses its
-null value to recognize a resumed resolution.
-
-The failing test is AGoodThingTest, "The controller's own spell can't exile A Good Thing after players made choices
-during its resolution".
-
----
-
 ## 20. Aang, Airbending Master gives an experience counter for each creature that leaves the battlefield without dying instead of one for the whole event
 
 **Found:** 2026-12-22, card review of TLE 74 (Aang, Airbending Master).
@@ -266,32 +217,6 @@ that controller and permanent, as BattlefieldPlacementService already does for o
 
 The failing test is AbbyMercilessSoldierTest, "Abby enters under her caster's control when creatures lose all
 abilities".
-
----
-
-## 36. A player can choose a creature token protected by The Master, Multiplied for their own "sacrifice a creature" trigger and sacrifice nothing
-
-**Found:** 2026-12-22, card review of THS 75 (Abhorrent Overlord).
-
-The Master, Multiplied says that triggered abilities its controller controls can't cause that player to sacrifice or
-exile creature tokens they control. Under CR 608.2d a player can't choose an illegal or impossible option while an
-effect is applied, so when Abhorrent Overlord's upkeep trigger makes that player sacrifice a creature, they must
-sacrifice a nontoken creature if they control one that can be sacrificed.
-
-SacrificePermanentsEffectHandler.resolveSinglePlayer sends a bare creature filter for one player to
-DestructionSupport.performSacrificeCreatureForPlayer. That method collects the candidates with
-GameQueryService.cantBeChosenToSacrifice only. It never checks isCreatureTokenProtectedFromResolvingTriggeredAbility,
-which every other candidate list in SacrificePermanentsEffectHandler does check. The Harpy tokens are therefore offered
-beside the nontoken creatures. If one is chosen, DepartureService treats it as unaffected and keeps it on the
-battlefield, so nothing is sacrificed.
-
-The likely fix is to add the isCreatureTokenProtectedFromResolvingTriggeredAbility check to the candidate filter in
-DestructionSupport.performSacrificeCreatureForPlayer, so that the prompt, the automatic sacrifice of a lone candidate
-and the case with no candidates all leave protected tokens out. Triggers controlled by an opponent must still be able to
-take the tokens, which that check already allows.
-
-The failing test is AbhorrentOverlordTest, "Harpies protected by The Master, Multiplied can't be chosen for the upkeep
-sacrifice".
 
 ---
 

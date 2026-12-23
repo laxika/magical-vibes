@@ -198,13 +198,13 @@ public class PermanentSacrificePaymentSupport {
         List<Card> cards = new ArrayList<>();
         List<UUID> left = new ArrayList<>();
         boolean asCost = context.purpose() != CostPurpose.RESOLUTION;
-        boolean previousAsCost = gameData.sacrificingAsCost;
+        boolean previousAsCost = gameData.movingPermanentsAsCost;
         UUID previousResolvingController = gameData.currentlyResolvingControllerId;
         Card previousSpell = context.purpose() == CostPurpose.SPELL_CAST
                 // "When you sacrifice this while casting a spell with emerge" (Foul Emissary) reads the spell.
                 ? gameData.rulesEvents.setCastingSpell(context.source()) : null;
         if (asCost) {
-            gameData.sacrificingAsCost = true;
+            gameData.movingPermanentsAsCost = true;
             gameData.currentlyResolvingControllerId = null;
         }
         permanentRemovalService.beginPermanentLeaveBatch(gameData);
@@ -233,7 +233,7 @@ public class PermanentSacrificePaymentSupport {
             }
             permanentRemovalService.endPermanentLeaveBatch(gameData);
             if (asCost) {
-                gameData.sacrificingAsCost = previousAsCost;
+                gameData.movingPermanentsAsCost = previousAsCost;
                 gameData.currentlyResolvingControllerId = previousResolvingController;
             }
             if (context.purpose() == CostPurpose.SPELL_CAST) {
@@ -306,8 +306,7 @@ public class PermanentSacrificePaymentSupport {
                         ? predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, bound)
                         : predicateEvaluationService.matchesPermanentPredicate(permanent, bound, filterContext)))
                 .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, bound))
-                .filter(permanent -> !gameQueryService.isCreatureTokenProtectedFromTriggeredAbility(gameData,
-                        permanent, entry))
+                .filter(permanent -> !gameQueryService.isProtectedFromSacrificeBy(gameData, permanent, entry))
                 .toList();
     }
 

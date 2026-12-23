@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -217,7 +220,7 @@ class SacrificeCostHandlersTest extends BaseCardTest {
 
             assertThat(recorder.zoneChanges()).extracting(ZoneChangeEvent::causeControllerId).containsOnlyNulls();
             assertThat(gd.currentlyResolvingControllerId).isEqualTo(player2.getId());
-            assertThat(gd.sacrificingAsCost).isFalse();
+            assertThat(gd.movingPermanentsAsCost).isFalse();
         }
 
         @Test
@@ -338,6 +341,62 @@ class SacrificeCostHandlersTest extends BaseCardTest {
 
             assertThat(handler(cost).candidates(context, cost, 0).permanentIds()).containsExactly(giant.getId());
             assertThat(handler(cost).canPay(context, cost, 0)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Permanents protected from their controller's own effects")
+    class ProtectedFromOwnEffects {
+
+        private Permanent protectedBears() {
+            Card card = new Card();
+            card.setName("Protected Bears");
+            card.setType(CardType.CREATURE);
+            card.addStaticEffect(new OwnEffectsCantAffectSourceEffect());
+            return harness.addToBattlefieldAndReturn(player1, card);
+        }
+
+        private CostContext resolving(java.util.UUID controllerId, Permanent source) {
+            StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), controllerId,
+                    "test", List.of(), 0, source.getId());
+            return CostContext.resolutionOf(gd, player1, source.getCard(), entry);
+        }
+
+        @Test
+        @DisplayName("Their controller's own effect can't have them sacrificed as its cost, an opponent's can")
+        void resolutionCostOfOwnEffectLeavesThemOut() {
+            Permanent bears = protectedBears();
+            Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            SacrificePermanentCost cost = SacrificePermanentCost.creature();
+
+            assertThat(handler(cost).candidates(resolving(player1.getId(), other), cost, 0).permanentIds())
+                    .containsExactly(other.getId());
+            assertThat(handler(cost).candidates(resolving(player2.getId(), other), cost, 0).permanentIds())
+                    .containsExactly(bears.getId(), other.getId());
+        }
+
+        @Test
+        @DisplayName("Their own effect can't be paid by sacrificing its source, an opponent's effect can")
+        void resolutionCostCantSacrificeTheProtectedSource() {
+            Permanent bears = protectedBears();
+            SacrificeSelfCost cost = new SacrificeSelfCost();
+
+            assertThat(handler(cost).canPay(resolving(player1.getId(), bears), cost, 0)).isFalse();
+            assertThat(handler(cost).canPay(resolving(player2.getId(), bears), cost, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("They can be sacrificed for an activation cost, even while an effect of their controller resolves")
+        void activationCostMaySacrificeThem() {
+            Permanent bears = protectedBears();
+            gd.currentlyResolvingControllerId = player1.getId();
+            SacrificePermanentCost cost = SacrificePermanentCost.creature();
+
+            assertThat(handler(cost).candidates(activation(bears), cost, 0).permanentIds())
+                    .containsExactly(bears.getId());
+            pay(cost, activation(bears), 0, CostObjects.permanents(List.of(bears.getId())));
+
+            harness.assertInGraveyard(player1, "Protected Bears");
         }
     }
 }

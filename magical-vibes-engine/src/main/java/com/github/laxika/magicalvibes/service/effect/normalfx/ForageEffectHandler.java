@@ -56,7 +56,8 @@ public class ForageEffectHandler implements NormalEffectHandlerBean {
                 .getOrDefault(controllerId, List.of())
                 .stream()
                 .anyMatch(permanent -> gameQueryService.hasEffectiveSubtype(
-                        gameData, permanent, CardSubtype.FOOD));
+                        gameData, permanent, CardSubtype.FOOD)
+                        && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent));
 
         entry.recordStep(StepKind.FORAGE, StepOutcome.NONE);
         if (!canExileGraveyardCards && !canSacrificeFood) {

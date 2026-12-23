@@ -633,7 +633,7 @@ public class DepartureService {
             return false;
         }
         Permanent permanent = departing.permanent();
-        return gameQueryService.cantBeAffectedByOwnEffects(gameData, permanent, gameData.currentlyResolvingControllerId)
+        return gameQueryService.cantBeAffectedByOwnEffects(gameData, permanent, gameData.causingControllerId())
                 || cause == DepartureCause.SACRIFICE
                         && !gameQueryService.triggeredAbilityCanMoveCreatureToken(gameData, permanent);
     }

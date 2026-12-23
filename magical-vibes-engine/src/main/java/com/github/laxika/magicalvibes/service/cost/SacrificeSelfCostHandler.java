@@ -88,7 +88,8 @@ public class SacrificeSelfCostHandler implements CostHandler<SacrificeSelfCost> 
             return null;
         }
         boolean sacrificable = context.purpose() == CostPurpose.RESOLUTION
-                ? !gameQueryService.cantBeSacrificed(gameData, source)
+                ? !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, source)
+                        && !gameQueryService.isProtectedFromSacrificeBy(gameData, source, context.entry())
                 : gameQueryService.canSacrificePermanentForCosts(gameData, source);
         return sacrificable ? source : null;
     }

@@ -107,7 +107,7 @@ public class TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPerman
         Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
         if (chosen != null
                 && targetPlayerId.equals(gameQueryService.findPermanentController(gameData, chosenPermanentId))
-                && !gameQueryService.cantBeSacrificed(gameData, chosen)) {
+                && !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, chosen)) {
             destructionSupport.sacrificeAndLog(gameData, chosen, targetPlayerId);
         }
     }
@@ -130,6 +130,6 @@ public class TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPerman
         return (gameQueryService.isCreature(gameData, permanent)
                 || gameQueryService.isPlaneswalker(gameData, permanent))
                 && !gameQueryService.cantBeChosen(gameData, permanent)
-                && (!sacrificeableOnly || !gameQueryService.cantBeSacrificed(gameData, permanent));
+                && (!sacrificeableOnly || !gameQueryService.cantBeSacrificedByResolvingEffect(gameData, permanent));
     }
 }
