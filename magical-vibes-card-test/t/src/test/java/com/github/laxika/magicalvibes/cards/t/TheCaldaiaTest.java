@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.c.CaldaiaGuardian;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -22,8 +24,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheCaldaia.class, Forest.class, GrizzlyBears.class, TorporOrb.class, CaldaiaGuardian.class})
+@CardUsed({TheCaldaia.class, Forest.class, GrizzlyBears.class, TorporOrb.class, CaldaiaGuardian.class,
+        FutureSight.class})
 class TheCaldaiaTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -223,5 +227,23 @@ class TheCaldaiaTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Forest");
+    }
+
+    @Test
+    @DisplayName("A creature spell cast from the top of the library doesn't have the blitz of spells cast from hand")
+    void creatureCastFromTheLibraryHasNoBlitz() {
+        harness.addToBattlefield(player1, new FutureSight());
+        GrizzlyBears topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_BLITZ.id(),
+                () -> harness.castFromLibraryTop(player1)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
     }
 }

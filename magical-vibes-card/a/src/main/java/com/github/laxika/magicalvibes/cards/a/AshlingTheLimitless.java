@@ -23,7 +23,7 @@ public class AshlingTheLimitless extends Card {
     public AshlingTheLimitless() {
         addStaticEffect(new GrantEvokeToSpellsEffect("{4}", new CardAllOfPredicate(List.of(
                 new CardIsPermanentPredicate(),
-                new CardSubtypePredicate(CardSubtype.ELEMENTAL)))));
+                new CardSubtypePredicate(CardSubtype.ELEMENTAL))), true));
 
         addTrigger(Triggers.sacrificed(
                         new PermanentAllOfPredicate(List.of(

@@ -2151,18 +2151,13 @@ public class GameQueryService {
         return Optional.empty();
     }
 
-    /** Returns the blitz alternate cast granted to a matching creature spell by a static source. */
-    public Optional<AlternateHandCast> findGrantedBlitzAlternateCast(
-            GameData gameData, UUID playerId, Card card) {
-        return findGrantedBlitzAlternateCast(gameData, playerId, card, null);
-    }
-
     /**
-     * As {@link #findGrantedBlitzAlternateCast(GameData, UUID, Card)}, evaluating the grant's filter
-     * with the X value chosen for the spell (CR 202.3e: X counts toward mana value on the stack).
+     * The blitz a permanent of {@code playerId}'s, or a plane they control, grants {@code card} cast from
+     * {@code sourceZone}, evaluating the grant's filter with the X value chosen for the spell (CR 202.3e: X counts toward
+     * mana value on the stack).
      */
-    public Optional<AlternateHandCast> findGrantedBlitzAlternateCast(
-            GameData gameData, UUID playerId, Card card, Integer xValue) {
+    private Optional<AlternateHandCast> findGrantedBlitzAlternateCast(
+            GameData gameData, UUID playerId, Card card, Integer xValue, Zone sourceZone) {
         if (card == null || card.isToken()) {
             return Optional.empty();
         }
@@ -2176,6 +2171,7 @@ public class GameQueryService {
                     CardEffect activeEffect = staticEffectConditionResolver.resolve(
                             gameData, permanent, playerId, effect);
                     if (activeEffect instanceof BlitzGrantingEffect grant
+                            && (sourceZone == Zone.HAND || !grant.fromHandOnly())
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
                             && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
@@ -2189,6 +2185,7 @@ public class GameQueryService {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof BlitzGrantingEffect grant
+                            && (sourceZone == Zone.HAND || !grant.fromHandOnly())
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.blitzGrantFilter(), null, gameData, playerId, null, null, xValue)
                             && (grant.blitzCost() != null || gameData.baseManaCostOf(card) != null)) {
@@ -2215,7 +2212,7 @@ public class GameQueryService {
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
                                                           Integer xValue) {
-        return handAlternativeCosts(gameData, playerId, card, xValue, Zone.HAND);
+        return handAlternativeCosts(gameData, playerId, card, xValue, gameData.castingSourceZone(playerId));
     }
 
     /**
@@ -2233,14 +2230,14 @@ public class GameQueryService {
         findGrantedProwlAlternateCast(gameData, playerId, card)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_PROWL, cast))
                 .ifPresent(costs::add);
-        findGrantedBlitzAlternateCast(gameData, playerId, card, xValue)
+        findGrantedBlitzAlternateCast(gameData, playerId, card, xValue, sourceZone)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ, cast))
                 .ifPresent(costs::add);
         List<GrantedAlternateCast> perpetual = gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of());
         for (int i = 0; i < perpetual.size(); i++) {
             costs.add(HandAlternativeCost.perpetual(i, perpetual.get(i)));
         }
-        findGrantedEvokeAlternateCast(gameData, playerId, card)
+        findGrantedEvokeAlternateCast(gameData, playerId, card, sourceZone)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_EVOKE, cast))
                 .ifPresent(costs::add);
         findGrantedFreerunningAlternateCast(gameData, playerId, card)
@@ -2426,8 +2423,9 @@ public class GameQueryService {
         return Optional.empty();
     }
 
-    /** The evoke a permanent of {@code playerId}'s grants {@code card}. */
-    private Optional<AlternateHandCast> findGrantedEvokeAlternateCast(GameData gameData, UUID playerId, Card card) {
+    /** The evoke a permanent of {@code playerId}'s grants {@code card} cast from {@code sourceZone}. */
+    private Optional<AlternateHandCast> findGrantedEvokeAlternateCast(GameData gameData, UUID playerId, Card card,
+                                                                      Zone sourceZone) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null || card.isToken()) {
             return Optional.empty();
@@ -2440,6 +2438,7 @@ public class GameQueryService {
                 CardEffect activeEffect = staticEffectConditionResolver.resolve(
                         gameData, permanent, playerId, effect);
                 if (activeEffect instanceof EvokeGrantingEffect grant
+                        && (sourceZone == Zone.HAND || !grant.fromHandOnly())
                         && predicateEvaluationService.matchesCardPredicate(
                         card, grant.evokeGrantFilter(), null, gameData, playerId)) {
                     return Optional.of(new AlternateHandCast(List.of(new ManaCastingCost(grant.evokeCost()))));

@@ -8,4 +8,7 @@ public interface EvokeGrantingEffect extends CardEffect {
     String evokeCost();
 
     CardPredicate evokeGrantFilter();
+
+    /** Whether only a spell cast from its controller's hand gains it. */
+    boolean fromHandOnly();
 }

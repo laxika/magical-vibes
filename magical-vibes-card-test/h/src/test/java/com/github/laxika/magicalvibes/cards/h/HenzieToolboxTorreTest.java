@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IvyElemental;
@@ -22,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HenzieToolboxTorre.class, AirElemental.class, GrizzlyBears.class,
-        IvyElemental.class, RiveteersRequisitioner.class, WorkshopWarchief.class, TorporOrb.class})
+        IvyElemental.class, RiveteersRequisitioner.class, WorkshopWarchief.class, TorporOrb.class,
+        FutureSight.class})
 class HenzieToolboxTorreTest extends BaseCardTest {
 
     @Test
@@ -198,5 +200,21 @@ class HenzieToolboxTorreTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature spell cast from the top of the library has blitz, wherever it is cast from")
+    void creatureCastFromTheLibraryHasBlitz() {
+        harness.addToBattlefield(player1, new HenzieToolboxTorre());
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new AirElemental(), new GrizzlyBears()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castNaming(HandAlternativeCost.Source.GRANTED_BLITZ.id(), () -> harness.castFromLibraryTop(player1));
+        resolveAllTriggers();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Air Elemental"), Keyword.HASTE)).isTrue();
     }
 }

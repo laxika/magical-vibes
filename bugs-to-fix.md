@@ -793,32 +793,6 @@ Fallen". It was not run during the review; the defect was confirmed by reading t
 
 ---
 
-## 502. Ashling, the Limitless grants evoke to Elemental spells cast from outside the hand, such as from the top of the library
-
-**Found:** 2026-12-22, card review of ECC 1 (Ashling, the Limitless).
-
-Ashling, the Limitless (ECC 1) says "Elemental permanent spells you cast from your hand gain evoke {4} as you cast
-them." An Elemental cast from any other zone doesn't gain evoke, so it can't be cast for {4}. An alternative cost
-applied by another effect is available only when that effect applies to the spell (CR 118.9).
-
-The engine offers the granted evoke whatever zone the spell is cast from. GameQueryService.handAlternativeCosts receives
-the source zone, but passes it only to manaPaymentAlternativeCosts. It calls findGrantedEvokeAlternateCast without the
-zone, and that method checks only the grant's card filter. SpellCastingService.castAlternativeCosts uses the same list
-for casts from the library top, exile and graveyards, so naming the granted evoke cost there is accepted. CastLegality's
-library-top check reads the same list, so the card is also shown as castable for {4}. With Ashling and Future Sight on
-the battlefield, a player can cast Air Elemental from the top of the library for {4}, and Ashling then copies it when it
-is sacrificed.
-
-The likely fix is to pass the source zone to findGrantedEvokeAlternateCast and return no grant unless it is Zone.HAND,
-or to add the zones it reaches to GrantEvokeToSpellsEffect. A commander cast from the command zone has no CastSource in
-castAlternativeCosts, so it is treated there as a cast from hand. That route should be checked at the same time. A
-card's own printed evoke must keep working from every zone it can be cast from (CR 702.74a).
-
-The failing test is in AshlingTheLimitlessTest: "An Elemental cast from the top of the library doesn't have the evoke
-granted to spells cast from hand". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 504. "Whenever you activate an ability of an artifact" doesn't trigger when the source was an artifact only because of an effect and was sacrificed to pay for the ability
 
 **Found:** 2026-12-22, card review of BRC 4 (Ashnod the Uncaring).

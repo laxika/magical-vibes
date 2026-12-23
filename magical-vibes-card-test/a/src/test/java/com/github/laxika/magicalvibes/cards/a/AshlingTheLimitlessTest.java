@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import java.util.ArrayList;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
@@ -334,5 +335,25 @@ class AshlingTheLimitlessTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, choice.options().stream()
                 .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("An Elemental commander cast from the command zone doesn't have the evoke granted to spells cast from hand")
+    void doesNotGrantEvokeToACommanderCastFromTheCommandZone() {
+        harness.addToBattlefield(player1, new AshlingTheLimitless());
+        AirElemental commander = new AirElemental();
+        gd.makeCommander(player1.getId(), commander);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(commander)));
+        harness.setHand(player1, List.of());
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
+                () -> gs.castCommander(gd, player1, commander.getId(),
+                        () -> gs.playCard(gd, player1, 0, null, null, null))))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(commander);
     }
 }

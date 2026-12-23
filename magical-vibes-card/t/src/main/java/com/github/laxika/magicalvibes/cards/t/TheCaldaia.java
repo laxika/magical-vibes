@@ -14,7 +14,7 @@ public class TheCaldaia extends Card {
 
     public TheCaldaia() {
         addStaticEffect(new GrantBlitzToSpellsEffect(
-                "{3}", new CardTypePredicate(CardType.CREATURE)));
+                "{3}", new CardTypePredicate(CardType.CREATURE)).onlyFromHand());
         addTrigger(Triggers.chaosEnsues(), ReturnCardFromGraveyardEffect.builder()
                 .destination(GraveyardChoiceDestination.HAND)
                 .filter(new CardTypePredicate(CardType.CREATURE))

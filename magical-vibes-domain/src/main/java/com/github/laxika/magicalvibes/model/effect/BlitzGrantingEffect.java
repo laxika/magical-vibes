@@ -8,6 +8,9 @@ public interface BlitzGrantingEffect extends CardEffect {
 
     CardPredicate blitzGrantFilter();
 
+    /** Whether only a spell cast from its controller's hand gains it. */
+    boolean fromHandOnly();
+
     /** Fixed blitz cost, or null when the card's mana cost is used. */
     String blitzCost();
 
