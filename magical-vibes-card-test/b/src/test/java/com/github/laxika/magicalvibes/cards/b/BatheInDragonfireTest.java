@@ -51,6 +51,7 @@ class BatheInDragonfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target your own creature and damages no other creature or player")
     void canTargetOwnCreatureWithoutDamagingOtherCreaturesOrPlayers() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ArashinWarBeast());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new ArashinWarBeast());
@@ -65,6 +66,7 @@ class BatheInDragonfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys a creature with exactly 4 toughness")
     void fourDamageIsLethalToCreatureWithExactlyFourToughness() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
 
@@ -75,6 +77,7 @@ class BatheInDragonfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new ThornwoodFalls());
         harness.setHand(player1, List.of(new BatheInDragonfire()));
@@ -85,6 +88,7 @@ class BatheInDragonfireTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage when its target leaves the battlefield before resolution")
     void doesNotDealDamageWhenTargetLeavesBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WhispererOfTheWilds());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new ArashinWarBeast());
