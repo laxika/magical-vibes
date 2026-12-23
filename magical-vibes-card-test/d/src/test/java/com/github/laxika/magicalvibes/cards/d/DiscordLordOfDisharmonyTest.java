@@ -265,7 +265,7 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
 
     /** A Discord copy of {@code original} as the ability exiles one named for part of it: castable only as that. */
     private Card prepareNamedCopy(Permanent discord, Card original, String name) {
-        Card copy = new CopySupport().createCopyCardWithAdventure(original);
+        Card copy = new CopySupport().createCardCopyToCast(original);
         gd.addToExile(player1.getId(), copy);
         gd.grantExilePlayPermission(copy.getId(), new ExilePlayPermissionEffect(player1.getId())
                 .withSpellFilter(new CardNamedPredicate(name)), null, player1.getId(),

@@ -180,8 +180,8 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         List<StackEntry> copies = new ArrayList<>();
         gameData.inCopyBatch(() -> {
             for (Permanent target : targets) {
-                Card copyCard = token ? copySupport.createTokenCopyCard(spellCard)
-                        : copySupport.createCopyCard(spellCard);
+                Card copyCard = token ? copySupport.createTokenCopyCard(spell)
+                        : copySupport.createCopyCard(spell);
                 UUID targetId = target.getId();
                 StackEntry copyEntry = copySupport.createCopyStackEntry(spell, copyCard, copierId, targetId,
                         spell.getDamageAssignments().isEmpty() ? Map.of() : Map.of(targetId, dividedDamage),

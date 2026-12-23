@@ -99,6 +99,53 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
                             StackEntry spellSnapshot, UUID castingPlayerId, Card spellCard, boolean singleCopy) {
         Card copyCard = copySupport.createCopyCard(spellSnapshot);
         boolean permanentSpell = isPermanentSpell(spellSnapshot.getEntryType());
+        applyCopyExceptions(e, spellSnapshot, copyCard, permanentSpell);
+        if (copyCard.hasOtherCardFace()) {
+            // Each face of a double-faced spell's copy has the copy effect's exceptions (CR 707.10g).
+            applyCopyExceptions(e, spellSnapshot, copyCard.getBackFaceCard(), permanentSpell);
+        }
+        StackEntry copyEntry = copySupport.createCopyStackEntry(spellSnapshot, copyCard, castingPlayerId, spellSnapshot.getTargetId());
+        if (e.startingLoyaltyFromX()) {
+            copyEntry.setStartingLoyalty(copyEntry.getXValue());
+        }
+        if (e.grantHasteToPermanentSpell() && permanentSpell) {
+            copyEntry.getGrantedKeywordsOnEntry().add(Keyword.HASTE);
+        }
+
+        PendingMayAbility retargetAbility = null;
+        if (e.mayChooseNewTargets() && psychicBattleSupport.targetIds(copyEntry).size() > 1) {
+            retargetAbility = psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), castingPlayerId,
+                    copyEntry);
+        } else if (e.mayChooseNewTargets()
+                && (copyEntry.getTargetId() != null || copyEntry.getTargetIds().size() == 1
+                || (copyEntry.getTargetCardIds() != null && copyEntry.getTargetCardIds().size() == 1))) {
+            retargetAbility = new PendingMayAbility(
+                    entry.getCard(),
+                    castingPlayerId,
+                    List.of(new CopySpellRetargetEffect()),
+                    GameText.builder()
+                            .text("Choose new targets for the copy of ")
+                            .ref(FaceDownVisibility.ref(gameData, spellCard))
+                            .text("?")
+                            .build(),
+                    copyCard.getId()
+            );
+        }
+        copySupport.addCopyToStack(gameData, copyEntry, singleCopy, retargetAbility);
+
+        gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
+        log.info("Game {} - copy of {} created for controller", gameData.id, spellCard.getName());
+
+        // A copy put on the stack at once with the original's targets makes each of them the target of a spell its
+        // controller controls; a staged copy does so when it is committed with its final targets.
+        if (retargetAbility == null && (copyEntry.getTargetId() != null || !copyEntry.getTargetIds().isEmpty())) {
+            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, copyEntry);
+        }
+    }
+
+    /** Gives {@code copyCard}, a face of the copy, the copy effect's exceptions to its copiable values. */
+    private static void applyCopyExceptions(CopyControllerCastSpellEffect e, StackEntry spellSnapshot, Card copyCard,
+                                            boolean permanentSpell) {
         if (e.tokenCopy() || (e.permanentSpellToken() && permanentSpell)) {
             copyCard.setToken(true);
         }
@@ -142,43 +189,6 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
         if (e.startingLoyaltyFromX()) {
             // The copy's starting loyalty is part of its copiable values; set it before the stack entry freezes the card.
             copyCard.setLoyalty(spellSnapshot.isXValueSetByCastTrigger() ? 0 : spellSnapshot.getXValue());
-        }
-        StackEntry copyEntry = copySupport.createCopyStackEntry(spellSnapshot, copyCard, castingPlayerId, spellSnapshot.getTargetId());
-        if (e.startingLoyaltyFromX()) {
-            copyEntry.setStartingLoyalty(copyEntry.getXValue());
-        }
-        if (e.grantHasteToPermanentSpell() && permanentSpell) {
-            copyEntry.getGrantedKeywordsOnEntry().add(Keyword.HASTE);
-        }
-
-        PendingMayAbility retargetAbility = null;
-        if (e.mayChooseNewTargets() && psychicBattleSupport.targetIds(copyEntry).size() > 1) {
-            retargetAbility = psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), castingPlayerId,
-                    copyEntry);
-        } else if (e.mayChooseNewTargets()
-                && (copyEntry.getTargetId() != null || copyEntry.getTargetIds().size() == 1
-                || (copyEntry.getTargetCardIds() != null && copyEntry.getTargetCardIds().size() == 1))) {
-            retargetAbility = new PendingMayAbility(
-                    entry.getCard(),
-                    castingPlayerId,
-                    List.of(new CopySpellRetargetEffect()),
-                    GameText.builder()
-                            .text("Choose new targets for the copy of ")
-                            .ref(FaceDownVisibility.ref(gameData, spellCard))
-                            .text("?")
-                            .build(),
-                    copyCard.getId()
-            );
-        }
-        copySupport.addCopyToStack(gameData, copyEntry, singleCopy, retargetAbility);
-
-        gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
-        log.info("Game {} - copy of {} created for controller", gameData.id, spellCard.getName());
-
-        // A copy put on the stack at once with the original's targets makes each of them the target of a spell its
-        // controller controls; a staged copy does so when it is committed with its final targets.
-        if (retargetAbility == null && (copyEntry.getTargetId() != null || !copyEntry.getTargetIds().isEmpty())) {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, copyEntry);
         }
     }
 

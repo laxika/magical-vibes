@@ -976,9 +976,13 @@ public class Permanent {
     }
 
     private static Card tokenVersionOf(Card card) {
-        if (card.isToken()) return card;
+        // A double-faced token is a token with either face up (CR 707.10g).
+        Card otherFace = card.hasOtherCardFace() ? card.getBackFaceCard() : null;
+        boolean otherFaceIsToken = otherFace == null || otherFace.isToken();
+        if (card.isToken() && otherFaceIsToken) return card;
         Card token = card.createRuntimeCopy();
         token.setToken(true);
+        if (!otherFaceIsToken) token.setBackFaceCard(tokenVersionOf(otherFace));
         token.freeze();
         return token;
     }

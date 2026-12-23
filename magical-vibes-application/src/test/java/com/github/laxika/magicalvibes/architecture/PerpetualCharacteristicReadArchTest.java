@@ -71,7 +71,7 @@ class PerpetualCharacteristicReadArchTest {
             "PermanentCopierService#applyCloneCopy", // builds a copy (CR 707.2)
             "CopySupport#createCopyCard", // builds a copy (CR 707.2)
             "CopySpellEffectHandler#createCopy", // builds a copy (CR 707.2)
-            "CopyControllerCastSpellEffectHandler#createCopy", // builds a copy (CR 707.2)
+            "CopyControllerCastSpellEffectHandler#applyCopyExceptions", // builds a copy (CR 707.2)
             "ExileNormalCostCopySupport#beginXValueChoice", // reads a copy's cost
             "TokenCopySupport#buildTokenCopyCard", // builds a copy (CR 707.2)
             "LudevicCopySupport#applyCopy", // builds a copy (CR 707.2)

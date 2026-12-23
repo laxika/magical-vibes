@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DeferredSpellCopy;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -168,7 +167,7 @@ public class CopySupport {
 
         int additionalCopies = gameQueryService.countAdditionalSpellCopies(gameData, copyEntry.getControllerId());
         for (int i = 0; i < additionalCopies; i++) {
-            Card extraCopyCard = createCopyCard(copyEntry.getCard());
+            Card extraCopyCard = createCopyCard(copyEntry);
             StackEntry extraCopy = createCopyStackEntry(
                     copyEntry, extraCopyCard, copyEntry.getControllerId(), copyEntry.getTargetId());
             PendingMayAbility extraPrompt = hasTargets(extraCopy)
@@ -437,10 +436,17 @@ public class CopySupport {
                 // The parts of a division are the copy's targets as they are the original's.
                 source.isTargetIdsFromAssignments() ? null : sourceTargetIds
         );
-        if (source.getTargetingCard() != source.getCard()) {
+        if (isPermanentSpell(source) && hasBackFaceUp(source) && copyCard.hasOtherCardFace()) {
+            // The copy of a spell with its back face up is created with its back face up (CR 707.10g).
+            copy.setCastTransformed(true);
+            copy.setCastCard(copyCard.createRuntimeCopyWithFace(copyCard.getBackFaceCard()));
+        } else if (source.getTargetingCard() != source.getCard()) {
             copy.setCastCard(copyCard.createRuntimeCopyWithFace(source.getTargetingCard()));
         }
         copy.setCopy(true);
+        // A copy of an Adventure or Omen spell is one too (CR 716.3c, 721.3c).
+        copy.setCastWithAdventure(source.isCastWithAdventure());
+        copy.setCastWithOmen(source.isCastWithOmen());
         copy.copyCardStaysFrom(source);
         if (source.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || source.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
@@ -471,6 +477,7 @@ public class CopySupport {
         copy.setExiledCostCardId(source.getExiledCostCardId());
         copy.setExiledCostCardSnapshot(source.getExiledCostCardSnapshot());
         copy.setActivatedAbilityExiledCardIds(source.getActivatedAbilityExiledCardIds());
+        copy.setActivatedAbilityExiledCards(source.getActivatedAbilityExiledCards());
         copy.setCardsMilledAsActivationCost(source.getCardsMilledAsActivationCost());
         copy.setDelvedCardIds(source.getDelvedCardIds());
         copy.setDelvedCards(source.getDelvedCards());
@@ -561,10 +568,12 @@ public class CopySupport {
 
     /**
      * A copy of the card {@code original} to be cast (CR 707.12): {@link #createCopyCard(Card)}, keeping a modal
-     * double-faced card's back face, as its caster chooses the face the copy is cast as (CR 712.8b).
+     * double-faced card's back face and an Adventure or Omen (CR 716.2b, 721.2b), as its caster chooses the face the
+     * copy is cast as (CR 712.8b, 716.3, 721.3).
      */
     public Card createCardCopyToCast(Card original) {
         Card copy = createCopyCard(original, false);
+        copy.copyInsetFrameFrom(original);
         if (original.isModalDoubleFaced() && original.getBackFaceCard() != null) {
             copy.setBackFaceCard(original.getBackFaceCard());
             copy.setModalDoubleFaced(true);
@@ -573,35 +582,55 @@ public class CopySupport {
     }
 
     /**
-     * {@link #createCopyCard(Card)} that keeps an adventurer card's Adventure, so the copy may be cast as that
-     * Adventure (CR 716.3): Discord, Lord of Disharmony's copy of a card named for its Adventure.
-     */
-    public Card createCopyCardWithAdventure(Card original) {
-        Card copy = createCopyCard(original, false);
-        original.getCastingOption(AdventureCast.class).ifPresent(adventure -> {
-            copy.setBackFaceCard(original.getBackFaceCard());
-            copy.addCastingOption(adventure);
-        });
-        return copy;
-    }
-
-    /**
      * A new card with the copiable values of {@code spell}. Those of a face-down spell are only the characteristics
-     * listed for it (CR 707.2, 708.2), so the copy is a nameless 2/2, with ward {2} for disguise (CR 702.168a).
+     * listed for it (CR 707.2, 708.2), so the copy is a nameless 2/2, with ward {2} for disguise (CR 702.168a). A
+     * double-faced permanent spell gives both faces (CR 707.10g): the copy's front face, with the copy of the back face
+     * as its back face, whichever {@code spell} has up; {@link #createCopyStackEntry} puts it on the stack with the same
+     * face up. A permanent spell's Adventure, Omen or prepare spell is copied too (CR 716.2b, 721.2b, 723.2b).
      */
     public Card createCopyCard(StackEntry spell) {
         if (!spell.isCastFaceDown()) {
-            return createCopyCard(spell.getCard());
+            return isPermanentSpell(spell) ? createPermanentSpellCopyCard(spell) : createCopyCard(spell.getCard());
         }
         Card copy = createCopyCard(CastingPermissionService.faceDownSpellCharacteristics(spell.getCard()));
         copy.setKeywords(EnumSet.noneOf(Keyword.class));
         return spell.isCastWithDisguise() ? PermanentCopierService.withWardTwo(copy) : copy;
     }
 
-    /** {@link #createCopyCard(StackEntry)} as a token. */
+    private Card createPermanentSpellCopyCard(StackEntry spell) {
+        Card physical = spell.getPhysicalCard();
+        if (!physical.hasOtherCardFace()) {
+            Card copy = createCopyCard(spell.getCard());
+            copy.copyInsetFrameFrom(spell.getCard());
+            return copy;
+        }
+        boolean backFaceUp = hasBackFaceUp(spell);
+        Card copy = createCopyCard(backFaceUp ? physical : spell.getCard());
+        copy.setBackFaceCard(createCopyCard(backFaceUp && physical.getBackFaceCard().hasName(spell.getCard().getName())
+                ? spell.getCard() : physical.getBackFaceCard()));
+        copy.setModalDoubleFaced(physical.isModalDoubleFaced());
+        return copy;
+    }
+
+    private static boolean isPermanentSpell(StackEntry spell) {
+        return switch (spell.getEntryType()) {
+            case CREATURE_SPELL, ENCHANTMENT_SPELL, ARTIFACT_SPELL, PLANESWALKER_SPELL, BATTLE_SPELL -> true;
+            case TRIGGERED_ABILITY, ACTIVATED_ABILITY, INSTANT_SPELL, SORCERY_SPELL -> false;
+        };
+    }
+
+    /** Whether {@code spell} was put on the stack with its back face up (CR 712.8a, 712.8c). */
+    private static boolean hasBackFaceUp(StackEntry spell) {
+        return spell.isCastTransformed() || spell.isCastWithDisturb();
+    }
+
+    /** {@link #createCopyCard(StackEntry)} as a token, each of its faces. */
     public Card createTokenCopyCard(StackEntry spell) {
         Card copy = createCopyCard(spell);
         copy.setToken(true);
+        if (copy.hasOtherCardFace()) {
+            copy.getBackFaceCard().setToken(true);
+        }
         return copy;
     }
 

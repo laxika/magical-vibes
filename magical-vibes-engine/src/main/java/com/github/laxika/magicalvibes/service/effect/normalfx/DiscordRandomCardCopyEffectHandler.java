@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CatalogEntry;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -110,8 +109,8 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
         if (name.backFace()) {
             return copySupport.createCopyCard(card.createRuntimeCopyWithFace(card.getBackFaceCard()));
         }
-        return name.castName() != null && card.getCastingOption(AdventureCast.class).isPresent()
-                ? copySupport.createCopyCardWithAdventure(card) : copySupport.createCopyCard(card);
+        return name.castName() != null && card.hasInsetSpell()
+                ? copySupport.createCardCopyToCast(card) : copySupport.createCopyCard(card);
     }
 
     /**
@@ -142,7 +141,7 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
                 Card card = catalogEntry.printing().createCard();
                 if (card.isModalDoubleFaced()) {
                     byName.put(back.name(), new CardName(catalogEntry.printing(), true));
-                } else if (card.getCastingOption(AdventureCast.class).isPresent()) {
+                } else if (card.hasInsetSpell()) {
                     byName.put(back.name(), new CardName(catalogEntry.printing(), false, back.name()));
                 }
             }

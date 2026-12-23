@@ -5611,37 +5611,6 @@ green mana". It has not been run yet; the defect was found by reading the code.
 
 ---
 
-## 618. A copy of a double-faced permanent spell has no other face, so the token it becomes can't transform
-
-**Found:** 2026-12-23, card review of MID 42 (Baithook Angler // Hook-Haunt Drifter).
-
-Baithook Angler (MID 42) is a transforming double-faced card whose back face is Hook-Haunt Drifter. If an effect creates
-a copy of a double-faced permanent spell, the copy is also a double-faced permanent spell with both faces, it is created
-with the same face up as the original, and the token it becomes is a double-faced token (CR 707.10g). Permanents
-represented by double-faced tokens can transform (CR 701.27a). When a Baithook Angler spell is copied with Double Major
-and Moonmist ("Transform all Humans") then resolves, both the original and the token must become Hook-Haunt Drifter.
-
-Instead the token stays Baithook Angler. CopyControllerCastSpellEffectHandler.createCopy builds the copy's card with
-CopySupport.createCopyCard, which copies the name, types, abilities and other values of the face on the stack but never
-sets the back face card. The token made by Permanent.becomeTokenFromCopiedSpell therefore has an original card without a
-back face, and TransformAllEffectHandler has nothing to turn it to. Token copies of permanents are not affected, because
-TokenCopySupport.buildTokenCopyCard does copy the back face.
-
-A spell cast transformed has the same defect. CopySupport.createCopyStackEntry doesn't carry over the castWithDisturb or
-castTransformed state, and the copied card has only the back face's characteristics. The token of a copied disturb spell
-looks like Hook-Haunt Drifter but isn't marked transformed and has no front face. Every transforming double-faced
-permanent spell copied through CopySupport is affected.
-
-The likely fix is for the copy of a permanent spell to be built from the spell's physical card with both faces, applying
-the effect's copy exceptions to each face, and for createCopyStackEntry to record that the copy has its back face up
-when the original does. The mana value of a copy that has its back face up must be checked against CR 202.3b at the same
-time, because StackEntry.isCastTransformedNonmodal would otherwise give it the front face's mana value.
-
-The failing test is BaithookAnglerTest, "The token a copy of a Baithook Angler spell becomes is double-faced and can
-transform". It was added from reading the code and has not been run.
-
----
-
 ## 620. A land tapped for a mana ability that produces no mana still triggers abilities that watch for a land being tapped for mana
 
 **Found:** 2026-12-23, card review of HBG 266 (Baldur's Gate).
