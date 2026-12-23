@@ -4,12 +4,15 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEachOpponentEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -21,6 +24,7 @@ public class CreateTokensAttackingEachOpponentEffectHandler implements NormalEff
     private final PermanentControlSupport permanentControlSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
+    private final ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetsHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -58,11 +62,19 @@ public class CreateTokensAttackingEachOpponentEffectHandler implements NormalEff
                 return;
             }
             entry.getCreatedPermanentIds().addAll(createdIds);
+            List<UUID> attackingIds = new ArrayList<>();
             for (UUID createdId : createdIds) {
                 Permanent created = gameQueryService.findPermanentById(gameData, createdId);
                 if (created != null && created.getCard().hasType(CardType.CREATURE) && created.isAttacking()) {
-                    created.setAttackTarget(opponentId);
+                    attackingIds.add(createdId);
+                    if (!create.orTheirPlaneswalkers()) {
+                        created.setAttackTarget(opponentId);
+                    }
                 }
+            }
+            if (create.orTheirPlaneswalkers()) {
+                attackTargetsHandler.enteredAttacking(gameData, entry.getControllerId(), attackingIds,
+                        new AttackTargetRestriction.Side(opponentId, true));
             }
         }
     }

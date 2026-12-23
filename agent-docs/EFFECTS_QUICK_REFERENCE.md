@@ -2938,7 +2938,7 @@ no longer in the graveyard, nothing is exiled.
 - `CreateTokenCopyOfTargetPermanentEffect.tappedAttackingWithAttackTargetChoice(nonlegendary, exileAtEndOfCombat)` asks for each token's player or planeswalker attack target and supports Delina, Wild Mage's nonlegendary copies and end-of-combat exile.
 
 - `CreateTokensForEachOpponentAttackingEffect(CreateTokenEffect token)` - the controller creates the wrapped token batch for each opponent; creature tokens receive a one-shot requirement to attack that opponent this turn if able (Furygale Flocking)
-- `CreateTokensAttackingEachOpponentEffect(CreateTokenEffect token)` - the ability controller creates the wrapped token count for each opponent; each created creature token is tapped and attacking that opponent
+- `CreateTokensAttackingEachOpponentEffect(CreateTokenEffect token)` / `.orTheirPlaneswalkers(token)` - the ability controller creates the wrapped token count for each opponent; each created creature token is tapped and attacking that opponent (or a planeswalker they control)
 
 - `CreateTokenOfChosenColorAndSubtypeEffect()` — create one 2/2 creature token using the source permanent's chosen color and chosen creature subtype; the token has no keyword abilities. `CreateTokenOfChosenColorAndSubtypeEffect(DynamicAmount power, DynamicAmount toughness)` supports dynamic token size; the `(int power, int toughness, Map<CardColor, CardSubtype> subtypeByColor)` form maps the source's chosen color to a subtype instead, for paired color/type choices such as Sarpadian Empires, Vol. VII. Used by Volrath's Laboratory, Sarpadian Empires, Vol. VII, and Riptide Replicator
 

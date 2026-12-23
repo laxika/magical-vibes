@@ -1129,31 +1129,6 @@ and restriction unchanged".
 
 ---
 
-## 82. Adeline, Resplendent Cathar's Human token can be put onto the battlefield attacking a battle
-
-**Found:** 2026-12-22, card review of MID 1 (Adeline, Resplendent Cathar).
-
-Adeline, Resplendent Cathar says "Whenever you attack, for each opponent, create a 1/1 white Human creature token that's
-tapped and attacking that player or a planeswalker they control." CR 508.4 lets the controller of a creature put onto
-the battlefield attacking choose among defending players, their planeswalkers and the battles they protect only when the
-effect doesn't specify what it's attacking. Adeline's effect does specify it, so a battle is never a legal choice.
-
-The card uses CreateTokensAttackingEffect(1, humanToken), which carries no attack restriction.
-CreateTokensAttackingEffectHandler.resolve calls ChooseAttackTargetsForCreatedTokensEffectHandler.createdTokensAttack
-without a side, so chooseAttackTargets runs with a null side and adds every battle an opponent protects to the choices.
-With an opponent protecting a Siege and controlling no planeswalker, the controller is prompted and may pick the Siege,
-when the token should attack the opponent without a prompt.
-
-The likely fix is to give the token creation the restriction AttackTargetRestriction.playerOrTheirPlaneswalkers already
-describes. chooseAttackTargets already honors an AttackTargetRestriction.Side with planeswalkersTheyControl set, but
-CreateTokensAttackingEffect has no parameter for it and the CreateTokenEffect constructor rejects a restriction that
-allows planeswalkers. An effect that creates the token for each opponent and passes that opponent's Side with
-planeswalkers allowed would also give the right result with several opponents.
-
-The failing test is AdelineResplendentCatharTest, "The token can't attack a battle the opponent protects".
-
----
-
 ## 83. Adherent's Heirloom ignores Kindred cards when it determines the most prevalent creature type in your library
 
 **Found:** 2026-12-22, card review of YECL 29 (Adherent's Heirloom).

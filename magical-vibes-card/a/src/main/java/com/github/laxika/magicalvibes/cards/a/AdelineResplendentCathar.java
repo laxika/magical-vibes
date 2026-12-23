@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEachOpponentEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -29,6 +29,7 @@ public class AdelineResplendentCathar extends Card {
 
         CreateTokenEffect humanToken = new CreateTokenEffect(
                 1, "Human", 1, 1, CardColor.WHITE, List.of(CardSubtype.HUMAN), true);
-        addTrigger(Triggers.youAttack(), new CreateTokensAttackingEffect(1, humanToken));
+        addTrigger(Triggers.youAttack(),
+                CreateTokensAttackingEachOpponentEffect.orTheirPlaneswalkers(humanToken));
     }
 }
