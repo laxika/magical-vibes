@@ -20,7 +20,7 @@ public class AzorsElocutors extends Card {
                 PutCountersEffect.onSelf(CounterType.FILIBUSTER),
                 new ConditionalEffect(new SourceCounterThreshold(5, CounterType.FILIBUSTER), new WinGameEffect())));
 
-        addTrigger(Triggers.youAreDealtDamage(),
+        addTrigger(Triggers.sourceDealsDamageToYou(),
                 RemoveCountersEffect.fromSelf(CounterType.FILIBUSTER, 1));
     }
 }

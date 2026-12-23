@@ -1006,8 +1006,8 @@ public class DamageTriggers {
 
     /**
      * Handles {@code ON_CONTROLLER_DEALT_DAMAGE} — "Whenever you're dealt damage, ...".
-     * Fires once per damage source (per the CR ruling that simultaneous sources trigger separately),
-     * carrying the amount so an {@code EventValue} amount ("put that many counters") can read it.
+     * Fires once for all the damage dealt at once, however many sources dealt it ("whenever a source deals
+     * damage to you" is {@link Triggers#sourceDealsDamageToYou()}), carrying the amount so an {@code EventValue} amount ("put that many counters") can read it.
      * Scans the damaged player's own battlefield.
      * <p>
      * Also handles {@code ON_CONTROLLER_DEALT_DAMAGE_BY_OPPONENT} — "Whenever a source an
