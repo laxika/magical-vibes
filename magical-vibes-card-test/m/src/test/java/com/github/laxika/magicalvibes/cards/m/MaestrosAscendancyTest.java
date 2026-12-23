@@ -179,7 +179,7 @@ class MaestrosAscendancyTest extends BaseCardTest {
     @Test
     @DisplayName("Each copy grants a separate use during the turn")
     void multipleCopiesAllowMultipleCasts() {
-        harness.addToBattlefield(player1, new MaestrosAscendancy());
+        Permanent ascendancy = harness.addToBattlefieldAndReturn(player1, new MaestrosAscendancy());
         harness.addToBattlefield(player1, new MaestrosAscendancy());
         harness.setHand(player1, List.of());
         Permanent firstSacrifice = addCreatureReady(player1, new GrizzlyBears());
@@ -190,8 +190,9 @@ class MaestrosAscendancyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         prepareMainPhase();
 
-        harness.castFromGraveyardWithSacrifices(
-                player1, 0, player2.getId(), List.of(firstSacrifice.getId()));
+        harness.castFromGraveyardThrough("filtered-permission:" + ascendancy.getId(),
+                () -> harness.castFromGraveyardWithSacrifices(
+                        player1, 0, player2.getId(), List.of(firstSacrifice.getId())));
         harness.passBothPriorities();
         harness.castFromGraveyardWithSacrifices(
                 player1, 0, player2.getId(), List.of(secondSacrifice.getId()));

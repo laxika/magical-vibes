@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.LastKnownInformation;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -149,7 +150,7 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
         if (source != null) {
             sourceSnapshot = new Permanent(source);
             sourceSnapshot.setCard(permanentRemovalService.getObject().snapshotEffectivePermanentCard(gameData, source));
-            permanentRemovalService.getObject().recordLastKnownPowerAndToughness(gameData, sourceSnapshot, source);
+            LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, sourceSnapshot, source);
             sourceSnapshot.setLastKnownColors(Set.copyOf(gameQueryService.getEffectiveColors(gameData, source)));
         }
         Permanent announcedSourceSnapshot = sourceSnapshot;

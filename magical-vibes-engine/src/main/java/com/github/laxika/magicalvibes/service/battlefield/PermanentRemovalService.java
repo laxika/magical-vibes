@@ -251,34 +251,6 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, the power and toughness {@code permanent}
-     * has right now and what it adds to its power when it stations a permanent, for a later look at it as it last
-     * existed (CR 608.2h). A permanent that isn't a creature has no power or toughness, whatever is printed on it
-     * (CR 208.3), so it records 0.
-     */
-    public void recordLastKnownPowerAndToughness(GameData gameData, Permanent lastKnown, Permanent permanent) {
-        boolean creature = gameQueryService.isCreature(gameData, permanent);
-        lastKnown.setLastKnownPower(creature ? gameQueryService.getEffectivePower(gameData, permanent) : 0);
-        lastKnown.setLastKnownToughness(creature ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0);
-        lastKnown.setLastKnownStationPowerBonus(creature
-                ? gameQueryService.stationPowerBonus(gameData, permanent) : 0);
-    }
-
-    /**
-     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, which of the keywords that shape damage
-     * {@code permanent} has right now, none included (CR 608.2h).
-     */
-    public void recordLastKnownDamageKeywords(GameData gameData, Permanent lastKnown, Permanent permanent) {
-        Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-        for (Keyword keyword : GameQueryService.LAST_KNOWN_DAMAGE_KEYWORDS) {
-            if (gameQueryService.hasKeyword(gameData, permanent, keyword)) {
-                keywords.add(keyword);
-            }
-        }
-        lastKnown.setLastKnownKeywords(Set.copyOf(keywords));
-    }
-
-    /**
      * Records on {@code permanent} how many Auras and Equipment are attached to it right now, so
      * a snapshot taken before it leaves can later answer "as long as it is equipped" from last-known
      * information (CR 608.2h).
@@ -333,8 +305,8 @@ public class PermanentRemovalService {
                 if (controllerId == null) continue;
                 Permanent snapshot = new Permanent(permanent);
                 snapshot.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
-                recordLastKnownPowerAndToughness(gameData, snapshot, permanent);
-                recordLastKnownDamageKeywords(gameData, snapshot, permanent);
+                LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, snapshot, permanent);
+                LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, snapshot, permanent);
                 recordLastKnownAttachmentCounts(gameData, snapshot);
                 snapshot.setCard(snapshotEffectivePermanentCard(gameData, permanent));
                 snapshotEffectiveSubtypes(gameData, snapshot);
@@ -1236,7 +1208,7 @@ public class PermanentRemovalService {
         gameData.rulesEvents.beginBatch();
         try {
             ZoneChangeCounterSupport.preserve(gameData, target);
-            recordLastKnownPowerAndToughness(gameData, target, target);
+            LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, target, target);
             snapshotChosenPermanentStats(gameData, target);
             // Replacement effect: exile instead of going to graveyard (CR 614.6)
             if (tryApplyExileReplacementEffect(gameData, target, true, "going to the graveyard")) {
@@ -2328,7 +2300,7 @@ public class PermanentRemovalService {
                     target.setLastKnownToughness(removalSnapshot.getLastKnownToughness());
                     target.setLastKnownStationPowerBonus(removalSnapshot.getLastKnownStationPowerBonus());
                 } else {
-                    recordLastKnownPowerAndToughness(gameData, target, target);
+                    LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, target, target);
                 }
                 target.setLastKnownColors(removalSnapshot != null
                         ? gameData.colorsOf(removalSnapshot.getCard())
@@ -2340,7 +2312,7 @@ public class PermanentRemovalService {
                 if (removalSnapshot != null && removalSnapshot.getLastKnownKeywords() != null) {
                     target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
                 } else {
-                    recordLastKnownDamageKeywords(gameData, target, target);
+                    LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, target, target);
                 }
                 Card lastKnownCard = removalSnapshot != null ? removalSnapshot.getCard()
                         : snapshotEffectivePermanentCard(gameData, target);

@@ -843,8 +843,8 @@ public class DepartureService {
         Permanent permanent = departing.permanent();
         Permanent lastKnown = new Permanent(permanent);
         lastKnown.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
-        permanentRemovalService.recordLastKnownPowerAndToughness(gameData, lastKnown, permanent);
-        permanentRemovalService.recordLastKnownDamageKeywords(gameData, lastKnown, permanent);
+        LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, lastKnown, permanent);
+        LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, lastKnown, permanent);
         permanentRemovalService.recordLastKnownAttachmentCounts(gameData, lastKnown);
         for (StackEntry stackEntry : gameData.stack) {
             Permanent stackSource = stackEntry.getSourcePermanentSnapshot();
