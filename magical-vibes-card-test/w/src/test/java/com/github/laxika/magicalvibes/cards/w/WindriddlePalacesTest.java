@@ -135,7 +135,9 @@ class WindriddlePalacesTest extends BaseCardTest {
     @DisplayName("A land played from another player's library stays owned by that player")
     void landPlayedFromOpponentsLibraryStaysOwnedByThatPlayer() {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        harness.setLibrary(player2, List.of(new Forest()));
+        Forest topLand = new Forest();
+        topLand.setOwnerId(player2.getId()); // stamped at game setup in a real game
+        harness.setLibrary(player2, List.of(topLand));
 
         harness.castFromLibraryTopOf(player1, player2);
 

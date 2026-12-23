@@ -6,11 +6,14 @@ import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.cards.d.DrannithMagistrate;
 import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.e.ExperimentalFrenzy;
+import com.github.laxika.magicalvibes.cards.h.HiddenNursery;
 import com.github.laxika.magicalvibes.cards.j.JungleBasin;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.cards.v.Vesuva;
 import com.github.laxika.magicalvibes.cards.v.VolcanicOffering;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -32,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SenTriplets.class, Shock.class, ProdigalPyromancer.class, Forest.class, GrizzlyBears.class,
         Evangelize.class, VolcanicOffering.class, JungleBasin.class, ExperimentalFrenzy.class,
-        DrannithMagistrate.class})
+        DrannithMagistrate.class, HiddenNursery.class, Spelunking.class, Vesuva.class})
 class SenTripletsTest extends BaseCardTest {
 
     /** Resolve Sen Triplets' upkeep trigger with {@code target} chosen; play1 controls Sen. */
@@ -366,5 +369,46 @@ class SenTripletsTest extends BaseCardTest {
 
         assertThat(harness.getConn1().getMessagesContaining("\"opponentHand\""))
                 .anyMatch(message -> message.contains("Shock"));
+    }
+
+    @Test
+    @DisplayName("A land from the opponent's hand that asks how it enters stays with the player who played it")
+    void landFromOpponentsHandThatPausesItsEntryIsStillTheirs() {
+        HiddenNursery nursery = new HiddenNursery();
+        playOpponentsLand(nursery, new Spelunking());
+        harness.handleListChoice(player1, "Untapped");
+
+        assertPlayedLandStaysAndKeepsItsOwner(findPermanent(player1, "Hidden Nursery"), nursery);
+    }
+
+    @Test
+    @DisplayName("A copying land from the opponent's hand stays with the player who played it")
+    void copyingLandFromOpponentsHandIsStillTheirs() {
+        Vesuva vesuva = new Vesuva();
+        Permanent forest = playOpponentsLand(vesuva, new Forest());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, forest.getId());
+
+        Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard() == vesuva).findFirst().orElseThrow();
+        assertPlayedLandStaysAndKeepsItsOwner(copy, vesuva);
+    }
+
+    /** {@code land}, owned by the opponent, played from their hand with {@code own} on the player's battlefield. */
+    private Permanent playOpponentsLand(Card land, Card own) {
+        land.setOwnerId(player2.getId());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(land));
+        lockOpponent(player2);
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, own);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.playLand(player1, 0));
+        return permanent;
+    }
+
+    private void assertPlayedLandStaysAndKeepsItsOwner(Permanent played, Card land) {
+        assertThat(gd.deriveControllerOf(played.getId())).isEqualTo(player1.getId());
+        assertThat(gd.defaultControllerOf(played.getId())).isEqualTo(player2.getId());
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(land);
     }
 }

@@ -400,10 +400,6 @@ public class SpellCastingService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport graveyardReturnSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     record BeheldCardPayment(Card card, UUID ownerId) {}
@@ -2774,12 +2770,6 @@ public class SpellCastingService {
             if (physical != null && cardIdsBefore.contains(physical.getId()) && !entry.isCopy()
                     && playerId.equals(entry.getControllerId())) {
                 entry.setOwnerIdOverride(handOwnerId);
-            }
-        }
-        for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
-            if (cardIdsBefore.contains(permanent.getOriginalCard().getId())
-                    && !gameData.stolenCreatures.containsKey(permanent.getId())) {
-                graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), playerId, handOwnerId);
             }
         }
     }
@@ -10774,7 +10764,7 @@ public class SpellCastingService {
             if (gameData.announcedCastPermissionId != null) {
                 throw new IllegalStateException("Only a cast names a cast permission");
             }
-            playLandFromLibraryTop(gameData, player, library, libraryOwnerId, physicalCard, face, modeEncoding);
+            playLandFromLibraryTop(gameData, player, library, physicalCard, face, modeEncoding);
             return;
         }
         if (!castFaceDown && !request.adventure() && gameData.announcedCastPermissionId == null
@@ -10895,11 +10885,11 @@ public class SpellCastingService {
 
 
     /**
-     * Plays the land {@code landFace} of {@code physicalCard}, the top card of {@code libraryOwnerId}'s library, as a
+     * Plays the land {@code landFace} of {@code physicalCard}, the top card of {@code library}, as a
      * permission to play lands from there allows: a special action, not a cast (CR 116.2a). A land played from another
      * player's library enters under its player's control and stays its owner's (CR 110.2).
      */
-    private void playLandFromLibraryTop(GameData gameData, Player player, List<Card> library, UUID libraryOwnerId,
+    private void playLandFromLibraryTop(GameData gameData, Player player, List<Card> library,
                                         Card physicalCard, Card landCharacteristics, int modeEncoding) {
         UUID playerId = player.getId();
         Card landFace = landCharacteristics;
@@ -10932,11 +10922,6 @@ public class SpellCastingService {
             return;
         }
         battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, Zone.LIBRARY);
-        if (!playerId.equals(libraryOwnerId) && gameData.playerIds.contains(libraryOwnerId)
-                && !gameData.stolenCreatures.containsKey(permanent.getId())
-                && gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent)) {
-            graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), playerId, libraryOwnerId);
-        }
         // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
         // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
         boolean landEntered = !gameData.interaction.isAwaitingInput()

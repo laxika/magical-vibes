@@ -117,8 +117,21 @@ public class ResolvedPermanentSpellEntrySupport {
      */
     private void keepWithNonOwnerController(GameData gameData, UUID controllerId, Permanent permanent,
                                             StackEntry entry) {
-        UUID ownerId = entry.getOwnerIdOverride();
-        if (entry.isCopy() || ownerId == null || ownerId.equals(controllerId)
+        if (!entry.isCopy()) {
+            keepWithNonOwnerController(gameData, controllerId, permanent, entry.getOwnerIdOverride());
+        }
+    }
+
+    /**
+     * A land played from another player's zone (their hand, library or a card of theirs in exile) stays with the
+     * player it entered under and its owner's (CR 108.3, 110.2), recorded as it enters, whatever its entry waited for.
+     */
+    public void keepPlayedLand(GameData gameData, UUID controllerId, Permanent permanent) {
+        keepWithNonOwnerController(gameData, controllerId, permanent, gameData.ownerOf(permanent.getOriginalCard()));
+    }
+
+    private void keepWithNonOwnerController(GameData gameData, UUID controllerId, Permanent permanent, UUID ownerId) {
+        if (ownerId == null || ownerId.equals(controllerId)
                 || !gameData.playerIds.contains(ownerId)
                 || gameData.stolenCreatures.containsKey(permanent.getId())) {
             return;

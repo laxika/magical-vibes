@@ -584,6 +584,9 @@ public class BattlefieldPlacementService {
             resolvedPermanentSpellEntrySupport.applyCastContext(gameData, controllerId, permanent,
                     request.sourceStackEntry());
         }
+        if (request.landPlayZone() != null && resolvedPermanentSpellEntrySupport != null) {
+            resolvedPermanentSpellEntrySupport.keepPlayedLand(gameData, controllerId, permanent);
+        }
         // "As this enters, you may reveal a [subtype] card from your hand; if you don't, it enters
         // tapped", or "you may pay life". Must run after the permanent is on the battlefield so we can reference/tap it.
         askToKeepUntapped(gameData, controllerId, permanent, entersTappedUnless);

@@ -97,7 +97,7 @@ Owner: `BattlefieldPlacementService.entersWithPrintedAbilities`, `CloneService`,
 Why: a Clone under Humility was offered its copy and a land under Alpine Moon its life payment.
 
 ### A permanent spell's after-entry steps run as its permanent enters (CR 614.12a)
-What a resolving permanent spell hands its permanent (non-owner control, suspend haste, dash, escape links, sneak attack, warp, behold, evoke/prowl/madness/spectacle) runs inside placement for the request's `sourceStackEntry`; a paused entry resumes through `finishResumedEntry` (log, entry abilities, gift and sacrificed card on the triggers), never its own `place` + `handleCreatureEnteredBattlefield`.
+What a resolving permanent spell hands its permanent (non-owner control, suspend haste, dash, escape links, sneak attack, warp, behold, evoke/prowl/madness/spectacle) runs inside placement for the request's `sourceStackEntry`; a paused entry resumes through `finishResumedEntry` (log, entry abilities, gift and sacrificed card on the triggers), never its own `place` + `handleCreatureEnteredBattlefield`. A land played from another player's zone is recorded as its owner's there too (`keepPlayedLand`).
 Owner: `ResolvedPermanentSpellEntrySupport`, `BattlefieldPlacementService.completePlacement`.
 Why: steps left in stack resolution were skipped when riot or devour paused the entry (a dashed riot creature stayed).
 
