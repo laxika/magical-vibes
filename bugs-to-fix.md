@@ -7606,41 +7606,6 @@ expected from reading the code.
 
 ---
 
-## 507. A card cast from a graveyard through a permission that pays its mana cost can't be cast for its own printed alternative cost, so Asmoranomardicadaistinaculdacar can't be cast from there at all
-
-**Found:** 2026-12-22, card review of MH2 186 (Asmoranomardicadaistinaculdacar).
-
-Asmoranomardicadaistinaculdacar (MH2 186) says "As long as you've discarded a card this turn, you may pay {B/R} to cast
-this spell." That is an alternative cost (CR 118.9), and nothing in the text limits it to casts from hand. An ability
-that lets a player pay an alternative cost for the object functions on the stack (CR 113.6d), and the player announces
-the cost as they cast the spell (CR 601.2b). The card has no mana cost, which is an unpayable cost, but an alternative
-cost applied to it may be paid (CR 118.6, 118.6a). Chainer, Nightmare Adept says "Discard a card: You may cast a
-creature spell from your graveyard this turn." A player who discards Asmoranomardicadaistinaculdacar to Chainer may
-therefore cast it from the graveyard for {B/R}.
-
-The engine never allows this. PlayCardRequestDispatchService.dispatch refuses a graveyard cast that names an alternative
-cost, unless it is the discard a permanent grants, with "Only a cast from hand, exile or a library's top names an
-alternative cost". SpellCastingService.castFromGraveyard also ignores a named printed cost: it overwrites
-GameData.announcedAlternativeCostId with the permission's own cost, the granted discard, bestow or null. For Chainer's
-permission the result is null, so the cast tries to pay the missing mana cost and is refused.
-CastLegality.graveyardRouteAffordable returns false when the permission's mana cost is null, so the card isn't offered
-as castable either.
-
-Casts from exile and from the top of a library do accept the printed alternative cost. Every card with a printed
-AlternateHandCast is affected when a graveyard permission has its caster pay the mana cost, for example Mulldrifter's
-evoke with Chainer. Those cards can still be cast for their mana cost, while Asmoranomardicadaistinaculdacar can't be
-cast at all.
-
-The likely fix is to let a graveyard cast name an alternative cost of the card when its permission doesn't already
-require one, and to keep that announced cost in castFromGraveyard. It must still be refused for flashback, escape,
-disturb, harmonize and other permissions that are themselves alternative costs, because only one can be applied (CR
-118.9a). CastLegality.graveyardRouteAffordable and the graveyard view should count and list the printed cost as well.
-
-The failing test is in AsmoranomardicadaistinaculdacarTest: "Can be cast from the graveyard for {B/R} with Chainer's
-permission after being discarded to it". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 508. A Copy Enchantment that was a copy of Aspect of Mongoose stays in the graveyard instead of returning to its owner's hand
 
 **Found:** 2026-12-22, card review of TSP 191 (Aspect of Mongoose).

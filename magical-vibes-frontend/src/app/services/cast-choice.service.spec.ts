@@ -149,6 +149,16 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 5, flashback: true }]);
   });
 
+  it('offers the alternative costs of a graveyard card whose permission has its mana cost paid', () => {
+    const { service, sent } = makeService();
+    service.castFromGraveyard(5, card({ alternativeCosts: [alternativeCost('printed', 'Evoke', '{2}{U}')] }));
+    expect(service.wayChoice()!.ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Evoke, {2}{U}']);
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{
+      type: MessageType.BEGIN_CAST, cardIndex: 5, flashback: true, alternativeCostId: 'printed'
+    }]);
+  });
+
   it('asks which of several graveyard permissions a cast uses and names it', () => {
     const { service, sent } = makeService();
     const permissions: CastPermissionView[] = [

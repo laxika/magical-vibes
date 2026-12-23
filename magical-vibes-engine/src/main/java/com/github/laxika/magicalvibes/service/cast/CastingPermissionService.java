@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.model.condition.CardDiscardedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.PlayFromAmongExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastAdditionalNonartifactSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellTypeEffect;
@@ -2308,6 +2309,28 @@ public class CastingPermissionService {
                     adventure == null ? manaCost : gameData.baseManaCostOf(adventure)));
         }
         return List.copyOf(permissions);
+    }
+
+    /**
+     * Whether a cast of {@code card} by {@code playerId} through the graveyard permission {@code permission} pays the
+     * card's mana cost, so that its caster may pay an alternative cost instead: not a flashback, disturb, harmonize,
+     * escape, sneak, mayhem or life cost, which already is the one alternative cost a spell can have (CR 118.9a).
+     */
+    public boolean graveyardPermissionPaysManaCost(GameData gameData, UUID playerId, Card card,
+                                                   GraveyardCastPermission permission) {
+        return switch (permission.kind()) {
+            case FLASHBACK, GRANTED_FLASHBACK, STATIC_FLASHBACK, DISTURB, HARMONIZE, GRANTED_HARMONIZE -> false;
+            // A mayhem a permanent grants is an alternative cost, though equal to the mana cost (Green Goblin).
+            case GRAVEYARD_CAST -> card.getCastingOption(GraveyardCast.class)
+                    .map(option -> option.alternateManaCost() == null).orElse(false);
+            case FILTERED_PERMISSION -> filteredGraveyardPermission(gameData, playerId, card, permission)
+                    .map(FilteredGraveyardPermission::permission)
+                    .map(filtered -> !filtered.escape() && filtered.alternateManaCost() == null
+                            && !(filtered.alternateCost() instanceof PayLifeEqualToSpellManaValueCost)).orElse(false);
+            case CARD_PERMISSION -> gameData.graveyardCardCastPermission(card.getId(), playerId)
+                    .map(grant -> !grant.escape()).orElse(true);
+            case JUMP_START, RETRACE, PLAY_PERMISSION, PERMANENT_CAST, TOP_OF_GRAVEYARD, ADVENTURE -> true;
+        };
     }
 
     /**

@@ -1236,7 +1236,8 @@ public class CastLegality {
      * Whether the cost of casting {@code card} from {@code graveyard} through {@code permission} is affordable from
      * {@code pool} (CR 601.2f-h): the mana that permission pays (a flashback, disturb or harmonize cost, the card's own
      * graveyard cast's or a filtered permission's alternative cost, else the card's mana cost) with every cost change,
-     * or life equal to its mana value; a flashback's life, sacrifice and other permanent costs; the discard jump-start
+     * life equal to its mana value, or, in place of the mana cost,
+     * a free cast or another alternative cost of the card; a flashback's life, sacrifice and other permanent costs; the discard jump-start
      * and retrace add (CR 702.133a, 702.81a); harmonize's tapped creature, whose power reduces the cost
      * (CR 702.180a); the graveyard cards an escape exiles and the additional costs of the spell and of a filtered
      * permission. {@code castHalf} is the half cast, whose additional costs are paid.
@@ -1281,7 +1282,17 @@ public class CastLegality {
         String manaCostStr = graveyardAlternateManaCost != null ? graveyardAlternateManaCost
                 : permission.manaCost() == null && isHarmonize ? gameData.baseManaCostOf(card)
                 : permission.manaCost();
-        if (manaCostStr == null) {
+        // Through a permission that has the mana cost paid, a free cast or another alternative cost of the card may be
+        // paid instead (CR 118.9), as a card without a mana cost needs (CR 118.6a).
+        int alternativeSurcharge = castingPermissionService.flashSurcharge(gameData, playerId, card);
+        boolean alternativePayable = castingPermissionService.graveyardPermissionPaysManaCost(
+                gameData, playerId, card, permission)
+                && (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, castHalf, Zone.GRAVEYARD)
+                && affordableWithoutOwnMana(gameData, playerId, castHalf, Zone.GRAVEYARD, pool, alternativeSurcharge)
+                || gameQueryService.graveyardAlternativeCosts(gameData, playerId, castHalf, null).stream()
+                .anyMatch(cost -> castingCostService.canPayHandAlternativeCost(
+                        gameData, playerId, castHalf, cost, alternativeSurcharge, pool)));
+        if (manaCostStr == null && !alternativePayable) {
             // A flashback with no mana cost: Group Project's tap cost or Dread Return's sacrifice cost.
             return flashback.isPresent()
                     && castingCostService.canPayFlashbackLifeCost(gameData, playerId, flashback.get())
@@ -1298,12 +1309,13 @@ public class CastLegality {
             return false;
         }
         ManaCost reducedCost = castingCostService.applyColoredManaCostReductions(
-                gameData, playerId, card, new ManaCost(manaCostStr), cardHasFlashback);
+                gameData, playerId, card, new ManaCost(manaCostStr == null ? "" : manaCostStr), cardHasFlashback);
         ManaCost cost = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 ? reducedCost.withBlackManaAsPhyrexian() : reducedCost;
         int baseAdditionalCost = castingCostService.getCastCostModifier(
                 gameData, playerId, card, cardHasFlashback, 0, Zone.GRAVEYARD);
-        if (castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, card)) {
+        if (!alternativePayable
+                && castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, card)) {
             return false;
         }
         int additionalCost = baseAdditionalCost + castingPermissionService.flashSurcharge(gameData, playerId, card);
@@ -1316,7 +1328,7 @@ public class CastLegality {
                 ? pool.lifeLossAbilityManaPool() : pool;
         ManaSpendContext graveyardContext = spellContext(gameData, playerId, paymentPool,
                 new ManaPaidFor.Spell(castHalf).withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, castMethod)));
-        boolean canPayMana = paysLifeEqualToManaValue
+        boolean canPayMana = alternativePayable || (paysLifeEqualToManaValue
                 ? gameData.getLife(playerId) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData)
@@ -1329,7 +1341,7 @@ public class CastLegality {
                 - maximumDelveReductionForGraveyardCast(gameData, playerId, card, cost, additionalCost),
                 availableConvokeContributions(gameData,
                         gameData.playerBattlefields.getOrDefault(playerId, List.of()), 0))
-                : cost.canPay(paymentPool, graveyardContext, 0, additionalCost);
+                : cost.canPay(paymentPool, graveyardContext, 0, additionalCost));
         if (!card.isRequiresNoMana()
                 && !cardHasFlashback && !isDisturb && !isHarmonize && graveyardAlternateManaCost == null) {
             canPayMana |= castingCostService.canPayDiscardAlternativeCostFromBattlefield(gameData, playerId, castHalf)

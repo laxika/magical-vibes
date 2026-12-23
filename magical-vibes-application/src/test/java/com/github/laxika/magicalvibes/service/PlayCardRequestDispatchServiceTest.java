@@ -559,8 +559,21 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A graveyard cast can't name its mana cost")
-    void manaCostRefusedOnGraveyardCast() {
+    @DisplayName("A cast from a graveyard naming an alternative cost announces it around the graveyard cast")
+    void graveyardCastNamingAlternativeCostIsAnnounced() {
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(1).flashback(true)
+                .alternativeCostId(HandAlternativeCost.PRINTED_ID).build());
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.PRINTED_ID), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A land played from a graveyard can't name a cost")
+    void costRefusedOnGraveyardLandPlay() {
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
                 namingAlternativeCost(1, true, null, HandAlternativeCost.MANA_COST_ID)))
                 .isInstanceOf(IllegalArgumentException.class);

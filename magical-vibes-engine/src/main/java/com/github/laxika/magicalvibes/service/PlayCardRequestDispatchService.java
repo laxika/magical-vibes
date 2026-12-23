@@ -121,15 +121,15 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.alternativeCostId() != null) {
-            // A graveyard cast pays its own permission's cost, or a discard a permanent offers rather than its mana
-            // cost (Dream Halls). A cast from the top of a library or from exile names its alternative cost as a cast
-            // from hand does, naming the mana cost to decline a free cast (CR 118.9, 601.2b), and an Adventure cast
-            // from hand may pay an alternative cost the Adventure has (CR 716.3a, 118.9).
+            // A cast from a graveyard names one only through a permission that has it pay its mana cost, which the cast
+            // checks; a card played from there as a land pays none. A cast from the top of a library or from exile
+            // names its alternative cost as a cast from hand does, naming the mana cost to decline a free cast
+            // (CR 118.9, 601.2b), and an Adventure cast from hand may pay an alternative cost the Adventure has
+            // (CR 716.3a, 118.9).
             if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.plot())
-                    || Boolean.TRUE.equals(request.fromGraveyard()) && !namesGrantedDiscard(request)
-                    || Boolean.TRUE.equals(request.flashback())) {
-                throw new IllegalArgumentException(
-                        "Only a cast from hand, exile or a library's top names an alternative cost");
+                    || Boolean.TRUE.equals(request.fromGraveyard()) && !Boolean.TRUE.equals(request.adventure())
+                    && !namesGrantedDiscard(request)) {
+                throw new IllegalArgumentException("Only a cast names an alternative cost");
             }
             gameService.castForAlternativeCost(gameData, request.alternativeCostId(),
                     () -> dispatch(gameData, player, request.withoutAlternativeCost(), stepwise));

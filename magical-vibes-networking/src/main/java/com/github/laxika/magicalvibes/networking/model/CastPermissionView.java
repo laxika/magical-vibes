@@ -12,8 +12,15 @@ import java.util.List;
  *                 the cast is made
  * @param parts    the costs of this way the cast request names objects for, each under the key its payment names (a
  *                 {@code PERMISSION} key, its part counted within this way); empty when it has none to name
+ * @param paysManaCost whether this way has the card's mana cost paid, so that the cast may name one of the card's
+ *                     alternative costs instead ({@link CardView#alternativeCosts}, CR 118.9a)
  */
-public record CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts) {
+public record CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts,
+                                 boolean paysManaCost) {
+
+    public CastPermissionView(String id, String label, String manaCost, List<CostPartView> parts) {
+        this(id, label, manaCost, parts, false);
+    }
 
     public CastPermissionView {
         parts = parts == null ? List.of() : List.copyOf(parts);

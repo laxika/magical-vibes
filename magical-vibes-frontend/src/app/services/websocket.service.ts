@@ -453,6 +453,8 @@ export interface CastPermissionView {
   manaCost: string | null;
   /** The costs of this way of casting the cast names objects for, each under its PERMISSION key. */
   parts?: CostPartView[];
+  /** Whether this way has the card's mana cost paid, so the cast may name one of the card's alternative costs. */
+  paysManaCost?: boolean;
 }
 
 /** One alternative cost a hand card can be cast for, and what the player collects to pay it. */

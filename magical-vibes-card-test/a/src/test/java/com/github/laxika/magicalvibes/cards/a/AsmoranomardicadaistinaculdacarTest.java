@@ -45,6 +45,27 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({Asmoranomardicadaistinaculdacar.class, ChainerNightmareAdept.class})
+    @DisplayName("Is listed as castable from the graveyard only while {B/R} can be paid, with that cost to name")
+    void graveyardViewOffersTheAlternateCost() {
+        harness.addToBattlefield(player1, new ChainerNightmareAdept());
+        harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        var availability = harness.getGameActionAvailabilityService();
+
+        assertThat(availability.getPlayableFlashbackIndices(gd, player1.getId())).isEmpty();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThat(availability.getPlayableFlashbackIndices(gd, player1.getId())).containsExactly(0);
+        assertThat(harness.publishedGameState(player1).graveyards().getFirst().getFirst().alternativeCosts())
+                .extracting(cost -> cost.id()).containsExactly(HandAlternativeCost.PRINTED_ID);
+        // The mana cost it doesn't have can't be paid (CR 118.6).
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("A card discarded to pay The Underworld Cookbook's cost lets it be cast for {B/R}")
     void discardingToCookbookEnablesAlternateCost() {
         harness.addToBattlefield(player1, new TheUnderworldCookbook());

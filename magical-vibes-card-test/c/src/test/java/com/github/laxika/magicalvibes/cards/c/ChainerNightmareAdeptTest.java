@@ -4,13 +4,17 @@ import com.github.laxika.magicalvibes.cards.a.AbundantHarvest;
 import com.github.laxika.magicalvibes.cards.d.DeepwoodDenizen;
 import com.github.laxika.magicalvibes.cards.d.DreyKeeper;
 import com.github.laxika.magicalvibes.cards.k.KalonianBehemoth;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
+import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -46,6 +50,45 @@ class ChainerNightmareAdeptTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({ChainerNightmareAdept.class, Mulldrifter.class, DeepwoodDenizen.class})
+    @DisplayName("A creature with evoke cast from the graveyard may be cast for its evoke cost")
+    void graveyardCastMayPayEvoke() {
+        harness.addToBattlefield(player1, new ChainerNightmareAdept());
+        harness.setGraveyard(player1, List.of(new Mulldrifter()));
+        harness.setHand(player1, List.of(new DeepwoodDenizen()));
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castNaming(HandAlternativeCost.PRINTED_ID, () -> harness.castFromGraveyard(player1, 0));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Mulldrifter");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({UnderworldBreach.class, Mulldrifter.class, DeepwoodDenizen.class})
+    @DisplayName("A creature cast with escape can't also be cast for its evoke cost")
+    void escapeRulesOutEvoke() {
+        harness.addToBattlefield(player1, new UnderworldBreach());
+        harness.setGraveyard(player1, List.of(new Mulldrifter(), new DeepwoodDenizen(), new DeepwoodDenizen(),
+                new DeepwoodDenizen()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.PRINTED_ID,
+                () -> harness.castFromGraveyard(player1, 0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("requires a different alternative cost");
+        harness.assertInGraveyard(player1, "Mulldrifter");
     }
 
     @Test

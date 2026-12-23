@@ -104,6 +104,22 @@ class CastingPermissionServiceTest {
     private UUID player2Id;
 
     @Test
+    @DisplayName("A graveyard permission leaves the mana cost to be paid unless it is itself an alternative cost")
+    void graveyardPermissionPaysManaCostUnlessAlternative() {
+        Card card = new Card();
+        card.setType(CardType.SORCERY);
+
+        assertThat(List.of(GraveyardCastPermission.Kind.RETRACE, GraveyardCastPermission.Kind.JUMP_START,
+                GraveyardCastPermission.Kind.PLAY_PERMISSION, GraveyardCastPermission.Kind.PERMANENT_CAST))
+                .allMatch(kind -> svc.graveyardPermissionPaysManaCost(gd, player1Id, card,
+                        new GraveyardCastPermission(kind, null)));
+        assertThat(List.of(GraveyardCastPermission.Kind.FLASHBACK, GraveyardCastPermission.Kind.STATIC_FLASHBACK,
+                GraveyardCastPermission.Kind.DISTURB, GraveyardCastPermission.Kind.HARMONIZE))
+                .noneMatch(kind -> svc.graveyardPermissionPaysManaCost(gd, player1Id, card,
+                        new GraveyardCastPermission(kind, "{1}")));
+    }
+
+    @Test
     void topLibraryPermissionAttachesEntryCountersToCreatureSpell() {
         Card source = new Card();
         source.addStaticEffect(new AllowCastFromTopOfLibraryEffect(

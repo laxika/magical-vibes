@@ -93,27 +93,30 @@ export class CastChoiceService {
   }
 
   /**
-   * Casts the card at `index` of the player's graveyard through a permission, asking which when several are listed.
+   * Casts the card at `index` of the player's graveyard through a permission, asking which when several are listed,
+   * and which cost it pays when the card's view lists alternatives to the mana cost a permission has it pay.
    * A single listed permission is named too: it is listed when other permissions apply to the card but can't be used
    * now, so the cast must say which one it uses.
    */
   castFromGraveyard(index: number, card: Card | undefined): void {
     this.origin = { cardIndex: index, flashback: true };
     const permissions = card?.castPermissions ?? [];
-    if (permissions.length === 1) {
-      this.begin({ castPermissionId: permissions[0].id });
+    const ways: CastWay[] = permissions.flatMap(permission => [
+      { label: permissionLabel(permission), begin: { castPermissionId: permission.id } },
+      ...(card && permission.paysManaCost
+        ? alternativeCostWays(card, { castPermissionId: permission.id }, permission.label + ', ') : [])
+    ]);
+    if (permissions.length === 0 && card) {
+      if (card.manaCost || !card.alternativeCosts?.length) {
+        ways.push({ label: card.manaCost ? `Pay mana ${card.manaCost}` : 'Cast', begin: {} });
+      }
+      ways.push(...alternativeCostWays(card, {}, ''));
+    }
+    if (ways.length > 1 && card) {
+      this.wayChoice.set({ cardName: card.name, ways });
       return;
     }
-    if (permissions.length > 1 && card) {
-      this.wayChoice.set({
-        cardName: card.name,
-        ways: permissions.map(permission => ({
-          label: permissionLabel(permission), begin: { castPermissionId: permission.id }
-        }))
-      });
-      return;
-    }
-    this.begin({});
+    this.begin(ways[0]?.begin ?? {});
   }
 
   chooseWay(way: CastWay): void {
@@ -294,6 +297,13 @@ export function castStepLabel(step: string): string {
     case 'DEATH_REPLACEMENT': return 'a sacrificed permanent\'s replacement';
     default: return step.toLowerCase().replace(/_/g, ' ');
   }
+}
+
+/** The ways a graveyard card's listed alternative costs add to a permission that has its mana cost paid. */
+function alternativeCostWays(card: Card, fields: Partial<CastWayFields>, prefix: string): CastWay[] {
+  return (card.alternativeCosts ?? []).map(option => ({
+    label: prefix + alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id }
+  }));
 }
 
 function permissionLabel(permission: CastPermissionView): string {

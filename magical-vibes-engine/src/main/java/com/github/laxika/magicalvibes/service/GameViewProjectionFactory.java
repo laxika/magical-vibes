@@ -552,7 +552,8 @@ public class GameViewProjectionFactory {
      * applies to the card the cast must name one, so the available ones are listed even if only one of them is, each
      * with the costs of it the cast names objects for ({@link CastPermissionView#parts}); when only one applies and it
      * is available, a cast that names none uses it, and its costs are the view's {@link CardView#costParts}. Either
-     * way the costs of the card's own additional and optional costs follow ({@link #withOptionalCostParts}).
+     * way, when one of them has the card's mana cost paid, the alternative costs the card may be cast for instead are
+     * listed too ({@link CardView#alternativeCosts}), and the costs of the card's own additional and optional costs follow ({@link #withOptionalCostParts}).
      */
     private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view,
                                                   Set<String> availableRoutes) {
@@ -566,6 +567,11 @@ public class GameViewProjectionFactory {
         if (available.isEmpty()) {
             return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view);
         }
+        if (available.stream().anyMatch(permission -> castingPermissionService.graveyardPermissionPaysManaCost(
+                data, viewerId, card, permission))) {
+            view = withAlternativeCosts(data, viewerId, List.of(card), view,
+                    cast -> gameQueryService.graveyardAlternativeCosts(data, viewerId, cast, null));
+        }
         if (permissions.size() == 1) {
             return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view.toBuilder()
                     .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
@@ -574,7 +580,9 @@ public class GameViewProjectionFactory {
         return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view).toBuilder()
                 .castPermissions(available.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
-                                permission.manaCost(), permissionParts(data, viewerId, card, permission)))
+                                permission.manaCost(), permissionParts(data, viewerId, card, permission),
+                                castingPermissionService.graveyardPermissionPaysManaCost(data, viewerId, card,
+                                        permission)))
                         .toList())
                 .build();
     }

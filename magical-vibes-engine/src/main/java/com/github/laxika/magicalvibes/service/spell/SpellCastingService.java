@@ -9940,12 +9940,15 @@ public class SpellCastingService {
 
     /**
      * The characteristics the permission to cast {@code card} from a graveyard is judged with: those of the face
-     * {@code request} names ({@link #graveyardCastFace}), or, for a card with bestow cast at a single target, those of
+     * {@code request} names ({@link #graveyardCastFace}), or, for a card with bestow cast for its bestow cost or, when
+     * the cast names no cost, at a single target, those of
      * the Aura spell it is cast bestowed as, which alone are evaluated (CR 702.103d).
      */
     private Card graveyardPermissionFace(GameData gameData, Card card, CastRequest request) {
         Card face = graveyardCastFace(card, request);
-        return face == card && request.targetId() != null && request.targetIds().isEmpty()
+        String announced = gameData.announcedAlternativeCostId;
+        return face == card && (HandAlternativeCost.Source.BESTOW.id().equals(announced)
+                || announced == null && request.targetId() != null && request.targetIds().isEmpty())
                 && card.getCastingOption(BestowCast.class).isPresent()
                 && !gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)
                 ? BestowCast.auraSpellCopy(card) : face;
@@ -10061,10 +10064,10 @@ public class SpellCastingService {
      * ({@link HandAlternativeCost.Source#HARMONIZE}) and taps up to one creature, whose power reduces the total cost
      * (CR 702.180a), a filtered permission pays the escape, sneak or life it grants or the mana cost, and any other
      * permission pays the mana cost with that permission's riders ({@link
-     * CastingPermissionService#graveyardCastSource}). A cast through a permission that pays the mana cost may pay a
-     * discard a permanent offers rather than it (Dream Halls, {@link HandAlternativeCost.Source#GRANTED_DISCARD}) when
-     * the cast announces that alternative cost, its discarded card keyed to the cost's part, and a card with bestow cast at a single target that way is cast bestowed
-     * ({@link HandAlternativeCost.Source#BESTOW}).
+     * CastingPermissionService#graveyardCastSource}). A cast through a permission that pays the mana cost may pay
+     * another alternative cost the card has rather than it ({@link GameQueryService#graveyardAlternativeCosts}: its
+     * printed one, Dream Halls' discard) when the cast announces it, and a card with bestow cast at a single target
+     * that way is cast bestowed ({@link HandAlternativeCost.Source#BESTOW}).
      */
     private void castFromGraveyard(GameData gameData, Player player, UUID ownerId, Card card,
                                    GraveyardCastPermission permission, CastRequest request) {
@@ -10098,19 +10101,19 @@ public class SpellCastingService {
                     && ownGraveyardCastOption(gameData, playerId, card)
                     .map(option -> ownGraveyardCastManaCost(gameData, card, option)).isPresent()
                     ? HandAlternativeCost.Source.GRAVEYARD_CAST.id() : null;
-            boolean discardInstead = HandAlternativeCost.Source.GRANTED_DISCARD.id().equals(previousAnnouncement);
-            if (discardInstead && (permissionCostId != null || grantsEscape(source))) {
+            boolean namesAnotherCost = previousAnnouncement != null && !previousAnnouncement.equals(permissionCostId);
+            if (namesAnotherCost && (permissionCostId != null || grantsEscape(source))) {
                 // Only one alternative cost applies to a spell (CR 118.9a).
                 throw new IllegalStateException("The graveyard casting permission requires a different alternative cost");
             }
             // A card with bestow cast at a single target through a permission that pays its mana cost is cast bestowed,
             // as the Aura spell (CR 702.103b).
-            boolean bestowed = !discardInstead && permissionCostId == null && !grantsEscape(source)
+            boolean bestowed = !namesAnotherCost && permissionCostId == null && !grantsEscape(source)
                     && card.getCastingOption(BestowCast.class).isPresent() && request.targetId() != null
                     && request.targetIds().isEmpty()
                     && permission.kind() != GraveyardCastPermission.Kind.JUMP_START
                     && permission.kind() != GraveyardCastPermission.Kind.RETRACE;
-            gameData.announcedAlternativeCostId = discardInstead ? HandAlternativeCost.Source.GRANTED_DISCARD.id()
+            gameData.announcedAlternativeCostId = namesAnotherCost ? previousAnnouncement
                     : bestowed ? HandAlternativeCost.Source.BESTOW.id() : permissionCostId;
             CastRequest handRequest = graveyardHandRequest(gameData, playerId, ownerId, card, request);
             castFromSource(gameData, playerId, source,
@@ -15456,8 +15459,9 @@ public class SpellCastingService {
         if (source == null) {
             return gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue);
         }
-        List<HandAlternativeCost> costs = new ArrayList<>(
-                gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue, source.zone()));
+        List<HandAlternativeCost> costs = new ArrayList<>(source instanceof CastSource.Graveyard
+                ? gameQueryService.graveyardAlternativeCosts(gameData, playerId, card, xValue)
+                : gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue, source.zone()));
         if (card == null) {
             return costs;
         }

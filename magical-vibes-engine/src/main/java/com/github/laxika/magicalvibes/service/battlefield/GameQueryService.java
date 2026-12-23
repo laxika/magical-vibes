@@ -2282,6 +2282,20 @@ public class GameQueryService {
     }
 
     /**
+     * The {@link #handAlternativeCosts} {@code card} can be cast for from a graveyard through a permission that has its
+     * mana cost paid (CR 118.9): not warp, which casts the card only from a hand (CR 702.185a), plot, which casts
+     * nothing, nor the {3} of a face-down cast, which the permission would have to judge by other characteristics.
+     */
+    public List<HandAlternativeCost> graveyardAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                               Integer xValue) {
+        return handAlternativeCosts(gameData, playerId, card, xValue, Zone.GRAVEYARD).stream()
+                .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_WARP && !cost.castsWithWarp())
+                .filter(cost -> !cost.isPrinted() || card.getMorphCost() == null
+                        && !card.getKeywords().contains(Keyword.WARP) && !card.getKeywords().contains(Keyword.PLOT))
+                .toList();
+    }
+
+    /**
      * The alternative costs {@code playerId} may pay rather than {@code card}'s mana cost through the spell's mana
      * payment as they cast it from {@code sourceZone} (CR 118.9): the life a "next spell" permission of theirs lets them
      * pay, then each permanent's "rather than pay the mana cost" ({@link #permanentAlternativeCosts}). A cast an effect
