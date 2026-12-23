@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GishathSunsAvatar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -166,5 +168,24 @@ class StalwartSpeartailTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(card.getId()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({StalwartSpeartail.class, FirdochCore.class})
+    @DisplayName("Enrage also boosts a noncreature Dinosaur, which shows once it becomes a creature")
+    void enrageIncludesNoncreatureDinosaurs() {
+        addCreatureReady(player1, new StalwartSpeartail());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, core)).isEqualTo(5);
     }
 }
