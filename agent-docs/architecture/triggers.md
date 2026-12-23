@@ -354,15 +354,14 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   and `EACH_SOURCE` by splitting per source (noncombat damage several sources dealt at once: on each
   `DamageDealtEvent.Part.SOURCE` event, CR 603.2c). A source or watcher that may have left (a combat-damage dealer, a departed
   ally watcher, an Equipment) is read as it last existed. 0 damage isn't dealt and triggers nothing (CR 120.8).
-- The combat damage step takes `EventAbilitySupport.snapshot` as damage is dealt and puts what it triggered after
-  state-based actions inside `asOf` (CR 603.2, 510.2, 704.3), so a dealer or watcher that died or changed is read as
-  then (the scope is keyed to the `GameData` and on the thread only for the call). Those abilities wait in
-  `CombatDamageState` (abilities, not effects, as in `PendingSourceDamage`), stay on the stack through state-based
-  actions so a named creature that dies is stamped with its last-known information (CR 608.2h), and are moved above what
-  those actions triggered. "Is dealt damage" abilities are read as damage is dealt and put after deaths through
-  `DamageTriggers.collectDealtDamageAbilities` (`DamageToCreature.damagedLastKnown`), so limits, "if"s and additional
-  triggers (Roaming Throne) apply alike. A "one or more creatures you control deal combat damage" mark is keyed by the
-  ability's place among its source's abilities.
+- The combat damage step's abilities trigger as the damage is dealt (CR 603.2, 510.2), before its state-based actions
+  (CR 704.3): `CombatDamageTriggers.dealt` judges each ability, filter, "if" and limit while every dealer, watcher,
+  attachment and graveyard is as it was. Most of them run inside `TriggeredAbilityStackService.holding`, which keeps
+  what `put` triggers unchosen (`StackEntry.heldUnchosen`) in `GameData.triggersHeldForCombatDamage`. A named permanent
+  that leaves meanwhile is stamped on them with its last-known information (CR 608.2h,
+  `stackEntriesAndTriggerRecords`), and the `AFTER_STATE_BASED_ACTIONS` stage puts them (`putHeld`) above what those
+  actions triggered, choosing modes and targets then (CR 603.3c, 603.3d). A "one or more creatures you control deal
+  combat damage" mark is keyed by the ability's place among its source's abilities.
 - Records. To a player (`DamageTriggers.playerDamageRecord`, every damage-to-a-player reader): the player as triggering
   player and, untargeted, non-targeting `targetId`; damage as event value (a choice carries it,
   `AttackTriggerTarget.eventValue`); source and controller; an attachment's dealer as triggering permanent. For "a
@@ -373,7 +372,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   control is dealt damage" (`damagedPermanentRecord`): the damaged permanent as triggering permanent. Event conditions
   see the source as triggering permanent and its controller as "that player" (Archfiend of Spite:
   `NotCondition(TargetPlayerIsController())`).
-- `dealsDamage().withFilter(…)` triggers once if any recipient (snapshots before state-based actions) matches, even if
+- `dealsDamage().withFilter(…)` triggers once if any recipient (read before state-based actions) matches, even if
   source or recipient dies. The deals-damage-to-a-creature family (`collectDealsDamageToCreatureAbilities`) records the
   damaged creature and the damage; source-deals-damage triggers record the source and its controller as it dealt the
   damage; `sourceDealsDamageToYou()` the damage to you; the only-target-creature trigger that creature;
@@ -505,7 +504,8 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - An ability that triggers while a mana ability is activated or resolves (`manaAbilityActivationDepth`, set around
   `ActivatedAbilityExecutionService.completeActivation` of a mana ability, the direct tap path and Piracy's
   foreign tap; `manaAbilityResolutionDepth`) is held unchosen in `pendingManaAbilityTriggers`
-  (`StackEntry.heldUnchosen`, also used for `triggersHeldForCopies`, see casting-stack.md): Sanguine Bond on Pristine Talisman's life gain, Disciple of the Vault on an
+  (`StackEntry.heldUnchosen`, also used for `triggersHeldForCopies`, see casting-stack.md, and
+  `triggersHeldForCombatDamage`): Sanguine Bond on Pristine Talisman's life gain, Disciple of the Vault on an
   artifact sacrificed for mana. No prompt opens while mana is paid for a spell (CR 601.2g, 605.3a). Every flush site
   hands the queue to `GameData.putManaAbilityTriggersOnStack`: a held entry goes through the game's held-trigger door
   (`RulesEventPipeline.putHeld` → `putHeld`, set at setup), which chooses its mode and targets as it goes on the

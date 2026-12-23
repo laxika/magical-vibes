@@ -1662,8 +1662,7 @@ public class DamageTriggers {
         // triggers when the source died dealing that damage.
         Permanent sourcePermanent = findPermanentByCardId(gameData, sourceCard.getId());
         // The source may have died dealing the damage: its ability keeps its last-known permanent as its source, and
-        // its abilities are the ones it had as it dealt the damage (the combat damage step's snapshot, or the ones the
-        // damage event recorded).
+        // its abilities are the ones it had as it dealt the damage, which the damage event recorded.
         Permanent abilitySource = sourcePermanent != null ? sourcePermanent
                 : lastKnownSource(gameData, sourceCard, sourcePermanentId);
         List<TriggeredAbility> selfAbilities = snapshottedSelfAbilities != null
@@ -1819,39 +1818,13 @@ public class DamageTriggers {
     }
 
     /**
-     * Dispatches combat-damage-only self triggers from the source card. The source permanent ID is
-     * retained even when state-based actions removed the source before triggered abilities were put
-     * on the stack, so effects that require the source to have survived can check it at resolution.
+     * Dispatches combat-damage-only self triggers from the source card, as the damage is dealt. The source
+     * permanent ID is recorded, so effects that require the source to have survived can check it at resolution.
      */
     public void queueSourceDealsCombatDamageTriggers(GameData gameData, Card sourceCard,
                                                       UUID sourceControllerId, UUID sourcePermanentId,
                                                       int totalDamage, int damageToPlayers,
                                                       UUID damagedPlayerId) {
-        queueSourceDealsCombatDamageTriggers(gameData, sourceCard, sourceControllerId, sourcePermanentId,
-                totalDamage, damageToPlayers, damagedPlayerId, null);
-    }
-
-    /**
-     * Captures, per controller, the permanents with "whenever a creature you control deals combat
-     * damage" abilities before state-based actions remove them: the event happens while they are
-     * still on the battlefield (CR 603.2), so one destroyed by that same damage still triggers. A
-     * permanent that has lost its printed abilities then (Song of the Dryads) has none to trigger.
-     */
-    public Map<UUID, List<Permanent>> snapshotAllyCreatureDealsCombatDamageWatchers(GameData gameData) {
-        Map<UUID, List<Permanent>> watchers = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (!abilities(gameData, permanent, Triggers.creatureYouControlDealsCombatDamage()).isEmpty()) {
-                watchers.computeIfAbsent(controllerId, ignored -> new ArrayList<>()).add(permanent);
-            }
-        });
-        return watchers;
-    }
-
-    public void queueSourceDealsCombatDamageTriggers(GameData gameData, Card sourceCard,
-                                                      UUID sourceControllerId, UUID sourcePermanentId,
-                                                      int totalDamage, int damageToPlayers,
-                                                      UUID damagedPlayerId,
-                                                      List<Permanent> snapshottedAllyWatchers) {
         if (sourceCard == null || sourceControllerId == null || sourcePermanentId == null || totalDamage <= 0) {
             return;
         }
@@ -1871,10 +1844,8 @@ public class DamageTriggers {
         if (!damageSourceIsCreature) return;
         List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
         if (battlefield == null) return;
-        List<Permanent> allyWatchers = snapshottedAllyWatchers != null
-                ? snapshottedAllyWatchers : List.copyOf(battlefield);
         Trigger allyWatch = Triggers.creatureYouControlDealsCombatDamage();
-        for (Permanent watcher : allyWatchers) {
+        for (Permanent watcher : List.copyOf(battlefield)) {
             // The watcher, not the damage dealer, is the ability's source, so a self-referencing effect (Five-Alarm
             // Fire's blaze counter) lands on the watcher; the damage dealer is the triggering permanent, so a
             // TRIGGERING-referenced effect (Quilled Greatwurm's counters) lands on it.
@@ -2014,18 +1985,27 @@ public class DamageTriggers {
     public void checkAllyCreaturesDealDamageToOpponentTriggers(GameData gameData, UUID sourceControllerId,
                                                                 UUID damagedPlayerId,
                                                                 List<Permanent> damageDealers) {
-        checkAllyCreaturesDealDamageToOpponentTriggers(gameData, sourceControllerId, damagedPlayerId,
-                damageDealers, snapshotAllyCreaturesDealDamageToOpponentTriggers(gameData)
-                        .getOrDefault(sourceControllerId, List.of()));
-    }
+        if (sourceControllerId == null || damagedPlayerId == null
+                || sourceControllerId.equals(damagedPlayerId)
+                || damageDealers == null || damageDealers.isEmpty()) {
+            return;
+        }
 
-    /**
-     * A watcher with a "whenever one or more creatures you control deal damage to an opponent" ability as the damage
-     * event occurred; its abilities are read as it had them then (the combat damage step's snapshot).
-     */
-    public record AllyDamageTriggerSnapshot(Permanent permanent) {
-        public AllyDamageTriggerSnapshot {
-            permanent = new Permanent(permanent);
+        TriggerCause cause = TriggerCause.Damage.toPlayer(new TriggerCause.CombatDamageToPlayer(null, null, sourceControllerId, false));
+        Trigger toOpponent = Triggers.creaturesYouControlDealDamageToOpponent();
+        for (Permanent watcher : List.copyOf(gameData.playerBattlefields.getOrDefault(sourceControllerId, List.of()))) {
+            for (TriggeredAbility ability : allyCreaturesDealDamageAbilities(gameData, watcher, toOpponent)) {
+                requireEachEvent(ability, toOpponent);
+                PermanentPredicate filter = Read.filter(ability, toOpponent);
+                // "One or more Pirates you control" counts any object with the type, so a Kindred Pirate spell is a
+                // dealer too; only an unfiltered trigger is limited to creatures.
+                if (!anyDealerMatches(gameData, watcher, sourceControllerId, filter, damageDealers,
+                        filter == null, ability.gainLink())) {
+                    continue;
+                }
+                putAllyCreaturesDealDamageAbility(gameData, ability, watcher, sourceControllerId,
+                        damagedPlayerId, cause);
+            }
         }
     }
 
@@ -2051,48 +2031,6 @@ public class DamageTriggers {
                 .filter(dealer -> !creaturesOnly || gameQueryService.isCreature(gameData, dealer))
                 .anyMatch(dealer -> filter == null
                         || damageFilterMatches(gameData, watcher, controllerId, filter, dealer, gainLink));
-    }
-
-    /** Captures watchers before damage casualties remove them or the effects granting their abilities. */
-    public Map<UUID, List<AllyDamageTriggerSnapshot>> snapshotAllyCreaturesDealDamageToOpponentTriggers(
-            GameData gameData) {
-        Map<UUID, List<AllyDamageTriggerSnapshot>> snapshots = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (!allyCreaturesDealDamageAbilities(gameData, permanent,
-                    Triggers.creaturesYouControlDealDamageToOpponent()).isEmpty()) {
-                snapshots.computeIfAbsent(controllerId, ignored -> new ArrayList<>())
-                        .add(new AllyDamageTriggerSnapshot(permanent));
-            }
-        });
-        return snapshots;
-    }
-
-    public void checkAllyCreaturesDealDamageToOpponentTriggers(GameData gameData, UUID sourceControllerId,
-                                                               UUID damagedPlayerId, List<Permanent> damageDealers,
-                                                               List<AllyDamageTriggerSnapshot> watchers) {
-        if (sourceControllerId == null || damagedPlayerId == null
-                || sourceControllerId.equals(damagedPlayerId)
-                || damageDealers == null || damageDealers.isEmpty()) {
-            return;
-        }
-
-        TriggerCause cause = TriggerCause.Damage.toPlayer(new TriggerCause.CombatDamageToPlayer(null, null, sourceControllerId, false));
-        Trigger toOpponent = Triggers.creaturesYouControlDealDamageToOpponent();
-        for (AllyDamageTriggerSnapshot watcher : watchers) {
-            for (TriggeredAbility ability : allyCreaturesDealDamageAbilities(gameData, watcher.permanent(),
-                    toOpponent)) {
-                requireEachEvent(ability, toOpponent);
-                PermanentPredicate filter = Read.filter(ability, toOpponent);
-                // "One or more Pirates you control" counts any object with the type, so a Kindred Pirate spell is a
-                // dealer too; only an unfiltered trigger is limited to creatures.
-                if (!anyDealerMatches(gameData, watcher.permanent(), sourceControllerId, filter, damageDealers,
-                        filter == null, ability.gainLink())) {
-                    continue;
-                }
-                putAllyCreaturesDealDamageAbility(gameData, ability, watcher.permanent(), sourceControllerId,
-                        damagedPlayerId, cause);
-            }
-        }
     }
 
     private boolean hasPlanarCreatureCombatDamageToYouTrigger(GameData gameData, UUID damagedPlayerId) {
@@ -3235,8 +3173,7 @@ public class DamageTriggers {
      * stack door, as the layers leave them ({@link TriggerIndex#permanentAbilities}: none of its card's while it is face
      * down or has lost them, CR 708.2, 613.1f; those granted it; those other permanents' static abilities give it), its
      * card's read through their text changes (Layer 3, CR 612.1: Glamerdye on Riverfall Mimic)
-     * ({@link EventAbilitySupport#abilities(GameData, Permanent, Trigger)}): inside the combat damage step's snapshot,
-     * as the permanent had them when the damage was dealt.
+     * ({@link EventAbilitySupport#abilities(GameData, Permanent, Trigger)}).
      */
     List<TriggeredAbility> abilities(GameData gameData, Permanent permanent, Trigger watched) {
         return eventAbilitySupport.abilities(gameData, permanent, watched);

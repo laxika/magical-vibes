@@ -1465,38 +1465,6 @@ graveyard copy".
 
 ---
 
-## 74. A graveyard ability that watches for combat damage to a player triggers for a card that only died from that same combat damage
-
-**Found:** 2026-12-22, card review of ACR 44 (Adéwalé, Breaker of Chains).
-
-Adéwalé, Breaker of Chains says "Whenever a Vehicle you control deals combat damage to a player, you may return this
-card from your graveyard to your hand." The ruling of 2024-07-05 says the ability triggers only if Adéwalé is already in
-your graveyard as the Vehicle deals the damage. All combat damage is dealt simultaneously (CR 510.2), and the objects
-that exist immediately after the event are checked for trigger conditions (CR 603.10). A creature dealt lethal damage in
-that event is still on the battlefield then, and goes to the graveyard only when state-based actions are performed (CR
-704.3). An Adéwalé that dies in the same combat damage step must therefore stay in the graveyard without triggering.
-
-Instead the ability triggers and offers the return. CombatDamageService emits the AFTER_STATE_BASED_ACTIONS stage of the
-combat damage event after performStateBasedActions. In that stage CombatDamageTriggers.putAfterStateBasedActions calls
-processCombatDamageToPlayerTriggers, which reaches checkGraveyardAllyCreatureCombatDamageTriggers through
-checkAllyCreatureCombatDamageToPlayerTriggers. That method iterates over the live gameData.playerGraveyards, which by
-then holds the creature that just died. The ability snapshot taken as the damage was dealt
-(EventAbilitySupport.snapshot) lists only permanents on the battlefield, so it doesn't exclude the card.
-
-Every graveyard ability read by this method in that stage is affected in the same way when its card is a creature that
-dies in that combat, such as Auntie's Snitch. The scan for "whenever a creature deals combat damage to you or a
-planeswalker you control" (checkGraveyardCombatDamageToYouOrPlaneswalkerTriggers) already runs in the DEALT stage,
-before the state-based actions, and is not affected.
-
-The likely fix is to record in CombatDamageTriggers.Snapshot, during the DEALT stage, which cards are in each graveyard
-together with their graveyard entry versions, and to have checkGraveyardAllyCreatureCombatDamageTriggers consider only
-those cards in the second stage. A card whose entry version has changed since the damage was dealt should be skipped.
-
-The failing test is AdWalBreakerOfChainsTest, "Doesn't return if it dies in the same combat damage step in which the
-Vehicle deals damage". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 75. Choosing a creature type offers Junk, Bobblehead, Vibranium, Outlaw and "Assassin or Freerunning", and never offers Toy
 
 **Found:** 2026-12-22, card review of M12 201 (Adaptive Automaton).
@@ -6785,41 +6753,6 @@ counted creature's power above 2". It has not been run yet.
 
 ---
 
-## 362. A creature modified only by an Equipment or Aura that dies from the same combat damage it dealt to a player doesn't trigger "whenever a modified creature you control deals combat damage to a player"
-
-**Found:** 2026-12-22, card review of SPM 123 (Araña, Heart of the Spider).
-
-Araña, Heart of the Spider (SPM 123) says "Whenever a modified creature you control deals combat damage to a player,
-exile the top card of your library. You may play that card this turn." A permanent is modified if it has one or more
-counters on it, if it is equipped, or if it is enchanted by an Aura controlled by its controller (CR 700.9). An ability
-triggers when a game event matches its trigger event (CR 603.2), and objects that exist immediately after the event are
-checked to see whether it matched (CR 603.10). All combat damage is dealt simultaneously (CR 510.2), and state-based
-actions are only checked afterwards, when a player would get priority (CR 704.3). An equipped trampling creature that
-deals damage to the player and lethal damage is dealt to it in the same step is therefore still on the battlefield and
-equipped when the damage is dealt, so the ability must trigger.
-
-Instead nothing triggers. CombatDamageService emits the AFTER_STATE_BASED_ACTIONS stage of CombatDamageStepEvent after
-performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions collects these abilities in that stage. It
-reaches collectAllyCombatDamageAbilities, which judges the trigger's filter on the damaging creature against the live
-game state. The snapshot taken in the DEALT stage keeps the abilities of each permanent, but not whether the creature
-was modified. By then StateBasedActionService has run removeOrphanedAuras, where AuraAttachmentService sets the
-Equipment's attachedTo to null or puts the Aura into the graveyard, and the simultaneousDyingPermanents snapshots of the
-departure have been cleared. GameQueryService.isModified then finds no attached Equipment or Aura and returns false. A
-creature modified by a counter isn't affected in this way, because the counter stays on the Permanent object.
-
-Other cards that use PermanentIsModifiedPredicate as the filter of a combat damage trigger, such as Kodama of the West
-Tree, take the same path. This is separate from the entry about artifacts that became Equipment through an effect, which
-concerns how isModified reads subtypes.
-
-The likely fix is to judge the trigger filters during the DEALT stage, or to record in CombatDamageTriggers.Snapshot
-which creatures matched each watcher's filter as the damage was dealt, and to use that result when the abilities are put
-on the stack after state-based actions.
-
-The failing test is AraAHeartOfTheSpiderTest, "An equipped trampling creature that dies as it deals combat damage to a
-player still exiles a card". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 363. A permanent that chooses a card type as it enters makes no choice when it is blinked, put onto the battlefield directly, or copied by a Clone
 
 **Found:** 2026-12-22, card review of SPM 2 (Arachne, Psionic Weaver).
@@ -7934,40 +7867,6 @@ other cards. Brokkos also needs its permission to be cast from the graveyard usi
 
 The failing test is ArchipelagoreTest, "Can be cast for its mutate cost of {5}{U}, merging with a creature and
 triggering its ability". It has not been run yet.
-
----
-
-## 415. A permanent that watches for any creature dealing combat damage to an opponent, a player or its owner doesn't trigger if it dies in that same combat damage step, such as Archivist of Gondor
-
-**Found:** 2026-12-22, card review of LTC 18 (Archivist of Gondor).
-
-Archivist of Gondor (LTC 18, LTC 101, LTC 420) says "When your commander deals combat damage to a player, if there is no
-monarch, you become the monarch." An ability triggers when a game event matches its trigger event (CR 603.2), and
-objects that exist immediately after the event are checked to see whether it matched (CR 603.10). All combat damage is
-dealt simultaneously (CR 510.2), and state-based actions are only checked afterwards, when a player would get priority
-(CR 704.3). An Archivist that is dealt lethal damage in the same step in which your commander damages a player is
-therefore still on the battlefield when the damage is dealt, so its ability must trigger and make you the monarch.
-
-Instead nothing triggers. CombatDamageService.finishCombatDamageStep emits the AFTER_STATE_BASED_ACTIONS stage of
-CombatDamageStepEvent after performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions collects these
-abilities in that stage. It works out which permanents have left in departedWatchersByController, but
-processCombatDamageToPlayerTriggers passes them only to checkAllyCreatureCombatDamageToPlayerTriggers, the "a creature
-you control" collector. DamageTriggers.checkAnyCreatureCombatDamageToOpponentTriggers takes its watchers from
-EventAbilitySupport.watchers, and DamageTriggers.checkAnyCreatureCombatDamageToOwnerTriggers takes them from
-GameData.forEachPermanent. Both read only the permanents still on the battlefield, so a watcher that has just died is
-never asked.
-
-The same path serves every permanent with Triggers.creatureDealsCombatDamageToOpponent(),
-creatureDealsCombatDamageToPlayer() or creatureDealsCombatDamageToItsOwner(), for example Edric, Spymaster of Trest,
-Cabal Slaver and Brood Sliver. This is separate from the entry about a modified creature that dies as it deals its
-damage, where the watcher survives and its filter is judged too late.
-
-The likely fix is to pass the departed permanents with their controllers to both DamageTriggers methods and to include
-them among the watchers, as checkAllyCreatureCombatDamageToPlayerTriggers already does. Their abilities can be read from
-the snapshot taken in the DEALT stage.
-
-The failing test is ArchivistOfGondorTest, "Your commander's combat damage still makes you the monarch if Archivist dies
-in the same damage step". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -11395,38 +11294,6 @@ given by Auras, other permanents and resolved abilities are read separately and 
 
 The failing test is in BackstreetBruiserTest: "Cannot attack when it has defender from Deep Freeze but lost its own
 attack permission". It was not run during the review.
-
----
-
-## 599. "Whenever enchanted creature deals damage to you" doesn't trigger when the creature dies in the same combat damage step in which it deals the damage, such as with Backfire
-
-**Found:** 2026-12-23, card review of 4ED 62 (Backfire).
-
-Backfire (4ED 62, LEG 47) says "Whenever enchanted creature deals damage to you, this Aura deals that much damage to
-that creature's controller." An ability triggers when a game event matches its trigger event (CR 603.2), and objects
-that exist immediately after the event are checked to see whether it matched (CR 603.10). All combat damage is dealt
-simultaneously (CR 510.2), and state-based actions are only checked afterwards, when a player would get priority (CR
-704.3). An enchanted trampling attacker that deals damage to Backfire's controller and is dealt lethal damage by its
-blocker is therefore still on the battlefield and enchanted when the damage is dealt, so Backfire must trigger.
-
-Instead nothing triggers. CombatDamageService.finishCombatDamageStep emits the AFTER_STATE_BASED_ACTIONS stage of
-CombatDamageStepEvent after performStateBasedActions, and CombatDamageTriggers.putAfterStateBasedActions calls
-DamageTriggers.checkEnchantedCreatureDealtDamageToControllerReflectTriggers in that stage. That method looks up the
-creature with GameQueryService.findPermanentById and returns when it is no longer on the battlefield. It also reads only
-the Auras still on the damaged player's battlefield that are attached to the creature, and Backfire has already gone to
-the graveyard. The abilities snapshot taken in the DEALT stage doesn't help, because neither permanent is ever asked.
-
-DamageTriggers.checkDamageDealtToControllerTriggers, called right before it, has the same early return for a damage
-source that has left. Abilities with Triggers.creatureDealsCombatDamageToYou() or Triggers.permanentDealsDamageToYou()
-therefore also miss a creature that dies as it deals its combat damage. This is separate from the entry about a watcher
-that dies in the same combat damage step, where the damaging creature is found and only the watcher is missing.
-
-The likely fix is to collect these abilities in the DEALT stage, as CombatDamageTriggers.dealt already does for
-queueEnchantedCreatureDealsDamageTriggers, or to pass the damaging Permanent, its controller and the attachments
-recorded in that stage to both methods.
-
-The failing test is BackfireTest, "Reflects trample damage from an enchanted attacker that dies in the same combat
-damage step". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

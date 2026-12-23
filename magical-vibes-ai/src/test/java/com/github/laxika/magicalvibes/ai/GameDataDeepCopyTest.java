@@ -518,6 +518,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the abilities combat damage triggered that wait for state-based actions, in an independent list")
+    void deepCopyKeepsTriggersHeldForCombatDamage() {
+        StackEntry held = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
+                player1.getId(), "Held", List.of());
+        gd.triggersHeldForCombatDamage.add(held);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.triggersHeldForCombatDamage).hasSize(1);
+        assertThat(copy.triggersHeldForCombatDamage.getFirst()).isNotSameAs(held);
+        copy.triggersHeldForCombatDamage.clear();
+        assertThat(gd.triggersHeldForCombatDamage).containsExactly(held);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps an entry batch's waiting as-enters choices in an independent list")
     void deepCopyKeepsEntryBatchAsEntersQueue() {
         java.util.UUID waiting = java.util.UUID.randomUUID();

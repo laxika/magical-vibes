@@ -695,16 +695,9 @@ public class CombatDamageService {
         recordStepDamage(gameData, state);
         announceCombatDamageCounters(gameData, state);
         emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.DEALT, state, activeId, defenderId);
-        Set<StackEntry> heldDamageTriggers = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        heldDamageTriggers.addAll(state.heldGlobalDamageTriggers);
-        heldDamageTriggers.addAll(state.heldSourceDamageReflectionTriggers);
-        heldDamageTriggers.addAll(state.heldSelfAllyDamageReflectionTriggers);
-        heldDamageTriggers.addAll(state.heldWatcherAllyDamageReflectionTriggers);
-        boolean damageEventTriggersQueued =
-                gameData.stack.size() - heldDamageTriggers.size() > stackSizeBeforeDamageEvents;
+        boolean damageEventTriggersQueued = gameData.stack.size() > stackSizeBeforeDamageEvents;
         reportCombatDamageCounterRemovals(gameData);
         stateBasedActionService.performStateBasedActions(gameData);
-        gameData.stack.removeIf(heldDamageTriggers::contains);
 
         if (gameData.status == com.github.laxika.magicalvibes.model.GameStatus.FINISHED) {
             return CombatResult.DONE;
@@ -741,7 +734,6 @@ public class CombatDamageService {
                 gameData.id, state.damageToDefendingPlayer, deadCreatureIds.size());
 
         int stackSizeBeforeDamageTriggers = gameData.stack.size();
-        gameData.stack.addAll(state.heldGlobalDamageTriggers);
 
         // Death triggers were already collected by the SBA pass above. They must remain on the
         // stack for normal priority rather than being folded into the engine's auto-resolved

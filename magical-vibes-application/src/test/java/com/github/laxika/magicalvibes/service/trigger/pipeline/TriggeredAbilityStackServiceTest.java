@@ -1635,4 +1635,38 @@ class TriggeredAbilityStackServiceTest {
         assertThat(finished.isParkedAtStackDoor()).isFalse();
         assertThat(finished.isReleasedToStack()).isTrue();
     }
+
+    @Test
+    @DisplayName("An ability that triggers while abilities are held waits in that list and goes on the stack only when put")
+    void heldAbilityWaitsUntilPut() {
+        Card card = createCreature("Grizzly Bears", 2, 2);
+        Triggering dying = dies(card, PLAYER1_ID, new Permanent(card));
+
+        stackService.holding(gd, gd.triggersHeldForCombatDamage, () -> trigger(dying, new DrawCardEffect(1)));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.triggersHeldForCombatDamage).hasSize(1);
+        StackEntry held = gd.triggersHeldForCombatDamage.getFirst();
+        assertThat(held.isHeldUnchosen()).isTrue();
+
+        stackService.putHeld(gd, held);
+        trigger(dying, new DrawCardEffect(1));
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getFirst()).isSameAs(held);
+        assertThat(held.isHeldUnchosen()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An ability of another game triggers onto that game's stack while one game's abilities are held")
+    void holdingLeavesOtherGamesAlone() {
+        Card card = createCreature("Grizzly Bears", 2, 2);
+        Triggering dying = dies(card, PLAYER1_ID, new Permanent(card));
+        GameData other = new GameData(UUID.randomUUID(), "other-game", PLAYER1_ID, "Player1");
+
+        stackService.holding(other, other.triggersHeldForCombatDamage, () -> trigger(dying, new DrawCardEffect(1)));
+
+        assertThat(other.triggersHeldForCombatDamage).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+    }
 }

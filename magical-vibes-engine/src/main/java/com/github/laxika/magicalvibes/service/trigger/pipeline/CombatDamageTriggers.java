@@ -208,8 +208,7 @@ public class CombatDamageTriggers {
     }
 
     private void processSelfDealsCombatDamageTriggers(GameData gameData, CombatDamageState state,
-                                                       UUID defenderId,
-                                                       Map<UUID, List<Permanent>> allyCombatDamageWatchers) {
+                                                       UUID defenderId) {
         for (var entry : state.combatDamageDealt.entrySet()) {
             Permanent source = entry.getKey();
             int damageDealt = entry.getValue();
@@ -223,15 +222,12 @@ public class CombatDamageTriggers {
             damageTriggers.queueSourceDealsCombatDamageTriggers(
                     gameData, source.getCard(), controllerId, source.getId(), damageDealt,
                     state.combatDamageDealtToPlayer.getOrDefault(source, 0),
-                    state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
-                    allyCombatDamageWatchers.getOrDefault(controllerId, List.of()));
+                    state.combatDamagePlayerRecipients.getOrDefault(source, defenderId));
         }
     }
 
     private void processCombatDamageToPlayerTriggers(GameData gameData, Map<Permanent, Integer> combatDamageDealtToPlayer,
-                                                     UUID attackerId, UUID defenderId, Map<Permanent, UUID> attachedDamageSources,
-                                                     List<com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers.AllyDamageTriggerSnapshot> allyDamageWatchers,
-                                                     Map<UUID, List<Permanent>> departedWatchersByController,
+                                                     UUID attackerId, UUID defenderId,
                                                      Set<String> firedOncePerStepAbilities) {
         // Sources of batched ally triggers ("whenever one or more ... deal combat damage to a
         // player") that already fired in this damage step against this player, so they fire once
@@ -256,7 +252,7 @@ public class CombatDamageTriggers {
                 combatDamageDealtToPlayer.entrySet().stream()
                         .filter(entry -> entry.getValue() > 0)
                         .map(Map.Entry::getKey)
-                        .toList(), allyDamageWatchers);
+                        .toList());
         damageTriggers.checkAllyCreaturesDealDamageToPlayerTriggers(
                 gameData, attackerId, defenderId,
                 combatDamageDealtToPlayer.entrySet().stream()
@@ -362,17 +358,14 @@ public class CombatDamageTriggers {
                 }
             }
 
-            checkAttachedCombatDamageToPlayerTriggers(gameData, creature, attackerId, defenderId, damageDealt,
-                    attachedDamageSources);
+            checkAttachedCombatDamageToPlayerTriggers(gameData, creature, attackerId, defenderId, damageDealt);
             checkPlayerAttachedCurseCombatDamageTriggers(gameData, creature, attackerId, defenderId, damageDealt);
             checkAllyCreatureCombatDamageToPlayerTriggers(gameData, creature, attackerId, defenderId, damageDealt,
-                    combatDamageDealtToPlayer, firedBatchedAllyAbilities, false, false,
-                    departedWatchersByController.getOrDefault(attackerId, List.of()));
+                    combatDamageDealtToPlayer, firedBatchedAllyAbilities, false, false);
             for (UUID otherPlayerId : gameData.orderedPlayerIds) {
                 if (otherPlayerId.equals(attackerId)) continue;
                 checkAllyCreatureCombatDamageToPlayerTriggers(gameData, creature, otherPlayerId, defenderId,
-                        damageDealt, combatDamageDealtToPlayer, firedBatchedAllyAbilities, false, true,
-                        departedWatchersByController.getOrDefault(otherPlayerId, List.of()));
+                        damageDealt, combatDamageDealtToPlayer, firedBatchedAllyAbilities, false, true);
             }
             checkSameNameCreatureCombatDamageToPlayerTriggers(
                     gameData, creature, attackerId, defenderId, damageDealt);
@@ -444,9 +437,8 @@ public class CombatDamageTriggers {
      * once and is one object on the stack (CR 603.3); two abilities of one Equipment are two objects (CR 603.3b).
      */
     private void checkAttachedCombatDamageToPlayerTriggers(GameData gameData, Permanent creature, UUID attackerId,
-                                                           UUID defenderId, int damageDealt,
-                                                           Map<Permanent, UUID> attachedDamageSources) {
-        attachedDamageSources.forEach((perm, ownerId) -> {
+                                                           UUID defenderId, int damageDealt) {
+        gameData.forEachPermanent((ownerId, perm) -> {
             if (!perm.isAttached() || !perm.getAttachedTo().equals(creature.getId())) {
                 return;
             }
@@ -583,28 +575,10 @@ public class CombatDamageTriggers {
                                                                Map<Permanent, Integer> combatDamageDealtToPlayer,
                                                                Set<String> firedBatchedAllyAbilities,
                                                                boolean battleDamage, boolean ownerRelativePass) {
-        checkAllyCreatureCombatDamageToPlayerTriggers(gameData, creature, attackerId, defenderId, damageDealt,
-                combatDamageDealtToPlayer, firedBatchedAllyAbilities, battleDamage, ownerRelativePass,
-                List.of());
-    }
-
-    /**
-     * {@code departedWatchers} are permanents that were on the battlefield when the combat damage was
-     * dealt but were put into a graveyard by state-based actions before these triggers were collected;
-     * they still trigger off the damage dealt at the same time.
-     */
-    private void checkAllyCreatureCombatDamageToPlayerTriggers(GameData gameData, Permanent creature, UUID attackerId,
-                                                               UUID defenderId, int damageDealt,
-                                                               Map<Permanent, Integer> combatDamageDealtToPlayer,
-                                                               Set<String> firedBatchedAllyAbilities,
-                                                               boolean battleDamage, boolean ownerRelativePass,
-                                                               List<Permanent> departedWatchers) {
         List<Permanent> attackerBattlefield = gameData.playerBattlefields.get(attackerId);
         List<Watcher> watchers = new ArrayList<>();
         if (attackerBattlefield != null) {
-            List<Permanent> permanents = new ArrayList<>(attackerBattlefield);
-            permanents.addAll(departedWatchers);
-            permanents.forEach(permanent -> watchers.add(Watcher.of(permanent, attackerId)));
+            attackerBattlefield.forEach(permanent -> watchers.add(Watcher.of(permanent, attackerId)));
         }
         // The player's emblems watch too, from the command zone (CR 114.4), and the delayed abilities they control
         // (Mistway Spy's "until end of turn, whenever a creature you control deals combat damage to a player").
@@ -1127,9 +1101,9 @@ public class CombatDamageTriggers {
     }
 
     /**
-     * Captures the damaged creatures before state-based actions remove lethal casualties.
+     * The creatures dealt damage in this combat damage step, by id.
      */
-    private Map<UUID, Permanent> snapshotCombatDamagedCreatures(GameData gameData, CombatDamageState state) {
+    private Map<UUID, Permanent> combatDamagedCreatures(GameData gameData, CombatDamageState state) {
         Map<UUID, Permanent> damagedCreatures = new LinkedHashMap<>();
         for (var entry : state.combatDamageAmountsToCreatures.entrySet()) {
             for (var amountEntry : entry.getValue().entrySet()) {
@@ -1383,26 +1357,15 @@ public class CombatDamageTriggers {
 
     /**
      * Triggers what {@code event}, a stage of a combat damage step, triggers: as the step's damage is dealt (CR 510.2),
-     * before the state-based actions, the abilities that see it, those that wait on the stack while the state-based
-     * actions run held in the step's state ({@code CombatDamageState.held…}) for the engine to put back above the
-     * abilities those actions trigger; after them, the rest, read from the step's state as the damage was dealt.
+     * before the state-based actions, the abilities that see it, most of them held
+     * ({@link GameData#triggersHeldForCombatDamage}); after those actions, the held ones go on the stack, above the abilities
+     * the actions triggered.
      */
     public void trigger(GameData gameData, CombatDamageStepEvent event) {
         switch (event.stage()) {
             case DEALT -> dealt(gameData, event);
-            case AFTER_STATE_BASED_ACTIONS -> afterStateBasedActions(gameData, event);
+            case AFTER_STATE_BASED_ACTIONS -> afterStateBasedActions(gameData);
         }
-    }
-
-    /** What the abilities this step triggers read of the step as its damage was dealt, kept for the second stage. */
-    private static final class Snapshot {
-        private EventAbilitySupport.AbilitySnapshot abilities;
-        private List<DealtDamageTriggerData> dealtDamageTriggerData = List.of();
-        private Map<Permanent, UUID> attachedDamageSources = Map.of();
-        private Map<UUID, Permanent> damagedCreatureSnapshots = Map.of();
-        private Map<UUID, List<Permanent>> allyCombatDamageWatchers = Map.of();
-        private Map<UUID, List<DamageTriggers.AllyDamageTriggerSnapshot>> allyDamageWatchers = Map.of();
-        private final Map<UUID, List<Permanent>> battlefieldsBeforeStateBasedActions = new LinkedHashMap<>();
     }
 
     private void dealt(GameData gameData, CombatDamageStepEvent event) {
@@ -1412,12 +1375,6 @@ public class CombatDamageTriggers {
         List<Permanent> atkBf = gameData.playerBattlefields.getOrDefault(activeId, List.of());
         List<Permanent> defBf = defenderId == null ? List.of()
                 : gameData.playerBattlefields.getOrDefault(defenderId, List.of());
-        Snapshot snapshot = new Snapshot();
-        state.combatTriggerSnapshot = snapshot;
-        // The abilities the damage triggers are the ones their objects have as it is dealt (CR 603.2), read so after
-        // the state-based actions it causes, whatever left or changed (CR 510.2, 704.3).
-        snapshot.abilities = eventAbilitySupport.snapshot(gameData);
-        snapshot.dealtDamageTriggerData = collectDealtDamageTriggerData(gameData, state);
         checkCombatExcessDamageTriggers(gameData, state, atkBf, defBf);
         processAllyDealtDamageToPlaneswalkerTriggers(gameData, state);
         processOpponentSourceDamageToYouOrYourPermanentTriggers(gameData, state);
@@ -1437,117 +1394,39 @@ public class CombatDamageTriggers {
             }
         }
 
-        Map<Permanent, UUID> attachedDamageSources = new LinkedHashMap<>();
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (permanent.isAttached()) {
-                attachedDamageSources.put(new Permanent(permanent), controllerId);
-            }
-        });
-        Map<UUID, Permanent> damagedCreatureSnapshots = snapshotCombatDamagedCreatures(gameData, state);
-        // The damage abilities below trigger as the damage is dealt and go on the stack through the stack door now, so
-        // they stay on the stack while state-based actions run: a creature they name that dies is stamped with its
-        // last-known information there (CR 608.2h). After the state-based actions they are moved above the abilities
-        // those actions triggered, in the order they were put.
-        int beforeGlobalDamageTriggers = gameData.stack.size();
-        processAnyCreatureDealtDamageTriggers(gameData, state, damagedCreatureSnapshots);
-        List<StackEntry> globalDamageTriggers = new ArrayList<>(
-                gameData.stack.subList(beforeGlobalDamageTriggers, gameData.stack.size()));
-        Map<UUID, List<Permanent>> allyCombatDamageWatchers =
-                damageTriggers.snapshotAllyCreatureDealsCombatDamageWatchers(gameData);
-        Map<UUID, List<com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers.AllyDamageTriggerSnapshot>> allyDamageWatchers =
-                damageTriggers.snapshotAllyCreaturesDealDamageToOpponentTriggers(gameData);
-        // "Whenever a [creature] deals damage" abilities trigger as the damage is dealt, so a watcher
-        // that is destroyed by that same damage (a Sliver watching itself) must be scanned before
-        // state-based actions remove it. The triggers are put on the stack after the other combat
-        // damage triggers, as they were when this ran after the state-based actions. "Whenever damage is
-        // dealt to a player" (Sower of Discord) triggers once for each player dealt combat damage in this
-        // step, the damage of every source summed, scanned with them.
-        int beforeSourceDamageReflections = gameData.stack.size();
-        processSourceDealsDamageReflectionTriggers(gameData, state, defenderId, damagedCreatureSnapshots);
-        combatDamageByPlayer(state, defenderId).forEach((playerId, damage) ->
-                damageTriggers.checkPlayerDealtDamageTriggers(gameData, playerId, damage));
-        List<StackEntry> sourceDamageReflectionTriggers = new ArrayList<>(
-                gameData.stack.subList(beforeSourceDamageReflections, gameData.stack.size()));
-        int beforeSelfAllyDamageReflections = gameData.stack.size();
-        processSelfDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatureSnapshots);
-        List<StackEntry> selfAllyDamageReflectionTriggers = new ArrayList<>(
-                gameData.stack.subList(beforeSelfAllyDamageReflections, gameData.stack.size()));
-        int beforeWatcherAllyDamageReflections = gameData.stack.size();
-        processWatchersDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatureSnapshots);
-        List<StackEntry> watcherAllyDamageReflectionTriggers = new ArrayList<>(
-                gameData.stack.subList(beforeWatcherAllyDamageReflections, gameData.stack.size()));
-        snapshot.attachedDamageSources = attachedDamageSources;
-        snapshot.damagedCreatureSnapshots = damagedCreatureSnapshots;
-        snapshot.allyCombatDamageWatchers = allyCombatDamageWatchers;
-        snapshot.allyDamageWatchers = allyDamageWatchers;
-        state.heldGlobalDamageTriggers.addAll(globalDamageTriggers);
-        state.heldSourceDamageReflectionTriggers.addAll(sourceDamageReflectionTriggers);
-        state.heldSelfAllyDamageReflectionTriggers.addAll(selfAllyDamageReflectionTriggers);
-        state.heldWatcherAllyDamageReflectionTriggers.addAll(watcherAllyDamageReflectionTriggers);
-        gameData.playerBattlefields.forEach((playerId, battlefield) ->
-                snapshot.battlefieldsBeforeStateBasedActions.put(playerId, new ArrayList<>(battlefield)));
-    }
-
-    private void afterStateBasedActions(GameData gameData, CombatDamageStepEvent event) {
-        CombatDamageState state = event.state();
-        Snapshot snapshot = state.combatTriggerSnapshot instanceof Snapshot taken ? taken : new Snapshot();
-        state.combatTriggerSnapshot = null;
-        if (snapshot.abilities == null) {
-            putAfterStateBasedActions(gameData, event, snapshot);
-            return;
-        }
-        eventAbilitySupport.asOf(gameData, snapshot.abilities, () -> putAfterStateBasedActions(gameData, event,
-                snapshot));
+        triggeredAbilityStackService.holding(gameData, gameData.triggersHeldForCombatDamage,
+                () -> triggerHeldAbilities(gameData, state, activeId, defenderId));
     }
 
     /**
-     * The abilities the combat damage triggered that go on the stack after the state-based actions it caused, each
-     * object's read as it had them when the damage was dealt ({@code snapshot}).
+     * The abilities the step's damage triggers that go on the stack after the state-based actions it causes, above the
+     * abilities those actions trigger. They trigger as the damage is dealt (CR 603.2, 603.10): each ability, its
+     * filter, its event condition and its intervening "if" is judged now, while everything that dealt, was dealt or saw
+     * the damage is still where and as it was, and no card those actions put into a graveyard is there yet.
      */
-    private void putAfterStateBasedActions(GameData gameData, CombatDamageStepEvent event, Snapshot snapshot) {
-        CombatDamageState state = event.state();
-        UUID activeId = event.activePlayerId();
-        UUID defenderId = event.defendingPlayerId();
-        List<DealtDamageTriggerData> dealtDamageTriggerData = snapshot.dealtDamageTriggerData;
-        Map<Permanent, UUID> attachedDamageSources = snapshot.attachedDamageSources;
-        Map<UUID, Permanent> damagedCreatureSnapshots = snapshot.damagedCreatureSnapshots;
-        Map<UUID, List<Permanent>> allyCombatDamageWatchers = snapshot.allyCombatDamageWatchers;
-        Map<UUID, List<DamageTriggers.AllyDamageTriggerSnapshot>> allyDamageWatchers = snapshot.allyDamageWatchers;
-        List<StackEntry> watcherAllyDamageReflectionTriggers = state.heldWatcherAllyDamageReflectionTriggers;
-        List<StackEntry> selfAllyDamageReflectionTriggers = state.heldSelfAllyDamageReflectionTriggers;
-        Set<UUID> survivingIds = new HashSet<>();
-        gameData.forEachPermanent((pid, p) -> survivingIds.add(p.getId()));
-        Map<UUID, List<Permanent>> departedWatchersByController = new LinkedHashMap<>();
-        snapshot.battlefieldsBeforeStateBasedActions.forEach((playerId, permanents) -> {
-            for (Permanent permanent : permanents) {
-                if (!survivingIds.contains(permanent.getId())) {
-                    departedWatchersByController.computeIfAbsent(playerId, ignored -> new ArrayList<>())
-                            .add(permanent);
-                }
-            }
-        });
+    private void triggerHeldAbilities(GameData gameData, CombatDamageState state, UUID activeId, UUID defenderId) {
+        List<DealtDamageTriggerData> dealtDamageTriggerData = collectDealtDamageTriggerData(gameData, state);
+        Map<UUID, Permanent> damagedCreatures = combatDamagedCreatures(gameData, state);
+        processAnyCreatureDealtDamageTriggers(gameData, state, damagedCreatures);
 
-        processSelfDealsCombatDamageTriggers(gameData, state, defenderId, allyCombatDamageWatchers);
+        processSelfDealsCombatDamageTriggers(gameData, state, defenderId);
         processSelfDealsCombatDamageToPlayerOrPlaneswalkerTriggers(gameData, state);
         processSelfDealsCombatDamageToPlayerOrBattleTriggers(gameData, state);
         processCombatDamageToBattleTriggers(gameData, state);
         processCombatDamageToCreatureTriggers(gameData, state.combatDamageDealtToCreatures,
                 state.combatDamageDealerControllers, state.combatDamageTargetControllers, state,
-                damagedCreatureSnapshots);
+                damagedCreatures);
         processCombatDamageToBlockingCreatureTriggers(gameData, state);
 
-        // Process ON_ALLY_CREATURE_DEALS_DAMAGE_TO_CREATURE reflection triggers (e.g. Greatbow Doyen)
-        gameData.stack.addAll(watcherAllyDamageReflectionTriggers);
-        processAllyDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatureSnapshots);
-        gameData.stack.addAll(selfAllyDamageReflectionTriggers);
+        // "Whenever a creature you control deals damage to a creature" of the watchers (e.g. Greatbow Doyen), then of
+        // the dealers themselves.
+        processWatchersDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatures);
+        processAllyDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatures);
+        processSelfDealtDamageToCreatureReflectionTriggers(gameData, state, damagedCreatures);
 
-        // Process ON_DEALT_DAMAGE triggers (e.g. Nested Ghoul)
+        // "Whenever this is dealt damage" (e.g. Nested Ghoul), then "dealt combat damage" (e.g. Wall of Essence).
         processDealtDamageTriggers(gameData, dealtDamageTriggerData);
-
-        // Process combat-damage-received triggers (e.g. Wall of Essence)
         processCombatDamageReceivedTriggers(gameData, dealtDamageTriggerData);
-
-
 
         // A blocker can also deal combat damage to the defending player (Butcher Orgg).
         // Attribute triggers and damage history to each source's controller.
@@ -1570,8 +1449,7 @@ public class CombatDamageTriggers {
         playerDamageByRecipientAndController.forEach((recipientId, damageByController) ->
                 damageByController.forEach((controllerId, damageBySource) -> {
                     processCombatDamageToPlayerTriggers(gameData, damageBySource, controllerId, recipientId,
-                            attachedDamageSources, allyDamageWatchers.getOrDefault(controllerId, List.of()),
-                            departedWatchersByController, firedOncePerStepAbilities);
+                            firedOncePerStepAbilities);
                     damageTriggers.checkCreaturesYouControlDealCombatDamageToOpponentTriggers(
                             gameData, controllerId, recipientId, damageBySource);
                 }));
@@ -1608,10 +1486,21 @@ public class CombatDamageTriggers {
                                 gameData, recipientId, controllerId, amount, false));
             });
         });
-        // ON_ANY_SOURCE_DEALS_DAMAGE reflection triggers (e.g. Justice) were collected before the
-        // state-based actions; combatDamageDealt is already summed per source for this step, matching
-        // the "add up all the damage" ruling.
-        gameData.stack.addAll(state.heldSourceDamageReflectionTriggers);
+        // "Whenever a source deals damage" (e.g. Justice): combatDamageDealt is already summed per source for this
+        // step, matching the "add up all the damage" ruling. "Whenever damage is dealt to a player" (Sower of Discord)
+        // triggers once for each player dealt combat damage in this step, the damage of every source summed.
+        processSourceDealsDamageReflectionTriggers(gameData, state, defenderId, damagedCreatures);
+        combatDamageByPlayer(state, defenderId).forEach((playerId, damage) ->
+                damageTriggers.checkPlayerDealtDamageTriggers(gameData, playerId, damage));
+    }
 
+    /**
+     * Puts the abilities that triggered as the damage was dealt ({@link #triggerHeldAbilities}) on the stack, their
+     * modes and targets chosen now (CR 603.3c, 603.3d).
+     */
+    private void afterStateBasedActions(GameData gameData) {
+        List<StackEntry> held = List.copyOf(gameData.triggersHeldForCombatDamage);
+        gameData.triggersHeldForCombatDamage.clear();
+        held.forEach(entry -> triggeredAbilityStackService.putHeld(gameData, entry));
     }
 }

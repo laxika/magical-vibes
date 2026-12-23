@@ -624,6 +624,12 @@ public class GameData {
      * together above the last of them ({@link #endCopyBatch}, CR 603.3), choosing their modes and targets then.
      */
     public final List<StackEntry> triggersHeldForCopies = Collections.synchronizedList(new ArrayList<>());
+    /**
+     * The abilities a combat damage step's damage triggered that wait until the state-based actions it causes have
+     * been performed, in the order they triggered, their modes and targets not chosen yet: they go on the stack above
+     * the abilities those actions trigger (CR 704.3). Filled and emptied while one step's damage is processed.
+     */
+    public final List<StackEntry> triggersHeldForCombatDamage = Collections.synchronizedList(new ArrayList<>());
     /** How many copy batches ({@link #beginCopyBatch}) are open now; scratch state of one synchronous action. */
     private int copyBatchDepth;
     /**
@@ -3306,7 +3312,8 @@ public class GameData {
     public synchronized long markGraveyardEntry(Card card) {
         long version = ++graveyardEntryVersion;
         graveyardEntryVersions.put(card.getId(), version);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
+                        triggersHeldForCombatDamage, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> card.getId().equals(entry.getTriggeringCardId())
                         && entry.getTriggeringCardGraveyardEntryVersion() == -1L)
@@ -3318,7 +3325,8 @@ public class GameData {
     public synchronized void markUnattachedAuraPutIntoGraveyard(Permanent aura) {
         long version = graveyardEntryVersion(aura.getOriginalCard().getId());
         unattachedAuraGraveyardStays.put(aura.getId(), version);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
+                        triggersHeldForCombatDamage, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> entry.isAwaitingSourceGraveyardEntry() && aura.getId().equals(awaitedAuraId(entry)))
                 .forEach(entry -> {
@@ -3353,7 +3361,8 @@ public class GameData {
      */
     public synchronized void stampGraveyardEntryOnPendingTriggers(UUID cardId) {
         long version = graveyardEntryVersion(cardId);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
+                        triggersHeldForCombatDamage, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> cardId.equals(entry.getTriggeringCardId())
                         && entry.getTriggeringCardGraveyardEntryVersion() == -1L)
@@ -3548,7 +3557,8 @@ public class GameData {
     private void notifyCardsExiled(Card card, boolean faceDown) {
         if (card != null) {
             long version = exileEntryVersions.merge(card.getId(), 1L, Long::sum);
-            java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
+            java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
+                            triggersHeldForCombatDamage, suspendedZoneTriggers)
                     .flatMap(java.util.Collection::stream)
                     .filter(entry -> card.getId().equals(entry.getTriggeringCardId())
                             && entry.getTriggeringCardExileEntryVersion() == -1L
@@ -6262,7 +6272,7 @@ public class GameData {
 
     /**
      * Every stack object, and the record of every triggered ability that has triggered and is not on the stack yet
-     * (the one in hand, those kept with a queued choice or with a prompt). What a permanent leaving the battlefield
+     * (the one in hand, those kept with a queued choice or with a prompt, those combat damage triggered). What a permanent leaving the battlefield
      * stamps on the stack entries that name it (how it last existed, CR 608.2h) is stamped on each of them, so an
      * ability whose target is chosen after the permanent left records the event as the one that chose nothing.
      */
@@ -6277,6 +6287,7 @@ public class GameData {
         records.add(triggerRecordInHand);
         records.addAll(queuedTriggerRecords.values());
         records.addAll(interaction.triggerRecords());
+        records.addAll(List.copyOf(triggersHeldForCombatDamage));
         for (StackEntry record : records) {
             if (record != null && seen.add(record)) {
                 entries.add(record);
@@ -7365,9 +7376,8 @@ public class GameData {
 
     /**
      * The triggered abilities that have triggered but wait to be put on the stack: those of mana abilities, of a
-     * spell's or an ability's costs, those an activation holds until its ability is on the stack, and those held until
-     * copies made together are all on it (CR 603.3). A
-     * state-based action that spares the source of an ability that "has triggered but not yet left the stack" (a
+     * spell's or an ability's costs, those an activation holds until its ability is on the stack, those held until
+     * copies made together are all on it (CR 603.3), and those of the combat damage just dealt. A state-based action that spares the source of an ability that "has triggered but not yet left the stack" (a
      * Siege's defeat, CR 704.5v) reads them as well as the stack.
      */
     public List<StackEntry> triggeredAbilitiesAwaitingStack() {
@@ -7376,6 +7386,7 @@ public class GameData {
         awaiting.addAll(pendingActivatedAbilityCostTriggers);
         awaiting.addAll(heldActivationTriggers);
         awaiting.addAll(triggersHeldForCopies);
+        awaiting.addAll(triggersHeldForCombatDamage);
         return awaiting;
     }
 
@@ -10559,6 +10570,7 @@ public class GameData {
         this.pendingActivatedAbilityCostTriggers.forEach(se -> copy.pendingActivatedAbilityCostTriggers.add(new StackEntry(se)));
         this.heldActivationTriggers.forEach(se -> copy.heldActivationTriggers.add(new StackEntry(se)));
         this.triggersHeldForCopies.forEach(se -> copy.triggersHeldForCopies.add(new StackEntry(se)));
+        this.triggersHeldForCombatDamage.forEach(se -> copy.triggersHeldForCombatDamage.add(new StackEntry(se)));
 
         // --- InteractionState ---
         InteractionState copiedInteraction = this.interaction.deepCopy();

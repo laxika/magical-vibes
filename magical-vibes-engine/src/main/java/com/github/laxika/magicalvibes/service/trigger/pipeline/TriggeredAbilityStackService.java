@@ -97,6 +97,9 @@ import org.springframework.stereotype.Service;
 @Service
 public class TriggeredAbilityStackService extends StackDoor {
 
+    /** Where the abilities that trigger inside {@link #holding} wait, on this thread only. */
+    private static final ThreadLocal<Holding> HOLDING = new ThreadLocal<>();
+
     private final ConditionEvaluationService conditionEvaluationService;
 
     private final GameQueryService gameQueryService;
@@ -376,6 +379,11 @@ public class TriggeredAbilityStackService extends StackDoor {
      */
     public boolean put(GameData gameData, TriggeredAbilityRequest request) {
         return put(gameData, request, (effects, copies, randomMode) -> {
+            Holding holding = HOLDING.get();
+            if (holding != null && holding.gameData() == gameData) {
+                holdUnchosen(holding.triggers(), request, effects, copies);
+                return;
+            }
             if (gameData.manaAbilityResolutionDepth > 0 || gameData.manaAbilityActivationDepth > 0) {
                 holdUnchosen(gameData.pendingManaAbilityTriggers, request, effects, copies);
                 return;
@@ -394,13 +402,37 @@ public class TriggeredAbilityStackService extends StackDoor {
     }
 
     /**
+     * Runs {@code triggering} with every ability {@link #put} triggers in {@code gameData} held in {@code triggers}, in
+     * the order they trigger. They have triggered, and used up their limits, but go on the stack later, each through
+     * {@link #putHeld}: the abilities combat damage triggers wait until the state-based actions it causes have been
+     * performed (CR 603.3, 704.3).
+     */
+    public void holding(GameData gameData, List<StackEntry> triggers, Runnable triggering) {
+        Holding previous = HOLDING.get();
+        HOLDING.set(new Holding(gameData, triggers));
+        try {
+            triggering.run();
+        } finally {
+            if (previous == null) {
+                HOLDING.remove();
+            } else {
+                HOLDING.set(previous);
+            }
+        }
+    }
+
+    /** The list {@code gameData}'s triggered abilities are held in. */
+    private record Holding(GameData gameData, List<StackEntry> triggers) {
+    }
+
+    /**
      * Holds an ability in {@code holding}; it goes on the stack the next time a player would receive priority
      * (CR 603.3). One that triggered while a mana ability was activated or resolved (Sanguine Bond, triggered by
      * Pristine Talisman's life gain; Disciple of the Vault, by an artifact sacrificed for mana) waits in
      * {@link GameData#pendingManaAbilityTriggers}, which for a mana ability activated to pay a cost is until after
      * the spell or ability is put on the stack (CR 601.2g, 605.3a). One that triggered while copies made together
-     * were being put on the stack waits in {@link GameData#triggersHeldForCopies} until the last of them is there.
-     * Its mode and targets are chosen then, as it goes there (CR 603.3c, 603.3d), so each entry, its record stamped,
+     * were being put on the stack waits in {@link GameData#triggersHeldForCopies} until the last of them is there,
+     * and one that triggered inside {@link #holding} in its list. Its mode and targets are chosen then, as it goes there (CR 603.3c, 603.3d), so each entry, its record stamped,
      * waits unchosen for {@link #putHeld}.
      */
     private static void holdUnchosen(List<StackEntry> holding, TriggeredAbilityRequest request,
@@ -455,8 +487,8 @@ public class TriggeredAbilityStackService extends StackDoor {
 
     /**
      * Puts {@code held} on the stack: an ability {@link #holdForProducedMana} held until the tapped permanent's mana
-     * choice completed its record, or one held because it triggered while a mana ability resolved or while copies
-     * made together were being put on the stack ({@link #holdUnchosen}). Its mode and
+     * choice completed its record, or one held because it triggered while a mana ability resolved, while copies made
+     * together were being put on the stack or as combat damage was dealt ({@link #holdUnchosen}). Its mode and
      * targets are chosen as it goes there (CR 603.3c, 603.3d), and with no legal choice it is removed.
      */
     public void putHeld(GameData gameData, StackEntry held) {

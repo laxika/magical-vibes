@@ -7,9 +7,9 @@ import java.util.UUID;
 
 /**
  * A combat damage step's damage was dealt (CR 510.2): the event the combat-damage abilities and the damage abilities
- * that see combat damage trigger on (CR 603.2). The step's damage is one event, matched in two stages of its own: as it
- * is dealt, before the state-based actions (the abilities that wait on the stack while those run are held in
- * {@code state}), and after them.
+ * that see combat damage trigger on (CR 603.2). The step's damage is one event, matched as it is dealt, before the
+ * state-based actions; most of the abilities it triggers are held ({@code GameData.triggersHeldForCombatDamage})
+ * and go on the stack in a second stage, after those actions.
  *
  * @param stage             which part of the step's abilities this is
  * @param state             the step's damage: what each source dealt to which player, planeswalker, battle and creature
@@ -19,11 +19,11 @@ import java.util.UUID;
 public record CombatDamageStepEvent(Stage stage, CombatDamageState state, UUID activePlayerId,
                                     UUID defendingPlayerId) implements RulesEvent {
 
-    /** The parts of a combat damage step's abilities, in the order they are matched. */
+    /** The two stages of a combat damage step's abilities. */
     public enum Stage {
-        /** As the damage is dealt, before the state-based actions. */
+        /** As the damage is dealt, before the state-based actions: the step's abilities trigger. */
         DEALT,
-        /** After the state-based actions the damage caused. */
+        /** After the state-based actions the damage caused: the held abilities go on the stack. */
         AFTER_STATE_BASED_ACTIONS
     }
 
