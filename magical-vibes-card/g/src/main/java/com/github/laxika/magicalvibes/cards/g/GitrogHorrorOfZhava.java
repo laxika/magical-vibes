@@ -4,12 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.condition.SourceUntapped;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.SeekCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -38,7 +39,8 @@ public class GitrogHorrorOfZhava extends Card {
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))), "nontoken creature", false),
                         SequenceEffect.of(new TapPermanentsEffect(Subjects.source()),
-                                new SeekCardToBattlefieldEffect(new CardTypePredicate(CardType.LAND), true)))
+                                new SeekLibraryEffect(1, new CardTypePredicate(CardType.LAND),
+                                        LibrarySearchDestination.BATTLEFIELD_TAPPED)))
                         .withPrompt("Sacrifice a nontoken creature? If you do, it becomes tapped, then its controller seeks"
                                 + " a land card onto the battlefield tapped.")
                         .payingTogether());

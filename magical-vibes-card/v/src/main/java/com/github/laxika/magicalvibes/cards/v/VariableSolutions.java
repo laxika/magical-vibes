@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
@@ -12,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.SeekCardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -24,7 +25,8 @@ public class VariableSolutions extends Card {
 
     public VariableSolutions() {
         addSpellEffect(new ConditionalEffect(
-                spellXEquals(1), new SeekCardToBattlefieldEffect(CardPredicateUtils.basicLand(), true)));
+                spellXEquals(1), new SeekLibraryEffect(1, CardPredicateUtils.basicLand(),
+                        LibrarySearchDestination.BATTLEFIELD_TAPPED)));
         addSpellEffect(new ConditionalEffect(
                 spellXEquals(2), new SacrificePermanentsEffect(
                         1, new PermanentIsArtifactPredicate(), Subjects.eachOpponent())));
@@ -34,7 +36,8 @@ public class VariableSolutions extends Card {
 
         addSpellEffect(new ConditionalEffect(new SpellXAtLeast(4), new GainLifeEffect(2)));
         addSpellEffect(new ConditionalEffect(
-                new SpellXAtLeast(4), new SeekCardToBattlefieldEffect(CardPredicateUtils.basicLand(), true)));
+                new SpellXAtLeast(4), new SeekLibraryEffect(1, CardPredicateUtils.basicLand(),
+                        LibrarySearchDestination.BATTLEFIELD_TAPPED)));
         addSpellEffect(new ConditionalEffect(
                 new SpellXAtLeast(4), new SacrificePermanentsEffect(
                         1, new PermanentIsArtifactPredicate(), Subjects.eachOpponent())));

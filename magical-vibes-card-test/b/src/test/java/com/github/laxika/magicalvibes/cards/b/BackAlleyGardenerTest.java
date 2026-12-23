@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.FieldOfRuin;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
@@ -20,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BackAlleyGardener.class, FieldOfRuin.class, Forest.class, GrizzlyBears.class, GiantGrowth.class,
-        RaiseTheAlarm.class, VexyrIchTekiksHeir.class})
+        RaiseTheAlarm.class, VexyrIchTekiksHeir.class, GrafdiggersCage.class,
+        DryadArbor.class})
 class BackAlleyGardenerTest extends BaseCardTest {
 
     @Test
@@ -144,5 +147,22 @@ class BackAlleyGardenerTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Forest")).isEqualTo(1);
         assertThat(countPermanents(player1, "Phyrexian Golem")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Grafdigger's Cage doesn't stop a sought creature land: it enters from the hand the seek put it in")
+    void grafdiggersCageDoesNotStopTheSoughtCreatureLand() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        addCreatureReady(player1, new BackAlleyGardener());
+        harness.setLibrary(player1, List.of(new DryadArbor()));
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Dryad Arbor").isTapped()).isTrue();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 }
