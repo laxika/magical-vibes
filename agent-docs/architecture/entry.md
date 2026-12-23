@@ -72,7 +72,7 @@ Owner: `BattlefieldEntryService`, `BattlefieldEntryBatchSupport.processEntries`,
 Why: some thirty handlers placed a card and forgot landfall, constellation or its own enters ability.
 
 ### A paused entry carries its whole request (CR 614.12a)
-An entry cost (Lotus Vale, Mox Diamond, land casualty) keeps the `BattlefieldEntryRequest` and ends through `completeEntryCost`/`completeLandCasualty`; a "choose a number / type / name / odd or even" asked first keeps `ChoiceContext.EntryAfterChoice`; a returned card waiting for a choice joins its return step as it enters (`StackEntry.awaitReturnedEntry`). An "or it enters tapped" land's entry abilities wait for the answer (`processAnsweredLandEntry`).
+An entry cost (Lotus Vale, Mox Diamond, land casualty) keeps the `BattlefieldEntryRequest` and ends through `completeEntryCost`/`completeLandCasualty`; a "choose a number / basic land type / odd or even" asked first keeps `ChoiceContext.EntryAfterChoice`; a returned card waiting for a choice joins its return step as it enters (`StackEntry.awaitReturnedEntry`). An "or it enters tapped" land's entry abilities wait for the answer (`processAnsweredLandEntry`).
 Owner: `BattlefieldPlacementService`, `EnterChoiceContinuation.continueEntry`, `EtbTriggerService`.
 Why: each rebuilt the entry from the permanent alone and lost its zone, kicker, targets or triggers.
 
@@ -87,7 +87,7 @@ Owner: `LibraryChoiceHandlerService.resumeLibraryRevealRemainder`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
 ### As-enters choices pause the request (CR 614.12a)
-Riot, unleash, amplify, as-enters discards, a creature-type choice that shapes its entry counters, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped", "you may return [permanents]. If you do, it enters with [counters]", "enters (or escapes) with your choice of [counters]" and tribute (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
+Riot, unleash, amplify, as-enters discards, a card name (or two) or card type, a creature-type choice that shapes its entry counters, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped", "you may return [permanents]. If you do, it enters with [counters]", "enters (or escapes) with your choice of [counters]" and tribute (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 

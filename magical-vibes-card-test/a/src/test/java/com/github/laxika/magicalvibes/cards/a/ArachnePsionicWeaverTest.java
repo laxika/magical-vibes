@@ -43,15 +43,15 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         PendingInteraction.ColorChoice liveChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         ChoiceContext.CardTypeOnEnterChoice liveContext = (ChoiceContext.CardTypeOnEnterChoice) liveChoice.context();
         // The additional +1/+1 counter is put on as the permanent enters, with its other entry counters.
-        int liveCounters = liveContext.preparedPermanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
+        int liveCounters = liveContext.entryRequest().permanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         GameData simulation = gd.simulationCopy();
         PendingInteraction.ColorChoice simulatedChoice = simulation.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         ChoiceContext.CardTypeOnEnterChoice simulatedContext = (ChoiceContext.CardTypeOnEnterChoice) simulatedChoice.context();
-        simulatedContext.preparedPermanent().setChosenCardType(CardType.SORCERY);
-        simulatedContext.preparedPermanent().setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        simulatedContext.entryRequest().permanent().setChosenCardType(CardType.SORCERY);
+        simulatedContext.entryRequest().permanent().setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        assertThat(liveContext.preparedPermanent().getChosenCardType()).isNull();
-        assertThat(liveContext.preparedPermanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+        assertThat(liveContext.entryRequest().permanent().getChosenCardType()).isNull();
+        assertThat(liveContext.entryRequest().permanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
                 .isEqualTo(liveCounters);
         harness.assertNotOnBattlefield(player1, "Arachne, Psionic Weaver");
         harness.handleListChoice(player1, CardType.INSTANT.name());

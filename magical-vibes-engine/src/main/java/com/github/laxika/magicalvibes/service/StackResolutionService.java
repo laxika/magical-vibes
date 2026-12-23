@@ -25,8 +25,6 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseBasicLandTypeOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePrimalClayFormOnEnterEffect;
@@ -40,7 +38,6 @@ import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
@@ -71,7 +68,6 @@ import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -129,8 +125,6 @@ public class StackResolutionService {
 
     private final GameMutationCoordinator mutationCoordinator;
 
-    private final CardRevealService cardRevealService;
-
     private final AttachmentTriggers attachmentTriggers;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -153,7 +147,6 @@ public class StackResolutionService {
                                   ExileService exileService,
                                   ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport,
                                   GameMutationCoordinator mutationCoordinator,
-                                  CardRevealService cardRevealService,
                                   @Lazy AttachmentTriggers attachmentTriggers,
                                   @Lazy ParadigmService paradigmService) {
         this.battlefieldEntryService = battlefieldEntryService;
@@ -173,7 +166,6 @@ public class StackResolutionService {
         this.exileService = exileService;
         this.resolvedPermanentSpellEntrySupport = resolvedPermanentSpellEntrySupport;
         this.mutationCoordinator = mutationCoordinator;
-        this.cardRevealService = cardRevealService;
         this.attachmentTriggers = attachmentTriggers;
         this.paradigmService = paradigmService;
     }
@@ -579,57 +571,10 @@ public class StackResolutionService {
      * no such effect, or when the effect restricts the name to opponents' revealed cards and they hold
      * none — in both cases the caller lets the permanent enter right away.
      */
-    private boolean beginChooseCardNameOnEnter(GameData gameData, UUID controllerId, Card card) {
-        return beginChooseCardNameOnEnter(gameData, controllerId, card, null);
-    }
-
-    private boolean beginChooseCardNameOnEnter(
-            GameData gameData, UUID controllerId, Card card, UUID attachedTo) {
-        ChooseCardNameOnEnterEffect effect = card.getStaticEffects().stream()
-                .filter(e -> e instanceof ChooseCardNameOnEnterEffect)
-                .map(e -> (ChooseCardNameOnEnterEffect) e)
-                .findFirst().orElse(null);
-        if (effect == null) {
-            return false;
-        }
-        switch (effect.handAccess()) {
-            case LOOK_AT_OPPONENT_HAND -> cardRevealService.lookAtOpponentHand(gameData, controllerId);
-            case REVEAL_OPPONENT_HAND -> gameData.playerIds.stream()
-                    .filter(playerId -> !playerId.equals(controllerId))
-                    .forEach(playerId -> cardRevealService.revealHandToAllPlayers(gameData, playerId));
-            case NONE -> {
-            }
-        }
-        boolean restrictToRevealedCards =
-                effect.handAccess() == ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND;
-        if (effect.nonbasicLandOnly()) {
-            return playerInputService.beginCardNameChoice(
-                    gameData, controllerId, card, effect.excludedTypes(), restrictToRevealedCards,
-                    true, attachedTo);
-        }
-        if (effect.requiredType() != null) {
-            return playerInputService.beginCardNameChoice(
-                    gameData, controllerId, card, effect.excludedTypes(), restrictToRevealedCards,
-                    false, attachedTo, effect.requiredType());
-        }
-        return playerInputService.beginCardNameChoice(
-                gameData, controllerId, card, effect.excludedTypes(), restrictToRevealedCards,
-                false, attachedTo);
-    }
-
-    private boolean beginChooseCardTypeOnEnter(GameData gameData, UUID controllerId, Card card) {
-        ChooseCardTypeOnEnterEffect effect = card.getStaticEffects().stream()
-                .filter(e -> e instanceof ChooseCardTypeOnEnterEffect)
-                .map(e -> (ChooseCardTypeOnEnterEffect) e)
-                .findFirst().orElse(null);
-        if (effect == null) {
-            return false;
-        }
-        if (effect.lookAtOpponentHand()) {
-            cardRevealService.lookAtOpponentHand(gameData, controllerId);
-        }
-        playerInputService.beginCardTypeOnEnterChoice(gameData, controllerId, card, effect.excludedTypes());
-        return true;
+    /** Whether {@code permanent}'s entry waits for a choice made before it enters (CR 614.12a), whose answer runs it. */
+    private static boolean entryWaitsForChoice(GameData gameData, UUID controllerId, Permanent permanent) {
+        return gameData.interaction.isAwaitingInput()
+                && !gameData.playerBattlefields.getOrDefault(controllerId, List.of()).contains(permanent);
     }
 
     private void resolveCreatureSpell(GameData gameData, StackEntry entry) {
@@ -666,14 +611,6 @@ public class StackResolutionService {
                 gameData, enteringControllerId, characteristics, entry.getTargetId(), entry.getXValue(),
                 entry.getManaSpentToCast(), entry.getPhysicalCard(), characteristics != card)) {
             gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
-            return;
-        }
-
-        // "As enters" card name choice (e.g. Meddling Mage) — name must be chosen BEFORE the
-        // permanent enters the battlefield (MTG Rule 614.1c)
-        if (!entry.isCastFaceDown()
-                && (beginChooseCardNameOnEnter(gameData, controllerId, card)
-                || beginChooseCardTypeOnEnter(gameData, controllerId, card))) {
             return;
         }
 
@@ -875,14 +812,14 @@ public class StackResolutionService {
                         .build());
                 disposeFizzledPermanentSpell(gameData, entry, card);
                 log.info("Game {} - {} fizzles, target player {} no longer in game", gameData.id, characteristics.getName(), targetPlayerId);
-            } else if (beginChooseCardNameOnEnter(gameData, controllerId, card, targetPlayerId)) {
-                emitSpellResolved(gameData, entry);
-                return;
             } else {
                 emitSpellResolved(gameData, entry);
                 Permanent perm = createEnteringPermanent(gameData, entry, card, characteristics);
                 perm.setAttachedTo(targetPlayerId);
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
+                if (entryWaitsForChoice(gameData, controllerId, perm)) {
+                    return;
+                }
 
                 String targetPlayerName = gameData.playerIdToName.get(targetPlayerId);
                 String playerName = gameData.playerIdToName.get(controllerId);
@@ -904,15 +841,15 @@ public class StackResolutionService {
                 disposeFizzledPermanentSpell(gameData, entry, card);
 
                 log.info("Game {} - {} fizzles, target {} no longer exists", gameData.id, characteristics.getName(), entry.getTargetId());
-            } else if (beginChooseCardNameOnEnter(gameData, controllerId, card, entry.getTargetId())) {
-                emitSpellResolved(gameData, entry);
-                return;
             } else {
                 emitSpellResolved(gameData, entry);
                 Permanent perm = createEnteringPermanent(
                         gameData, entry, card, characteristics, entry.getBestowOriginalCard() != null);
                 perm.setAttachedTo(entry.getTargetId());
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
+                if (entryWaitsForChoice(gameData, controllerId, perm)) {
+                    return;
+                }
 
                 String playerName = gameData.playerIdToName.get(controllerId);
                 gameLogService.append(gameData, GameLog.builder()
@@ -959,23 +896,6 @@ public class StackResolutionService {
             }
         } else {
             emitSpellResolved(gameData, entry);
-            // "As enters" card name choice (e.g. Nevermore) — name must be chosen
-            // BEFORE the permanent enters the battlefield (MTG Rule 614.1c)
-            if (beginChooseCardNameOnEnter(gameData, controllerId, card)
-                    || beginChooseCardTypeOnEnter(gameData, controllerId, card)) {
-                return;
-            }
-
-            // "As this enters, you and an opponent each choose a card name" (Null Chamber) — both
-            // names are chosen before the permanent enters (CR 614.1c); the controller names first.
-            boolean dualNameChoice = card.getStaticEffects().stream()
-                    .anyMatch(e -> e instanceof YouAndOpponentChooseCardNamesOnEnterEffect);
-            if (dualNameChoice) {
-                playerInputService.beginDualCardNameChoice(gameData,
-                        new ChoiceContext.DualCardNameChoice(card, controllerId, controllerId, null));
-                return;
-            }
-
             Card enteringCharacteristics = characteristics;
             if (card.getSelectedRoomDoor() != null && characteristics.getTargetGroups().isEmpty()) {
                 enteringCharacteristics = characteristics.createRuntimeCopy();
@@ -992,6 +912,9 @@ public class StackResolutionService {
             // Pass cast X / kicked so "enters with X counters" replacements and ETB triggers that
             // read XValue (e.g. The Meathook Massacre) see the paid X.
             putResolvedPermanentOntoBattlefield(gameData, controllerId, enchPerm, entry);
+            if (entryWaitsForChoice(gameData, controllerId, enchPerm)) {
+                return;
+            }
             if (card.getSelectedRoomDoor() != null) {
                 gameData.rulesEvents.occur(new RoomEvent.DoorUnlocked(enchPerm, controllerId, card.getSelectedRoomDoor()));
             }
@@ -1058,13 +981,12 @@ public class StackResolutionService {
 
     private void resolveBestowAsCreature(GameData gameData, StackEntry entry, UUID controllerId) {
         Card card = entry.getBestowOriginalCard();
-        if (beginChooseCardNameOnEnter(gameData, controllerId, card)) {
-            return;
-        }
-
         Permanent perm = createEnteringPermanent(gameData, entry, card, card);
         controllerId = battlefieldEntryService.resolveEnteringController(gameData, controllerId, perm);
         putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
+        if (entryWaitsForChoice(gameData, controllerId, perm)) {
+            return;
+        }
         Card enteredCard = perm.getCard();
         logEnterBattlefield(gameData, enteredCard, controllerId);
         handleResolvedPermanentEtb(gameData, controllerId, enteredCard, null, entry.getXValue(), entry);
@@ -1088,13 +1010,6 @@ public class StackResolutionService {
         if (cloneService.prepareCloneReplacementEffect(gameData, controllerId, characteristics, entry.getTargetId(),
                 entry.getXValue())) {
             gameData.cloneOperation.manaSpentOnCast = entry.manaSpentOnCastOfThisSpell();
-            return;
-        }
-
-        // "As enters" card name choice (e.g. Pithing Needle, Phyrexian Revoker, Sorcerous Spyglass)
-        // — name must be chosen BEFORE the permanent enters the battlefield (MTG Rule 614.1c)
-        if (beginChooseCardNameOnEnter(gameData, controllerId, characteristics)
-                || beginChooseCardTypeOnEnter(gameData, controllerId, characteristics)) {
             return;
         }
 

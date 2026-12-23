@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CardSet;
@@ -1652,15 +1653,12 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a card type", gameData.id, playerName);
     }
 
-    public void beginCardTypeOnEnterChoice(GameData gameData, UUID playerId, Card card,
-                                           List<CardType> excludedTypes) {
-        beginCardTypeOnEnterChoice(gameData, playerId, card, excludedTypes, null);
-    }
-
-    public void beginCardTypeOnEnterChoice(GameData gameData, UUID playerId, Card card,
-                                           List<CardType> excludedTypes, Permanent preparedPermanent) {
+    /** "As this enters, choose a card type" of {@code playerId}, before {@code entryRequest}'s permanent enters. */
+    public void beginCardTypeOnEnterChoice(GameData gameData, UUID playerId, List<CardType> excludedTypes,
+                                           BattlefieldEntryRequest entryRequest) {
+        Card card = entryRequest.permanent().getCard();
         ChoiceContext.CardTypeOnEnterChoice choiceContext =
-                new ChoiceContext.CardTypeOnEnterChoice(card, playerId, excludedTypes, preparedPermanent);
+                new ChoiceContext.CardTypeOnEnterChoice(card, playerId, excludedTypes, entryRequest);
         List<String> cardTypes = Arrays.stream(CardType.values())
                 .filter(type -> type != CardType.EMBLEM && !excludedTypes.contains(type))
                 .map(CardType::name)
@@ -2211,49 +2209,22 @@ public class PlayerInputService {
         NON_CREATURE_SUBTYPES.addAll(CardSubtype.planeswalkerTypes());
     }
 
-    public void beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes) {
-        beginCardNameChoice(gameData, playerId, card, excludedTypes, false);
-    }
-
     /**
-     * Asks {@code playerId} to name a card. When {@code restrictToOpponentHands} is set the choice is
-     * limited to the cards their opponents currently hold (Alhammarret, High Arbiter — "you choose the
-     * name of a nonland card revealed this way").
+     * "As this enters, choose a card name" ({@code effect}) of {@code playerId}, before {@code entryRequest}'s
+     * permanent enters. When the opponents revealed their hands the choice is limited to the cards they hold
+     * (Alhammarret, High Arbiter: "you choose the name of a nonland card revealed this way").
      *
-     * @return {@code false} when the restricted candidate list is empty, so no choice was started
+     * @return {@code false} when no revealed card's name can be chosen, so no choice was started
      */
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands) {
-        return beginCardNameChoice(gameData, playerId, card, excludedTypes, restrictToOpponentHands, false);
-    }
-
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands, boolean nonbasicLandOnly) {
-        return beginCardNameChoice(gameData, playerId, card, excludedTypes, restrictToOpponentHands,
-                nonbasicLandOnly, null, null);
-    }
-
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands, boolean nonbasicLandOnly,
-                                       UUID attachedTo, CardType requiredType) {
-        return beginCardNameChoice(gameData, playerId, card, excludedTypes, restrictToOpponentHands,
-                nonbasicLandOnly, attachedTo, requiredType, null);
-    }
-
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands, boolean nonbasicLandOnly,
-                                       UUID attachedTo, CardType requiredType, Zone landPlayZone) {
-        return beginCardNameChoice(gameData, playerId, card, excludedTypes, restrictToOpponentHands,
-                nonbasicLandOnly, attachedTo, requiredType, landPlayZone, null);
-    }
-
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands, boolean nonbasicLandOnly,
-                                       UUID attachedTo, CardType requiredType, Zone landPlayZone,
-                                       Permanent preparedPermanent) {
-        ChoiceContext.CardNameChoice choiceContext =
-                new ChoiceContext.CardNameChoice(card, playerId, excludedTypes, nonbasicLandOnly,
-                        attachedTo, requiredType, landPlayZone, preparedPermanent, restrictToOpponentHands);
+    public boolean beginCardNameChoice(GameData gameData, UUID playerId, ChooseCardNameOnEnterEffect effect,
+                                       BattlefieldEntryRequest entryRequest) {
+        List<CardType> excludedTypes = effect.excludedTypes();
+        CardType requiredType = effect.requiredType();
+        boolean restrictToOpponentHands =
+                effect.handAccess() == ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND;
+        ChoiceContext.CardNameChoice choiceContext = new ChoiceContext.CardNameChoice(
+                entryRequest.permanent().getCard(), playerId, excludedTypes, effect.nonbasicLandOnly(), requiredType,
+                restrictToOpponentHands, entryRequest);
 
         List<String> cardNames;
         String prompt;
@@ -2263,12 +2234,10 @@ public class PlayerInputService {
                 return false;
             }
             prompt = "Choose the name of a revealed card.";
-        } else if (card.getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect choice
-                        && choice.excludeBasicLandNames())) {
+        } else if (effect.excludeBasicLandNames()) {
             cardNames = nonbasicCardNamesOfferedTo(gameData, playerId);
             prompt = "Choose a card name other than a basic land card name.";
-        } else if (nonbasicLandOnly) {
+        } else if (effect.nonbasicLandOnly()) {
             cardNames = nonbasicLandCardNamesOfferedTo(gameData, playerId);
             prompt = "Choose a nonbasic land card name.";
         } else if (requiredType != null) {
@@ -2288,12 +2257,6 @@ public class PlayerInputService {
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a card name", gameData.id, playerName);
         return true;
-    }
-
-    public boolean beginCardNameChoice(GameData gameData, UUID playerId, Card card, List<CardType> excludedTypes,
-                                       boolean restrictToOpponentHands, boolean nonbasicLandOnly, UUID attachedTo) {
-        return beginCardNameChoice(gameData, playerId, card, excludedTypes, restrictToOpponentHands,
-                nonbasicLandOnly, attachedTo, null);
     }
 
     /** "Choose a card name" as an effect resolves ({@link #cardNamesOfferedTo}). */
@@ -2354,10 +2317,6 @@ public class PlayerInputService {
     }
 
     /** Distinct names of the cards held by {@code playerId}'s opponents, minus {@code excludedTypes}. */
-    private List<String> collectOpponentHandCardNames(GameData gameData, UUID playerId, List<CardType> excludedTypes) {
-        return collectOpponentHandCardNames(gameData, playerId, excludedTypes, null);
-    }
-
     private List<String> collectOpponentHandCardNames(GameData gameData, UUID playerId,
                                                       List<CardType> excludedTypes, CardType requiredType) {
         Set<String> names = new TreeSet<>();

@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -118,6 +122,8 @@ class PreEntryChoiceSupportTest {
         private final UUID opponentId = UUID.randomUUID();
         private GameQueryService gameQueryService;
         private PlayerInputService playerInputService;
+        private CardRevealService cardRevealService;
+        private BattlefieldPlacementService placement;
         private GameData gameData;
         private PreEntryChoiceSupport support;
 
@@ -129,7 +135,9 @@ class PreEntryChoiceSupportTest {
                     mock(PredicateEvaluationService.class), mock(AmountEvaluationService.class),
                     mock(DestructionSupport.class), mock(PermanentRemovalService.class),
                     mock(PermanentCounterSupport.class), mock(GameLogService.class));
-            BattlefieldPlacementService placement = mock(BattlefieldPlacementService.class);
+            cardRevealService = mock(CardRevealService.class);
+            ReflectionTestUtils.setField(support, "cardRevealService", cardRevealService);
+            placement = mock(BattlefieldPlacementService.class);
             when(placement.resolveEnteringController(any(), eq(controllerId), any())).thenReturn(controllerId);
             ReflectionTestUtils.setField(support, "battlefieldPlacementService", placement);
             gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");
@@ -226,6 +234,77 @@ class PreEntryChoiceSupportTest {
             assertThat(asked).isTrue();
             verify(playerInputService).beginAsEntersSubtypeChoice(eq(gameData), eq(controllerId),
                     any(BattlefieldEntryRequest.class), eq(choice));
+        }
+
+        @Test
+        @DisplayName("A card name is chosen before entry by the player the permanent enters under")
+        void cardNameIsAskedOfTheEnteringControllerBeforeEntry() {
+            ChooseCardNameOnEnterEffect choice = new ChooseCardNameOnEnterEffect();
+            Permanent entering = new Permanent(creature(choice));
+            when(placement.resolveEnteringController(any(), eq(controllerId), any())).thenReturn(opponentId);
+            when(playerInputService.beginCardNameChoice(any(), any(), any(), any())).thenReturn(true);
+
+            assertThat(support.begin(gameData, request(entering))).isTrue();
+
+            var paused = forClass(BattlefieldEntryRequest.class);
+            verify(playerInputService).beginCardNameChoice(eq(gameData), eq(opponentId), eq(choice),
+                    paused.capture());
+            assertThat(paused.getValue().permanent()).isSameAs(entering);
+            assertThat(paused.getValue().controllerId()).isEqualTo(opponentId);
+        }
+
+        @Test
+        @DisplayName("With no revealed card to name, the entry goes on and the hands aren't revealed again")
+        void nothingRevealedToNameIsAskedOnce() {
+            gameData.orderedPlayerIds.add(opponentId);
+            Permanent entering = new Permanent(creature(new ChooseCardNameOnEnterEffect(List.of(CardType.LAND),
+                    ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND)));
+
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+
+            verify(cardRevealService).revealHandToAllPlayers(gameData, opponentId);
+            verify(playerInputService).beginCardNameChoice(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Two card names are asked of the controller first, until the permanent has them")
+        void twoCardNamesAreAskedBeforeEntry() {
+            Permanent entering = new Permanent(creature(new YouAndOpponentChooseCardNamesOnEnterEffect()));
+
+            assertThat(support.begin(gameData, request(entering))).isTrue();
+            var context = forClass(ChoiceContext.DualCardNameChoice.class);
+            verify(playerInputService).beginDualCardNameChoice(eq(gameData), context.capture());
+            assertThat(context.getValue().choosingPlayerId()).isEqualTo(controllerId);
+            assertThat(context.getValue().entryRequest().permanent()).isSameAs(entering);
+
+            entering.setChosenName("Shock");
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+        }
+
+        @Test
+        @DisplayName("A card type is chosen before entry, after looking at an opponent's hand when the card says so")
+        void cardTypeIsAskedBeforeEntry() {
+            Permanent entering = new Permanent(creature(
+                    new ChooseCardTypeOnEnterEffect(List.of(CardType.LAND), true)));
+
+            assertThat(support.begin(gameData, request(entering))).isTrue();
+
+            verify(cardRevealService).lookAtOpponentHand(gameData, controllerId);
+            verify(playerInputService).beginCardTypeOnEnterChoice(eq(gameData), eq(controllerId),
+                    eq(List.of(CardType.LAND)), any(BattlefieldEntryRequest.class));
+        }
+
+        @Test
+        @DisplayName("A permanent that will have lost its abilities asks for no card name or card type")
+        void lostAbilitiesAskForNothing() {
+            Permanent entering = new Permanent(creature(new ChooseCardNameOnEnterEffect(),
+                    new ChooseCardTypeOnEnterEffect(List.of()), new YouAndOpponentChooseCardNamesOnEnterEffect()));
+            when(gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, entering))
+                    .thenReturn(true);
+
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+            assertThat(entering.isEntryChoiceAnswered(ChooseCardNameOnEnterEffect.class)).isFalse();
         }
 
         @Test

@@ -2316,8 +2316,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             return ChoiceOption.labelsFor(choices, null);
         }
 
-        /** Isolates a prepared as-entry permanent when this choice is copied for simulation. */
-        public ColorChoice copyCardTypeOnEnterPermanent() {
+        /** Isolates the paused entry this choice belongs to when it is copied for simulation. */
+        public ColorChoice copyPausedEntry() {
             if (context instanceof ChoiceContext.LandManaDrainAbilityChoice drain) {
                 return withContext(new ChoiceContext.LandManaDrainAbilityChoice(drain.entry(), drain.playerId(),
                         drain.landId(), drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()));
@@ -2346,13 +2346,18 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                         order.subsequentTargets(), order.originalCount(), order.placed(), order.placerId(),
                         order.subsequentChoices()));
             }
-            if (!(context instanceof ChoiceContext.CardTypeOnEnterChoice typeChoice)
-                    || typeChoice.preparedPermanent() == null) {
-                return this;
+            if (context instanceof ChoiceContext.CardNameChoice name && name.entryRequest() != null) {
+                return withContext(name.withEntryRequest(name.entryRequest().deepCopy()));
             }
-            return withContext(new ChoiceContext.CardTypeOnEnterChoice(
-                    typeChoice.card(), typeChoice.controllerId(), typeChoice.excludedTypes(),
-                    new Permanent(typeChoice.preparedPermanent())));
+            if (context instanceof ChoiceContext.DualCardNameChoice names && names.entryRequest() != null) {
+                return withContext(new ChoiceContext.DualCardNameChoice(names.card(), names.controllerId(),
+                        names.choosingPlayerId(), names.firstChosenName(), names.entryRequest().deepCopy()));
+            }
+            if (context instanceof ChoiceContext.CardTypeOnEnterChoice type && type.entryRequest() != null) {
+                return withContext(new ChoiceContext.CardTypeOnEnterChoice(type.card(), type.controllerId(),
+                        type.excludedTypes(), type.entryRequest().deepCopy()));
+            }
+            return this;
         }
 
         /** The same decision, options and prompt with {@code newContext}. */

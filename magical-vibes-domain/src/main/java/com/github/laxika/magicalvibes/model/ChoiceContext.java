@@ -1225,46 +1225,33 @@ public sealed interface ChoiceContext {
         public static final String TAILS = "Tails";
     }
 
+    /**
+     * "As this enters, choose a card name", asked before {@code entryRequest}'s permanent enters (CR 614.12a): the
+     * answer is its chosen name, and the entry resumes.
+     */
     record CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                          boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType,
-                          Zone landPlayZone, Permanent preparedPermanent,
-                          boolean revealedNamesOnly) implements ChoiceContext {
+                          boolean nonbasicLandOnly, CardType requiredType, boolean revealedNamesOnly,
+                          BattlefieldEntryRequest entryRequest) implements ChoiceContext {
 
         @Override
         public boolean acceptsUnlistedKey() {
             return true;
         }
 
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                              boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType, Zone landPlayZone,
-                              Permanent preparedPermanent) {
-            this(card, controllerId, excludedTypes, nonbasicLandOnly, attachedTo, requiredType, landPlayZone,
-                    preparedPermanent, false);
-        }
-
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                              boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType, Zone landPlayZone) {
-            this(card, controllerId, excludedTypes, nonbasicLandOnly, attachedTo, requiredType, landPlayZone, null);
-        }
-
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                              boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType) {
-            this(card, controllerId, excludedTypes, nonbasicLandOnly, attachedTo, requiredType, null);
-        }
-
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                              boolean nonbasicLandOnly, UUID attachedTo) {
-            this(card, controllerId, excludedTypes, nonbasicLandOnly, attachedTo, null);
-        }
-
         public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes) {
-            this(card, controllerId, excludedTypes, false, null);
+            this(card, controllerId, excludedTypes, false, null, false, null);
         }
 
+        /** The same choice for a copy of the paused entry. */
+        public CardNameChoice withEntryRequest(BattlefieldEntryRequest entryRequest) {
+            return new CardNameChoice(card, controllerId, excludedTypes, nonbasicLandOnly, requiredType,
+                    revealedNamesOnly, entryRequest);
+        }
     }
 
+    /** "As this enters, choose a card type", asked before {@code entryRequest}'s permanent enters (CR 614.12a). */
     record CardTypeOnEnterChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                                 Permanent preparedPermanent) implements ChoiceContext {
+                                 BattlefieldEntryRequest entryRequest) implements ChoiceContext {
     }
 
     record CraftedCardTypeOnEnterChoice(Permanent permanent, UUID controllerId,
@@ -1274,10 +1261,10 @@ public sealed interface ChoiceContext {
      * "You and an opponent each choose a card name other than a basic land card name" as the source
      * enters (Null Chamber). {@code choosingPlayerId} is whoever is being asked right now:
      * {@code firstChosenName} is {@code null} on the controller's pick and holds it on the
-     * opponent's follow-up pick, after which the permanent enters carrying both names.
+     * opponent's follow-up pick, after which {@code entryRequest}'s permanent enters carrying both names.
      */
-    record DualCardNameChoice(Card card, UUID controllerId, UUID choosingPlayerId,
-                              String firstChosenName) implements ChoiceContext {
+    record DualCardNameChoice(Card card, UUID controllerId, UUID choosingPlayerId, String firstChosenName,
+                              BattlefieldEntryRequest entryRequest) implements ChoiceContext {
 
         @Override
         public boolean acceptsUnlistedKey() {

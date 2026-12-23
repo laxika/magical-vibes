@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseColorEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseColorOnEnterEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
@@ -140,7 +142,7 @@ class StackResolutionServiceTest {
                 gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
                 creatureControlService, stateTriggerService, exileService,
                 new ResolvedPermanentSpellEntrySupport(gameQueryService, gameLogService),
-                mutationCoordinator, null, attachmentTriggers, null);
+                mutationCoordinator, attachmentTriggers, null);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
         gd.orderedPlayerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
@@ -757,39 +759,25 @@ class StackResolutionServiceTest {
         }
 
         @Test
-        @DisplayName("ChooseCardNameOnEnterEffect defers resolution for name choice")
-        void chooseCardNameOnEnterDefersResolution() {
-            Card card = createArtifact("Pithing Needle");
-            card.addStaticEffect(new ChooseCardNameOnEnterEffect());
-            StackEntry entry = new StackEntry(StackEntryType.ARTIFACT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            when(playerInputService.beginCardNameChoice(
-                    gd, PLAYER1_ID, card, List.of(), false, false, null)).thenReturn(true);
+        @DisplayName("Does nothing more with an enchantment whose entry waits for a choice")
+        void entryWaitingForAChoiceStopsResolution() {
+            Card card = createEnchantment("Nevermore");
+            card.addStaticEffect(new ChooseColorOnEnterEffect());
+            gd.stack.addLast(new StackEntry(StackEntryType.ENCHANTMENT_SPELL, card, PLAYER1_ID, card.getName(),
+                    List.of()));
+            doAnswer(invocation -> {
+                gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(PLAYER1_ID, null, null,
+                        new ChoiceContext.CardNameChoice(card, PLAYER1_ID, List.of()), List.of("Island"),
+                        "Choose a card name."));
+                return null;
+            }).when(battlefieldEntryService).putPermanentOntoBattlefield(any(), any(), any(), anyInt(), anyBoolean(),
+                    any(StackEntry.class));
 
             svc.resolveTopOfStack(gd);
 
-            verify(playerInputService).beginCardNameChoice(
-                    gd, PLAYER1_ID, card, List.of(), false, false, null);
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("ChooseCardNameOnEnterEffect forwards a required card type")
-        void chooseCardNameOnEnterForwardsRequiredType() {
-            Card card = createArtifact("Petrified Hamlet");
-            card.addStaticEffect(new ChooseCardNameOnEnterEffect(CardType.LAND));
-            StackEntry entry = new StackEntry(StackEntryType.ARTIFACT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            gd.stack.addLast(entry);
-            when(playerInputService.beginCardNameChoice(
-                    gd, PLAYER1_ID, card, List.of(), false, false, null, CardType.LAND)).thenReturn(true);
-
-            svc.resolveTopOfStack(gd);
-
-            verify(playerInputService).beginCardNameChoice(
-                    gd, PLAYER1_ID, card, List.of(), false, false, null, CardType.LAND);
-            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any());
+            verify(playerInputService, never()).beginColorChoice(any(), any(), any(), any(),
+                    any(ChooseColorEffect.class));
+            verify(legendRuleService, never()).checkLegendRule(any(), any());
         }
     }
 

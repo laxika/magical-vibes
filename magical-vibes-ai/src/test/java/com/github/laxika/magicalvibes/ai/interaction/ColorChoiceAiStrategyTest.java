@@ -613,7 +613,7 @@ class ColorChoiceAiStrategyTest {
         UUID opponentId = addOpponent();
         hideSecretAndShowSeen(opponentId);
 
-        assertThat(nameAnswered(new ChoiceContext.DualCardNameChoice(namedCard("Source"), aiPlayerId, aiPlayerId, null))).isEqualTo("Seen");
+        assertThat(nameAnswered(new ChoiceContext.DualCardNameChoice(namedCard("Source"), aiPlayerId, aiPlayerId, null, null))).isEqualTo("Seen");
     }
 
     @Test

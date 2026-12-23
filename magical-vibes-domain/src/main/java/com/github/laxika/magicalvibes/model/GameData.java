@@ -11092,7 +11092,7 @@ public class GameData {
                                 drain.remainingLandIds(),
                                 drain.delayedColorless())
                         : original instanceof PendingInteraction.ColorChoice choice
-                        ? choice.copyCardTypeOnEnterPermanent()
+                        ? choice.copyPausedEntry()
                         : original instanceof PermanentChoiceContext.PucasMischiefOwnTarget trigger
                         ? trigger.withTriggerRecordCopy()
                         : original instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger trigger

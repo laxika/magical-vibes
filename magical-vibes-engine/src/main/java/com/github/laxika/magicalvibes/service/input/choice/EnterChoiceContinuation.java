@@ -15,11 +15,9 @@ import com.github.laxika.magicalvibes.model.PowerToughnessForm;
 import com.github.laxika.magicalvibes.model.PrimalClayForm;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
@@ -50,9 +48,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final PreEntryChoiceSupport preEntryChoiceSupport;
-    private final LegendRuleService legendRuleService;
     private final ExileAndReturnTransformedService exileAndReturnTransformedService;
     private final SagaChapterService sagaChapterService;
     private final TurnFaceUpCopyService turnFaceUpCopyService;
@@ -135,32 +131,15 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
     private Epilogue enterWithCardType(GameData gameData, Player player, CardType cardType,
                                        ChoiceContext.CardTypeOnEnterChoice ctx) {
-        Permanent perm = ctx.preparedPermanent() == null ? new Permanent(ctx.card()) : ctx.preparedPermanent();
-        perm.setChosenCardType(cardType);
-        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, perm)) {
-            // One of a batch put onto the battlefield: the batch places it with the others.
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " chooses " + cardType.getDisplayName().toLowerCase() + " for ")
-                    .ref(FaceDownVisibility.ref(gameData, perm.getCard())).text(".").build());
-            return Epilogue.MAY_THEN_AUTO_PASS;
-        }
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, ctx.controllerId(), perm);
-
-        String playerName = gameData.playerIdToName.get(ctx.controllerId());
-        Card enteredCard = perm.getCard();
-        String chosenType = cardType.getDisplayName().toLowerCase();
-        gameLogService.append(gameData,
-                GameLog.builder().text(player.getUsername() + " chooses " + chosenType + " for ")
-                        .ref(FaceDownVisibility.ref(gameData, enteredCard)).text(".").build());
-        gameLogService.append(gameData, GameLog.entersBattlefieldUnder(enteredCard, playerName));
+        Permanent entering = ctx.entryRequest().permanent();
+        entering.setChosenCardType(cardType);
+        gameLogService.append(gameData, GameLog.builder()
+                .text(player.getUsername() + " chooses " + cardType.getDisplayName().toLowerCase() + " for ")
+                .ref(FaceDownVisibility.ref(gameData, entering.getCard())).text(".").build());
         log.info("Game {} - {} chooses card type {} for {}", gameData.id, player.getUsername(), cardType,
                 ctx.card().getName());
-
-        legendRuleService.checkLegendRule(gameData, ctx.controllerId());
-
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, ctx.controllerId(), perm.getCard(), null, true);
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
+        return Epilogue.NONE;
     }
 
     private Epilogue craftedCardType(GameData gameData, Player player, CardType cardType,

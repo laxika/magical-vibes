@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -78,8 +82,10 @@ import java.util.function.Predicate;
  * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped, "as this enters,
  * you may return [permanents] to their owner's hand. If you do, it enters with [counters]" (a static {@link
  * UnlessPaysEffect} paid by you whose "if you do" is an {@link EnterWithCountersEffect}), "this creature enters
- * with your choice of [counters]" ({@link ChooseCounterTypeOnEnterEffect}), tribute ({@link TributeEffect}), and
- * "as this enters, choose a creature type" when the type can change its entry counters.
+ * with your choice of [counters]" ({@link ChooseCounterTypeOnEnterEffect}), tribute ({@link TributeEffect}),
+ * "as this enters, choose a card name" ({@link ChooseCardNameOnEnterEffect}, {@link
+ * YouAndOpponentChooseCardNamesOnEnterEffect}) or "a card type" ({@link ChooseCardTypeOnEnterEffect}), and "choose a
+ * creature type" when the type can change its entry counters.
  *
  * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
  * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
@@ -111,6 +117,8 @@ public class PreEntryChoiceSupport {
     private InputCompletionService inputCompletionService;
     @Autowired @Lazy
     private BattlefieldEntryService battlefieldEntryService;
+    @Autowired @Lazy
+    private CardRevealService cardRevealService;
 
     /**
      * Asks the next unanswered as-enters choice of the entering {@code request} permanent.
@@ -126,7 +134,10 @@ public class PreEntryChoiceSupport {
                 gameData, request.controllerId(), entering);
         boolean printedAbilitiesApply = !gameQueryService.hasLostPrintedAbilitiesAsEntering(
                 gameData, controllerId, entering);
-        return printedAbilitiesApply && beginSubtypeChoice(gameData, request, controllerId)
+        return printedAbilitiesApply && beginCardNameChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginTwoCardNamesChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginCardTypeChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginSubtypeChoice(gameData, request, controllerId)
                 || beginDevourChoice(gameData, request, controllerId, printedAbilitiesApply)
                 || printedAbilitiesApply && beginSacrificeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterRemovalChoice(gameData, request, controllerId)
@@ -136,6 +147,74 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterTypeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId);
+    }
+
+    /**
+     * "As this enters, choose a card name" ({@link ChooseCardNameOnEnterEffect}), after its controller saw the hands
+     * the effect names. The question is asked, and the hands are shown, once per entry: with no revealed card to name
+     * the permanent enters without a name. Answered by {@code CardNameContinuation}.
+     */
+    private boolean beginCardNameChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.getChosenName() != null || entering.isEntryChoiceAnswered(ChooseCardNameOnEnterEffect.class)) {
+            return false;
+        }
+        ChooseCardNameOnEnterEffect effect =
+                firstStaticEffect(entering.getCard(), ChooseCardNameOnEnterEffect.class);
+        if (effect == null) {
+            return false;
+        }
+        entering.answerEntryChoice(ChooseCardNameOnEnterEffect.class);
+        AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, entering);
+        switch (effect.handAccess()) {
+            case LOOK_AT_OPPONENT_HAND -> cardRevealService.lookAtOpponentHand(gameData, controllerId);
+            case REVEAL_OPPONENT_HAND -> gameData.orderedPlayerIds.stream()
+                    .filter(playerId -> !playerId.equals(controllerId))
+                    .forEach(playerId -> cardRevealService.revealHandToAllPlayers(gameData, playerId));
+            case NONE -> {
+            }
+        }
+        return playerInputService.beginCardNameChoice(gameData, controllerId, effect,
+                request.withControllerId(controllerId));
+    }
+
+    /**
+     * "As this enters, you and an opponent each choose a card name" ({@link
+     * YouAndOpponentChooseCardNamesOnEnterEffect}): its controller names a card first. Answered by {@code
+     * CardNameContinuation}, which asks the opponent next.
+     */
+    private boolean beginTwoCardNamesChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.getChosenName() != null || firstStaticEffect(entering.getCard(),
+                YouAndOpponentChooseCardNamesOnEnterEffect.class) == null) {
+            return false;
+        }
+        playerInputService.beginDualCardNameChoice(gameData, new ChoiceContext.DualCardNameChoice(
+                entering.getCard(), controllerId, controllerId, null, request.withControllerId(controllerId)));
+        return true;
+    }
+
+    /**
+     * "As this enters, choose a card type" ({@link ChooseCardTypeOnEnterEffect}), after its controller looked at an
+     * opponent's hand when the effect says so. Answered by {@code EnterChoiceContinuation}. A type shared by craft
+     * materials is chosen as the craft ability returns the card; one that enters otherwise has no materials.
+     */
+    private boolean beginCardTypeChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.getChosenCardType() != null) {
+            return false;
+        }
+        ChooseCardTypeOnEnterEffect effect =
+                firstStaticEffect(entering.getCard(), ChooseCardTypeOnEnterEffect.class);
+        if (effect == null || effect.sharedWithCraftMaterials()) {
+            return false;
+        }
+        if (effect.lookAtOpponentHand()) {
+            cardRevealService.lookAtOpponentHand(gameData, controllerId);
+        }
+        playerInputService.beginCardTypeOnEnterChoice(gameData, controllerId, effect.excludedTypes(),
+                request.withControllerId(controllerId));
+        return true;
     }
 
     /**

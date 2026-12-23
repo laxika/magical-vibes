@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -25,10 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
@@ -36,7 +34,6 @@ import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -66,9 +63,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
     private final LibraryRevealSupport libraryRevealSupport;
-    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    private final BattlefieldEntryService battlefieldEntryService;
-    private final LegendRuleService legendRuleService;
+    private final PreEntryChoiceSupport preEntryChoiceSupport;
     private final GameLogService gameLogService;
     private final PermanentControlSupport permanentControlSupport;
     private final GraveyardService graveyardService;
@@ -157,46 +152,14 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
 
     private Epilogue enterWithName(GameData gameData, Player player, String cardName,
                                    ChoiceContext.CardNameChoice ctx) {
-        Card card = ctx.card();
-        UUID controllerId = ctx.controllerId();
-
-        Permanent perm = ctx.preparedPermanent() == null ? new Permanent(card) : ctx.preparedPermanent();
-        perm.setChosenName(cardName);
-        if (ctx.attachedTo() != null) {
-            perm.setAttachedTo(ctx.attachedTo());
-        }
-        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, perm)) {
-            gameLogService.append(gameData, GameLog.playerChoosesForCard(player.getUsername(), cardName, card));
-            return Epilogue.MAY_THEN_AUTO_PASS;
-        }
-        if (ctx.landPlayZone() != null) {
-            battlefieldEntryService.putLandOntoBattlefield(gameData, controllerId, perm, ctx.landPlayZone());
-        } else {
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
-        }
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        Card enteredCard = perm.getCard();
-
+        Permanent entering = ctx.entryRequest().permanent();
+        entering.setChosenName(cardName);
         gameLogService.append(gameData,
-                GameLog.playerChoosesForCard(player.getUsername(), cardName, enteredCard));
-        gameLogService.append(gameData, GameLog.entersBattlefieldUnder(enteredCard, playerName));
-        log.info("Game {} - {} resolves, enters battlefield for {}", gameData.id, enteredCard.getName(), playerName);
+                GameLog.playerChoosesForCard(player.getUsername(), cardName, entering.getCard()));
         log.info("Game {} - {} chooses card name \"{}\" for {}", gameData.id, player.getUsername(), cardName,
-                card.getName());
-
-        legendRuleService.checkLegendRule(gameData, controllerId);
-
-        if (perm.getCard().hasType(CardType.LAND)) {
-            battlefieldEntryService.processLandETBEffects(gameData, controllerId, perm.getCard());
-            if (ctx.landPlayZone() != null) {
-                ActionEvents.landPlayed(gameData, controllerId, perm.getCard(), ctx.landPlayZone());
-            }
-        } else {
-            battlefieldEntryService.processCreatureETBEffects(
-                    gameData, controllerId, perm.getCard(), ctx.attachedTo(), ctx.preparedPermanent() == null);
-        }
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+                entering.getCard().getName());
+        preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
+        return Epilogue.NONE;
     }
 
     private Epilogue nameAtResolution(GameData gameData, Player player, String cardName,
@@ -263,28 +226,16 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
         UUID opponentId = gameQueryService.getOpponentId(gameData, ctx.controllerId());
         if (ctx.firstChosenName() == null && opponentId != null) {
             playerInputService.beginDualCardNameChoice(gameData,
-                    new ChoiceContext.DualCardNameChoice(card, ctx.controllerId(), opponentId, cardName));
+                    new ChoiceContext.DualCardNameChoice(card, ctx.controllerId(), opponentId, cardName,
+                            ctx.entryRequest()));
             return Epilogue.NONE;
         }
 
-        UUID controllerId = ctx.controllerId();
-        var batchRequest = gameData.pendingBattlefieldEntryRequests.get(card.getId());
-        Permanent perm = batchRequest == null ? new Permanent(card) : batchRequest.permanent();
-        perm.setChosenName(ctx.firstChosenName() == null ? cardName : ctx.firstChosenName());
-        perm.setSecondChosenName(ctx.firstChosenName() == null ? null : cardName);
-        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, perm)) {
-            return Epilogue.MAY_THEN_AUTO_PASS;
-        }
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        gameLogService.append(gameData, GameLog.entersBattlefieldUnder(perm.getCard(), playerName));
-        log.info("Game {} - {} resolves, enters battlefield for {}", gameData.id, perm.getCard().getName(),
-                playerName);
-
-        legendRuleService.checkLegendRule(gameData, controllerId);
-        battlefieldEntryService.processEntry(gameData, perm);
-        return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.MAY_THEN_AUTO_PASS;
+        Permanent entering = ctx.entryRequest().permanent();
+        entering.setChosenName(ctx.firstChosenName() == null ? cardName : ctx.firstChosenName());
+        entering.setSecondChosenName(ctx.firstChosenName() == null ? null : cardName);
+        preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
+        return Epilogue.NONE;
     }
 
     private Epilogue nameThenRevealTop(GameData gameData, Player player, String cardName,

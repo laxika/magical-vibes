@@ -5,16 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -36,7 +32,6 @@ public class BattlefieldEntryService {
     private final BattlefieldPlacementService placementService;
     private final AsEntersInteractionService interactionService;
     private final EtbTriggerService triggerService;
-    private final PlayerInputService playerInputService;
     @Autowired
     @Lazy
     private SagaChapterService sagaChapterService;
@@ -44,18 +39,10 @@ public class BattlefieldEntryService {
     @Autowired
     public BattlefieldEntryService(BattlefieldPlacementService placementService,
                                    AsEntersInteractionService interactionService,
-                                   EtbTriggerService triggerService,
-                                   PlayerInputService playerInputService) {
+                                   EtbTriggerService triggerService) {
         this.placementService = placementService;
         this.interactionService = interactionService;
         this.triggerService = triggerService;
-        this.playerInputService = playerInputService;
-    }
-
-    public BattlefieldEntryService(BattlefieldPlacementService placementService,
-                                   AsEntersInteractionService interactionService,
-                                   EtbTriggerService triggerService) {
-        this(placementService, interactionService, triggerService, null);
     }
 
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent) {
@@ -109,9 +96,6 @@ public class BattlefieldEntryService {
     public void putLandOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
                                        Zone landPlayZone) {
         permanent.setEnteredFromZone(landPlayZone);
-        if (beginLandCardNameChoice(gameData, controllerId, permanent, landPlayZone)) {
-            return;
-        }
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 placementService.snapshotEnterTappedTypes(gameData), List.of(), 0, false, List.of(),
                 0, null, null, landPlayZone, null));
@@ -119,23 +103,6 @@ public class BattlefieldEntryService {
                 && permanent.getCard() != null && permanent.getCard().isSaga()) {
             sagaChapterService.initializeSaga(gameData, permanent, permanent.getCard(), controllerId);
         }
-    }
-
-    private boolean beginLandCardNameChoice(GameData gameData, UUID controllerId,
-                                            Permanent permanent, Zone landPlayZone) {
-        if (permanent.getCard() == null || permanent.isFaceDown() || permanent.getChosenName() != null) {
-            return false;
-        }
-        ChooseCardNameOnEnterEffect effect = permanent.getCard().getStaticEffects()
-                .stream().filter(ChooseCardNameOnEnterEffect.class::isInstance)
-                .map(ChooseCardNameOnEnterEffect.class::cast).findFirst().orElse(null);
-        if (effect != null) {
-            AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, permanent);
-        }
-        return effect != null && effect.handAccess() == ChooseCardNameOnEnterEffect.HandAccess.NONE
-                && playerInputService.beginCardNameChoice(gameData, controllerId,
-                permanent.getCard(), effect.excludedTypes(), false, effect.nonbasicLandOnly(),
-                permanent.getAttachedTo(), effect.requiredType(), landPlayZone, permanent);
     }
 
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,
@@ -232,32 +199,9 @@ public class BattlefieldEntryService {
                        Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered,
                        int xValue, boolean kicked, List<String> repeatedAdditionalCosts,
                        int convokeCreatureCount, StackEntry sourceStackEntry) {
-        if (beginNativeCardNameChoice(gameData, new BattlefieldEntryRequest(controllerId, permanent,
-                enterTappedTypes, simultaneouslyEntered, xValue, kicked, repeatedAdditionalCosts))) return;
         placementService.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 enterTappedTypes, simultaneouslyEntered, xValue, kicked, repeatedAdditionalCosts,
                 convokeCreatureCount, null, null, null, sourceStackEntry));
-    }
-
-    /** Collects names before entry, including when a physical card is still in a revealed library. */
-    public boolean beginNativeCardNameChoice(GameData gameData, BattlefieldEntryRequest request) {
-        UUID controllerId = request.controllerId();
-        Permanent permanent = request.permanent();
-        if (beginLandCardNameChoice(gameData, controllerId, permanent, null)) return true;
-        boolean needsDualNameChoice = permanent.getCard() != null
-                && permanent.getChosenName() == null
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(YouAndOpponentChooseCardNamesOnEnterEffect.class::isInstance);
-        if (needsDualNameChoice) {
-            if (playerInputService == null) {
-                throw new IllegalStateException("Card-name choice service is unavailable");
-            }
-            playerInputService.beginDualCardNameChoice(gameData,
-                    new ChoiceContext.DualCardNameChoice(
-                            permanent.getCard(), controllerId, controllerId, null));
-            return true;
-        }
-        return false;
     }
 
     public UUID resolveEnteringController(GameData gameData, UUID controllerId, Permanent permanent) {

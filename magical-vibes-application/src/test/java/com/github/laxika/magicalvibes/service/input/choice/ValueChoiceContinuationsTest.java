@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import java.util.Set;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -19,11 +20,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
@@ -52,8 +51,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -101,22 +98,56 @@ class ValueChoiceContinuationsTest {
         return entry.getValue().renderFor(null);
     }
 
+    private BattlefieldEntryRequest entryRequest(String name) {
+        return new BattlefieldEntryRequest(alice.getId(), new Permanent(card(name)), Set.of(), List.of(), 0, false,
+                List.of());
+    }
+
     @Nested
     @DisplayName("Card name")
     class CardName {
 
         private LibraryRevealSupport libraryRevealSupport;
         private PermanentControlSupport permanentControlSupport;
+        private PreEntryChoiceSupport preEntryChoiceSupport;
         private CardNameContinuation continuation;
 
         @BeforeEach
         void setUp() {
             libraryRevealSupport = mock(LibraryRevealSupport.class);
             permanentControlSupport = mock(PermanentControlSupport.class);
+            preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
             continuation = new CardNameContinuation(gameQueryService, playerInputService, libraryRevealSupport,
-                    mock(BattlefieldEntryBatchSupport.class), mock(BattlefieldEntryService.class),
-                    mock(LegendRuleService.class), gameLogService, permanentControlSupport,
+                    preEntryChoiceSupport, gameLogService, permanentControlSupport,
                     mock(GraveyardService.class), mock(DamageSupport.class));
+        }
+
+        @Test
+        @DisplayName("A name chosen as a permanent enters goes onto it and its entry resumes")
+        void nameResumesThePausedEntry() {
+            BattlefieldEntryRequest request = entryRequest("Needle");
+            var context = new ChoiceContext.CardNameChoice(request.permanent().getCard(), alice.getId(), List.of())
+                    .withEntryRequest(request);
+
+            assertThat(continuation.apply(gameData, alice, context, answer(context, "Shock")))
+                    .isEqualTo(Epilogue.NONE);
+
+            assertThat(request.permanent().getChosenName()).isEqualTo("Shock");
+            verify(preEntryChoiceSupport).resumeEntry(gameData, request);
+        }
+
+        @Test
+        @DisplayName("The second of two names resumes the paused entry with both names")
+        void secondNameResumesThePausedEntry() {
+            BattlefieldEntryRequest request = entryRequest("Chamber");
+            var context = new ChoiceContext.DualCardNameChoice(request.permanent().getCard(), UUID.randomUUID(),
+                    alice.getId(), "Shock", request);
+
+            continuation.apply(gameData, alice, context, answer(context, "Lightning Bolt"));
+
+            assertThat(request.permanent().getChosenName()).isEqualTo("Shock");
+            assertThat(request.permanent().getSecondChosenName()).isEqualTo("Lightning Bolt");
+            verify(preEntryChoiceSupport).resumeEntry(gameData, request);
         }
 
         @Test
@@ -154,7 +185,7 @@ class ValueChoiceContinuationsTest {
         @Test
         @DisplayName("Refuses a basic land card name for Null Chamber's names")
         void refusesBasicLandNameForTwoNames() {
-            var context = new ChoiceContext.DualCardNameChoice(card("Chamber"), alice.getId(), alice.getId(), null);
+            var context = new ChoiceContext.DualCardNameChoice(card("Chamber"), alice.getId(), alice.getId(), null, null);
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context,
                     answer(context, List.of("Island"), "Island")))
@@ -450,15 +481,16 @@ class ValueChoiceContinuationsTest {
     @DisplayName("As-enters choices")
     class Enter {
 
+        private PreEntryChoiceSupport preEntryChoiceSupport;
         private EnterChoiceContinuation continuation;
         private TurnFaceUpCopyService turnFaceUpCopyService;
 
         @BeforeEach
         void setUp() {
             turnFaceUpCopyService = mock(TurnFaceUpCopyService.class);
+            preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
             continuation = new EnterChoiceContinuation(gameQueryService, gameLogService, playerInputService,
-                    mock(BattlefieldEntryService.class), mock(BattlefieldEntryBatchSupport.class),
-                    mock(PreEntryChoiceSupport.class), mock(LegendRuleService.class),
+                    mock(BattlefieldEntryService.class), preEntryChoiceSupport,
                     mock(ExileAndReturnTransformedService.class), mock(SagaChapterService.class),
                     turnFaceUpCopyService);
         }
@@ -475,6 +507,20 @@ class ValueChoiceContinuationsTest {
 
             verify(turnFaceUpCopyService).finishTurnFaceUp(gameData, alice.getId(), permanent.getId());
             assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        }
+
+        @Test
+        @DisplayName("A card type chosen as a permanent enters goes onto it and its entry resumes")
+        void cardTypeResumesThePausedEntry() {
+            BattlefieldEntryRequest request = entryRequest("Totem");
+            var context = new ChoiceContext.CardTypeOnEnterChoice(request.permanent().getCard(), alice.getId(),
+                    List.of(), request);
+
+            assertThat(continuation.apply(gameData, alice, context, answer(context, "ARTIFACT")))
+                    .isEqualTo(Epilogue.NONE);
+
+            assertThat(request.permanent().getChosenCardType()).isEqualTo(CardType.ARTIFACT);
+            verify(preEntryChoiceSupport).resumeEntry(gameData, request);
         }
 
         @Test

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -1103,6 +1105,13 @@ class PlayerInputServiceTest {
     @DisplayName("beginCardNameChoice")
     class BeginCardNameChoice {
 
+        private BattlefieldEntryRequest beginCardNameChoice(ChooseCardNameOnEnterEffect effect, Card source) {
+            BattlefieldEntryRequest request = new BattlefieldEntryRequest(PLAYER1_ID, new Permanent(source), Set.of(),
+                    List.of(), 0, false, List.of());
+            svc.beginCardNameChoice(gd, PLAYER1_ID, effect, request);
+            return request;
+        }
+
         @Test
         @DisplayName("Collects card names from all zones when no exclusions")
         void collectsFromAllZones() {
@@ -1119,7 +1128,7 @@ class PlayerInputServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(deckCard);
             gd.addToExile(PLAYER1_ID, exiledCard);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of());
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).contains("Alpha", "Bravo", "Charlie", "Delta", "Echo");
@@ -1133,7 +1142,7 @@ class PlayerInputServiceTest {
             Card sourceCard = createCreature("Source");
             gd.stack.add(new StackEntry(stackCard, PLAYER1_ID));
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of());
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).contains("StackCreature");
@@ -1149,7 +1158,7 @@ class PlayerInputServiceTest {
             gd.playerHands.get(PLAYER1_ID).add(creature);
             gd.playerHands.get(PLAYER1_ID).add(land);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of(CardType.LAND));
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(List.of(CardType.LAND)), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).contains("Bear");
@@ -1168,7 +1177,7 @@ class PlayerInputServiceTest {
             gd.playerHands.get(PLAYER1_ID).add(artifactCreature);
             gd.playerHands.get(PLAYER1_ID).add(pureCreature);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of(CardType.ARTIFACT));
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(List.of(CardType.ARTIFACT)), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).contains("Bear");
@@ -1176,17 +1185,28 @@ class PlayerInputServiceTest {
         }
 
         @Test
-        void landNameChoicePreservesPlayZone() {
+        @DisplayName("The choice carries the entry it pauses")
+        void carriesThePausedEntry() {
             Card land = createCard("Forest", CardType.LAND);
             gd.playerHands.get(PLAYER1_ID).add(land);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, land, List.of(), false, false, null,
-                    CardType.LAND, com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+            BattlefieldEntryRequest request =
+                    beginCardNameChoice(new ChooseCardNameOnEnterEffect(CardType.LAND), land);
 
             var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-            var context = (ChoiceContext.CardNameChoice) choice.context();
-            assertThat(context.landPlayZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+            assertThat(((ChoiceContext.CardNameChoice) choice.context()).entryRequest()).isSameAs(request);
             assertThat(choice.options()).contains("Forest");
+        }
+
+        @Test
+        @DisplayName("With no revealed card to name, no choice starts")
+        void noRevealedCardStartsNoChoice() {
+            BattlefieldEntryRequest request = new BattlefieldEntryRequest(PLAYER1_ID,
+                    new Permanent(createCreature("Source")), Set.of(), List.of(), 0, false, List.of());
+
+            assertThat(svc.beginCardNameChoice(gd, PLAYER1_ID, new ChooseCardNameOnEnterEffect(List.of(CardType.LAND),
+                    ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND), request)).isFalse();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
         }
 
         @Test
@@ -1199,7 +1219,7 @@ class PlayerInputServiceTest {
             gd.playerHands.get(PLAYER1_ID).add(land);
             gd.playerHands.get(PLAYER1_ID).add(creature);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of(), false, false, null, CardType.LAND);
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(CardType.LAND), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).contains("Forest");
@@ -1222,7 +1242,7 @@ class PlayerInputServiceTest {
             gd.playerHands.get(PLAYER1_ID).add(card2);
             gd.playerHands.get(PLAYER2_ID).add(card3);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, List.of());
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(), sourceCard);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.options()).doesNotHaveDuplicates();
@@ -1238,7 +1258,7 @@ class PlayerInputServiceTest {
             Card sourceCard = createCreature("Source");
             List<CardType> excluded = List.of(CardType.LAND);
 
-            svc.beginCardNameChoice(gd, PLAYER1_ID, sourceCard, excluded);
+            beginCardNameChoice(new ChooseCardNameOnEnterEffect(excluded), sourceCard);
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context()).isInstanceOf(ChoiceContext.CardNameChoice.class);
             ChoiceContext.CardNameChoice ctx = (ChoiceContext.CardNameChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();

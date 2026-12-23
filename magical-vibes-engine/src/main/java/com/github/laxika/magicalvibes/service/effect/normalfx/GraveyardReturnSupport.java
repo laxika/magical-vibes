@@ -112,7 +112,6 @@ public class GraveyardReturnSupport {
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
     private final LifeSupport lifeSupport;
     private final ExileService exileService;
     private final GraveyardService graveyardService;
@@ -2074,43 +2073,6 @@ public class GraveyardReturnSupport {
             permanent.setEnteredFromGraveyardOwnerId(controllerId);
         }
         beforeEntry.accept(permanent);
-        if (!losesAllAbilities) {
-            var typeEffect = card.getStaticEffects().stream()
-                    .filter(com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect.class::isInstance)
-                    .map(com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (typeEffect != null) {
-                if (typeEffect.lookAtOpponentHand()) {
-                    cardRevealService.lookAtOpponentHand(gameData, controllerId);
-                }
-                if (enterAttacking) permanent.enterAttacking(true);
-                playerInputService.beginCardTypeOnEnterChoice(
-                        gameData, controllerId, card, typeEffect.excludedTypes(), permanent);
-                return permanent;
-            }
-            var nameEffect = card.getStaticEffects().stream()
-                    .filter(com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect.class::isInstance)
-                    .map(com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (nameEffect != null) {
-                switch (nameEffect.handAccess()) {
-                    case LOOK_AT_OPPONENT_HAND -> cardRevealService.lookAtOpponentHand(gameData, controllerId);
-                    case REVEAL_OPPONENT_HAND -> gameData.playerIds.stream()
-                            .filter(playerId -> !playerId.equals(controllerId))
-                            .forEach(playerId -> cardRevealService.revealHandToAllPlayers(gameData, playerId));
-                    case NONE -> { }
-                }
-                if (playerInputService.beginCardNameChoice(gameData, controllerId, card,
-                        nameEffect.excludedTypes(), nameEffect.handAccess()
-                        == com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND,
-                        nameEffect.nonbasicLandOnly(), permanent.getAttachedTo(), nameEffect.requiredType(), null,
-                        permanent)) {
-                    if (enterAttacking) permanent.enterAttacking(true);
-                    return permanent;
-                }
-            }
-        }
-
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes,
                 List.of());
         if (enterAttacking) {

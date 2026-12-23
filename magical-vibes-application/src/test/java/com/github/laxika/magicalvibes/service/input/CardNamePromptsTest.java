@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -48,7 +50,7 @@ class CardNamePromptsTest extends BaseCardTest {
         EACH_OF_TWO_PLAYERS(t -> t.harness.inMutationScope(() -> t.harness.getPlayerInputService()
                 .beginDualCardNameChoice(t.gd,
                 new ChoiceContext.DualCardNameChoice(
-                        unlistedCard("Source"), t.player1.getId(), t.player1.getId(), null)))),
+                        unlistedCard("Source"), t.player1.getId(), t.player1.getId(), null, null)))),
         NAMED_AT_RESOLUTION_OF_ANY_CARD(t -> t.resolve(new ChooseCardNameAtResolutionEffect())),
         NAMED_AT_RESOLUTION(t -> t.resolve(ChooseCardNameAtResolutionEffect.excluding(CardType.LAND))),
         SEARCHED_PLAYER_NAMES(t -> t.harness.inMutationScope(() -> t.harness.getPlayerInputService()
@@ -134,16 +136,22 @@ class CardNamePromptsTest extends BaseCardTest {
     @DisplayName("A name limited to the revealed cards can't be another card's name")
     void takesOnlyARevealedName() {
         harness.setHand(player2, List.of(new GrizzlyBears()));
-        harness.inMutationScope(() -> harness.getPlayerInputService().beginCardNameChoice(gd, player1.getId(),
-                unlistedCard("Source"), List.of(CardType.LAND), true));
+        beginAsEnters(new ChooseCardNameOnEnterEffect(List.of(CardType.LAND),
+                ChooseCardNameOnEnterEffect.HandAccess.REVEAL_OPPONENT_HAND));
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "Llanowar Elves"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     private void beginAsEnters(List<CardType> excluded, CardType required, boolean nonbasicLand) {
-        harness.inMutationScope(() -> harness.getPlayerInputService().beginCardNameChoice(gd, player1.getId(),
-                unlistedCard("Source"), excluded, false, nonbasicLand, null, required));
+        beginAsEnters(new ChooseCardNameOnEnterEffect(excluded, ChooseCardNameOnEnterEffect.HandAccess.NONE,
+                nonbasicLand, required));
+    }
+
+    private void beginAsEnters(ChooseCardNameOnEnterEffect effect) {
+        harness.inMutationScope(() -> harness.getPlayerInputService().beginCardNameChoice(gd, player1.getId(), effect,
+                new BattlefieldEntryRequest(player1.getId(), new Permanent(unlistedCard("Source")), Set.of(),
+                        List.of(), 0, false, List.of())));
     }
 
     private void resolve(CardEffect effect) {

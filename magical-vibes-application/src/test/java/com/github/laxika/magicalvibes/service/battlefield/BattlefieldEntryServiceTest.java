@@ -29,28 +29,6 @@ class BattlefieldEntryServiceTest {
             new BattlefieldEntryService(placementService, interactionService, triggerService);
 
     @Test
-    @DisplayName("A land that names a card as it enters waits for the name before it is placed")
-    void landNameChoicePausesPlacementUntilNameIsChosen() {
-        var input = mock(com.github.laxika.magicalvibes.service.input.PlayerInputService.class);
-        var entryService = new BattlefieldEntryService(placementService, interactionService, triggerService, input);
-        GameData gameData = mock(GameData.class);
-        UUID controllerId = UUID.randomUUID();
-        Card land = new Card();
-        land.setType(com.github.laxika.magicalvibes.model.CardType.LAND);
-        land.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect(
-                        com.github.laxika.magicalvibes.model.CardType.LAND));
-        Permanent permanent = new Permanent(land);
-        org.mockito.Mockito.when(input.beginCardNameChoice(gameData, controllerId, land,
-                java.util.List.of(), false, false, null, com.github.laxika.magicalvibes.model.CardType.LAND,
-                com.github.laxika.magicalvibes.model.Zone.HAND, permanent)).thenReturn(true);
-
-        entryService.putLandOntoBattlefield(gameData, controllerId, permanent,
-                com.github.laxika.magicalvibes.model.Zone.HAND);
-
-        org.mockito.Mockito.verifyNoInteractions(placementService);
-    }
-
-    @Test
     @DisplayName("Default placement snapshots the enter-tapped types and delegates to the placement workflow")
     void delegatesDefaultPlacementToPlacementWorkflow() {
         GameData gameData = mock(GameData.class);

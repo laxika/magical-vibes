@@ -2343,37 +2343,6 @@ enters as a token". It has not been run yet.
 
 ---
 
-## 200. A permanent that reveals or looks at an opponent's hand before choosing a card name as it enters makes no choice when it is blinked, put onto the battlefield from hand or library, or copied by a Clone
-
-**Found:** 2026-12-22, card review of ORI 43 (Alhammarret, High Arbiter).
-
-Alhammarret, High Arbiter (ORI 43) says "As Alhammarret enters, each opponent reveals their hand. You choose the name of
-a nonland card revealed this way." That is a replacement effect (CR 614.1c), and its choice is made before the permanent
-enters (CR 614.12a), however the permanent comes to enter. It also applies to an object that enters as a copy of
-Alhammarret (CR 707.5).
-
-The engine makes this choice only in StackResolutionService.beginChooseCardNameOnEnter, for a permanent spell that
-resolves, and in GraveyardReturnSupport.putCardOntoBattlefield, for a graveyard return. Every other entry goes through
-BattlefieldEntryService.place, or through BattlefieldEntryBatchSupport.prepareNativeChoices, and both rely on
-BattlefieldEntryService.beginNativeCardNameChoice. That method calls beginLandCardNameChoice, which starts the choice
-only when the effect's handAccess is HandAccess.NONE. For REVEAL_OPPONENT_HAND and LOOK_AT_OPPONENT_HAND it returns
-false, so the permanent enters at once with no hand shown and no name chosen. CloneService also places its copy through
-this path.
-
-Alhammarret returned by Cloudshift therefore has no chosen name and stops no spells. Sorcerous Spyglass, which uses
-LOOK_AT_OPPONENT_HAND, has the same fault.
-
-The likely fix is to have beginLandCardNameChoice handle all three kinds of hand access: show or reveal the hands
-through CardRevealService first, then call PlayerInputService.beginCardNameChoice with restrictToOpponentHands set for
-REVEAL_OPPONENT_HAND. An empty list of revealed names should still let the permanent enter without a name. The callers
-that already asked must not reveal the hands and ask again, including when they found no name to choose, so the three
-copies of this logic are best merged into one.
-
-The failing test is AlhammarretHighArbiterTest, "Returning from exile reveals the opponent's hand and chooses a new name
-before entry".
-
----
-
 ## 201. Cards drawn through Blood Scrivener's replacement are not doubled by Alhammarret's Archive or other draw doublers
 
 **Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
@@ -3718,39 +3687,6 @@ ability triggers once (CR 603.2c)". It has not been run; the defect was confirme
 
 ---
 
-## 325. A permanent spell that chooses a card name as it enters loses its cast information, so Containment Priest exiles it although it was cast
-
-**Found:** 2026-12-22, card review of DMU 2 (Anointed Peacekeeper).
-
-Anointed Peacekeeper (DMU 2) says "As this creature enters, look at an opponent's hand, then choose any card name." That
-is a replacement effect (CR 614.1c) whose choice is made before the permanent enters (CR 614.12a), and it doesn't change
-that the permanent was cast. Containment Priest (M21 13) exiles only a nontoken creature that wasn't cast, so a cast
-Peacekeeper must enter normally. Abilities of a permanent can also reference information about the spell that became it
-(CR 400.7d).
-
-Instead Containment Priest exiles it. StackResolutionService.resolveCreatureSpell calls beginChooseCardNameOnEnter and
-returns before it reaches createEnteringPermanent, the only place that copies the cast information from the stack entry
-to the permanent. No prepared permanent is passed to PlayerInputService.beginCardNameChoice, so when the name is chosen
-CardNameContinuation.enterWithName builds the permanent with new Permanent(card) and places it. Permanent.isCast() stays
-false, and BattlefieldPlacementService.exileUncastEnteringCreatureApplies then applies the exile replacement.
-
-The caster, the zone the spell was cast from, the mana spent on it, and the counters, keywords and abilities granted to
-the spell are dropped for the same reason. A copy of such a spell also skips becomeTokenFromCopiedSpell. The artifact,
-enchantment, Aura and planeswalker paths of StackResolutionService that call beginChooseCardNameOnEnter return early in
-the same way, so other cards with ChooseCardNameOnEnterEffect, such as Meddling Mage and Phyrexian Revoker, share the
-defect. Entry 247 describes the same loss for spells that enter as a copy, but that happens in CloneService and needs
-its own fix.
-
-The likely fix is to build the permanent with createEnteringPermanent before the name choice begins and pass it as the
-choice's prepared permanent, together with the resolving stack entry, so that enterWithName places that permanent with
-the spell's cast context. enterWithName also uses the absence of a prepared permanent to decide whether the permanent
-was cast from hand, so that check must be changed at the same time.
-
-The failing test is in AnointedPeacekeeperTest: "A cast Peacekeeper enters under Containment Priest because it was
-cast". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 326. A copy of a permanent that taxes activated abilities of sources with the chosen name doesn't tax the abilities of permanents with that name
 
 **Found:** 2026-12-22, card review of DMU 2 (Anointed Peacekeeper).
@@ -4116,64 +4052,6 @@ Witness has the same mistake in its own constructor and needs its own card fix.
 
 The failing test is ArabellaAbandonedDollTest, "Gains the same X life as the damage dealt when that damage raises a
 counted creature's power above 2". It has not been run yet.
-
----
-
-## 363. A permanent that chooses a card type as it enters makes no choice when it is blinked, put onto the battlefield directly, or copied by a Clone
-
-**Found:** 2026-12-22, card review of SPM 2 (Arachne, Psionic Weaver).
-
-Arachne, Psionic Weaver (SPM 2) says "As Arachne enters, look at an opponent's hand, then choose a card type other than
-creature." That is a replacement effect (CR 614.1c), and its choice is made before the permanent enters (CR 614.12a),
-however the permanent comes to enter. It also applies to an object that enters as a copy of Arachne (CR 707.5).
-
-The engine makes this choice only in StackResolutionService.beginChooseCardTypeOnEnter for a resolving permanent spell,
-in GraveyardReturnSupport.putCardOntoBattlefield for a graveyard return, and in
-BattlefieldEntryBatchSupport.beginCardTypeChoice for cards that enter through the entry batch. Every other entry goes
-through BattlefieldEntryService.place, which calls only beginNativeCardNameChoice and then
-BattlefieldPlacementService.place. Neither of them looks for ChooseCardTypeOnEnterEffect.
-FlickerEffectHandler.returnAfterImmediateExile uses the batch only for Auras and copy-on-enter cards, so Arachne
-returned by Cloudshift enters at once with no hand shown and no type chosen, and its cost increase never applies.
-CloneService places a single copy through the same path. Other cards with this effect, such as Archon of Valor's Reach,
-Serra's Emissary, Umori, the Collector, Stenn, Paranoid Partisan and Cloud Key, are affected too.
-
-The likely fix is to start the card type choice in BattlefieldEntryService.place next to the card name choice, passing
-the prepared permanent, and to skip it when the permanent already has a chosen type or enters face down. The callers
-must not run the enters abilities before the answer, and the existing copies of this logic are best merged into one.
-Entry 200 describes the same symptom for card name choices that show a hand, but its cause is the hand access check in
-beginLandCardNameChoice, so fixing it doesn't fix this.
-
-The failing test is ArachnePsionicWeaverTest, "Arachne returned from exile looks at the hand and chooses a new type
-before entering". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 364. A permanent spell that chooses a card type as it enters loses its cast information, so Containment Priest exiles it although it was cast
-
-**Found:** 2026-12-22, card review of SPM 2 (Arachne, Psionic Weaver).
-
-Arachne, Psionic Weaver (SPM 2) chooses a card type as it enters. That is a replacement effect (CR 614.1c) whose choice
-is made before the permanent enters (CR 614.12a), and it doesn't change that the permanent was cast. Containment Priest
-(M21 13) exiles only a nontoken creature that wasn't cast, so a cast Arachne must enter normally. Abilities of a
-permanent can also reference information about the spell that became it (CR 400.7d).
-
-Instead Containment Priest exiles it. StackResolutionService.resolveCreatureSpell calls beginChooseCardTypeOnEnter and
-returns before it reaches createEnteringPermanent, which copies the cast information from the stack entry to the
-permanent. beginChooseCardTypeOnEnter calls the overload of PlayerInputService.beginCardTypeOnEnterChoice that passes no
-prepared permanent, so EnterChoiceContinuation.enterWithCardType builds the permanent with new Permanent(card) and
-places it. Permanent.isCast() stays false, and BattlefieldPlacementService.exileUncastEnteringCreatureApplies then
-applies the exile replacement. The zone the spell was cast from, the mana spent on it, and the counters, keywords and
-abilities granted to the spell are dropped for the same reason.
-
-The likely fix is to build the permanent with createEnteringPermanent before the type choice begins, pass it as the
-choice's prepared permanent together with the resolving stack entry, and have enterWithCardType place it with the
-spell's cast context. enterWithCardType also always reports the permanent as cast from hand to
-processCreatureETBEffects, even for a graveyard return, and that should be corrected at the same time. Entry 325
-describes the same loss for card name choices. That choice is completed separately in
-CardNameContinuation.enterWithName, so both paths need the change and are best fixed together.
-
-The failing test is ArachnePsionicWeaverTest, "A cast Arachne enters under Containment Priest because it was cast". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -4784,58 +4662,6 @@ the two fields can't disagree.
 
 The failing test is ArchfiendsVesselTest, "Returning it from your graveyard with undying exiles it and creates a Demon".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 421. The original controller instead of the player a creature enters under chooses its card type when Gather Specimens takes it
-
-**Found:** 2026-12-22, card review of C20 202 (Archon of Valor's Reach).
-
-Archon of Valor's Reach (C20 202) says "As this creature enters, choose artifact, enchantment, instant, sorcery, or
-planeswalker." That is a replacement effect (CR 614.1c). Gather Specimens (ALA 45) changes under whose control the
-creature enters, and such an effect is applied first (CR 616.1b). Its official ruling of 2008-10-01 says that if Voice
-of All would enter under an opponent's control, you choose the color as it enters under your control. The Gather
-Specimens player must therefore choose the Archon's card type.
-
-The engine asks the player who cast the Archon. StackResolutionService.resolveCreatureSpell computes
-enteringControllerId with GameQueryService.resolveGatherSpecimensController and uses it for the Clone copy choice, but
-then passes the unchanged controllerId to beginChooseCardTypeOnEnter. The permanent is redirected only after the answer,
-when it is placed. The neighboring call to beginChooseCardNameOnEnter passes the same controllerId, and
-GraveyardReturnSupport.putCardOntoBattlefield also begins its card type and card name choices for the original
-controller. EnterChoiceContinuation.enterWithCardType then runs the legend rule check and the enters processing with the
-original controller id too.
-
-The likely fix is to resolve the entering controller before these choices begin, as is already done for Clone, and to
-pass that player to the card type and card name choices in both places and to the processing that follows the answer.
-
-The failing test is ArchonOfValorsReachTest, "The player the Archon enters under because of Gather Specimens chooses the
-type". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 422. A permanent spell that chooses a card type as it enters still makes the choice when an effect such as Humility has removed its abilities
-
-**Found:** 2026-12-22, card review of C20 202 (Archon of Valor's Reach).
-
-Archon of Valor's Reach (C20 202) chooses a card type as it enters, which is a replacement effect (CR 614.1c). CR 614.12
-says to determine which such effects apply by checking the characteristics of the permanent as it would exist on the
-battlefield, including continuous effects that already exist and would apply to it. With Humility on the battlefield the
-Archon would have no abilities there, so no type is chosen. If Humility later leaves, the Archon has no chosen type and
-restricts nothing.
-
-The engine asks for the type anyway. StackResolutionService.beginChooseCardTypeOnEnter looks for
-ChooseCardTypeOnEnterEffect among the card's static effects and never checks whether the entering permanent has lost its
-printed abilities. The answer is stored on the permanent, so the restriction starts to apply once Humility leaves.
-BattlefieldEntryBatchSupport.beginCardTypeChoice has no such check either.
-
-The likely fix is to skip the choice when GameQueryService.hasLostPrintedAbilitiesAsEntering is true for the prepared
-permanent and the player it will enter under, and to let the spell continue through normal resolution. The card name
-choice beside it, beginChooseCardNameOnEnter, should be checked at the same time. Entries 224 and 248 describe the same
-omission for color choices and for enter-as-a-copy choices, but those are made in other methods, so fixing them doesn't
-fix this.
-
-The failing test is ArchonOfValorsReachTest, "Enters without a type choice while Humility removes its abilities". It was
-not run during the review; the defect was confirmed by reading the code.
 
 ---
 

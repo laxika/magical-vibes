@@ -72,7 +72,7 @@ public class InteractionState {
         copy.activeTriggerRecord = this.activeTriggerRecord == null ? null : new StackEntry(this.activeTriggerRecord);
         copy.activeInteraction = this.activeInteraction;
         if (activeInteraction instanceof PendingInteraction.ColorChoice choice) {
-            copy.activeInteraction = choice.copyCardTypeOnEnterPermanent();
+            copy.activeInteraction = choice.copyPausedEntry();
         }
         if (activeInteraction instanceof PendingInteraction.DiscardChoice discard) {
             copy.activeInteraction = discard.deepCopy();
@@ -84,16 +84,6 @@ public class InteractionState {
                     reveal.activatedAbilityContext(),
                     reveal.amplifyEntry() == null ? null : reveal.amplifyEntry().deepCopy(),
                     reveal.duplicateManaValueRevealContext());
-        }
-        if (activeInteraction instanceof PendingInteraction.ColorChoice choice
-                && choice.context() instanceof ChoiceContext.CardNameChoice nameChoice
-                && nameChoice.preparedPermanent() != null) {
-            ChoiceContext.CardNameChoice copiedNameChoice = new ChoiceContext.CardNameChoice(
-                    nameChoice.card(), nameChoice.controllerId(), nameChoice.excludedTypes(),
-                    nameChoice.nonbasicLandOnly(), nameChoice.attachedTo(), nameChoice.requiredType(),
-                    nameChoice.landPlayZone(), new Permanent(nameChoice.preparedPermanent()),
-                    nameChoice.revealedNamesOnly());
-            copy.activeInteraction = choice.withContext(copiedNameChoice);
         }
         copy.activeDecisionId = this.activeDecisionId;
         copy.suspendedInteractions.addAll(this.suspendedInteractions);

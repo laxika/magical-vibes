@@ -24,11 +24,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
@@ -90,9 +88,6 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private AttachmentTriggers attachmentTriggers;
-    @Autowired
-    @Lazy
-    private CardRevealService cardRevealService;
     @Autowired
     @Lazy
     private ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetChooser;
@@ -382,8 +377,6 @@ public class BattlefieldEntryBatchSupport {
             pending.set(0, prepared);
             gameData.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
                     pending, ready, false, remainders);
-            if (!permanent.isFaceDown() && battlefieldEntryService.beginNativeCardNameChoice(gameData, request)) return;
-            if (!permanent.isFaceDown() && beginCardTypeChoice(gameData, request)) return;
             if (battlefieldPlacementService.prepareNativeBatchChoices(gameData, request)) return;
             if (request.unleashChoice() == null) request = request.withUnleashChoice(false);
             if (request.riotCounters() == null) request = request.withRiotChoices(0, false);
@@ -586,27 +579,6 @@ public class BattlefieldEntryBatchSupport {
             gameData.simultaneousCreatureEntryTriggers.clear();
         }
         return false;
-    }
-
-    /**
-     * Asks the entering permanent's "as this enters, choose a card type" (CR 614.12) of its controller, the batch
-     * waiting for the answer ({@link #completeNativeChoice}). Returns whether the choice is open.
-     */
-    private boolean beginCardTypeChoice(GameData gameData, BattlefieldEntryRequest request) {
-        Permanent permanent = request.permanent();
-        if (permanent.getChosenCardType() != null) return false;
-        ChooseCardTypeOnEnterEffect choice = permanent.getCard().getStaticEffects().stream()
-                .filter(ChooseCardTypeOnEnterEffect.class::isInstance)
-                .map(ChooseCardTypeOnEnterEffect.class::cast)
-                .filter(effect -> !effect.sharedWithCraftMaterials())
-                .findFirst().orElse(null);
-        if (choice == null) return false;
-        if (choice.lookAtOpponentHand() && cardRevealService != null) {
-            cardRevealService.lookAtOpponentHand(gameData, request.controllerId());
-        }
-        playerInputService.beginCardTypeOnEnterChoice(gameData, request.controllerId(), permanent.getCard(),
-                choice.excludedTypes(), permanent);
-        return true;
     }
 
     /** The counters and effects the instruction that puts it onto the battlefield gives it (CR 614.1c). */
