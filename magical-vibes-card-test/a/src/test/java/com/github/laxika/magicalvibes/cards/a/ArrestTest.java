@@ -279,7 +279,7 @@ class ArrestTest extends BaseCardTest {
         myr.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new FreshVolunteers());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent arrest = harness.addToBattlefieldAndReturn(player2, new Arrest());
         arrest.setAttachedTo(myr.getId());
 

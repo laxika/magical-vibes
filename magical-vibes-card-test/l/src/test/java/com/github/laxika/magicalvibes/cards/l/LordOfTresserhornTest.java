@@ -157,10 +157,10 @@ class LordOfTresserhornTest extends BaseCardTest {
         harness.passBothPriorities();
 
         lord.setBlocking(true);
-        lord.addBlockingTarget(0);
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new ElvishRanger());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(lord, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

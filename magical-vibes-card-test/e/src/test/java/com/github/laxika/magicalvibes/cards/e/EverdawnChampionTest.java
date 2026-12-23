@@ -22,10 +22,10 @@ class EverdawnChampionTest extends BaseCardTest {
     void combatDamageToEverdawnChampionIsPrevented() {
         Permanent champion = addCreatureReady(player1, new EverdawnChampion());
         champion.setBlocking(true);
-        champion.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new StampedingHorncrest());
         attacker.setAttacking(true);
+        blockAttackerAt(champion, 0);
 
         resolveCombat(player2);
 
@@ -38,10 +38,10 @@ class EverdawnChampionTest extends BaseCardTest {
     void everdawnChampionStillDealsCombatDamage() {
         Permanent champion = addCreatureReady(player1, new EverdawnChampion());
         champion.setBlocking(true);
-        champion.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new StampedingHorncrest());
         attacker.setAttacking(true);
+        blockAttackerAt(champion, 0);
 
         resolveCombat(player2);
 
@@ -69,7 +69,7 @@ class EverdawnChampionTest extends BaseCardTest {
         champion.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new StampedingHorncrest());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 

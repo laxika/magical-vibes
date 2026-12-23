@@ -196,7 +196,7 @@ class KazarovSengirPurebloodTest extends BaseCardTest {
             Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
             blocker.setSummoningSick(false);
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(1); // Blocking the Grizzly Bears (index 1 on player1's bf)
+            blockAttackerAt(blocker, 1); // Blocking the Grizzly Bears (index 1 on player1's bf)
 
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.DECLARE_BLOCKERS);

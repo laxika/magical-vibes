@@ -49,7 +49,7 @@ class HoardHaulerTest extends BaseCardTest {
         addCreatureReady(player2, new LeoninScimitar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,
@@ -69,7 +69,7 @@ class HoardHaulerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

@@ -107,7 +107,7 @@ class SpitemareTest extends BaseCardTest {
         Permanent spitemare = gd.playerBattlefields.get(player2.getId()).getFirst();
         spitemare.setSummoningSick(false);
         spitemare.setBlocking(true);
-        spitemare.addBlockingTarget(0);
+        blockAttackerAt(spitemare, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -189,7 +189,7 @@ class SpitemareTest extends BaseCardTest {
         spitemare.setCounterCount(CounterType.LIFELINK, 1);
         spitemare.setSummoningSick(false);
         spitemare.setBlocking(true);
-        spitemare.addBlockingTarget(0);
+        blockAttackerAt(spitemare, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);

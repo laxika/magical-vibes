@@ -57,10 +57,10 @@ class SoldeviSteamBeastTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         beast.setBlocking(true);
-        beast.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KjeldoranEscort());
         attacker.setAttacking(true);
+        blockAttackerAt(beast, 0);
 
         resolveCombat(player2);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -79,10 +79,10 @@ class SoldeviSteamBeastTest extends BaseCardTest {
         Permanent beast = addCreatureReady(player1, new SoldeviSteamBeast());
 
         beast.setBlocking(true);
-        beast.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KjeldoranEscort());
         attacker.setAttacking(true);
+        blockAttackerAt(beast, 0);
 
         resolveCombat(player2);
 
@@ -129,7 +129,7 @@ class SoldeviSteamBeastTest extends BaseCardTest {
         beast.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new KjeldoranEscort());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

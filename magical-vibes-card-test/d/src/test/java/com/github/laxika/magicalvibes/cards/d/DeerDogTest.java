@@ -20,7 +20,7 @@ class DeerDogTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HonorGuard());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -38,7 +38,7 @@ class DeerDogTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new DeerDog());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -68,7 +68,7 @@ class DeerDogTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new DeerDog());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

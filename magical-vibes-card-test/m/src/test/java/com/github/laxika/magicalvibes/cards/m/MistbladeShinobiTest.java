@@ -91,7 +91,7 @@ class MistbladeShinobiTest extends BaseCardTest {
         shinobi.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GnarledMass());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

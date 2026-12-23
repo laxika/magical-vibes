@@ -40,9 +40,9 @@ class GeneralJarkeldTest extends BaseCardTest {
         assertThat(jarkeld.isTapped()).isTrue();
         assertThat(blockerA.getBlockingTargetIds()).containsExactly(attackerB.getId());
         assertThat(blockerB.getBlockingTargetIds()).containsExactly(attackerA.getId());
-        assertThat(blockerA.getBlockingTargets()).containsExactly(
+        assertThat(blockedPositions(blockerA)).containsExactly(
                 gd.playerBattlefields.get(player1.getId()).indexOf(attackerB));
-        assertThat(blockerB.getBlockingTargets()).containsExactly(
+        assertThat(blockedPositions(blockerB)).containsExactly(
                 gd.playerBattlefields.get(player1.getId()).indexOf(attackerA));
         assertThat(blockerA.isBlocking()).isTrue();
         assertThat(blockerB.isBlocking()).isTrue();
@@ -67,9 +67,7 @@ class GeneralJarkeldTest extends BaseCardTest {
         assignBlocker(exclusiveB, attackerB, bIdx);
         // Shared blocker blocks both (manual: creatures normally block only one without a grant).
         shared.setBlocking(true);
-        shared.addBlockingTarget(aIdx);
         shared.addBlockingTargetId(attackerA.getId());
-        shared.addBlockingTarget(bIdx);
         shared.addBlockingTargetId(attackerB.getId());
 
         harness.forceActivePlayer(player1);
@@ -224,7 +222,7 @@ class GeneralJarkeldTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blockerB.getBlockingTargetIds()).containsExactly(attackerA.getId());
-        assertThat(blockerB.getBlockingTargets()).containsExactly(aIdx);
+        assertThat(blockedPositions(blockerB)).containsExactly(aIdx);
         assertThat(attackerA.isBlockedWithoutBlockers()).isFalse();
         assertThat(attackerB.isBlockedWithoutBlockers()).isTrue();
     }
@@ -271,9 +269,9 @@ class GeneralJarkeldTest extends BaseCardTest {
 
         assertThat(blockerA.getBlockingTargetIds()).containsExactly(attackerB.getId());
         assertThat(blockerB.getBlockingTargetIds()).containsExactly(attackerA.getId());
-        assertThat(blockerA.getBlockingTargets()).containsExactly(
+        assertThat(blockedPositions(blockerA)).containsExactly(
                 gd.playerBattlefields.get(player1.getId()).indexOf(attackerB));
-        assertThat(blockerB.getBlockingTargets()).containsExactly(
+        assertThat(blockedPositions(blockerB)).containsExactly(
                 gd.playerBattlefields.get(player1.getId()).indexOf(attackerA));
     }
 
@@ -318,7 +316,6 @@ class GeneralJarkeldTest extends BaseCardTest {
 
     private void assignBlocker(Permanent blocker, Permanent attacker, int attackerIndex) {
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
         blocker.addBlockingTargetId(attacker.getId());
     }
 }

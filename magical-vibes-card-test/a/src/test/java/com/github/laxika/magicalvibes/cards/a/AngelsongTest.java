@@ -95,7 +95,7 @@ class AngelsongTest extends BaseCardTest {
         Permanent attacker = addUnblockedAttacker(player1);
         Permanent blocker = addCreatureReady(player2, new CylianElf());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
 
         harness.resolveCombatDamage();

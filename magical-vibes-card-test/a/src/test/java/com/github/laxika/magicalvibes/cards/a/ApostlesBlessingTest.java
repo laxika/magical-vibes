@@ -125,7 +125,7 @@ class ApostlesBlessingTest extends BaseCardTest {
         Permanent blocker = new Permanent(new IronMyr()); // 1/1 artifact creature
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         PermanentGrants.protectionFromColorUntilEndOfTurn(gd, blocker, CardColor.GREEN);
         gd.playerBattlefields.get(player2.getId()).add(blocker);
 

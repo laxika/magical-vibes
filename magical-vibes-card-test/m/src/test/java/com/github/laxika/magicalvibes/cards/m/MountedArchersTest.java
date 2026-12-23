@@ -58,7 +58,7 @@ class MountedArchersTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 1)
         ));
 
-        assertThat(archers.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(archers)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -73,7 +73,7 @@ class MountedArchersTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
 
-        assertThat(archers.getBlockingTargets()).containsExactly(attackerIdx);
+        assertThat(blockedPositions(archers)).containsExactly(attackerIdx);
     }
 
     @Test
@@ -107,7 +107,7 @@ class MountedArchersTest extends BaseCardTest {
                 new BlockerAssignment(0, 2)
         ));
 
-        assertThat(archers.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(archers)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -146,7 +146,7 @@ class MountedArchersTest extends BaseCardTest {
                 new BlockerAssignment(0, 1)
         ));
 
-        assertThat(archers.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(archers)).containsExactlyInAnyOrder(0, 1);
     }
 
     private Permanent addArchers() {

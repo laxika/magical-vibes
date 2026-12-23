@@ -75,7 +75,7 @@ class BaneslayerAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BaneslayerAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();
@@ -94,7 +94,7 @@ class BaneslayerAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BaneslayerAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();
@@ -111,7 +111,7 @@ class BaneslayerAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BaneslayerAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();
@@ -167,7 +167,7 @@ class BaneslayerAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

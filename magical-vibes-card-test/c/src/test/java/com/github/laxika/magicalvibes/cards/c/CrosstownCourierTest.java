@@ -50,7 +50,7 @@ class CrosstownCourierTest extends BaseCardTest {
         addAttackingCourier(player1);
         Permanent blocker = addCreatureReady(player2, new DrudgeBeetle());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         setLibrary(player2, 5);
 
         resolveCombatAndTrigger();

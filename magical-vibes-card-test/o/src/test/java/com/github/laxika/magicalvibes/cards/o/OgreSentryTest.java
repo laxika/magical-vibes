@@ -37,6 +37,6 @@ class OgreSentryTest extends BaseCardTest {
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
 
         assertThat(sentry.isBlocking()).isTrue();
-        assertThat(sentry.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(sentry)).containsExactly(0);
     }
 }

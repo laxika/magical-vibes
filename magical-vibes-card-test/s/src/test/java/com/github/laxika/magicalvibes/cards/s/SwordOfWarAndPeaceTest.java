@@ -246,7 +246,7 @@ class SwordOfWarAndPeaceTest extends BaseCardTest {
         // Blocker with 5 toughness survives the 4 power creature
         Permanent blocker = addCreatureReady(player2, new ChainedThroatseeker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setHand(player2, new ArrayList<>(List.of(new PithDriller(), new PithDriller())));
         harness.setHand(player1, new ArrayList<>(List.of(new PithDriller())));

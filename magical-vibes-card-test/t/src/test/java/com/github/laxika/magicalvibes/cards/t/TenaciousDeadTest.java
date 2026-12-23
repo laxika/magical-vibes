@@ -44,10 +44,10 @@ class TenaciousDeadTest extends BaseCardTest {
         Permanent dead = harness.addToBattlefieldAndReturn(player1, card);
         dead.setSummoningSick(false);
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new RumblingBaloth());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(dead, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

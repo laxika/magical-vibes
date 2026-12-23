@@ -27,7 +27,7 @@ class CharismaTest extends BaseCardTest {
         Permanent enchantedCreature = setUpCombat();
         Permanent damagedCreature = addCreatureReady(player2, new AlabasterWall());
         damagedCreature.setBlocking(true);
-        damagedCreature.addBlockingTarget(0);
+        blockAttackerAt(damagedCreature, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -43,7 +43,7 @@ class CharismaTest extends BaseCardTest {
         setUpCombat();
         Permanent damagedCreature = addCreatureReady(player2, new AlabasterWall());
         damagedCreature.setBlocking(true);
-        damagedCreature.addBlockingTarget(0);
+        blockAttackerAt(damagedCreature, 0);
 
         resolveCombat();
         resolveAllTriggers();

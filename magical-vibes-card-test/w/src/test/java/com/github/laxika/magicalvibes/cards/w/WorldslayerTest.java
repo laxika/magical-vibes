@@ -45,7 +45,7 @@ class WorldslayerTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GoblinPiker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

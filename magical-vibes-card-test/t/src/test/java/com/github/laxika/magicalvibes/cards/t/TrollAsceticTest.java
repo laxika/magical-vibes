@@ -167,11 +167,11 @@ class TrollAsceticTest extends BaseCardTest {
         Permanent trollPerm = addCreatureReady(player1, new TrollAscetic());
         gd.addRegenerationShields(trollPerm.getId(), 1);
         trollPerm.setBlocking(true);
-        trollPerm.addBlockingTarget(0);
 
         // 4/4 attacker deals lethal to 3/2 Troll Ascetic
         Permanent attacker = addCreatureReady(player2, new MyrEnforcer());
         attacker.setAttacking(true);
+        blockAttackerAt(trollPerm, 0);
 
         resolveCombat(player2);
 
@@ -186,10 +186,10 @@ class TrollAsceticTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent trollPerm = addCreatureReady(player1, new TrollAscetic());
         trollPerm.setBlocking(true);
-        trollPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new MyrEnforcer());
         attacker.setAttacking(true);
+        blockAttackerAt(trollPerm, 0);
 
         resolveCombat(player2);
 

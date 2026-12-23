@@ -239,7 +239,7 @@ class ScreechingSilcawTest extends BaseCardTest {
         silcaw.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(3); // Silcaw is at index 3 (after 3 Spellbooks)
+        blockAttackerAt(blocker, 3); // Silcaw is at index 3 (after 3 Spellbooks)
 
         harness.setLibrary(player2, List.of(
                 new GrizzlyBears(),

@@ -63,7 +63,7 @@ class ScalebanesEliteTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new ScalebanesElite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -121,7 +121,7 @@ class ScalebanesEliteTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent elite = addCreatureReady(player2, new ScalebanesElite());
         elite.setBlocking(true);
-        elite.addBlockingTarget(0);
+        blockAttackerAt(elite, 0);
 
         resolveCombat();
 
@@ -138,7 +138,7 @@ class ScalebanesEliteTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent elite = addCreatureReady(player2, new ScalebanesElite());
         elite.setBlocking(true);
-        elite.addBlockingTarget(0);
+        blockAttackerAt(elite, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(elite.getId(), 4, player2.getId(), 1));

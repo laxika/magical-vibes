@@ -150,7 +150,7 @@ class QalSismaBehemothTest extends BaseCardTest {
                 List.of(new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
         assertThat(behemoth.isBlocking()).isTrue();
-        assertThat(behemoth.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(behemoth)).containsExactlyInAnyOrder(0, 1);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 }

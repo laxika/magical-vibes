@@ -176,7 +176,7 @@ class ElectryteTest extends BaseCardTest {
     private Permanent addBlockingCreature(Player player, Card card, int attackerIndex) {
         Permanent creature = addCreatureReady(player, card);
         creature.setBlocking(true);
-        creature.addBlockingTarget(attackerIndex);
+        blockAttackerAt(creature, attackerIndex);
         return creature;
     }
 }

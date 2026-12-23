@@ -130,7 +130,7 @@ class DanceOfShadowsTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
-        assertThat(findPermanent(player2, "Wicked Akuba").getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(findPermanent(player2, "Wicked Akuba"))).contains(0);
     }
 
     @Test
@@ -179,6 +179,6 @@ class DanceOfShadowsTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
-        assertThat(findPermanent(player2, "Jade Idol").getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(findPermanent(player2, "Jade Idol"))).contains(0);
     }
 }

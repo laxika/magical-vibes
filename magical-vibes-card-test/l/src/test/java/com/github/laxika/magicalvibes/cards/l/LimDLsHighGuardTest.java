@@ -57,10 +57,10 @@ class LimDLsHighGuardTest extends BaseCardTest {
         Permanent guard = addCreatureReady(player1, new LimDLsHighGuard());
         gd.addRegenerationShields(guard.getId(), 1);
         guard.setBlocking(true);
-        guard.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());
         attacker.setAttacking(true);
+        blockAttackerAt(guard, 0);
 
         resolveCombat(player2);
 
@@ -78,7 +78,7 @@ class LimDLsHighGuardTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new EnslavedScout());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -92,10 +92,10 @@ class LimDLsHighGuardTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent guard = addCreatureReady(player1, new LimDLsHighGuard());
         guard.setBlocking(true);
-        guard.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());
         attacker.setAttacking(true);
+        blockAttackerAt(guard, 0);
 
         resolveCombat(player2);
 
@@ -131,9 +131,9 @@ class LimDLsHighGuardTest extends BaseCardTest {
 
         assertThat(guard.isTapped()).isFalse();
         guard.setBlocking(true);
-        guard.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());
         attacker.setAttacking(true);
+        blockAttackerAt(guard, 0);
 
         resolveCombat(player2);
 
@@ -141,7 +141,7 @@ class LimDLsHighGuardTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(guard.getId())).isZero();
         assertThat(guard.isTapped()).isTrue();
         assertThat(guard.isBlocking()).isFalse();
-        assertThat(guard.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(guard)).isEmpty();
         assertThat(guard.getMarkedDamage()).isZero();
     }
 }

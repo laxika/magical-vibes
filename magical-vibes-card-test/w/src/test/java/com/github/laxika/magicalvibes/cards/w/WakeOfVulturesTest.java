@@ -125,10 +125,10 @@ class WakeOfVulturesTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(vultures.getId())).isEqualTo(1);
 
         vultures.setBlocking(true);
-        vultures.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WakeOfVultures());
         attacker.setAttacking(true);
+        blockAttackerAt(vultures, 0);
 
         resolveCombat(player2);
 
@@ -144,10 +144,10 @@ class WakeOfVulturesTest extends BaseCardTest {
         Permanent vultures = addCreatureReady(player1, new WakeOfVultures());
 
         vultures.setBlocking(true);
-        vultures.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WakeOfVultures());
         attacker.setAttacking(true);
+        blockAttackerAt(vultures, 0);
 
         resolveCombat(player2);
 

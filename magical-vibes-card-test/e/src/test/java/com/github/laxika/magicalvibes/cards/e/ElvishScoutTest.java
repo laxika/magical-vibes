@@ -211,7 +211,7 @@ class ElvishScoutTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, perm, power - 1);
         PermanentGrants.setToughnessBoost(gd, perm, toughness - 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(perm, blockedAttackerIndex);
         return perm;
     }
 }

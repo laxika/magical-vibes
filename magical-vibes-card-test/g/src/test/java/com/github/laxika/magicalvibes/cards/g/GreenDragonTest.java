@@ -101,7 +101,7 @@ class GreenDragonTest extends BaseCardTest {
         Permanent blocker = findPermanent(player2, "Hill Giant");
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

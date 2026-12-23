@@ -93,7 +93,7 @@ class BarbedServitorTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new GriffnautTracker());
         for (Permanent blocker : List.of(firstBlocker, secondBlocker)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         }
 
         resolveCombat();
@@ -157,7 +157,7 @@ class BarbedServitorTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addReadyServitor(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         int firstHandSize = gd.playerHands.get(player1.getId()).size();
         int secondHandSize = gd.playerHands.get(player2.getId()).size();
 

@@ -120,7 +120,7 @@ class BrineHagTest extends BaseCardTest {
         Permanent damagingCreature = addCreatureReady(player2, new BrineHag());
         damagingCreature.setAttacking(true);
         hag.setBlocking(true);
-        hag.addBlockingTarget(0);
+        blockAttackerAt(hag, 0);
 
         resolveCombat(player2);
         harness.passBothPriorities();

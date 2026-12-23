@@ -80,7 +80,7 @@ class DefangTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GoldMyr());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -159,7 +159,7 @@ class DefangTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Defang());
         aura.setAttachedTo(blocker.getId());
 

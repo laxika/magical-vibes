@@ -51,7 +51,7 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 1)
         ));
 
-        assertThat(swarmsnapper.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(swarmsnapper)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -67,7 +67,7 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, 0)));
 
-        assertThat(swarmsnapper.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(swarmsnapper)).containsExactly(0);
     }
 
     @Test
@@ -91,7 +91,7 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 2)
         ));
 
-        assertThat(swarmsnapper.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(swarmsnapper)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -173,7 +173,7 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 1)
         ));
 
-        assertThat(swarmsnapper.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(swarmsnapper)).containsExactlyInAnyOrder(0, 1);
     }
 
     private Permanent addSwarmsnapper() {
@@ -207,7 +207,7 @@ class AnuridSwarmsnapperTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, 0)));
 
-        assertThat(swarmsnapper.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(swarmsnapper)).containsExactly(0);
     }
 
     private Permanent addAttackerForJudReview(Card card) {

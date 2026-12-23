@@ -102,7 +102,7 @@ class SoulParryTest extends BaseCardTest {
         // Set up combat with blocking
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -244,7 +244,7 @@ class SoulParryTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Moriok Replica");

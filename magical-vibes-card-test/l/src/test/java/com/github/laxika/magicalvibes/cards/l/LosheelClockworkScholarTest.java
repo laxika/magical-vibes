@@ -51,8 +51,8 @@ class LosheelClockworkScholarTest extends BaseCardTest {
     @DisplayName("Combat damage to an attacking artifact creature you control is prevented")
     void preventsCombatDamageToAttackingArtifactCreature() {
         harness.addToBattlefield(player1, new LosheelClockworkScholar());
-        Permanent blocker = addBlocker(player2, 1, new GrizzlyBears());
         Permanent attacker = addAttacker(player1, new Memnite());
+        Permanent blocker = addBlocker(player2, 1, new GrizzlyBears());
 
         resolveCombat();
 
@@ -64,8 +64,8 @@ class LosheelClockworkScholarTest extends BaseCardTest {
     @DisplayName("Combat damage to a nonartifact attacker is not prevented")
     void doesNotPreventCombatDamageToNonartifactAttacker() {
         harness.addToBattlefield(player1, new LosheelClockworkScholar());
-        Permanent blocker = addBlocker(player2, 1, new Memnite());
         Permanent attacker = addAttacker(player1, new GrizzlyBears());
+        Permanent blocker = addBlocker(player2, 1, new Memnite());
 
         resolveCombat();
 
@@ -111,8 +111,8 @@ class LosheelClockworkScholarTest extends BaseCardTest {
     @Test
     void artifactBlockerIsNotProtected() {
         harness.addToBattlefield(player2, new LosheelClockworkScholar());
-        Permanent blocker = addBlocker(player2, 0, new Memnite());
         addAttacker(player1, new GrizzlyBears());
+        Permanent blocker = addBlocker(player2, 0, new Memnite());
 
         resolveCombat();
 
@@ -127,8 +127,8 @@ class LosheelClockworkScholarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, losheel.getId());
-        addBlocker(player2, 1, new GrizzlyBears());
         Permanent attacker = addAttacker(player1, new Memnite());
+        addBlocker(player2, 1, new GrizzlyBears());
 
         resolveCombat();
 
@@ -172,7 +172,7 @@ class LosheelClockworkScholarTest extends BaseCardTest {
     private Permanent addBlocker(Player controller, int blockingTarget, Card card) {
         Permanent blocker = addCreatureReady(controller, card);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockingTarget);
+        blockAttackerAt(blocker, blockingTarget);
         return blocker;
     }
 }

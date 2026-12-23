@@ -80,7 +80,7 @@ class BalefireDragonTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AbbeyGriffin());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         // Another creature that should NOT be damaged
         Permanent bear = addCreatureReady(player2, new WalkingCorpse());

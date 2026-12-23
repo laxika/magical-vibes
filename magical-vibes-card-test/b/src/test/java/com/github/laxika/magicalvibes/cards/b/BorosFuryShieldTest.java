@@ -169,7 +169,7 @@ class BorosFuryShieldTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
         permanent.setSummoningSick(false);
         permanent.setBlocking(true);
-        permanent.addBlockingTarget(attackerIndex);
+        blockAttackerAt(permanent, attackerIndex);
         return permanent;
     }
 }

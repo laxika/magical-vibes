@@ -66,7 +66,7 @@ class ImaryllElfhameEliteTest extends BaseCardTest {
 
         imaryll.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 6));
 
@@ -117,7 +117,7 @@ class ImaryllElfhameEliteTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         imaryll.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -136,7 +136,7 @@ class ImaryllElfhameEliteTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         imaryll.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -22,10 +22,10 @@ class ChampionLancerTest extends BaseCardTest {
     void combatDamageFromCreatureIsPrevented() {
         Permanent lancer = addCreatureReady(player1, new ChampionLancer());
         lancer.setBlocking(true);
-        lancer.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new CrawWurm());
         attacker.setAttacking(true);
+        blockAttackerAt(lancer, 0);
 
         resolveCombat(player2);
 

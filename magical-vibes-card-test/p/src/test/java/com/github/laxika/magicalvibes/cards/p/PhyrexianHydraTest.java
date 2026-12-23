@@ -46,12 +46,12 @@ class PhyrexianHydraTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, hydraCard);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         GrizzlyBears bears = new GrizzlyBears();
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, bears);
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -75,7 +75,6 @@ class PhyrexianHydraTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, hydraCard);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         GrizzlyBears bigCreature = new GrizzlyBears();
         bigCreature.setPower(7);
@@ -83,6 +82,7 @@ class PhyrexianHydraTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, bigCreature);
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -129,7 +129,7 @@ class PhyrexianHydraTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, bigCreature);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -138,7 +138,7 @@ class BloodscentTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(blocker)).containsExactly(0);
     }
 
     @Test
@@ -162,7 +162,7 @@ class BloodscentTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(1);
+        assertThat(blockedPositions(blocker)).containsExactly(1);
     }
 
     @Test
@@ -183,7 +183,7 @@ class BloodscentTest extends BaseCardTest {
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(blocker)).containsExactly(0);
     }
 
     private void castAndResolveBloodscent(Permanent target) {

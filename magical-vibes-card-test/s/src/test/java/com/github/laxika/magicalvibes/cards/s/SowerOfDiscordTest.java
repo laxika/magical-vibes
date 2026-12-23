@@ -185,7 +185,7 @@ class SowerOfDiscordTest extends BaseCardTest {
         blockedAttacker.setAttacking(true);
         unblockedAttacker.setAttacking(true);
         sower.setBlocking(true);
-        sower.addBlockingTarget(0);
+        blockAttackerAt(sower, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();

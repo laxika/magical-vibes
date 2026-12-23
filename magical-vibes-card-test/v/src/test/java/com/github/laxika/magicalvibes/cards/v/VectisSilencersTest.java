@@ -105,7 +105,7 @@ class VectisSilencersTest extends BaseCardTest {
 
         silencers.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);

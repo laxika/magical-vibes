@@ -175,7 +175,7 @@ class PristineAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent angel = addAngel(player2);
         angel.setBlocking(true);
-        angel.addBlockingTarget(0);
+        blockAttackerAt(angel, 0);
 
         resolveCombat();
 

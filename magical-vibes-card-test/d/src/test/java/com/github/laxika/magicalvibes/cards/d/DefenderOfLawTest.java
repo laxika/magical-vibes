@@ -85,7 +85,7 @@ class DefenderOfLawTest extends BaseCardTest {
 
         Permanent defender = addCreatureReady(player2, new DefenderOfLaw());
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
 
         resolveCombat(player1);
 

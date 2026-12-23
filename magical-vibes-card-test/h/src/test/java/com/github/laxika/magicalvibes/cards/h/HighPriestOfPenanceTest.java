@@ -103,7 +103,7 @@ class HighPriestOfPenanceTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         priest.setBlocking(true);
-        priest.addBlockingTarget(0);
+        blockAttackerAt(priest, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

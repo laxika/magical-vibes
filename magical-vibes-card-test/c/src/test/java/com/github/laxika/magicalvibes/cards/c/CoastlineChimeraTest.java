@@ -48,7 +48,7 @@ class CoastlineChimeraTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 1)
         ));
 
-        assertThat(chimera.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(chimera)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -69,7 +69,7 @@ class CoastlineChimeraTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 2)
         ));
 
-        assertThat(chimera.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(chimera)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

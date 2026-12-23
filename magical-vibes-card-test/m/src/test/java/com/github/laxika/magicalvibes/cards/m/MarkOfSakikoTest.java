@@ -94,7 +94,7 @@ class MarkOfSakikoTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new FrostOgre());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTriggers();
 

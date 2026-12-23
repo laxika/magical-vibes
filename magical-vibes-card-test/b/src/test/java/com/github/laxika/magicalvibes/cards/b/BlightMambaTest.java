@@ -77,11 +77,11 @@ class BlightMambaTest extends BaseCardTest {
         Permanent mamba = addBlightMambaReady(player1);
         gd.addRegenerationShields(mamba.getId(), 1);
         mamba.setBlocking(true);
-        mamba.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(mamba, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -101,11 +101,11 @@ class BlightMambaTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent mamba = addBlightMambaReady(player1);
         mamba.setBlocking(true);
-        mamba.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(mamba, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -146,7 +146,7 @@ class BlightMambaTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -171,7 +171,7 @@ class BlightMambaTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new CarapaceForger());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -235,7 +235,7 @@ class BlightMambaTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addBlightMambaReady(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();

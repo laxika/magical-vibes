@@ -97,7 +97,7 @@ class SerpentGeneratorTest extends BaseCardTest {
         token.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new PitScorpion());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(token));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(token));
 
         resolveCombat();
 

@@ -28,7 +28,6 @@ class DriverOfTheDeadTest extends BaseCardTest {
         Permanent driver = harness.addToBattlefieldAndReturn(player1, new DriverOfTheDead());
         driver.setSummoningSick(false);
         driver.setBlocking(true);
-        driver.addBlockingTarget(0);
 
         GrizzlyBears bears = new GrizzlyBears();
         bears.setPower(5);
@@ -36,6 +35,7 @@ class DriverOfTheDeadTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, bears);
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(driver, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

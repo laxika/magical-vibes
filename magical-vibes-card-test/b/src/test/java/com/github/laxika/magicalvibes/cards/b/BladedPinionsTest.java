@@ -135,7 +135,7 @@ class BladedPinionsTest extends BaseCardTest {
         // Blocked by a 2/2 flyer without first strike
         Permanent blocker = addCreatureReady(player2, new GlintHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

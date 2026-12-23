@@ -17,7 +17,7 @@ class PharikasChosenTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new PensiveMinotaur());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -31,7 +31,7 @@ class PharikasChosenTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent chosen = addCreatureReady(player2, new PharikasChosen());
         chosen.setBlocking(true);
-        chosen.addBlockingTarget(0);
+        blockAttackerAt(chosen, 0);
 
         resolveCombat();
 

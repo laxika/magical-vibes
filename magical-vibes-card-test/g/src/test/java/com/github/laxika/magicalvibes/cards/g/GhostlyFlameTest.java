@@ -72,7 +72,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2,
                 createCreatureWithProtection("Red Ward", 1, 2, CardColor.WHITE, CardColor.RED));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addGhostlyFlame();
 
@@ -90,7 +90,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2,
                 createCreatureWithProtection("Ward Wall", 0, 1, CardColor.WHITE, CardColor.GREEN));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addGhostlyFlame();
 
@@ -108,7 +108,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2,
                 createCreatureWithProtection("Ward Wall", 0, 1, CardColor.WHITE, CardColor.BLACK));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addGhostlyFlame();
 
@@ -127,7 +127,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2,
                 createCreatureWithProtection("Blue Ward", 0, 1, CardColor.WHITE, CardColor.BLUE));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addGhostlyFlame();
 
@@ -224,7 +224,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new FlameSpirit());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         addGhostlyFlame();
         harness.addToBattlefield(player2, new WellLaidPlans());
 
@@ -261,7 +261,7 @@ class GhostlyFlameTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2,
                 createCreatureWithProtection("Red Ward", 1, 2, CardColor.WHITE, CardColor.RED));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addToBattlefieldAndReturn(player1, new GhostlyFlame()).setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
         resolveCombat();

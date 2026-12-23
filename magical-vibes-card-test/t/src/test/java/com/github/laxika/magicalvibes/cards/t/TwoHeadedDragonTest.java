@@ -90,7 +90,7 @@ class TwoHeadedDragonTest extends BaseCardTest {
         ));
 
         assertThat(dragonPerm.isBlocking()).isTrue();
-        assertThat(dragonPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(dragonPerm)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -190,8 +190,8 @@ class TwoHeadedDragonTest extends BaseCardTest {
 
         assertThat(firstBlocker.isBlocking()).isTrue();
         assertThat(secondBlocker.isBlocking()).isTrue();
-        assertThat(firstBlocker.getBlockingTargets()).containsExactly(0);
-        assertThat(secondBlocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(firstBlocker)).containsExactly(0);
+        assertThat(blockedPositions(secondBlocker)).containsExactly(0);
     }
 
     @Test

@@ -53,7 +53,7 @@ class BloodforgedBattleAxeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AirElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         resolveAllTriggers();

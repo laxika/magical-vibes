@@ -137,7 +137,7 @@ class OgreMenialTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

@@ -52,10 +52,10 @@ class DrudgeReaversTest extends BaseCardTest {
         Permanent reavers = addCreatureReady(player1, new DrudgeReavers());
         gd.addRegenerationShields(reavers.getId(), 1);
         reavers.setBlocking(true);
-        reavers.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AshcoatBear());
         attacker.setAttacking(true);
+        blockAttackerAt(reavers, 0);
 
         resolveCombat(player2);
 
@@ -91,9 +91,9 @@ class DrudgeReaversTest extends BaseCardTest {
 
         assertThat(reavers.isTapped()).isFalse();
         reavers.setBlocking(true);
-        reavers.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new AshcoatBear());
         attacker.setAttacking(true);
+        blockAttackerAt(reavers, 0);
 
         resolveCombat(player2);
 
@@ -102,7 +102,7 @@ class DrudgeReaversTest extends BaseCardTest {
         assertThat(reavers.isTapped()).isTrue();
         assertThat(reavers.getMarkedDamage()).isZero();
         assertThat(reavers.isBlocking()).isFalse();
-        assertThat(reavers.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(reavers)).isEmpty();
         assertThat(gd.regenerationShieldCount(reavers.getId())).isZero();
     }
 }

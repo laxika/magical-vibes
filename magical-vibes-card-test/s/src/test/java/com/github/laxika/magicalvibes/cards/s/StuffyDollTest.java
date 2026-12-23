@@ -58,7 +58,7 @@ class StuffyDollTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         doll.setBlocking(true);
-        doll.addBlockingTarget(0);
+        blockAttackerAt(doll, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

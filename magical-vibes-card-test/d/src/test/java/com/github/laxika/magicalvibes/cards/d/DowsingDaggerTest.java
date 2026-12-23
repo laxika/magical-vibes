@@ -188,7 +188,7 @@ class DowsingDaggerTest extends BaseCardTest {
             // Add blocker with high toughness
             Permanent blocker = addCreatureReady(player2, new AncientBrontodon());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
 
             resolveCombat();
 

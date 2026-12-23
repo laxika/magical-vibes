@@ -60,7 +60,7 @@ class WildslayerElvesTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, createCreature("Small Bear", 3, 3));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

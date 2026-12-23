@@ -90,10 +90,10 @@ class SacredBoonTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, defender.getId());
 
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(defender, 0);
 
         resolveCombat();
 

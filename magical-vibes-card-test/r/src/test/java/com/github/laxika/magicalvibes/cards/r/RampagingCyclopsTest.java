@@ -32,7 +32,6 @@ class RampagingCyclopsTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(cyclops));
         blocker.addBlockingTargetId(cyclops.getId());
 
         assertThat(gqs.getEffectivePower(gd, cyclops)).isEqualTo(4);
@@ -51,13 +50,11 @@ class RampagingCyclopsTest extends BaseCardTest {
         Permanent blocker1 = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
         blocker1.setSummoningSick(false);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(cyclopsIndex);
         blocker1.addBlockingTargetId(cyclops.getId());
 
         Permanent blocker2 = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
         blocker2.setSummoningSick(false);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(cyclopsIndex);
         blocker2.addBlockingTargetId(cyclops.getId());
 
         assertThat(gqs.getEffectivePower(gd, cyclops)).isEqualTo(2);
@@ -77,7 +74,6 @@ class RampagingCyclopsTest extends BaseCardTest {
             Permanent blocker = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
             blocker.setSummoningSick(false);
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(cyclopsIndex);
             blocker.addBlockingTargetId(cyclops.getId());
         }
 
@@ -95,7 +91,6 @@ class RampagingCyclopsTest extends BaseCardTest {
         Permanent blocker2 = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
         for (Permanent blocker : java.util.List.of(blocker1, blocker2)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
             blocker.addBlockingTargetId(cyclops.getId());
         }
 
@@ -117,7 +112,6 @@ class RampagingCyclopsTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             Permanent blocker = harness.addToBattlefieldAndReturn(player2, new RampagingCyclops());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(1);
             blocker.addBlockingTargetId(otherCyclops.getId());
         }
 

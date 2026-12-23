@@ -38,7 +38,7 @@ class PitchburnDevilsTest extends BaseCardTest {
         bigCreature.setToughness(4);
         Permanent blockerPerm = addCreatureReady(player2, bigCreature);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 
     // ===== Casting =====

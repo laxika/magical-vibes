@@ -57,7 +57,7 @@ class DinosaurHunterTest extends BaseCardTest {
         Permanent dinosaur = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         hunter.setAttacking(true);
         dinosaur.setBlocking(true);
-        dinosaur.addBlockingTarget(0);
+        blockAttackerAt(dinosaur, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -73,7 +73,7 @@ class DinosaurHunterTest extends BaseCardTest {
         Permanent hunter = harness.addToBattlefieldAndReturn(player2, new DinosaurHunter());
         dinosaur.setAttacking(true);
         hunter.setBlocking(true);
-        hunter.addBlockingTarget(0);
+        blockAttackerAt(hunter, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(hunter.getId(), 2, player2.getId(), 4));

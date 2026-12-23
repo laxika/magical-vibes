@@ -39,7 +39,7 @@ class SlithBloodletterTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AlphaMyr());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -82,10 +82,10 @@ class SlithBloodletterTest extends BaseCardTest {
         Permanent bloodletter = addCreatureReady(player1, new SlithBloodletter());
         gd.addRegenerationShields(bloodletter.getId(), 1);
         bloodletter.setBlocking(true);
-        bloodletter.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AlphaMyr());
         attacker.setAttacking(true);
+        blockAttackerAt(bloodletter, 0);
 
         resolveCombat(player2);
 

@@ -182,9 +182,9 @@ class LifelinkMechanicTest extends BaseCardTest {
         Permanent blocker1 = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent blocker2 = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker1, attackerIndex);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker2, attackerIndex);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

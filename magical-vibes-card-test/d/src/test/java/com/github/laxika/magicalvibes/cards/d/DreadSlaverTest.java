@@ -34,7 +34,7 @@ class DreadSlaverTest extends BaseCardTest {
 
         bears.setSummoningSick(false);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
+        blockAttackerAt(bears, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -147,7 +147,7 @@ class DreadSlaverTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setMarkedDamage(2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         blocker.setMarkedDamage(2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -193,7 +193,7 @@ class DreadSlaverTest extends BaseCardTest {
         slaver.setSummoningSick(false);
         slaver.setAttacking(true);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
+        blockAttackerAt(bears, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

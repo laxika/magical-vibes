@@ -31,7 +31,7 @@ class WatcherInTheWebTest extends BaseCardTest {
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, assignments))
                 .doesNotThrowAnyException();
-        assertThat(watcher.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2, 3, 4, 5, 6, 7);
+        assertThat(blockedPositions(watcher)).containsExactlyInAnyOrder(0, 1, 2, 3, 4, 5, 6, 7);
     }
 
     @Test
@@ -53,7 +53,7 @@ class WatcherInTheWebTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, assignments(watcherIdx, 8));
 
-        assertThat(watcher.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2, 3, 4, 5, 6, 7);
+        assertThat(blockedPositions(watcher)).containsExactlyInAnyOrder(0, 1, 2, 3, 4, 5, 6, 7);
     }
 
     @Test
@@ -65,7 +65,7 @@ class WatcherInTheWebTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, assignments(watcherIdx, 8));
 
-        assertThat(watcher.getBlockingTargets()).hasSize(8);
+        assertThat(blockedPositions(watcher)).hasSize(8);
     }
 
     @Test
@@ -78,7 +78,7 @@ class WatcherInTheWebTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, assignments(watcherIdx, 2)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid blocker index");
-        assertThat(watcher.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(watcher)).isEmpty();
     }
 
     @Test
@@ -91,7 +91,7 @@ class WatcherInTheWebTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, assignments(wolfIdx, 2)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("too many times");
-        assertThat(wolf.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(wolf)).isEmpty();
     }
 
     private Permanent prepareCombat(int attackerCount) {

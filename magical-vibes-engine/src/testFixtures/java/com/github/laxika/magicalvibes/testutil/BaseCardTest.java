@@ -309,6 +309,16 @@ public abstract class BaseCardTest {
         }
     }
 
+    /** See {@link BlockFixtures#blockAttackerAt}. */
+    protected void blockAttackerAt(Permanent blocker, int attackerIndex) {
+        BlockFixtures.blockAttackerAt(gd, blocker, attackerIndex);
+    }
+
+    /** See {@link BlockFixtures#blockedPositions}. */
+    protected List<Integer> blockedPositions(Permanent blocker) {
+        return BlockFixtures.blockedPositions(gd, blocker);
+    }
+
     protected Permanent addCreatureReady(Player player, Card card) {
         Permanent perm = new Permanent(card);
         perm.setSummoningSick(false);

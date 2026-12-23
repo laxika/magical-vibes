@@ -40,7 +40,7 @@ class LambholtElderTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GravetillerWurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -141,7 +141,7 @@ class LambholtElderTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GravetillerWurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.setLife(player2, 20);

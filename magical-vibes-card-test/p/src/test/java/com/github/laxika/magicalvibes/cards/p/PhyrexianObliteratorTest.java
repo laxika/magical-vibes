@@ -125,7 +125,7 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         obliterator.setBlocking(true);
-        obliterator.addBlockingTarget(0);
+        blockAttackerAt(obliterator, 0);
 
         // Resolve combat damage — attacker (2/2) deals 2 to Obliterator, Obliterator (5/5) kills attacker
         // Obliterator trigger goes on stack for 2 damage
@@ -155,7 +155,7 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         obliterator.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         // Advance from DECLARE_BLOCKERS — Obliterator has trample so manual damage assignment needed
         resolveCombat();
@@ -256,9 +256,9 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         harness.addToBattlefield(player2, new PristineTalisman());
         obliterator.setAttacking(true);
         firstElf.setBlocking(true);
-        firstElf.addBlockingTarget(0);
+        blockAttackerAt(firstElf, 0);
         secondElf.setBlocking(true);
-        secondElf.addBlockingTarget(0);
+        blockAttackerAt(secondElf, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
             resolveCombat();
@@ -290,7 +290,7 @@ class PhyrexianObliteratorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PristineTalisman());
         chancellor.setAttacking(true);
         obliterator.setBlocking(true);
-        obliterator.addBlockingTarget(0);
+        blockAttackerAt(obliterator, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
 

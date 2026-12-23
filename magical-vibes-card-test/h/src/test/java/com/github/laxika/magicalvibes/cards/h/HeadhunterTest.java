@@ -45,7 +45,7 @@ class HeadhunterTest extends BaseCardTest {
         addAttackingHeadhunter();
         Permanent blocker = addCreatureReady(player2, new BarkhideMauler());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, new ArrayList<>(List.of(new BarkhideMauler())));
 
         prepareDeclareBlockers();

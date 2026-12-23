@@ -47,11 +47,11 @@ class LichenthropeTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new Lichenthrope());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new Python());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

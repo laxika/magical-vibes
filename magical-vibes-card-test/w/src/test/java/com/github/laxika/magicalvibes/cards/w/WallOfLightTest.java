@@ -48,7 +48,7 @@ class WallOfLightTest extends BaseCardTest {
 
         Permanent wall = addCreatureReady(player2, new WallOfLight());
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player1);
 
@@ -84,7 +84,7 @@ class WallOfLightTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent wall = addCreatureReady(player2, new WallOfLight());
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player1);
 

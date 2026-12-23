@@ -80,10 +80,10 @@ class BeamtownBeatstickTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         Permanent blocker = addCreatureReady(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent secondBlocker = addCreatureReady(player2);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.withAutoStop(TurnStep.END_OF_COMBAT,

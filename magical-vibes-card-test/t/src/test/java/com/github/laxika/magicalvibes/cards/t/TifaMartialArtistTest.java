@@ -130,7 +130,7 @@ class TifaMartialArtistTest extends BaseCardTest {
         Permanent orgg = addCreatureReady(player2, new ButcherOrgg());
         orgg.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         orgg.setBlocking(true);
-        orgg.addBlockingTarget(0);
+        blockAttackerAt(orgg, 0);
         Permanent tappedCreature = addCreatureReady(player2, new GrizzlyBears());
         tappedCreature.tap();
         gd.combatPhasesThisTurn = 1;

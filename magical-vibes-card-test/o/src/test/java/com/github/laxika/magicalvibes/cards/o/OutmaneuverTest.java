@@ -221,7 +221,6 @@ class OutmaneuverTest extends BaseCardTest {
 
     private void block(Permanent attacker, Permanent blocker) {
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         blocker.addBlockingTargetId(attacker.getId());
     }
 }

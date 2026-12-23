@@ -84,7 +84,7 @@ class ThermalGliderTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent glider = addCreatureReady(player1, new ThermalGlider());
         glider.setBlocking(true);
-        glider.addBlockingTarget(0);
+        blockAttackerAt(glider, 0);
 
         resolveCombat(player2);
 

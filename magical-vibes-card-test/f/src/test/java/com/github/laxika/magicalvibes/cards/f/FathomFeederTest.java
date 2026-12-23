@@ -87,7 +87,7 @@ class FathomFeederTest extends BaseCardTest {
         feeder.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new OranRiefInvoker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Card topCard = new FathomFeeder();
         harness.setLibrary(player2, List.of(topCard));
         harness.forceActivePlayer(player1);

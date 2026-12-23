@@ -100,7 +100,7 @@ class RangingRaptorsTest extends BaseCardTest {
         Permanent raptors = gd.playerBattlefields.get(player2.getId()).getFirst();
         raptors.setSummoningSick(false);
         raptors.setBlocking(true);
-        raptors.addBlockingTarget(0);
+        blockAttackerAt(raptors, 0);
 
         resolveCombat(player1);
         resolveAllTriggers(); // resolve MayEffect → may prompt
@@ -140,7 +140,7 @@ class RangingRaptorsTest extends BaseCardTest {
         Permanent raptors = gd.playerBattlefields.get(player2.getId()).getFirst();
         raptors.setSummoningSick(false);
         raptors.setBlocking(true);
-        raptors.addBlockingTarget(0);
+        blockAttackerAt(raptors, 0);
 
         resolveCombat(player1);
         resolveAllTriggers(); // resolve MayEffect → may prompt

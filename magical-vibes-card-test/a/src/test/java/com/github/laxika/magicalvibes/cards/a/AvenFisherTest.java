@@ -70,12 +70,12 @@ class AvenFisherTest extends BaseCardTest {
         // Aven Fisher (2/2) blocks a 4/4 attacker — it will die
         Permanent fisherPerm = addCreatureReady(player1, new AvenFisher());
         fisherPerm.setBlocking(true);
-        fisherPerm.addBlockingTarget(0);
 
         // Air Elemental can legally block a flying attacker as well.
         AirElemental bears = new AirElemental();
         Permanent attacker = addCreatureReady(player2, bears);
         attacker.setAttacking(true);
+        blockAttackerAt(fisherPerm, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -108,11 +108,11 @@ class AvenFisherTest extends BaseCardTest {
         // Aven Fisher (2/2) blocks a 4/4 attacker — it will die
         Permanent fisherPerm = addCreatureReady(player1, new AvenFisher());
         fisherPerm.setBlocking(true);
-        fisherPerm.addBlockingTarget(0);
 
         AirElemental bears = new AirElemental();
         Permanent attacker = addCreatureReady(player2, bears);
         attacker.setAttacking(true);
+        blockAttackerAt(fisherPerm, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -143,7 +143,7 @@ class AvenFisherTest extends BaseCardTest {
         AirElemental bears = new AirElemental();
         Permanent blocker = addCreatureReady(player2, bears);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -242,12 +242,12 @@ class AvenFisherTest extends BaseCardTest {
         // Aven Fisher (2/2) blocks a 1/1 — both survive or attacker dies, Fisher lives
         Permanent fisherPerm = addCreatureReady(player1, new AvenFisher());
         fisherPerm.setBlocking(true);
-        fisherPerm.addBlockingTarget(0);
 
         // 1/1 attacker — Aven Fisher survives
         RagingGoblin weakAttacker = new RagingGoblin();
         Permanent attacker = addCreatureReady(player2, weakAttacker);
         attacker.setAttacking(true);
+        blockAttackerAt(fisherPerm, 0);
 
         resolveCombat(player2);
 

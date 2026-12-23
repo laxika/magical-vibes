@@ -71,10 +71,10 @@ class PhyrexianMonitorTest extends BaseCardTest {
         Permanent monitor = addCreatureReady(player1, new PhyrexianMonitor());
         gd.addRegenerationShields(monitor.getId(), 1);
         monitor.setBlocking(true);
-        monitor.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HulkingOgre());
         attacker.setAttacking(true);
+        blockAttackerAt(monitor, 0);
 
         resolveCombat(player2);
 
@@ -89,10 +89,10 @@ class PhyrexianMonitorTest extends BaseCardTest {
         Permanent monitor = addCreatureReady(player1, new PhyrexianMonitor());
         gd.addRegenerationShields(monitor.getId(), 1);
         monitor.setBlocking(true);
-        monitor.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new SquirmingMass());
         attacker.setAttacking(true);
+        blockAttackerAt(monitor, 0);
 
         resolveCombat(player2);
 
@@ -105,10 +105,10 @@ class PhyrexianMonitorTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent monitor = addCreatureReady(player1, new PhyrexianMonitor());
         monitor.setBlocking(true);
-        monitor.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HulkingOgre());
         attacker.setAttacking(true);
+        blockAttackerAt(monitor, 0);
 
         resolveCombat(player2);
 
@@ -142,9 +142,9 @@ class PhyrexianMonitorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         monitor.setBlocking(true);
-        monitor.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new HulkingOgre());
         attacker.setAttacking(true);
+        blockAttackerAt(monitor, 0);
 
         resolveCombat(player2);
 

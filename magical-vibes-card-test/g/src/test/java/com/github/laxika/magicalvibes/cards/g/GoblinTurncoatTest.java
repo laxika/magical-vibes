@@ -74,7 +74,7 @@ class GoblinTurncoatTest extends BaseCardTest {
         addCreatureReady(player2, new FugitiveWizard());
         attacker.setAttacking(true);
         turncoat.setBlocking(true);
-        turncoat.addBlockingTarget(0);
+        blockAttackerAt(turncoat, 0);
 
         harness.forceActivePlayer(player2);
         harness.resolveCombatDamage();

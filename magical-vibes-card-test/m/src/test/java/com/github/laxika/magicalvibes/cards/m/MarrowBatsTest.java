@@ -49,10 +49,10 @@ class MarrowBatsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         bats.setBlocking(true);
-        bats.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new Vorstclaw());
         attacker.setAttacking(true);
+        blockAttackerAt(bats, 0);
 
         resolveCombat(player2);
 
@@ -61,7 +61,7 @@ class MarrowBatsTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(bats.getId())).isEqualTo(0);
         assertThat(bats.getMarkedDamage()).isZero();
         assertThat(bats.isBlocking()).isFalse();
-        assertThat(bats.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(bats)).isEmpty();
     }
 
     @Test
@@ -69,10 +69,10 @@ class MarrowBatsTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent bats = addCreatureReady(player1, new MarrowBats());
         bats.setBlocking(true);
-        bats.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new Vorstclaw());
         attacker.setAttacking(true);
+        blockAttackerAt(bats, 0);
 
         resolveCombat(player2);
 
@@ -112,9 +112,9 @@ class MarrowBatsTest extends BaseCardTest {
         assertThat(bats.isTapped()).isFalse();
 
         bats.setBlocking(true);
-        bats.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new Vorstclaw());
         attacker.setAttacking(true);
+        blockAttackerAt(bats, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Marrow Bats");

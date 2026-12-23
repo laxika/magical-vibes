@@ -88,7 +88,7 @@ class CemeteryGateTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new CemeteryGate());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

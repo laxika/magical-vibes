@@ -34,7 +34,7 @@ class FesteringGoblinTest extends BaseCardTest {
         bigBear.setToughness(3);
         Permanent blockerPerm = addCreatureReady(player2, bigBear);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat();
     }

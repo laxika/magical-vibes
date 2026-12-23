@@ -23,10 +23,10 @@ class GuardGomazoaTest extends BaseCardTest {
     void combatDamageToGuardGomazoaIsPrevented() {
         Permanent gomazoa = addCreatureReady(player1, new GuardGomazoa());
         gomazoa.setBlocking(true);
-        gomazoa.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AirElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(gomazoa, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -42,10 +42,10 @@ class GuardGomazoaTest extends BaseCardTest {
     void guardGomazoaStillDealsCombatDamage() {
         Permanent gomazoa = addCreatureReady(player1, new GuardGomazoa());
         gomazoa.setBlocking(true);
-        gomazoa.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AirElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(gomazoa, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -82,7 +82,7 @@ class GuardGomazoaTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new AirElemental());
         attacker.setAttacking(true);
         gomazoa.setBlocking(true);
-        gomazoa.addBlockingTarget(0);
+        blockAttackerAt(gomazoa, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

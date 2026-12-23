@@ -191,7 +191,7 @@ class MazeOfShadowsTest extends BaseCardTest {
     private Permanent addShadowBlocker(Player owner) {
         Permanent perm = addCreatureReady(owner, new DauthiSlayer());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
+        blockAttackerAt(perm, 0);
         return perm;
     }
 }

@@ -20,7 +20,7 @@ class HandOfSilumgarTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new ColossodonYearling());
         hand.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -37,7 +37,7 @@ class HandOfSilumgarTest extends BaseCardTest {
         Permanent hand = addCreatureReady(player2, new HandOfSilumgar());
         attacker.setAttacking(true);
         hand.setBlocking(true);
-        hand.addBlockingTarget(0);
+        blockAttackerAt(hand, 0);
 
         resolveCombat();
 
@@ -56,7 +56,7 @@ class HandOfSilumgarTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, hand, -2);
         hand.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

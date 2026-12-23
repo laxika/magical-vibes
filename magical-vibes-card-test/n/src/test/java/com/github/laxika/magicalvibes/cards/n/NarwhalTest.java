@@ -58,7 +58,7 @@ class NarwhalTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Narwhal());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -113,7 +113,7 @@ class NarwhalTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new RysorianBadger());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -128,7 +128,7 @@ class NarwhalTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Narwhal());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -145,7 +145,7 @@ class NarwhalTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new LeapingLizard());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

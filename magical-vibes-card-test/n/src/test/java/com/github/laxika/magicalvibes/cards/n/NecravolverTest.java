@@ -64,7 +64,7 @@ class NecravolverTest extends BaseCardTest {
         harness.setLife(player2, 20);
         prepareAttacker(attacker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -120,7 +120,7 @@ class NecravolverTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Necravolver());
         prepareAttacker(attacker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

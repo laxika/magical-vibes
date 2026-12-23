@@ -38,7 +38,7 @@ class BogardanFirefiendTest extends BaseCardTest {
         bigBear.setToughness(3);
         Permanent blockerPerm = addCreatureReady(player2, bigBear);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 
     // ===== Casting =====
@@ -201,14 +201,14 @@ class BogardanFirefiendTest extends BaseCardTest {
         firstBlockerCard.setToughness(3);
         Permanent firstBlocker = addCreatureReady(player2, firstBlockerCard);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
 
         GrizzlyBears secondBlockerCard = new GrizzlyBears();
         secondBlockerCard.setPower(3);
         secondBlockerCard.setToughness(3);
         Permanent secondBlocker = addCreatureReady(player2, secondBlockerCard);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(1);
+        blockAttackerAt(secondBlocker, 1);
 
         resolveCombat();
 

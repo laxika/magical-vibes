@@ -58,7 +58,7 @@ class FreshFacedRecruitTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new FreshFacedRecruit());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -74,7 +74,7 @@ class FreshFacedRecruitTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new FreshFacedRecruit());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

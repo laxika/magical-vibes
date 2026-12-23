@@ -66,7 +66,7 @@ class ToddlersRageTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
         harness.setLife(player1, 20);
 
@@ -88,7 +88,7 @@ class ToddlersRageTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat(player2);
@@ -111,7 +111,7 @@ class ToddlersRageTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat(player2);
@@ -129,7 +129,7 @@ class ToddlersRageTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();

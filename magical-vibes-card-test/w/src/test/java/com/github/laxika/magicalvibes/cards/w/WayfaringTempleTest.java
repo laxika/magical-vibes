@@ -61,7 +61,7 @@ class WayfaringTempleTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new DrudgeBeetle());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         temple.setAttacking(true);
         harness.setLife(player2, 20);

@@ -65,7 +65,7 @@ class ElHajjJTest extends BaseCardTest {
         // Grizzly Bears (2/2) blocks the 1/1 — El-Hajjâj deals 1 to it and dies to the 2 back.
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -84,7 +84,7 @@ class ElHajjJTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

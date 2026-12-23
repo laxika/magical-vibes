@@ -141,7 +141,7 @@ class RuhamDjinnTest extends BaseCardTest {
         ruham.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new YavimayaBarbarian());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

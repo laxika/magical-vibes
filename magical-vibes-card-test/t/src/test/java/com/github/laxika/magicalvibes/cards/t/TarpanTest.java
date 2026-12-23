@@ -82,13 +82,13 @@ class TarpanTest extends BaseCardTest {
     void diesInCombatGainsLife() {
         Permanent tarpanPerm = addCreatureReady(player1, new Tarpan());
         tarpanPerm.setBlocking(true);
-        tarpanPerm.addBlockingTarget(0);
 
         BalduvianBears attackerCard = new BalduvianBears();
         attackerCard.setPower(3);
         attackerCard.setToughness(3);
         Permanent attacker = addCreatureReady(player2, attackerCard);
         attacker.setAttacking(true);
+        blockAttackerAt(tarpanPerm, 0);
 
         int lifeBefore = gd.getLife(player1.getId());
 
@@ -107,13 +107,13 @@ class TarpanTest extends BaseCardTest {
     void survivesNoLifeGain() {
         Permanent tarpanPerm = addCreatureReady(player1, new Tarpan());
         tarpanPerm.setBlocking(true);
-        tarpanPerm.addBlockingTarget(0);
 
         BalduvianBears attackerCard = new BalduvianBears();
         attackerCard.setPower(0);
         attackerCard.setToughness(2);
         Permanent attacker = addCreatureReady(player2, attackerCard);
         attacker.setAttacking(true);
+        blockAttackerAt(tarpanPerm, 0);
 
         int lifeBefore = gd.getLife(player1.getId());
 

@@ -66,7 +66,7 @@ class RepercussionTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         resolveAllTriggers();

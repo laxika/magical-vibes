@@ -102,7 +102,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         creature.setBlocking(true);
-        creature.addBlockingTarget(0);
+        blockAttackerAt(creature, 0);
 
         resolveCombat(player2);
 
@@ -152,7 +152,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         creature.setBlocking(true);
-        creature.addBlockingTarget(0);
+        blockAttackerAt(creature, 0);
 
         resolveCombat(player2);
 

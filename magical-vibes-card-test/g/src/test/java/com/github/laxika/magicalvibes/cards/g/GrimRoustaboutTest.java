@@ -82,10 +82,10 @@ class GrimRoustaboutTest extends BaseCardTest {
         Permanent roustabout = addCreatureReady(player1, new GrimRoustabout());
         gd.addRegenerationShields(roustabout.getId(), 1);
         roustabout.setBlocking(true);
-        roustabout.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DrudgeBeetle());
         attacker.setAttacking(true);
+        blockAttackerAt(roustabout, 0);
 
         resolveCombat(player2);
 
@@ -100,10 +100,10 @@ class GrimRoustaboutTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent roustabout = addCreatureReady(player1, new GrimRoustabout());
         roustabout.setBlocking(true);
-        roustabout.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DrudgeBeetle());
         attacker.setAttacking(true);
+        blockAttackerAt(roustabout, 0);
 
         resolveCombat(player2);
 

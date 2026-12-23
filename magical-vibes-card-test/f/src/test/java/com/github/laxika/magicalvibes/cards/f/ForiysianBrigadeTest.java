@@ -41,7 +41,7 @@ class ForiysianBrigadeTest extends BaseCardTest {
         ));
 
         assertThat(brigade.isBlocking()).isTrue();
-        assertThat(brigade.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(brigade)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -98,9 +98,9 @@ class ForiysianBrigadeTest extends BaseCardTest {
     void combatDamageWithMultiBlock() {
         Permanent brigade = addBrigade();
         brigade.setBlocking(true);
-        brigade.addBlockingTarget(0);
-        brigade.addBlockingTarget(1);
         addAttackers(2);
+        blockAttackerAt(brigade, 0);
+        blockAttackerAt(brigade, 1);
 
         List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
         Permanent atk1 = attackers.get(0);
@@ -123,9 +123,9 @@ class ForiysianBrigadeTest extends BaseCardTest {
     void canSplitDamageBetweenAttackers() {
         Permanent brigade = addBrigade();
         brigade.setBlocking(true);
-        brigade.addBlockingTarget(0);
-        brigade.addBlockingTarget(1);
         addAttackers(2);
+        blockAttackerAt(brigade, 0);
+        blockAttackerAt(brigade, 1);
 
         List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
         Permanent atk1 = attackers.get(0);

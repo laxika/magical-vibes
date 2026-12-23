@@ -68,6 +68,6 @@ class TaoistMysticTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
 
         assertThat(blockerPerm.isBlocking()).isTrue();
-        assertThat(blockerPerm.getBlockingTargets()).containsExactly(attackerIdx);
+        assertThat(blockedPositions(blockerPerm)).containsExactly(attackerIdx);
     }
 }

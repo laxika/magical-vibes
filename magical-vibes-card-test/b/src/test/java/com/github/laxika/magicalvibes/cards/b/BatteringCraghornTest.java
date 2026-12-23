@@ -27,7 +27,7 @@ class BatteringCraghornTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new WirewoodElf());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -71,7 +71,7 @@ class BatteringCraghornTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BatteringCraghorn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         resolveCombat();
@@ -98,7 +98,7 @@ class BatteringCraghornTest extends BaseCardTest {
         craghorn.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new WirewoodElf());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         resolveCombat();

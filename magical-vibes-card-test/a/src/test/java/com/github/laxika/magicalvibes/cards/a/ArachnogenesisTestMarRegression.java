@@ -88,10 +88,8 @@ class ArachnogenesisTestMarRegression extends BaseCardTest {
         castArachnogenesis(player1);
         Permanent token = findPermanents(player1, "Spider").getFirst();
         blockingBear.setBlocking(true);
-        blockingBear.addBlockingTarget(0);
         blockingBear.addBlockingTargetId(attackingSpider.getId());
         token.setBlocking(true);
-        token.addBlockingTarget(1);
         token.addBlockingTargetId(attackingBear.getId());
 
         harness.resolveCombatDamage();

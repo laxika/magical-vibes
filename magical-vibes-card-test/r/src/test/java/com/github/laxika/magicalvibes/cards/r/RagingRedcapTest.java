@@ -19,7 +19,7 @@ class RagingRedcapTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Flutterfox());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -48,7 +48,6 @@ class RagingRedcapTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Gingerbrute());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
 
         resolveCombat();
@@ -65,7 +64,7 @@ class RagingRedcapTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new RagingRedcap());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

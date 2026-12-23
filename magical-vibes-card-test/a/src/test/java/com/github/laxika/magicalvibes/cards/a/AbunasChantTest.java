@@ -146,7 +146,7 @@ class AbunasChantTest extends BaseCardTest {
         cast(new int[]{1}, List.of(attacker.getId()), false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -167,9 +167,9 @@ class AbunasChantTest extends BaseCardTest {
         cast(new int[]{1}, List.of(attacker.getId()), false);
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,
@@ -192,9 +192,9 @@ class AbunasChantTest extends BaseCardTest {
         cast(new int[]{1}, List.of(attacker.getId()), false);
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
             resolveCombat();
@@ -230,9 +230,9 @@ class AbunasChantTest extends BaseCardTest {
         cast(new int[]{1}, List.of(attacker.getId()), false);
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
             resolveCombat();

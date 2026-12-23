@@ -22,7 +22,7 @@ class EarthshakingSiTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -44,9 +44,9 @@ class EarthshakingSiTest extends BaseCardTest {
         Permanent firstBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent secondBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
 
@@ -75,7 +75,7 @@ class EarthshakingSiTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 5));
@@ -92,7 +92,7 @@ class EarthshakingSiTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new EarthshakingSi());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

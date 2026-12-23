@@ -51,7 +51,7 @@ class ZebraUnicornTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new JungleWurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -80,7 +80,7 @@ class ZebraUnicornTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent unicorn = addCreatureReady(player2, new ZebraUnicorn());
         unicorn.setBlocking(true);
-        unicorn.addBlockingTarget(0);
+        blockAttackerAt(unicorn, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

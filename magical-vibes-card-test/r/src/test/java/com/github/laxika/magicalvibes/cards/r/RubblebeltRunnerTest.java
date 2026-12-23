@@ -83,6 +83,6 @@ class RubblebeltRunnerTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(1);
+        assertThat(blockedPositions(blocker)).containsExactly(1);
     }
 }

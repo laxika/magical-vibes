@@ -40,7 +40,7 @@ class DefendTheHearthTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castDefendTheHearth();
         resolveCombat(player1);

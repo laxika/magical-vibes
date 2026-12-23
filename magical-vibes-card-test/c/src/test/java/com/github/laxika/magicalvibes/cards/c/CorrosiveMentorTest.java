@@ -67,7 +67,7 @@ class CorrosiveMentorTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SafeholdSentry()); // 2/2
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -125,7 +125,7 @@ class CorrosiveMentorTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SafeholdSentry());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
 
@@ -143,7 +143,7 @@ class CorrosiveMentorTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent mentor = addCreatureReady(player2, new CorrosiveMentor());
         mentor.setBlocking(true);
-        mentor.addBlockingTarget(0);
+        blockAttackerAt(mentor, 0);
 
         resolveCombat();
 

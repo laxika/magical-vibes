@@ -133,10 +133,10 @@ class VarolzTheScarStripedTest extends BaseCardTest {
         Permanent varolz = addVarolz();
         gd.addRegenerationShields(varolz.getId(), 1);
         varolz.setBlocking(true);
-        varolz.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HillGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(varolz, 0);
 
         resolveCombat(player2);
 

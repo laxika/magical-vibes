@@ -31,7 +31,7 @@ class BileVialBoggartTest extends BaseCardTest {
         blocker.setToughness(3);
         Permanent blockerPermanent = addCreatureReady(player2, blocker);
         blockerPermanent.setBlocking(true);
-        blockerPermanent.addBlockingTarget(0);
+        blockAttackerAt(blockerPermanent, 0);
     }
 
     @Test

@@ -53,7 +53,7 @@ class ExsanguinatorCavalryTest extends BaseCardTest {
         knight.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         resolveAllTriggers();

@@ -84,7 +84,7 @@ class SphinxOfTheSteelWindTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SphinxOfTheSteelWind());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -108,7 +108,7 @@ class SphinxOfTheSteelWindTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SphinxOfTheSteelWind());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -132,7 +132,7 @@ class SphinxOfTheSteelWindTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SphinxOfTheSteelWind());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -239,7 +239,7 @@ class SphinxOfTheSteelWindTest extends BaseCardTest {
         sphinx.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new AirElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 

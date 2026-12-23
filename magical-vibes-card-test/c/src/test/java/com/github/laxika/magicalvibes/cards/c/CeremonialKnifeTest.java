@@ -60,7 +60,7 @@ class CeremonialKnifeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -90,7 +90,7 @@ class CeremonialKnifeTest extends BaseCardTest {
         Permanent knife = addKnifeReady(player2);
         knife.setAttachedTo(blocker.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

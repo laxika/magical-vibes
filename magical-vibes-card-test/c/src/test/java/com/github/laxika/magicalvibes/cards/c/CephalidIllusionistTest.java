@@ -220,7 +220,7 @@ class CephalidIllusionistTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, perm, power - 2);
         PermanentGrants.setToughnessBoost(gd, perm, toughness - 2);
         perm.setBlocking(true);
-        perm.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(perm, blockedAttackerIndex);
         return perm;
     }
 }

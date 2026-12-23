@@ -138,9 +138,9 @@ class AyaOfAlexandriaTest extends BaseCardTest {
         Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,
@@ -174,9 +174,9 @@ class AyaOfAlexandriaTest extends BaseCardTest {
         Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,

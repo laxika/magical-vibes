@@ -25,9 +25,9 @@ class OculusTest extends BaseCardTest {
     void diesInCombatAsBlockerAcceptDraw() {
         Permanent oculusPerm = addCreatureReady(player1, new Oculus());
         oculusPerm.setBlocking(true);
-        oculusPerm.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(oculusPerm, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -60,9 +60,9 @@ class OculusTest extends BaseCardTest {
     void diesInCombatAsBlockerDeclineDraw() {
         Permanent oculusPerm = addCreatureReady(player1, new Oculus());
         oculusPerm.setBlocking(true);
-        oculusPerm.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(oculusPerm, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 

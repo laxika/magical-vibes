@@ -43,7 +43,7 @@ class DivineDeflectionTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player1, new MoorlandInquisitor());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         runCombatDamage();
 

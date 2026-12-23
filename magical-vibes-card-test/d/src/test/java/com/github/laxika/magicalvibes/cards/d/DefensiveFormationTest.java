@@ -34,9 +34,9 @@ class DefensiveFormationTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
 
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         resolveCombat(player1);
 
@@ -75,13 +75,13 @@ class DefensiveFormationTest extends BaseCardTest {
         attacker2.setAttackTarget(player2.getId());
 
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
         blocker3.setBlocking(true);
-        blocker3.addBlockingTarget(1);
+        blockAttackerAt(blocker3, 1);
         blocker4.setBlocking(true);
-        blocker4.addBlockingTarget(1);
+        blockAttackerAt(blocker4, 1);
 
         resolveCombat(player1);
 
@@ -119,7 +119,7 @@ class DefensiveFormationTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -142,9 +142,9 @@ class DefensiveFormationTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player2, 0,
@@ -174,9 +174,9 @@ class DefensiveFormationTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         resolveCombat(player1);
 

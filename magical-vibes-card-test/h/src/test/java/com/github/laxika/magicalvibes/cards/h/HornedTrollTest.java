@@ -91,10 +91,10 @@ class HornedTrollTest extends BaseCardTest {
         Permanent troll = addCreatureReady(player1, new HornedTroll());
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -110,10 +110,10 @@ class HornedTrollTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent troll = addCreatureReady(player1, new HornedTroll());
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 

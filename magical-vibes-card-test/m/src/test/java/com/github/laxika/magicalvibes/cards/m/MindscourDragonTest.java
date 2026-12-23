@@ -43,7 +43,7 @@ class MindscourDragonTest extends BaseCardTest {
         dragon.setAttackTarget(player2.getId());
         Permanent blocker = addCreatureReady(player2, new LotusPathDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLibrary(player1, List.of(new LotusPathDjinn(), new LotusPathDjinn(), new LotusPathDjinn(), new LotusPathDjinn()));
 

@@ -120,7 +120,7 @@ class DeusOfCalamityTest extends BaseCardTest {
         deus.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         blocker.getBlockingTargetIds().add(deus.getId());
         harness.addToBattlefield(player2, new Mountain());
 

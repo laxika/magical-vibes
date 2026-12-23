@@ -138,7 +138,7 @@ class OathswornKnightTest extends BaseCardTest {
             Permanent blocker = addCreatureReady(player2, new OathswornKnight());
             blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
             blockers.add(blocker);
         }
 
@@ -159,7 +159,7 @@ class OathswornKnightTest extends BaseCardTest {
         Permanent knight = addCreatureReady(player2, new OathswornKnight());
         knight.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

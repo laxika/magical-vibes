@@ -224,7 +224,7 @@ class EnduringCuriosityTest extends BaseCardTest {
     private void addReadyBlocker(Player player, Card card, int attackerIndex) {
         Permanent blocker = addCreatureReady(player, card);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker, attackerIndex);
     }
 
     private void seedLibrary(int count) {

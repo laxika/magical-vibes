@@ -38,7 +38,7 @@ class JewelEyedCobraTest extends BaseCardTest {
         cobra.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new BannerhideKrushok());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.assertInGraveyard(player1, "Jewel-Eyed Cobra");

@@ -34,10 +34,10 @@ class SelesnyaSentryTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new SelesnyaSentry());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AxebaneStag());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -52,10 +52,10 @@ class SelesnyaSentryTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCreatureReady(player1, new SelesnyaSentry());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AxebaneStag());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 

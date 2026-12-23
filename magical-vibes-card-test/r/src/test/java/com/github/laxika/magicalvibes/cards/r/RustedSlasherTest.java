@@ -149,11 +149,11 @@ class RustedSlasherTest extends BaseCardTest {
         Permanent slasher = addReadySlasher(player1);
         gd.addRegenerationShields(slasher.getId(), 1);
         slasher.setBlocking(true);
-        slasher.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(slasher, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -174,11 +174,11 @@ class RustedSlasherTest extends BaseCardTest {
         // Rusted Slasher (4/1) without regen shield blocks Grizzly Bears (2/2)
         Permanent slasher = addReadySlasher(player1);
         slasher.setBlocking(true);
-        slasher.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(slasher, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -259,10 +259,10 @@ class RustedSlasherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         slasher.setBlocking(true);
-        slasher.addBlockingTarget(0);
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(slasher, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -274,7 +274,7 @@ class RustedSlasherTest extends BaseCardTest {
         assertThat(slasher.isTapped()).isTrue();
         assertThat(slasher.getMarkedDamage()).isZero();
         assertThat(slasher.isBlocking()).isFalse();
-        assertThat(slasher.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(slasher)).isEmpty();
     }
 
     private Permanent addReadySlasher(Player player) {

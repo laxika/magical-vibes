@@ -48,7 +48,7 @@ class DrinkerOfSorrowTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new FugitiveWizard());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -75,7 +75,7 @@ class DrinkerOfSorrowTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new EnormousBaloth());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();

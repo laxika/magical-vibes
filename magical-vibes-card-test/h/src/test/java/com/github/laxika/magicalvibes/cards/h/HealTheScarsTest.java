@@ -132,7 +132,6 @@ class HealTheScarsTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.setSummoningSick(false);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
 
         harness.setHand(player1, List.of(new HealTheScars()));
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -142,6 +141,7 @@ class HealTheScarsTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(bears, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

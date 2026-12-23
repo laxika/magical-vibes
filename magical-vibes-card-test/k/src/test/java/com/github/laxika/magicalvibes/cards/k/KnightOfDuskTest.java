@@ -243,7 +243,6 @@ class KnightOfDuskTest extends BaseCardTest {
         Permanent knight = addCreatureReady(player1, new KnightOfDusk());
         knight.setAttacking(true);
         Permanent blocker = addBlocker(player2, 1);
-        blocker.addBlockingTargetId(knight.getId());
         setupCombatStep();
         harness.setHand(player1, List.of(new Terror()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -265,7 +264,6 @@ class KnightOfDuskTest extends BaseCardTest {
         Permanent knight = addCreatureReady(player1, new KnightOfDusk());
         knight.setAttacking(true);
         Permanent blocker = addBlocker(player2, 1);
-        blocker.addBlockingTargetId(knight.getId());
         setupCombatStep();
         harness.setHand(player1, List.of(new Terror()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -283,7 +281,7 @@ class KnightOfDuskTest extends BaseCardTest {
     private Permanent addBlocker(Player player, int attackerIndex) {
         Permanent perm = addCreatureReady(player, new GrizzlyBears());
         perm.setBlocking(true);
-        perm.addBlockingTarget(attackerIndex);
+        blockAttackerAt(perm, attackerIndex);
         return perm;
     }
 

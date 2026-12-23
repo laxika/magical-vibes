@@ -276,7 +276,7 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         // A white blocker can block despite protection from black and green.
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent land = addTappedLand(player1);
         harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));

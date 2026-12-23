@@ -61,7 +61,7 @@ class KnightsOfThornTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent knight = addCreatureReady(player1, new KnightsOfThorn());
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
 
         resolveCombat(player2);
 

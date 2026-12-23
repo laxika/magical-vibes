@@ -272,7 +272,7 @@ class NihilithTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
 
-        assertThat(blocker.getBlockingTargets()).contains(attackerIndex);
+        assertThat(blockedPositions(blocker)).contains(attackerIndex);
     }
 
     private Nihilith suspendCard() {

@@ -19,7 +19,7 @@ class BorosRecruitTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new ElvesOfDeepShadow());
         recruit.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -34,7 +34,7 @@ class BorosRecruitTest extends BaseCardTest {
         Permanent recruit = addCreatureReady(player2, new BorosRecruit());
         attacker.setAttacking(true);
         recruit.setBlocking(true);
-        recruit.addBlockingTarget(0);
+        blockAttackerAt(recruit, 0);
 
         resolveCombat();
 
@@ -49,7 +49,7 @@ class BorosRecruitTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BorosRecruit());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

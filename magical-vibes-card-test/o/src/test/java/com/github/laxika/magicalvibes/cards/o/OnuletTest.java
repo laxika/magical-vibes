@@ -60,13 +60,13 @@ class OnuletTest extends BaseCardTest {
     void diesInCombatGainsLife() {
         Permanent onuletPerm = addCreatureReady(player1, new Onulet());
         onuletPerm.setBlocking(true);
-        onuletPerm.addBlockingTarget(0);
 
         GrizzlyBears bears = new GrizzlyBears();
         bears.setPower(3);
         bears.setToughness(3);
         Permanent attacker = addCreatureReady(player2, bears);
         attacker.setAttacking(true);
+        blockAttackerAt(onuletPerm, 0);
 
         int lifeBefore = gd.getLife(player1.getId());
 
@@ -85,13 +85,13 @@ class OnuletTest extends BaseCardTest {
     void survivesNoLifeGain() {
         Permanent onuletPerm = addCreatureReady(player1, new Onulet());
         onuletPerm.setBlocking(true);
-        onuletPerm.addBlockingTarget(0);
 
         GrizzlyBears weakAttacker = new GrizzlyBears();
         weakAttacker.setPower(0);
         weakAttacker.setToughness(2);
         Permanent attacker = addCreatureReady(player2, weakAttacker);
         attacker.setAttacking(true);
+        blockAttackerAt(onuletPerm, 0);
 
         int lifeBefore = gd.getLife(player1.getId());
 

@@ -197,7 +197,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         attacker.setAttacking(true);
         pilgrim.setBlocking(true);
-        pilgrim.addBlockingTarget(0);
+        blockAttackerAt(pilgrim, 0);
 
         harness.resolveCombatDamage();
 

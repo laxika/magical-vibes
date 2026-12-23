@@ -53,7 +53,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -86,9 +86,9 @@ class DeathtouchMechanicTest extends BaseCardTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -127,7 +127,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
         List<Permanent> defBf = gd.playerBattlefields.get(player2.getId());
         Permanent blocker = defBf.getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);
@@ -170,7 +170,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -202,7 +202,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -231,7 +231,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         // Give blocker a prevention shield of 1 (preventing all deathtouch damage)
         gd.addPermanentDamagePreventionShield(blocker.getId(), 1);

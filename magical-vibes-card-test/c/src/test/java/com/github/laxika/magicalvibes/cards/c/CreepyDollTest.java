@@ -25,7 +25,7 @@ class CreepyDollTest extends BaseCardTest {
         creepyDoll.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities(); // resolve triggered ability
@@ -56,7 +56,7 @@ class CreepyDollTest extends BaseCardTest {
         creepyDoll.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities(); // resolve triggered ability
@@ -86,7 +86,7 @@ class CreepyDollTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent doll = addCreatureReady(player2, new CreepyDoll());
         doll.setBlocking(true);
-        doll.addBlockingTarget(0);
+        blockAttackerAt(doll, 0);
 
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
@@ -113,7 +113,7 @@ class CreepyDollTest extends BaseCardTest {
         doll.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SelflessCathar());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.resolveCombatDamage();
         harness.assertInGraveyard(player2, "Selfless Cathar");
@@ -134,7 +134,7 @@ class CreepyDollTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Lumberknot());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.resolveCombatDamage();
         harness.assertOnBattlefield(player2, "Lumberknot");
@@ -161,7 +161,7 @@ class CreepyDollTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CreepyDoll());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(2);

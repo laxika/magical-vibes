@@ -84,7 +84,7 @@ class CruelGrimnarchTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new CruelGrimnarch());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

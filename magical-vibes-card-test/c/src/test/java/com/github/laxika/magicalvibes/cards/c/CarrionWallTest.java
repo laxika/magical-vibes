@@ -110,7 +110,7 @@ class CarrionWallTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(wall.getId())).isZero();
         assertThat(wall.getMarkedDamage()).isZero();
         assertThat(wall.isBlocking()).isFalse();
-        assertThat(wall.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(wall)).isEmpty();
     }
 
     @Test

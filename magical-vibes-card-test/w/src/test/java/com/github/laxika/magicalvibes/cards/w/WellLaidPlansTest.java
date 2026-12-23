@@ -150,9 +150,9 @@ class WellLaidPlansTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WellLaidPlans());
         Permanent blocker = addCreatureReady(player1, new AngelOfMercy());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new SamiteArcher());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -166,9 +166,9 @@ class WellLaidPlansTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WellLaidPlans());
         Permanent blocker = addCreatureReady(player1, new AngelOfMercy());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new RagingKavu());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

@@ -125,7 +125,7 @@ class KnightOfMaliceTest extends BaseCardTest {
         knight.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -141,7 +141,7 @@ class KnightOfMaliceTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent knight = addCreatureReady(player1, new KnightOfMalice());
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
 
         resolveCombat(player2);
 

@@ -131,7 +131,7 @@ class HandOfHonorTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent hand = addCreatureReady(player2, new HandOfHonor());
         hand.setBlocking(true);
-        hand.addBlockingTarget(0);
+        blockAttackerAt(hand, 0);
 
         resolveCombat();
 

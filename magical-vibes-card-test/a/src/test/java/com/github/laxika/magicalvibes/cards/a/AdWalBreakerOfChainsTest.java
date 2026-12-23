@@ -183,7 +183,7 @@ class AdWalBreakerOfChainsTest extends BaseCardTest {
         attackWithSkySkiff();
         Permanent blocker = addCreatureReady(player2, new EzioAuditoreDaFirenze());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

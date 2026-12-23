@@ -77,7 +77,7 @@ class ValeronOutlanderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ValeronOutlander());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -99,7 +99,7 @@ class ValeronOutlanderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ValeronOutlander());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

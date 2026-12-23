@@ -156,7 +156,7 @@ class ShrewdHatchlingTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
-        assertThat(blocker.getBlockingTargets()).contains(1);
+        assertThat(blockedPositions(blocker)).contains(1);
     }
 
     private Permanent addReadyHatchling(Player player) {

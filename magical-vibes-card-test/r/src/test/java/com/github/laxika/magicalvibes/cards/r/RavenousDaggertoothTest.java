@@ -50,7 +50,7 @@ class RavenousDaggertoothTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         daggertooth.setBlocking(true);
-        daggertooth.addBlockingTarget(0);
+        blockAttackerAt(daggertooth, 0);
 
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
         harness.forceActivePlayer(player1);
@@ -117,9 +117,9 @@ class RavenousDaggertoothTest extends BaseCardTest {
         Permanent firstBlocker = harness.addToBattlefieldAndReturn(player2, new JungleDelver());
         Permanent secondBlocker = harness.addToBattlefieldAndReturn(player2, new JungleDelver());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         harness.forceActivePlayer(player1);

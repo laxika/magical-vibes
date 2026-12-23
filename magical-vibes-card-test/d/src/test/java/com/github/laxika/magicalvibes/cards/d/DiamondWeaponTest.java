@@ -53,10 +53,10 @@ class DiamondWeaponTest extends BaseCardTest {
     void combatDamageToDiamondWeaponIsPrevented() {
         Permanent diamondWeapon = addCreatureReady(player1, new DiamondWeapon());
         diamondWeapon.setBlocking(true);
-        diamondWeapon.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AirElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(diamondWeapon, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -122,7 +122,7 @@ class DiamondWeaponTest extends BaseCardTest {
         diamondWeapon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
 

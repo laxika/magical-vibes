@@ -40,9 +40,9 @@ class TunnelerWurmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         wurm.setBlocking(true);
-        wurm.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new TunnelerWurm());
         attacker.setAttacking(true);
+        blockAttackerAt(wurm, 0);
 
         resolveCombat(player2);
 

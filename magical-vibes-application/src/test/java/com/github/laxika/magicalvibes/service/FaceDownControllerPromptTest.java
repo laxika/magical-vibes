@@ -97,7 +97,6 @@ class FaceDownControllerPromptTest extends BaseCardTest {
         attack(attacker, player1);
         for (Permanent blocker : List.of(angel, survivalist)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
             blocker.addBlockingTargetId(attacker.getId());
         }
 
@@ -146,7 +145,6 @@ class FaceDownControllerPromptTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             Permanent blocker = addCreatureReady(blockingPlayer, new GrizzlyBears());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(attackerIndex);
             blocker.addBlockingTargetId(attacker.getId());
         }
     }

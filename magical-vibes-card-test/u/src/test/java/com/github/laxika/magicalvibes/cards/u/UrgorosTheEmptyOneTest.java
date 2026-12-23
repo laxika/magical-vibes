@@ -87,7 +87,7 @@ class UrgorosTheEmptyOneTest extends BaseCardTest {
         // A flying blocker can legally block Urgoros.
         Permanent blocker = addCreatureReady(player2, new CloudreaderSphinx());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);

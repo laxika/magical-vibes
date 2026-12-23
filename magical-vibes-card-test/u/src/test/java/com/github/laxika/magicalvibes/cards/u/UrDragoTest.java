@@ -126,7 +126,7 @@ class UrDragoTest extends BaseCardTest {
         attacker.setMarkedDamage(3);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

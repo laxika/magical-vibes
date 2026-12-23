@@ -51,7 +51,7 @@ class PredatorOozeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, smallCreature);
         ooze.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -72,7 +72,7 @@ class PredatorOozeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, toughCreature);
         ooze.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -126,7 +126,7 @@ class PredatorOozeTest extends BaseCardTest {
         Permanent ooze = addCreatureReady(player1, new PredatorOoze());
         attacker.setAttacking(true);
         ooze.setBlocking(true);
-        ooze.addBlockingTarget(0);
+        blockAttackerAt(ooze, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();
@@ -143,7 +143,7 @@ class PredatorOozeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         ooze.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.assertOnBattlefield(player1, "Predator Ooze");

@@ -193,9 +193,9 @@ class UnbreathingHordeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new UnbreathingHorde());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3); // 3/3
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player1, new DarkthicketWolf());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

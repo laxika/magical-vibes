@@ -57,7 +57,7 @@ class HundredHandedOneTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, 1)
         ));
 
-        assertThat(hundredHandedOne.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(hundredHandedOne)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -110,7 +110,7 @@ class HundredHandedOneTest extends BaseCardTest {
         prepareBlockers();
         gs.declareBlockers(gd, player2, IntStream.range(0, 100)
                 .mapToObj(i -> new BlockerAssignment(0, i)).toList());
-        assertThat(creature.getBlockingTargets()).hasSize(100);
+        assertThat(blockedPositions(creature)).hasSize(100);
     }
 
     @Test
@@ -142,7 +142,7 @@ class HundredHandedOneTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        assertThat(creature.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(creature)).containsExactly(0);
     }
 
     @Test

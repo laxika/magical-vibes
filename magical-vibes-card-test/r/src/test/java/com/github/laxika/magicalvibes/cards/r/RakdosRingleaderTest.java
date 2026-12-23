@@ -41,7 +41,7 @@ class RakdosRingleaderTest extends BaseCardTest {
         addAttackingRingleader(player1);
         Permanent blocker = addCreatureReady(player2, new DrudgeBeetle());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, new ArrayList<>(List.of(new Forest())));
 
         resolveCombatAndTrigger();
@@ -72,10 +72,10 @@ class RakdosRingleaderTest extends BaseCardTest {
         Permanent ringleader = addCreatureReady(player1, new RakdosRingleader());
         gd.addRegenerationShields(ringleader.getId(), 1);
         ringleader.setBlocking(true);
-        ringleader.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new ToweringIndrik());
         attacker.setAttacking(true);
+        blockAttackerAt(ringleader, 0);
 
         resolveCombat(player2);
 
@@ -109,7 +109,7 @@ class RakdosRingleaderTest extends BaseCardTest {
         addAttackingRingleader(player1);
         Permanent blocker = addCreatureReady(player2, new DrudgeBeetle());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

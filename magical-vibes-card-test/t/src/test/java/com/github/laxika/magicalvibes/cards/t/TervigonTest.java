@@ -71,7 +71,7 @@ class TervigonTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tervigon.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,
@@ -89,7 +89,7 @@ class TervigonTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tervigon.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 2));

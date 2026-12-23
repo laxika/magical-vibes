@@ -86,7 +86,7 @@ class NightwindGliderTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent glider = addCreatureReady(player2, new NightwindGlider());
         glider.setBlocking(true);
-        glider.addBlockingTarget(indexOf(player1, attacker));
+        blockAttackerAt(glider, indexOf(player1, attacker));
 
         resolveCombat(player1);
 

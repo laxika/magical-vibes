@@ -37,7 +37,7 @@ class CrimsonCaravaneerTest extends BaseCardTest {
         caravaneer.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -151,7 +151,7 @@ class CrimsonCaravaneerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setMarkedDamage(1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, java.util.Map.of(blocker.getId(), 1));

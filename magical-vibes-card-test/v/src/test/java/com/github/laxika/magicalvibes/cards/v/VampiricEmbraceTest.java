@@ -36,7 +36,7 @@ class VampiricEmbraceTest extends BaseCardTest {
 
         blocker.setAttacking(true);
         enchantedCreature.setBlocking(true);
-        enchantedCreature.addBlockingTarget(0);
+        blockAttackerAt(enchantedCreature, 0);
 
         assertThat(gqs.getEffectivePower(gd, enchantedCreature)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, enchantedCreature)).isEqualTo(4);
@@ -157,7 +157,7 @@ class VampiricEmbraceTest extends BaseCardTest {
 
         blocker.setAttacking(true);
         enchantedCreature.setBlocking(true);
-        enchantedCreature.addBlockingTarget(0);
+        blockAttackerAt(enchantedCreature, 0);
         resolveCombat(player1);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());

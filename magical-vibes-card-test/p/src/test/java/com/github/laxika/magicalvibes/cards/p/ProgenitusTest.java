@@ -91,7 +91,7 @@ class ProgenitusTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Progenitus());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

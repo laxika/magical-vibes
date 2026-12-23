@@ -72,7 +72,7 @@ class VeteranBodyguardTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -90,12 +90,12 @@ class VeteranBodyguardTest extends BaseCardTest {
     void bodyguardThatDiesBeforeRegularDamageDoesNotAbsorbIt() {
         Permanent bodyguard = addBodyguard();
         bodyguard.setBlocking(true);
-        bodyguard.addBlockingTarget(0);
 
         WhiteKnight firstStrikeCard = new WhiteKnight();
         firstStrikeCard.setPower(5);
         Permanent firstStrikeAttacker = addCreatureReady(player1, firstStrikeCard);
         firstStrikeAttacker.setAttacking(true);
+        blockAttackerAt(bodyguard, 0);
         addAttacker();
 
         resolveCombat();

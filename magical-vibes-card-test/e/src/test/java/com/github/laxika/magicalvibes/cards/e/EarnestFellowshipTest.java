@@ -87,7 +87,7 @@ class EarnestFellowshipTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Auramancer());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
 
         resolveCombat();
 

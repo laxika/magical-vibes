@@ -106,7 +106,7 @@ class MasterApothecaryTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         target.setBlocking(true);
-        target.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(target, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         resolveCombat(player1);
 
         assertThat(target.getMarkedDamage()).isZero();

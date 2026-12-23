@@ -61,7 +61,7 @@ class DarkwatchElvesTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent elves = addCreatureReady(player1, new DarkwatchElves());
         elves.setBlocking(true);
-        elves.addBlockingTarget(0);
+        blockAttackerAt(elves, 0);
 
         resolveCombat(player2);
 

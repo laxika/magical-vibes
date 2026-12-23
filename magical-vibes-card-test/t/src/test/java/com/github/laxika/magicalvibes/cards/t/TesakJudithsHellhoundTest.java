@@ -86,7 +86,7 @@ class TesakJudithsHellhoundTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0))));
 
-        assertThat(tesak.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(tesak)).contains(0);
     }
 
     @Test
@@ -138,7 +138,7 @@ class TesakJudithsHellhoundTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(1, 0))));
 
-        assertThat(dog.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(dog)).contains(0);
     }
 
     @Test
@@ -154,7 +154,7 @@ class TesakJudithsHellhoundTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0))));
 
-        assertThat(dog.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(dog)).contains(0);
     }
 
     @Test

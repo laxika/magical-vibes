@@ -80,7 +80,7 @@ class GoringWarplowTest extends BaseCardTest {
         prototype.setSummoningSick(false);
         prototype.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.assertInGraveyard(player1, "Goring Warplow");
@@ -108,7 +108,7 @@ class GoringWarplowTest extends BaseCardTest {
         warplow.setAttacking(true);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

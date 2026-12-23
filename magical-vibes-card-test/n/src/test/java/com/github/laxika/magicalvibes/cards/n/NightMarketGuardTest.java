@@ -28,7 +28,7 @@ class NightMarketGuardTest extends BaseCardTest {
                 new BlockerAssignment(guardIdx, 1)
         ));
 
-        assertThat(guard.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(guard)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -80,7 +80,7 @@ class NightMarketGuardTest extends BaseCardTest {
                 new BlockerAssignment(guardIdx, 1)
         ));
 
-        assertThat(guard.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(guard)).containsExactlyInAnyOrder(0, 1);
     }
 
     private void addAttackers(int count) {

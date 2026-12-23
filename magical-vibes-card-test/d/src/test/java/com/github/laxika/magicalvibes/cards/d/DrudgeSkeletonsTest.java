@@ -201,10 +201,10 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
@@ -220,10 +220,10 @@ class DrudgeSkeletonsTest extends BaseCardTest {
     void diesWithoutRegenerationShieldInCombat() {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
@@ -237,10 +237,10 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
@@ -256,7 +256,7 @@ class DrudgeSkeletonsTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -273,10 +273,10 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
@@ -419,10 +419,10 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 3);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
@@ -436,15 +436,15 @@ class DrudgeSkeletonsTest extends BaseCardTest {
         Permanent skelePerm = addCreatureReady(player1, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         resolveCombat(player2);
 
         Permanent skele = findPermanent(player1, "Drudge Skeletons");
         assertThat(skele.isBlocking()).isFalse();
-        assertThat(skele.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(skele)).isEmpty();
     }
 }

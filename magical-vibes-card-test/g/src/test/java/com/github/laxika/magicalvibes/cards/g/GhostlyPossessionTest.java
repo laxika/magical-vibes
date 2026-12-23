@@ -98,7 +98,7 @@ class GhostlyPossessionTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new LanternSpirit());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
@@ -119,7 +119,7 @@ class GhostlyPossessionTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new LanternSpirit());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new GhostlyPossession());
         aura.setAttachedTo(blocker.getId());

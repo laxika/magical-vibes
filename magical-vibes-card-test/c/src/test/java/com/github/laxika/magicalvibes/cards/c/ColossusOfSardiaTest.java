@@ -218,7 +218,7 @@ class ColossusOfSardiaTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat(player1);
 
@@ -246,11 +246,11 @@ class ColossusOfSardiaTest extends BaseCardTest {
 
         Permanent blocker1 = addCreatureReady(player2, new GrizzlyBears());
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
 
         Permanent blocker2 = addCreatureReady(player2, new GrizzlyBears());
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         resolveCombat(player1);
 
@@ -279,7 +279,7 @@ class ColossusOfSardiaTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new ColossusOfSardia());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat(player1);
 

@@ -185,7 +185,7 @@ class VorracBattlehornsTest extends BaseCardTest {
         battlehorns.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new AlphaMyr());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(

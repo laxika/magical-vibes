@@ -112,7 +112,7 @@ class ChildOfAlaraTest extends BaseCardTest {
         Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new InkwellLeviathan());
         blockerPerm.setSummoningSick(false);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

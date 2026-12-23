@@ -82,7 +82,7 @@ class SaberAntsTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent ants = addCreatureReady(player2, new SaberAnts());
         ants.setBlocking(true);
-        ants.addBlockingTarget(0);
+        blockAttackerAt(ants, 0);
 
         resolveCombat();
         harness.passBothPriorities();

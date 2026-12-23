@@ -62,7 +62,7 @@ class ReaperOfSheoldredTest extends BaseCardTest {
 
         reaper.setSummoningSick(false);
         reaper.setBlocking(true);
-        reaper.addBlockingTarget(0);
+        blockAttackerAt(reaper, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -94,11 +94,11 @@ class ReaperOfSheoldredTest extends BaseCardTest {
 
         blocker1.setSummoningSick(false);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
 
         blocker2.setSummoningSick(false);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -144,7 +144,7 @@ class ReaperOfSheoldredTest extends BaseCardTest {
         reaper.setSummoningSick(false);
         reaper.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -165,7 +165,7 @@ class ReaperOfSheoldredTest extends BaseCardTest {
         reaper.setSummoningSick(false);
         reaper.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -184,7 +184,7 @@ class ReaperOfSheoldredTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -226,7 +226,7 @@ class ReaperOfSheoldredTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new ReaperOfSheoldred());
         chancellor.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
 

@@ -66,7 +66,7 @@ class DuneriderOutlawTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent outlaw = addCreatureReady(player1, new DuneriderOutlaw());
         outlaw.setBlocking(true);
-        outlaw.addBlockingTarget(0);
+        blockAttackerAt(outlaw, 0);
 
         resolveCombat(player2);
 
@@ -95,7 +95,7 @@ class DuneriderOutlawTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent outlaw = addCreatureReady(player1, new DuneriderOutlaw());
         outlaw.setBlocking(true);
-        outlaw.addBlockingTarget(0);
+        blockAttackerAt(outlaw, 0);
 
         resolveCombat(player2);
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);

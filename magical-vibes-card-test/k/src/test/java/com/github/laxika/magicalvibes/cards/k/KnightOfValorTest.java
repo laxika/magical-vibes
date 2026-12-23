@@ -91,7 +91,6 @@ class KnightOfValorTest extends BaseCardTest {
 
         otherKnight.setAttacking(true);
         blockerOfOtherKnight.setBlocking(true);
-        blockerOfOtherKnight.addBlockingTarget(battlefieldIndex(otherKnight));
         blockerOfOtherKnight.addBlockingTargetId(otherKnight.getId());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -208,7 +207,6 @@ class KnightOfValorTest extends BaseCardTest {
         knight.setAttacking(true);
         for (Permanent blocker : blockers) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(battlefieldIndex(knight));
             blocker.addBlockingTargetId(knight.getId());
         }
         harness.forceActivePlayer(player1);

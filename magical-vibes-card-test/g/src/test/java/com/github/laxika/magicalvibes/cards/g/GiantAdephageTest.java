@@ -61,7 +61,7 @@ class GiantAdephageTest extends BaseCardTest {
         // The 7/7 blocker receives all 7 damage, leaving none to trample over.
         Permanent blocker = addCreatureReady(player2, new GiantAdephage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 7));
         harness.passBothPriorities();
@@ -80,7 +80,7 @@ class GiantAdephageTest extends BaseCardTest {
         adephage.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new WastelandViper());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();

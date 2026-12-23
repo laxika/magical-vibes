@@ -189,7 +189,7 @@ class AngryMobTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Swamp());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLife(player2, 20);
         resolveCombat();

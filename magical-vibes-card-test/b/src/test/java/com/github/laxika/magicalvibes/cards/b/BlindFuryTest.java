@@ -36,7 +36,7 @@ class BlindFuryTest extends BaseCardTest {
         attacker.setAttacking(true);
         if (blocker != null) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         }
         resolveCombat(player2);
     }

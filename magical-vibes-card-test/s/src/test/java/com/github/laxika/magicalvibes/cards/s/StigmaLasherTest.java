@@ -70,7 +70,7 @@ class StigmaLasherTest extends BaseCardTest {
         addAttackingLasher(player1);
         Permanent blocker = addCreatureReady(player2, new AngelOfMercy());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

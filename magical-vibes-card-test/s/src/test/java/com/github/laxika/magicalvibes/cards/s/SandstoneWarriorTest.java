@@ -114,7 +114,7 @@ class SandstoneWarriorTest extends BaseCardTest {
 
         warrior.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

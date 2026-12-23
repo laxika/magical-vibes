@@ -171,7 +171,7 @@ class BandageTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
 
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         resolveCombat();
@@ -188,10 +188,10 @@ class BandageTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         gd.addPermanentDamagePreventionShield(target.getId(), 1);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(target, 0);
 
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         resolveCombat();

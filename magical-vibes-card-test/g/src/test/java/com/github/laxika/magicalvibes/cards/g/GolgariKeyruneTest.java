@@ -153,7 +153,7 @@ class GolgariKeyruneTest extends BaseCardTest {
         harness.passBothPriorities();
         keyrune.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

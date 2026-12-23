@@ -29,7 +29,6 @@ class EarthloreTest extends BaseCardTest {
 
         blocker = addCreatureReady(player1, new BalduvianBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
     }
 
     @Test
@@ -158,7 +157,6 @@ class EarthloreTest extends BaseCardTest {
         setupEarthloreOnLand();
         Permanent opposingBlocker = addCreatureReady(player2, new BalduvianBears());
         opposingBlocker.setBlocking(true);
-        opposingBlocker.addBlockingTarget(0);
 
         harness.activateAbility(player1, 1, null, opposingBlocker.getId());
         harness.passBothPriorities();
@@ -197,7 +195,6 @@ class EarthloreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Earthlore());
         blocker = addCreatureReady(player1, new BalduvianBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, blocker.getId()))
                 .isInstanceOf(IllegalStateException.class);

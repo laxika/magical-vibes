@@ -99,7 +99,7 @@ class UnchainedBerserkerTest extends BaseCardTest {
         chaplain.setAttacking(true);
         Permanent berserker = addCreatureReady(player1, new UnchainedBerserker());
         berserker.setBlocking(true);
-        berserker.addBlockingTarget(0);
+        blockAttackerAt(berserker, 0);
         harness.setLife(player2, 20);
 
         assertThat(gqs.getEffectivePower(gd, berserker)).isEqualTo(1);

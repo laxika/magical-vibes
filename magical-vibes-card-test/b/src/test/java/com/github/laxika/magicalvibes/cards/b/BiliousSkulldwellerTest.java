@@ -36,7 +36,7 @@ class BiliousSkulldwellerTest extends BaseCardTest {
         Permanent skulldweller = harness.addToBattlefieldAndReturn(player2, new BiliousSkulldweller());
         skulldweller.setSummoningSick(false);
         skulldweller.setBlocking(true);
-        skulldweller.addBlockingTarget(0);
+        blockAttackerAt(skulldweller, 0);
 
         resolveCombat();
 
@@ -79,7 +79,7 @@ class BiliousSkulldwellerTest extends BaseCardTest {
         skulldweller.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ContagiousVorrac());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

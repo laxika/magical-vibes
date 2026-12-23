@@ -68,7 +68,7 @@ class NacatlOutlanderTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new NacatlOutlander());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

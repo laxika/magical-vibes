@@ -33,7 +33,7 @@ class UndeadExecutionerTest extends BaseCardTest {
         bigBear.setToughness(4);
         Permanent blocker = addCreatureReady(player2, bigBear);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -166,7 +166,7 @@ class UndeadExecutionerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Vorstclaw());
         executioner.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.assertInGraveyard(player1, "Undead Executioner");
@@ -188,7 +188,7 @@ class UndeadExecutionerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Vorstclaw());
         executioner.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handlePermanentChosen(player1, target.getId());

@@ -1506,7 +1506,7 @@ class ValidTargetServiceTest {
             Card blockerCard = createCreatureCard();
             Permanent blocker = addPermanentToBattlefield(player2Id, blockerCard);
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0); // blocking at index 0
+            blocker.addBlockingTargetId(addPermanentToBattlefield(player1Id, sourceCard).getId());
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
@@ -1527,6 +1527,7 @@ class ValidTargetServiceTest {
             Card nonBlockerCard = createCreatureCard();
             Permanent nonBlocker = addPermanentToBattlefield(player2Id, nonBlockerCard);
             nonBlocker.setBlocking(false);
+            addPermanentToBattlefield(player1Id, sourceCard);
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
@@ -1547,7 +1548,8 @@ class ValidTargetServiceTest {
             Card blockerCard = createCreatureCard();
             Permanent blocker = addPermanentToBattlefield(player2Id, blockerCard);
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(5); // blocking at index 5, not 0
+            addPermanentToBattlefield(player1Id, sourceCard);
+            blocker.addBlockingTargetId(addPermanentToBattlefield(player1Id, createCreatureCard()).getId());
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(true);
 
@@ -1570,7 +1572,7 @@ class ValidTargetServiceTest {
             enchantmentCard.setType(CardType.ENCHANTMENT);
             Permanent enchantment = addPermanentToBattlefield(player2Id, enchantmentCard);
             enchantment.setBlocking(true);
-            enchantment.addBlockingTarget(0);
+            enchantment.addBlockingTargetId(addPermanentToBattlefield(player1Id, sourceCard).getId());
 
             when(gameQueryService.isCreature(eq(gameData), any(Permanent.class))).thenReturn(false);
 

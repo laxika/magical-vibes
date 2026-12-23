@@ -59,7 +59,7 @@ class WestgateRegentTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AirCultElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLife(player2, 20);
         resolveCombat();

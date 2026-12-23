@@ -24,7 +24,7 @@ class PitilessGorgonTest extends BaseCardTest {
 
         var blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -39,7 +39,7 @@ class PitilessGorgonTest extends BaseCardTest {
         attacker.setAttacking(true);
         var blocker = harness.addToBattlefieldAndReturn(player2, new PitilessGorgon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

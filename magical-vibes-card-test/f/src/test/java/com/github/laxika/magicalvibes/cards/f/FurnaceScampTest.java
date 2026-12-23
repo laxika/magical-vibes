@@ -79,7 +79,7 @@ class FurnaceScampTest extends BaseCardTest {
         scamp.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new RottedHystrix());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

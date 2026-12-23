@@ -21,7 +21,7 @@ class UkudCobraTest extends BaseCardTest {
         cobra.setSummoningSick(false);
         cobra.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -38,7 +38,7 @@ class UkudCobraTest extends BaseCardTest {
         Permanent cobra = harness.addToBattlefieldAndReturn(player2, new UkudCobra());
         attacker.setAttacking(true);
         cobra.setBlocking(true);
-        cobra.addBlockingTarget(0);
+        blockAttackerAt(cobra, 0);
 
         resolveCombat();
 

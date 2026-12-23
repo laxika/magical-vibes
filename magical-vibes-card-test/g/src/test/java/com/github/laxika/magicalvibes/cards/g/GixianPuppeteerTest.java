@@ -195,11 +195,11 @@ class GixianPuppeteerTest extends BaseCardTest {
         Permanent puppeteer = harness.addToBattlefieldAndReturn(player1, new GixianPuppeteer());
         puppeteer.setSummoningSick(false);
         puppeteer.setBlocking(true);
-        puppeteer.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GoringWarplow());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(puppeteer, 0);
         resolveCombat(player2);
         harness.passBothPriorities();
     }

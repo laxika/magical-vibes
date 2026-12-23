@@ -134,7 +134,7 @@ class TrapRunnerTest extends BaseCardTest {
 
         harness.assertLife(player2, 20);
         assertThat(trapRunner.isTapped()).isTrue();
-        assertThat(trapRunner.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(trapRunner)).isEmpty();
         assertThat(trapRunner.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Trap Runner");
     }

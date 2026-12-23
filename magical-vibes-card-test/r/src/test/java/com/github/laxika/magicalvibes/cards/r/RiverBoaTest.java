@@ -47,10 +47,10 @@ class RiverBoaTest extends BaseCardTest {
         Permanent boa = addCreatureReady(player1, new RiverBoa());
         gd.addRegenerationShields(boa.getId(), 1);
         boa.setBlocking(true);
-        boa.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(boa, 0);
 
         resolveCombat(player2);
 
@@ -66,10 +66,10 @@ class RiverBoaTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent boa = addCreatureReady(player1, new RiverBoa());
         boa.setBlocking(true);
-        boa.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(boa, 0);
 
         resolveCombat(player2);
 
@@ -151,9 +151,9 @@ class RiverBoaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         boa.setBlocking(true);
-        boa.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(boa, 0);
 
         resolveCombat(player2);
 

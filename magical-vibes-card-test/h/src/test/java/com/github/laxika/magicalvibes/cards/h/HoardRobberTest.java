@@ -33,7 +33,7 @@ class HoardRobberTest extends BaseCardTest {
         robber.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new DireWolfProwler());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

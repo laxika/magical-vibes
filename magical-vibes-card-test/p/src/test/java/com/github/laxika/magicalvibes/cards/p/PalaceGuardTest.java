@@ -44,7 +44,7 @@ class PalaceGuardTest extends BaseCardTest {
         ));
 
         assertThat(guardPerm.isBlocking()).isTrue();
-        assertThat(guardPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(guardPerm)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -73,7 +73,7 @@ class PalaceGuardTest extends BaseCardTest {
         ));
 
         assertThat(guardPerm.isBlocking()).isTrue();
-        assertThat(guardPerm.getBlockingTargets()).hasSize(5);
+        assertThat(blockedPositions(guardPerm)).hasSize(5);
     }
 
 
@@ -83,15 +83,15 @@ class PalaceGuardTest extends BaseCardTest {
         Permanent guardPerm = harness.addToBattlefieldAndReturn(player2, new PalaceGuard());
         guardPerm.setSummoningSick(false);
         guardPerm.setBlocking(true);
-        guardPerm.addBlockingTarget(0);
-        guardPerm.addBlockingTarget(1);
-        guardPerm.addBlockingTarget(2);
 
         for (int i = 0; i < 3; i++) {
             Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new SoulWarden());
             atkPerm.setSummoningSick(false);
             atkPerm.setAttacking(true);
         }
+        blockAttackerAt(guardPerm, 0);
+        blockAttackerAt(guardPerm, 1);
+        blockAttackerAt(guardPerm, 2);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -116,16 +116,16 @@ class PalaceGuardTest extends BaseCardTest {
         Permanent guardPerm = harness.addToBattlefieldAndReturn(player2, new PalaceGuard());
         guardPerm.setSummoningSick(false);
         guardPerm.setBlocking(true);
-        guardPerm.addBlockingTarget(0);
-        guardPerm.addBlockingTarget(1);
-        guardPerm.addBlockingTarget(2);
-        guardPerm.addBlockingTarget(3);
 
         for (int i = 0; i < 4; i++) {
             Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new SoulWarden());
             atkPerm.setSummoningSick(false);
             atkPerm.setAttacking(true);
         }
+        blockAttackerAt(guardPerm, 0);
+        blockAttackerAt(guardPerm, 1);
+        blockAttackerAt(guardPerm, 2);
+        blockAttackerAt(guardPerm, 3);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -152,14 +152,14 @@ class PalaceGuardTest extends BaseCardTest {
         Permanent guardPerm = harness.addToBattlefieldAndReturn(player2, new PalaceGuard());
         guardPerm.setSummoningSick(false);
         guardPerm.setBlocking(true);
-        guardPerm.addBlockingTarget(0);
-        guardPerm.addBlockingTarget(1);
 
         for (int i = 0; i < 2; i++) {
             Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
             atkPerm.setSummoningSick(false);
             atkPerm.setAttacking(true);
         }
+        blockAttackerAt(guardPerm, 0);
+        blockAttackerAt(guardPerm, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -193,7 +193,7 @@ class PalaceGuardTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(guard.isBlocking()).isFalse();
-        assertThat(guard.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(guard)).isEmpty();
     }
 
     @Test
@@ -229,6 +229,6 @@ class PalaceGuardTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
-        assertThat(guard.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(guard)).containsExactlyInAnyOrder(0, 1);
     }
 }

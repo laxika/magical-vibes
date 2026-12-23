@@ -127,7 +127,7 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         addAttackingFiend(player1);
         Permanent blocker = addCreatureReady(player2, new NiblisOfTheMist());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new Forest()));
 
         resolveCombatAndTrigger();
@@ -256,7 +256,7 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         harness.passBothPriorities();
         fiend.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
         resolveCombatAndTrigger();

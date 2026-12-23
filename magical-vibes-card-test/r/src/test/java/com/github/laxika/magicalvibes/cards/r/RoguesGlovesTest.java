@@ -140,7 +140,7 @@ class RoguesGlovesTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new RuneclawBear());
         TestCards.mutableCard(blocker).setToughness(10);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

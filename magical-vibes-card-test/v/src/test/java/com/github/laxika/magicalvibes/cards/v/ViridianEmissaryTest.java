@@ -29,7 +29,6 @@ class ViridianEmissaryTest extends BaseCardTest {
         Permanent emissaryPerm = new Permanent(emissary);
         emissaryPerm.setSummoningSick(false);
         emissaryPerm.setBlocking(true);
-        emissaryPerm.addBlockingTarget(0);
         harness.getGameData().playerBattlefields.get(player1.getId()).add(emissaryPerm);
 
         GrizzlyBears bears = new GrizzlyBears();
@@ -37,6 +36,7 @@ class ViridianEmissaryTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         harness.getGameData().playerBattlefields.get(player2.getId()).add(attacker);
+        blockAttackerAt(emissaryPerm, 0);
 
         setupLibrary(player1);
 
@@ -76,7 +76,6 @@ class ViridianEmissaryTest extends BaseCardTest {
         Permanent emissaryPerm = new Permanent(emissary);
         emissaryPerm.setSummoningSick(false);
         emissaryPerm.setBlocking(true);
-        emissaryPerm.addBlockingTarget(0);
         harness.getGameData().playerBattlefields.get(player1.getId()).add(emissaryPerm);
 
         GrizzlyBears bears = new GrizzlyBears();
@@ -84,6 +83,7 @@ class ViridianEmissaryTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         harness.getGameData().playerBattlefields.get(player2.getId()).add(attacker);
+        blockAttackerAt(emissaryPerm, 0);
 
         int battlefieldBefore = harness.getGameData().playerBattlefields.get(player1.getId()).size();
 

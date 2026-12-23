@@ -109,7 +109,7 @@ class GaseousFormTest extends BaseCardTest {
         // 1/1 blocker — would die to 2 damage but attacker's combat damage is prevented
         Permanent blocker = addCreatureReady(player2, new MerfolkOfThePearlTrident());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -126,7 +126,7 @@ class GaseousFormTest extends BaseCardTest {
         // 1/1 blocker enchanted with Gaseous Form — should survive combat
         Permanent blocker = addCreatureReady(player2, new MerfolkOfThePearlTrident());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new GaseousForm());
         aura.setAttachedTo(blocker.getId());
@@ -145,7 +145,7 @@ class GaseousFormTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new GaseousForm());
         aura.setAttachedTo(blocker.getId());
@@ -164,7 +164,7 @@ class GaseousFormTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new MerfolkOfThePearlTrident());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new GaseousForm());
         aura.setAttachedTo(blocker.getId());

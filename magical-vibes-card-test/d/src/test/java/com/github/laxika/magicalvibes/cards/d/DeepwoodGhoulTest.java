@@ -58,8 +58,8 @@ class DeepwoodGhoulTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         ghoul.setBlocking(true);
-        ghoul.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(ghoul, 0);
 
         resolveCombat(player2);
 
@@ -71,7 +71,7 @@ class DeepwoodGhoulTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(ghoul.getId())).isZero();
         assertThat(ghoul.getMarkedDamage()).isZero();
         assertThat(ghoul.isBlocking()).isFalse();
-        assertThat(ghoul.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(ghoul)).isEmpty();
     }
 
     @Test
@@ -120,10 +120,10 @@ class DeepwoodGhoulTest extends BaseCardTest {
         Permanent ghoul = addCreatureReady(player1, new DeepwoodGhoul());
         gd.addRegenerationShields(ghoul.getId(), 1);
         ghoul.setBlocking(true);
-        ghoul.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(ghoul, 0);
 
         resolveCombat(player2);
 
@@ -138,10 +138,10 @@ class DeepwoodGhoulTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent ghoul = addCreatureReady(player1, new DeepwoodGhoul());
         ghoul.setBlocking(true);
-        ghoul.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(ghoul, 0);
 
         resolveCombat(player2);
 

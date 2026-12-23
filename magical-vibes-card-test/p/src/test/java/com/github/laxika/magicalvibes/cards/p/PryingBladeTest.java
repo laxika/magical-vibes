@@ -120,7 +120,7 @@ class PryingBladeTest extends BaseCardTest {
         // Blocker with 4 toughness survives the 3 power creature
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

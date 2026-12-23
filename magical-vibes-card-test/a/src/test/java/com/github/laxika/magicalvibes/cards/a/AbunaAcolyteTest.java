@@ -62,11 +62,11 @@ class AbunaAcolyteTest extends BaseCardTest {
         defender.setSummoningSick(false);
         gd.addPermanentDamagePreventionShield(defender.getId(), 1);
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new AbunaAcolyte());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(defender, 0);
 
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();

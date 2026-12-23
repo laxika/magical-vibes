@@ -41,7 +41,7 @@ class FesterleechTest extends BaseCardTest {
         leech.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GravestoneStrider());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player1, List.of(new GravestoneStrider(), new GravestoneStrider(), new GravestoneStrider()));
         harness.setLibrary(player2, List.of(new GravestoneStrider(), new GravestoneStrider(), new GravestoneStrider()));
 

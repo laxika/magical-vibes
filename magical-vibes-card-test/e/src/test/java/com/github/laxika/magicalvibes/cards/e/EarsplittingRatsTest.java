@@ -138,9 +138,9 @@ class EarsplittingRatsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         rats.setBlocking(true);
-        rats.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new EarsplittingRats());
         attacker.setAttacking(true);
+        blockAttackerAt(rats, 0);
 
         resolveCombat(player2);
 

@@ -245,7 +245,7 @@ class KembasLegionTest extends BaseCardTest {
 
         // Creature dies in combat so blocking flag persists on the permanent object
         assertThat(legionPerm.isBlocking()).isTrue();
-        assertThat(legionPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(legionPerm)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

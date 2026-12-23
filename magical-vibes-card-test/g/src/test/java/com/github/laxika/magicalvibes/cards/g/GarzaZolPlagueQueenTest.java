@@ -31,7 +31,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         garza.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BorealGriffin());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -51,7 +51,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         card.setToughness(6);
         Permanent blocker = addCreatureReady(player2, card);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -70,7 +70,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         card.setToughness(6);
         Permanent blocker = addCreatureReady(player2, card);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -102,7 +102,7 @@ class GarzaZolPlagueQueenTest extends BaseCardTest {
         garza.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BorealGriffin());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent cover = harness.addToBattlefieldAndReturn(player2, new CoverOfWinter());
         cover.setCounterCount(CounterType.AGE, 5);
 

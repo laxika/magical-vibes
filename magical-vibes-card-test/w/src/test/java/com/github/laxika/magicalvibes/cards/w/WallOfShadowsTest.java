@@ -73,7 +73,6 @@ class WallOfShadowsTest extends BaseCardTest {
         Permanent wall = addCreatureReady(player1, new WallOfShadows());
         Permanent archer = addCreatureReady(player2, new DAvenantArcher());
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         wall.addBlockingTargetId(archer.getId());
 
         harness.activateAbility(player2, 0, null, wall.getId());
@@ -90,7 +89,6 @@ class WallOfShadowsTest extends BaseCardTest {
         addCreatureReady(player1, new DAvenantArcher());
         Permanent blockedArcher = addCreatureReady(player1, new DAvenantArcher());
         wall.setBlocking(true);
-        wall.addBlockingTarget(1);
         wall.addBlockingTargetId(blockedArcher.getId());
 
         harness.activateAbility(player1, 0, null, wall.getId());

@@ -87,7 +87,7 @@ class MaraudingKnightTest extends BaseCardTest {
 
         Permanent knight = addCreatureReady(player2, new MaraudingKnight());
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
 
         resolveCombat();
 

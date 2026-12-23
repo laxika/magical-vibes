@@ -32,7 +32,7 @@ class LeylinePhantomTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -49,7 +49,7 @@ class LeylinePhantomTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -64,7 +64,7 @@ class LeylinePhantomTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent phantom = addCreatureReady(player2, new LeylinePhantom());
         phantom.setBlocking(true);
-        phantom.addBlockingTarget(0);
+        blockAttackerAt(phantom, 0);
 
         resolveCombat();
         harness.passBothPriorities();

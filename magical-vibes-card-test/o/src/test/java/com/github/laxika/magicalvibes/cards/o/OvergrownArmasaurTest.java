@@ -48,7 +48,7 @@ class OvergrownArmasaurTest extends BaseCardTest {
         Permanent armasaur = findPermanent(player2, "Overgrown Armasaur");
         armasaur.setSummoningSick(false);
         armasaur.setBlocking(true);
-        armasaur.addBlockingTarget(0);
+        blockAttackerAt(armasaur, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

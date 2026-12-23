@@ -141,7 +141,7 @@ class JusticeTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities(); // Justice resolves: 3 to the attacker's controller
@@ -194,7 +194,7 @@ class JusticeTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();

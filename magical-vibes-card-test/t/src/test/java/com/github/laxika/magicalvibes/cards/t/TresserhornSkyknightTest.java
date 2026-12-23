@@ -27,13 +27,13 @@ class TresserhornSkyknightTest extends BaseCardTest {
     void preventsCombatDamageFromFirstStrikeCreatures() {
         Permanent skyknight = addCreatureReady(player2, new TresserhornSkyknight());
         skyknight.setBlocking(true);
-        skyknight.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new BorealGriffin());
         gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         attacker.setAttacking(true);
+        blockAttackerAt(skyknight, 0);
 
         resolveCombat(player1);
 
@@ -46,10 +46,10 @@ class TresserhornSkyknightTest extends BaseCardTest {
     void doesNotPreventCombatDamageFromOrdinaryCreatures() {
         Permanent skyknight = addCreatureReady(player2, new TresserhornSkyknight());
         skyknight.setBlocking(true);
-        skyknight.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new KrovikanScoundrel());
         attacker.setAttacking(true);
+        blockAttackerAt(skyknight, 0);
 
         resolveCombat(player1);
 

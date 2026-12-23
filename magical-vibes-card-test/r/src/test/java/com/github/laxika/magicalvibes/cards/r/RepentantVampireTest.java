@@ -35,7 +35,7 @@ class RepentantVampireTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new AvenArcher());
         vampire.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -118,7 +118,7 @@ class RepentantVampireTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new AngelicWall());
         vampire.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
 
         resolveCombat();
 
@@ -161,7 +161,7 @@ class RepentantVampireTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new AngelicWall());
         vampire.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
 
         resolveCombat();
 

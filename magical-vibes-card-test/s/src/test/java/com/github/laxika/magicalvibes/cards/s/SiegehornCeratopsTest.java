@@ -40,7 +40,7 @@ class SiegehornCeratopsTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         ceratops.setBlocking(true);
-        ceratops.addBlockingTarget(0);
+        blockAttackerAt(ceratops, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

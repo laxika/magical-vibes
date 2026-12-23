@@ -66,7 +66,7 @@ class NestedGhoulTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         ghoul.setBlocking(true);
-        ghoul.addBlockingTarget(0);
+        blockAttackerAt(ghoul, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -98,7 +98,7 @@ class NestedGhoulTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         ghoul.setBlocking(true);
-        ghoul.addBlockingTarget(0);
+        blockAttackerAt(ghoul, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -131,10 +131,10 @@ class NestedGhoulTest extends BaseCardTest {
         ghoul.setAttacking(true);
 
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
 
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -169,7 +169,7 @@ class NestedGhoulTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Ornithopter());
         ghoul.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

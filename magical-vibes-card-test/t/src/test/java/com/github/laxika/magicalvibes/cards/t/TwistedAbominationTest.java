@@ -38,9 +38,9 @@ class TwistedAbominationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new TwistedAbomination());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -48,7 +48,7 @@ class TwistedAbominationTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(blocker.getId())).isZero();
         assertThat(blocker.isTapped()).isTrue();
         assertThat(blocker.isBlocking()).isFalse();
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
         assertThat(blocker.getMarkedDamage()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(blocker.getCard().getId()));

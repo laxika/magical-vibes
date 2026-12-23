@@ -47,7 +47,7 @@ class WindriderPatrolTest extends BaseCardTest {
         patrol.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CloudManta());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

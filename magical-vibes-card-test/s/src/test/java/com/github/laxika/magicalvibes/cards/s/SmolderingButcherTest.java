@@ -25,7 +25,7 @@ class SmolderingButcherTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new BallynockTrapper()); // 2/2
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -55,7 +55,7 @@ class SmolderingButcherTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent butcher = addCreatureReady(player2, new SmolderingButcher());
         butcher.setBlocking(true);
-        butcher.addBlockingTarget(0);
+        blockAttackerAt(butcher, 0);
 
         resolveCombat();
 
@@ -71,7 +71,7 @@ class SmolderingButcherTest extends BaseCardTest {
         butcher.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Doomgape());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -41,7 +41,7 @@ class FalkenrathExterminatorTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new MoorlandInquisitor());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);

@@ -69,7 +69,7 @@ class SoulsurgeElementalTest extends BaseCardTest {
         elemental.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new OgreSentry());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

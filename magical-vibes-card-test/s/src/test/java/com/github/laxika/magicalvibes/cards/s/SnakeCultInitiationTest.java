@@ -46,7 +46,7 @@ class SnakeCultInitiationTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2);
         creature.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();

@@ -106,7 +106,7 @@ class NoxiousToadTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent toad = addCreatureReady(player2, new NoxiousToad());
         toad.setBlocking(true);
-        toad.addBlockingTarget(0);
+        blockAttackerAt(toad, 0);
 
         resolveCombat();
         harness.assertInGraveyard(player2, "Noxious Toad");
@@ -130,6 +130,6 @@ class NoxiousToadTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 }

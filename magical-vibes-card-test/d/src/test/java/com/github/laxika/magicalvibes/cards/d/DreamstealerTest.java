@@ -55,7 +55,7 @@ class DreamstealerTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             Permanent blocker = addCreatureReady(player2, new FeralProwler());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         }
         harness.setHand(player2, new ArrayList<>(List.of(new Forest())));
 

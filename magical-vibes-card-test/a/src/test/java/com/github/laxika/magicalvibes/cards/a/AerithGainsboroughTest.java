@@ -146,7 +146,7 @@ class AerithGainsboroughTest extends BaseCardTest {
         harness.setLife(player1, 20);
         aerith.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.assertInGraveyard(player1, "Aerith Gainsborough");

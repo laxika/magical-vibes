@@ -65,7 +65,7 @@ class MaskOfTheSchemerTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HillGiant());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 

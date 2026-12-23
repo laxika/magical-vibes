@@ -87,7 +87,7 @@ class MindleechMassTest extends BaseCardTest {
         addAttackingMindleechMass(player1);
         Permanent blocker = addCreatureReady(player2, new MindleechMass());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new BorosRecruit()));
 
         resolveCombatAndTrigger();
@@ -103,7 +103,7 @@ class MindleechMassTest extends BaseCardTest {
         addAttackingMindleechMass(player1);
         Permanent blocker = addCreatureReady(player2, new ElvesOfDeepShadow());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         BorosRecruit firstCard = new BorosRecruit();
         BorosRecruit secondCard = new BorosRecruit();
         harness.setHand(player2, new ArrayList<>(List.of(firstCard, secondCard)));

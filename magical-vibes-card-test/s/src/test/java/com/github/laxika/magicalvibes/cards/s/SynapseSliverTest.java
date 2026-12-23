@@ -142,7 +142,7 @@ class SynapseSliverTest extends BaseCardTest {
         addAttackingCreature(player1, new SynapseSliver());
         Permanent blocker = addCreatureReady(player2, new EnormousBaloth());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new EnormousBaloth()));
 

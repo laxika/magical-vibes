@@ -153,7 +153,6 @@ public class Permanent {
      *  time each turn, counter that spell or ability" trigger (Glyph Keeper) has already fired this
      *  turn, so it won't trigger again until the flag is reset at the next turn start. */
     @Setter private boolean becomeTargetCounterUsedThisTurn;
-    private final List<Integer> blockingTargets = new ArrayList<>();
     private final List<UUID> blockingTargetIds = new ArrayList<>();
     /** Creatures this permanent blocked during the current combat, retained when it leaves combat. */
     private final List<UUID> blockedAttackerIdsThisCombat = new ArrayList<>();
@@ -642,7 +641,6 @@ public class Permanent {
         this.attackedOrBlockedSinceLastUpkeep = source.attackedOrBlockedSinceLastUpkeep;
         this.upkeepsStartedSinceAttackOrBlock.putAll(source.upkeepsStartedSinceAttackOrBlock);
         this.becomeTargetCounterUsedThisTurn = source.becomeTargetCounterUsedThisTurn;
-        this.blockingTargets.addAll(source.blockingTargets);
         this.blockingTargetIds.addAll(source.blockingTargetIds);
         this.blockedAttackerIdsThisCombat.addAll(source.blockedAttackerIdsThisCombat);
         this.permanentIdsThatDealtDamageThisTurn.addAll(source.permanentIdsThatDealtDamageThisTurn);
@@ -1196,10 +1194,6 @@ public class Permanent {
         }
     }
 
-    public void addBlockingTarget(int blockingTarget) {
-        this.blockingTargets.add(blockingTarget);
-    }
-
     public void addBlockingTargetId(UUID permanentId) {
         this.blockingTargetIds.add(permanentId);
         if (!blockedAttackerIdsThisCombat.contains(permanentId)) {
@@ -1209,17 +1203,7 @@ public class Permanent {
 
     /** This creature no longer blocks the attacker {@code attackerId}. It stays a blocking creature (CR 509.1g). */
     public void removeBlockingTarget(UUID attackerId) {
-        for (int i = blockingTargetIds.size() - 1; i >= 0; i--) {
-            if (blockingTargetIds.get(i).equals(attackerId)) {
-                blockingTargetIds.remove(i);
-                if (i < blockingTargets.size()) {
-                    blockingTargets.remove(i);
-                }
-            }
-        }
-        if (blockingTargetIds.isEmpty()) {
-            blockingTargets.clear();
-        }
+        blockingTargetIds.removeIf(attackerId::equals);
     }
 
     /** Records that the permanent {@code sourcePermanentId} dealt damage to this permanent this turn. */
@@ -1239,7 +1223,6 @@ public class Permanent {
         this.attacking = false;
         this.attackTarget = null;
         this.blocking = false;
-        this.blockingTargets.clear();
         this.blockingTargetIds.clear();
         this.bandId = null;
     }

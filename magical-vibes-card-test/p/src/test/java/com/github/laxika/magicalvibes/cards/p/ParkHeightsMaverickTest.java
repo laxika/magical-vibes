@@ -66,7 +66,7 @@ class ParkHeightsMaverickTest extends BaseCardTest {
         maverick.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HillGiant());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
@@ -111,7 +111,7 @@ class ParkHeightsMaverickTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        assertThat(bears.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(bears)).contains(0);
     }
 
     @Test

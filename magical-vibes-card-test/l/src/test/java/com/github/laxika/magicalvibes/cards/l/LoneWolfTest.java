@@ -28,7 +28,7 @@ class LoneWolfTest extends BaseCardTest {
         aura.setAttachedTo(loneWolf.getId());
         loneWolf.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -50,7 +50,7 @@ class LoneWolfTest extends BaseCardTest {
 
         Permanent blocker = findPermanent(player2, "Grizzly Bears");
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -73,7 +73,7 @@ class LoneWolfTest extends BaseCardTest {
 
         Permanent blocker = findPermanent(player2, "Grizzly Bears");
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -100,7 +100,7 @@ class LoneWolfTest extends BaseCardTest {
         List<Permanent> blockers = findPermanents(player2, "Grizzly Bears");
         blockers.forEach(blocker -> {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         });
 
         resolveCombat();
@@ -121,9 +121,9 @@ class LoneWolfTest extends BaseCardTest {
 
         loneWolf.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
 
@@ -157,7 +157,7 @@ class LoneWolfTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         loneWolf.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -174,7 +174,6 @@ class LoneWolfTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         loneWolf.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(loneWolf.getId());
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()

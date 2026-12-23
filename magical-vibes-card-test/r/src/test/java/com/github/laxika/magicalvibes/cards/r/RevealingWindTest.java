@@ -46,7 +46,7 @@ class RevealingWindTest extends BaseCardTest {
         unblockedAttacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player1, new GuardianShieldBearer());
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.setLife(player1, 20);
@@ -70,7 +70,7 @@ class RevealingWindTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addFaceDownCreature(player2);
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         Permanent uninvolvedCreature = addFaceDownCreature(player2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

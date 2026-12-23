@@ -43,7 +43,7 @@ class JhessianThiefTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

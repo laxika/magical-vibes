@@ -136,7 +136,7 @@ class CorpseAugurTest extends BaseCardTest {
         augur.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new UlamogsCrusher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
     }
 }

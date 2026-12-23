@@ -57,7 +57,7 @@ class SzadekLordOfSecretsTest extends BaseCardTest {
         szadek.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SkyknightLegionnaire());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new SkyknightLegionnaire(), new SkyknightLegionnaire()));
 

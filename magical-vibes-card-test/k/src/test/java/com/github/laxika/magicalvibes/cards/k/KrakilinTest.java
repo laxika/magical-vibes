@@ -66,10 +66,10 @@ class KrakilinTest extends BaseCardTest {
         Permanent krakilin = addKrakilinReady(player1, 2);
         gd.addRegenerationShields(krakilin.getId(), 1);
         krakilin.setBlocking(true);
-        krakilin.addBlockingTarget(0);
 
         Permanent attacker = addAttackerReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(krakilin, 0);
 
         resolveCombat(player2);
 
@@ -84,10 +84,10 @@ class KrakilinTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent krakilin = addKrakilinReady(player1, 2);
         krakilin.setBlocking(true);
-        krakilin.addBlockingTarget(0);
 
         Permanent attacker = addAttackerReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(krakilin, 0);
 
         resolveCombat(player2);
 
@@ -123,9 +123,9 @@ class KrakilinTest extends BaseCardTest {
 
         assertThat(krakilin.isTapped()).isFalse();
         krakilin.setBlocking(true);
-        krakilin.addBlockingTarget(0);
         Permanent attacker = addAttackerReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(krakilin, 0);
 
         resolveCombat(player2);
 

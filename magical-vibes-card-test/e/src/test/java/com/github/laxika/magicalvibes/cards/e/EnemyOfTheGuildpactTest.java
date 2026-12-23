@@ -58,7 +58,7 @@ class EnemyOfTheGuildpactTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent enemy = addCreatureReady(player2, new EnemyOfTheGuildpact());
         enemy.setBlocking(true);
-        enemy.addBlockingTarget(0);
+        blockAttackerAt(enemy, 0);
 
         resolveCombat();
 
@@ -188,7 +188,7 @@ class EnemyOfTheGuildpactTest extends BaseCardTest {
         turnToFrog(enemy);
         attacker.setAttacking(true);
         enemy.setBlocking(true);
-        enemy.addBlockingTarget(0);
+        blockAttackerAt(enemy, 0);
 
         resolveCombat();
 

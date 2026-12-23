@@ -90,7 +90,7 @@ class ThiefOfSanityTest extends BaseCardTest {
         addAttackingThief();
         Permanent blocker = addCreatureReady(player2, new HealersHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player2, List.of(new SelesnyaGuildgate(), new DimirGuildgate(), new VernadiShieldmate()));
 
         resolveCombatAndTrigger();

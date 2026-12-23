@@ -104,7 +104,7 @@ class BolracClanBasherTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BolracClanBasher());
         blocker.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         resolveCombat();

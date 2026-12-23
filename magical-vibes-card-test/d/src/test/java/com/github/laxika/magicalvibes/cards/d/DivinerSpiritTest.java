@@ -48,7 +48,7 @@ class DivinerSpiritTest extends BaseCardTest {
         spirit.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new DivinerSpirit());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

@@ -103,7 +103,7 @@ class BlindZealotTest extends BaseCardTest {
         zealot.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new PhyrexianHulk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

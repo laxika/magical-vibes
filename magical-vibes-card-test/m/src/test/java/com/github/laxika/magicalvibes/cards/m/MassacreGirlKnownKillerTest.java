@@ -45,7 +45,7 @@ class MassacreGirlKnownKillerTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new NervousGardener());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -85,7 +85,7 @@ class MassacreGirlKnownKillerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new NervousGardener());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         harness.passBothPriorities();

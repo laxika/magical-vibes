@@ -64,7 +64,7 @@ class RaptorHatchlingTest extends BaseCardTest {
         Permanent hatchling = findPermanent(player2, "Raptor Hatchling");
         hatchling.setSummoningSick(false);
         hatchling.setBlocking(true);
-        hatchling.addBlockingTarget(0);
+        blockAttackerAt(hatchling, 0);
 
         // Resolve combat damage and trigger
         resolveCombat(player1);
@@ -152,7 +152,7 @@ class RaptorHatchlingTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         }
 
         resolveCombat(player1);

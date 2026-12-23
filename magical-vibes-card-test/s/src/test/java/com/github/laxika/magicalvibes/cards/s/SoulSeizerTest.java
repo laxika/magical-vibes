@@ -87,7 +87,7 @@ class SoulSeizerTest extends BaseCardTest {
         soulSeizer.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new NiblisOfTheMist());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

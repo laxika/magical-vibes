@@ -266,11 +266,11 @@ class MortivoreTest extends BaseCardTest {
         harness.setGraveyard(player1, createCreatureCards(2)); // Mortivore is 2/2
         gd.addRegenerationShields(mortPerm.getId(), 1);
         mortPerm.setBlocking(true);
-        mortPerm.addBlockingTarget(0);
 
         // Grizzly Bears (2/2) deals 2 damage — lethal to 2-toughness Mortivore
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(mortPerm, 0);
 
         resolveCombat(player2);
 
@@ -289,11 +289,11 @@ class MortivoreTest extends BaseCardTest {
         Permanent mortPerm = addCreatureReady(player1, new Mortivore());
         harness.setGraveyard(player1, createCreatureCards(2)); // Mortivore is 2/2
         mortPerm.setBlocking(true);
-        mortPerm.addBlockingTarget(0);
 
         // Grizzly Bears (2/2) deals 2 damage — lethal to 2-toughness Mortivore
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(mortPerm, 0);
 
         resolveCombat(player2);
 

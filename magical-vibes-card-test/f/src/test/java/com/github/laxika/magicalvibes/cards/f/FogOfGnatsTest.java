@@ -49,10 +49,10 @@ class FogOfGnatsTest extends BaseCardTest {
         Permanent gnats = addGnatsReady(player1);
         gd.addRegenerationShields(gnats.getId(), 1);
         gnats.setBlocking(true);
-        gnats.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new PhyrexianDebaser());
         attacker.setAttacking(true);
+        blockAttackerAt(gnats, 0);
 
         resolveCombat(player2);
 
@@ -67,9 +67,9 @@ class FogOfGnatsTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent gnats = addGnatsReady(player1);
         gnats.setBlocking(true);
-        gnats.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new PhyrexianDebaser());
         attacker.setAttacking(true);
+        blockAttackerAt(gnats, 0);
 
         resolveCombat(player2);
 
@@ -119,8 +119,8 @@ class FogOfGnatsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         gnats.setBlocking(true);
-        gnats.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(gnats, 0);
 
         resolveCombat(player2);
 

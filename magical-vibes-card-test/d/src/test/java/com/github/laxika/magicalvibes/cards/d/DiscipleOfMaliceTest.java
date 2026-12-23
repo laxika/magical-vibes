@@ -52,7 +52,7 @@ class DiscipleOfMaliceTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent disciple = addCreatureReady(player2, new DiscipleOfMalice());
         disciple.setBlocking(true);
-        disciple.addBlockingTarget(0);
+        blockAttackerAt(disciple, 0);
 
         resolveCombat();
 

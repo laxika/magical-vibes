@@ -51,7 +51,7 @@ class ForiysianInterceptorTest extends BaseCardTest {
                 new BlockerAssignment(interceptorIndex, 1)
         ));
 
-        assertThat(interceptor.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(interceptor)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -101,7 +101,7 @@ class ForiysianInterceptorTest extends BaseCardTest {
                 new BlockerAssignment(0, 1)
         ));
 
-        assertThat(interceptor.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(interceptor)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

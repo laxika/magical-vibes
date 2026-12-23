@@ -133,6 +133,6 @@ class CrocanuraTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(crocanura.isBlocking()).isTrue();
-        assertThat(crocanura.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(crocanura)).containsExactly(0);
     }
 }

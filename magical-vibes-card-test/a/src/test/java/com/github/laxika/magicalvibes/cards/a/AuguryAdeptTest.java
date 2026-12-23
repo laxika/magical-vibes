@@ -77,7 +77,7 @@ class AuguryAdeptTest extends BaseCardTest {
         // Wilt-Leaf Cavaliers (3/4) blocks the 2/2 Adept — no damage reaches player2.
         Permanent blocker = addCreatureReady(player2, new WiltLeafCavaliers());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

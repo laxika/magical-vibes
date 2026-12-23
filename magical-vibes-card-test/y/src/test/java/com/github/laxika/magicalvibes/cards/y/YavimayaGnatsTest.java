@@ -54,10 +54,10 @@ class YavimayaGnatsTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new YavimayaGnats());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -73,10 +73,10 @@ class YavimayaGnatsTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCreatureReady(player1, new YavimayaGnats());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -127,8 +127,8 @@ class YavimayaGnatsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         gnats.setBlocking(true);
-        gnats.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(gnats, 0);
 
         resolveCombat(player2);
 
@@ -138,7 +138,7 @@ class YavimayaGnatsTest extends BaseCardTest {
         assertThat(gnats.getMarkedDamage()).isZero();
         assertThat(gnats.isTapped()).isTrue();
         assertThat(gnats.isBlocking()).isFalse();
-        assertThat(gnats.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(gnats)).isEmpty();
     }
 
     @Test

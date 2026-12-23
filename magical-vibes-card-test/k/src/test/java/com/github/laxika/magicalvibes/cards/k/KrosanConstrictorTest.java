@@ -98,7 +98,7 @@ class KrosanConstrictorTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactly(attackerIndex);
+        assertThat(blockedPositions(blocker)).containsExactly(attackerIndex);
     }
 
     @Test
@@ -190,6 +190,6 @@ class KrosanConstrictorTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactly(attackerIndex);
+        assertThat(blockedPositions(blocker)).containsExactly(attackerIndex);
     }
 }

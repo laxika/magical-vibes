@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.BlockFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.CardUsedExtension;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -63,9 +64,9 @@ class CombatDamageAssignmentTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -105,9 +106,9 @@ class CombatDamageAssignmentTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -143,7 +144,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -179,7 +180,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -214,9 +215,9 @@ class CombatDamageAssignmentTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -253,9 +254,9 @@ class CombatDamageAssignmentTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -295,7 +296,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -351,7 +352,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -399,8 +400,8 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
-        blocker.addBlockingTarget(1);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -441,7 +442,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -474,7 +475,7 @@ class CombatDamageAssignmentTest {
 
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

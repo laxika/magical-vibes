@@ -70,7 +70,7 @@ class PhyrexianVindicatorTest extends BaseCardTest {
         Permanent vindicator = harness.addToBattlefieldAndReturn(player2, new PhyrexianVindicator());
         vindicator.setSummoningSick(false);
         vindicator.setBlocking(true);
-        vindicator.addBlockingTarget(0);
+        blockAttackerAt(vindicator, 0);
         harness.setLife(player1, 20);
 
         harness.forceActivePlayer(player1);

@@ -221,7 +221,7 @@ class AetherbladeAgentTest extends BaseCardTest {
         agent.setAttacking(true);
         agent.setAttackTarget(player2.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

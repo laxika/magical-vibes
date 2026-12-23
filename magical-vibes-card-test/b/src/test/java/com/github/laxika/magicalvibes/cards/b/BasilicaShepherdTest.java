@@ -91,7 +91,7 @@ class BasilicaShepherdTest extends BaseCardTest {
         mite.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BasilicaShepherd());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(mite));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(mite));
 
         resolveCombat();
 

@@ -57,11 +57,11 @@ class StormwildCapridorTest extends BaseCardTest {
         Permanent capridor = harness.addToBattlefieldAndReturn(player2, new StormwildCapridor());
         capridor.setSummoningSick(false);
         capridor.setBlocking(true);
-        capridor.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(capridor, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

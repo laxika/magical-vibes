@@ -81,7 +81,7 @@ class KjeldoranPhalanxTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new BalduvianBarbarians());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -99,9 +99,9 @@ class KjeldoranPhalanxTest extends BaseCardTest {
         Permanent phalanx = addCreatureReady(player2, new KjeldoranPhalanx());
         Permanent bear = addCreatureReady(player2, new BalduvianBears());
         phalanx.setBlocking(true);
-        phalanx.addBlockingTarget(0);
+        blockAttackerAt(phalanx, 0);
         bear.setBlocking(true);
-        bear.addBlockingTarget(0);
+        blockAttackerAt(bear, 0);
 
         resolveCombat();
 
@@ -132,8 +132,8 @@ class KjeldoranPhalanxTest extends BaseCardTest {
         bears.setBandId(band);
 
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
-        wall.addBlockingTarget(1);
+        blockAttackerAt(wall, 0);
+        blockAttackerAt(wall, 1);
 
         resolveCombat();
 

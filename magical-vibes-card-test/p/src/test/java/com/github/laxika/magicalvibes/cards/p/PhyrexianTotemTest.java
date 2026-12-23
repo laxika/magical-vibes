@@ -156,7 +156,7 @@ class PhyrexianTotemTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         totem.setBlocking(true);
-        totem.addBlockingTarget(0);
+        blockAttackerAt(totem, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -183,7 +183,7 @@ class PhyrexianTotemTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

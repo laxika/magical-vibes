@@ -54,9 +54,9 @@ class MarkOfAsylumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkOfAsylum());
         Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

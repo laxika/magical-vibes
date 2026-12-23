@@ -67,9 +67,9 @@ class LymphSliverTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         sliver.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 1));

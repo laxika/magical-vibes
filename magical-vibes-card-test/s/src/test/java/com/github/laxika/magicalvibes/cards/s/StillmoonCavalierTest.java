@@ -229,7 +229,7 @@ class StillmoonCavalierTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         cavalier.setBlocking(true);
-        cavalier.addBlockingTarget(0);
+        blockAttackerAt(cavalier, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -247,7 +247,7 @@ class StillmoonCavalierTest extends BaseCardTest {
         Permanent blocker = addCavalierReady(player2);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 

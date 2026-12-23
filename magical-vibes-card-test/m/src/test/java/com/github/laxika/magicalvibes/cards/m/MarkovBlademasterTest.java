@@ -43,7 +43,7 @@ class MarkovBlademasterTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new HeadlessSkaab());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);
@@ -105,7 +105,6 @@ class MarkovBlademasterTest extends BaseCardTest {
         blademaster.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ForgeDevil());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(blademaster.getId());
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);

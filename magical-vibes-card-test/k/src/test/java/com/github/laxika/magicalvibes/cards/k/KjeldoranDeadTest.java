@@ -161,10 +161,10 @@ class KjeldoranDeadTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new KjeldoranDead());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 

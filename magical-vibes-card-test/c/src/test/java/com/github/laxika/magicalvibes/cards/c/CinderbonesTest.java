@@ -53,7 +53,7 @@ class CinderbonesTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, 2, 2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -68,10 +68,10 @@ class CinderbonesTest extends BaseCardTest {
         Permanent perm = addCinderbonesReady(player1);
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -86,10 +86,10 @@ class CinderbonesTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCinderbonesReady(player1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -150,9 +150,9 @@ class CinderbonesTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(blocker.getId())).isEqualTo(1);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCinderbonesReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

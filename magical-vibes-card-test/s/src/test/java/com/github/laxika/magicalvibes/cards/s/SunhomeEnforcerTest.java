@@ -36,7 +36,7 @@ class SunhomeEnforcerTest extends BaseCardTest {
         addAttacker(player1);
         Permanent blocker = addCreatureReady(player2, new GrayscaledGharial());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
 
         resolveCombat();
@@ -105,7 +105,7 @@ class SunhomeEnforcerTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addReadyEnforcer(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

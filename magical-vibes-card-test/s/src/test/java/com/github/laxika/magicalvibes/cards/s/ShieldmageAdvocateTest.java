@@ -58,7 +58,7 @@ class ShieldmageAdvocateTest extends BaseCardTest {
 
         source.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
         resolveCombat(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

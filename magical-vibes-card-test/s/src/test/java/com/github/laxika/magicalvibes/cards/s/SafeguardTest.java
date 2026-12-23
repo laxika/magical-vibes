@@ -110,7 +110,7 @@ class SafeguardTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new FightingDrake());
         Permanent blocker = addCreatureReady(player1, new FightingDrake());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         activateSafeguard(attacker);
         harness.forceActivePlayer(player2);
@@ -128,7 +128,7 @@ class SafeguardTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new FightingDrake());
         Permanent blocker = addCreatureReady(player1, new FightingDrake());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         activateSafeguard(blocker);
         harness.forceActivePlayer(player2);

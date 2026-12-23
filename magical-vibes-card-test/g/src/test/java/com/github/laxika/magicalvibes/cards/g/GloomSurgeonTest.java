@@ -37,7 +37,7 @@ class GloomSurgeonTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -81,7 +81,7 @@ class GloomSurgeonTest extends BaseCardTest {
         Permanent surgeon = harness.addToBattlefieldAndReturn(player2, new GloomSurgeon());
         surgeon.setSummoningSick(false);
         surgeon.setBlocking(true);
-        surgeon.addBlockingTarget(0);
+        blockAttackerAt(surgeon, 0);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         gd.addShield(new DamageCantBePreventedThisTurnEffect());
 
@@ -106,7 +106,7 @@ class GloomSurgeonTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent surgeon = harness.addToBattlefieldAndReturn(player2, new GloomSurgeon());
         surgeon.setBlocking(true);
-        surgeon.addBlockingTarget(0);
+        blockAttackerAt(surgeon, 0);
         List<GloomSurgeon> library = new ArrayList<>();
         for (int i = 0; i < librarySize; i++) {
             library.add(new GloomSurgeon());
@@ -137,7 +137,7 @@ class GloomSurgeonTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent surgeon = harness.addToBattlefieldAndReturn(player2, new GloomSurgeon());
         surgeon.setBlocking(true);
-        surgeon.addBlockingTarget(0);
+        blockAttackerAt(surgeon, 0);
         harness.setLibrary(player2, List.of(new GloomSurgeon(), new GloomSurgeon(), new GloomSurgeon()));
 
         harness.forceActivePlayer(player1);
@@ -165,7 +165,7 @@ class GloomSurgeonTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         surgeon.setBlocking(true);
-        surgeon.addBlockingTarget(0);
+        blockAttackerAt(surgeon, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

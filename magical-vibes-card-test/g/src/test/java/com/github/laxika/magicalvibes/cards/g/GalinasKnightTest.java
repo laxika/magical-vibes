@@ -69,7 +69,7 @@ class GalinasKnightTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent knight = addCreatureReady(player2, new GalinasKnight());
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
         resolveCombat();
 
         assertThat(knight.getMarkedDamage()).isZero();

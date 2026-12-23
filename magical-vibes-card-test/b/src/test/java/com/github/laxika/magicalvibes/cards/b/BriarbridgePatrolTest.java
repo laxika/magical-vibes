@@ -35,7 +35,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -87,9 +87,9 @@ class BriarbridgePatrolTest extends BaseCardTest {
         Permanent first = addCreatureReady(player2, new ThrabenInspector());
         Permanent second = addCreatureReady(player2, new ThrabenInspector());
         first.setBlocking(true);
-        first.addBlockingTarget(0);
+        blockAttackerAt(first, 0);
         second.setBlocking(true);
-        second.addBlockingTarget(0);
+        blockAttackerAt(second, 0);
 
         resolveCombat();
         assertThat(gd.interaction.activeInteraction())
@@ -120,7 +120,7 @@ class BriarbridgePatrolTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BriarbridgePatrol());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

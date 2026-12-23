@@ -39,12 +39,12 @@ class GiantAlbatrossTest extends BaseCardTest {
     private Permanent killByCreatureUntilMayPrompt(Card creature) {
         Permanent albatross = addCreatureReady(player1, new GiantAlbatross());
         albatross.setBlocking(true);
-        albatross.addBlockingTarget(0);
 
         creature.setPower(5);
         creature.setToughness(5);
         Permanent attacker = addCreatureReady(player2, creature);
         attacker.setAttacking(true);
+        blockAttackerAt(albatross, 0);
 
         resolveCombat(player2);
         harness.passBothPriorities();
@@ -117,11 +117,11 @@ class GiantAlbatrossTest extends BaseCardTest {
 
         Permanent firstBlocker = addCreatureReady(player2, new WillowFaerie());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
 
         Permanent secondBlocker = addCreatureReady(player2, new WillowFaerie());
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 1));
@@ -147,11 +147,11 @@ class GiantAlbatrossTest extends BaseCardTest {
 
         Permanent firstBlocker = addCreatureReady(player2, new WillowFaerie());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
 
         Permanent secondBlocker = addCreatureReady(player2, new WillowFaerie());
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 0, Map.of(firstBlocker.getId(), 1));
@@ -191,9 +191,9 @@ class GiantAlbatrossTest extends BaseCardTest {
     void deathTriggerStillDestroysDamagerAfterAlbatrossIsExiled() {
         Permanent albatross = addCreatureReady(player1, new GiantAlbatross());
         albatross.setBlocking(true);
-        albatross.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new WillowFaerie());
         attacker.setAttacking(true);
+        blockAttackerAt(albatross, 0);
         harness.addToBattlefield(player2, new TormodsCrypt());
 
         resolveCombat(player2);

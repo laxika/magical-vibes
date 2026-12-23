@@ -137,7 +137,7 @@ class PhyrexianCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new PhyrexianCrusader());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -159,7 +159,7 @@ class PhyrexianCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new PhyrexianCrusader());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -181,7 +181,7 @@ class PhyrexianCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new SengirVampire());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -329,7 +329,7 @@ class PhyrexianCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -366,7 +366,7 @@ class PhyrexianCrusaderTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new DrossRipper());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

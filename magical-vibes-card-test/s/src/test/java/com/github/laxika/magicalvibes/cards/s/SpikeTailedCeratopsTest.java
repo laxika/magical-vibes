@@ -35,8 +35,8 @@ class SpikeTailedCeratopsTest extends BaseCardTest {
                 new BlockerAssignment(1, 3)
         ));
 
-        assertThat(first.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
-        assertThat(second.getBlockingTargets()).containsExactlyInAnyOrder(2, 3);
+        assertThat(blockedPositions(first)).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(second)).containsExactlyInAnyOrder(2, 3);
     }
 
     @Test
@@ -66,7 +66,7 @@ class SpikeTailedCeratopsTest extends BaseCardTest {
         ));
 
         assertThat(ceratopsPerm.isBlocking()).isTrue();
-        assertThat(ceratopsPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(ceratopsPerm)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -160,8 +160,6 @@ class SpikeTailedCeratopsTest extends BaseCardTest {
         Permanent ceratopsPerm = harness.addToBattlefieldAndReturn(player2, card);
         ceratopsPerm.setSummoningSick(false);
         ceratopsPerm.setBlocking(true);
-        ceratopsPerm.addBlockingTarget(0);
-        ceratopsPerm.addBlockingTarget(1);
 
         IxallisKeeper atk1 = new IxallisKeeper();
         Permanent atkPerm1 = harness.addToBattlefieldAndReturn(player1, atk1);
@@ -172,6 +170,8 @@ class SpikeTailedCeratopsTest extends BaseCardTest {
         Permanent atkPerm2 = harness.addToBattlefieldAndReturn(player1, atk2);
         atkPerm2.setSummoningSick(false);
         atkPerm2.setAttacking(true);
+        blockAttackerAt(ceratopsPerm, 0);
+        blockAttackerAt(ceratopsPerm, 1);
 
         resolveCombat();
 

@@ -53,10 +53,10 @@ class SkyshroudTrollTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new SkyshroudTroll());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -73,10 +73,10 @@ class SkyshroudTrollTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCreatureReady(player1, new SkyshroudTroll());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 

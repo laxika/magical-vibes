@@ -78,7 +78,7 @@ class SoulcageFiendTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);
@@ -134,7 +134,7 @@ class SoulcageFiendTest extends BaseCardTest {
         Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new Vorstclaw());
         blockerPerm.setSummoningSick(false);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

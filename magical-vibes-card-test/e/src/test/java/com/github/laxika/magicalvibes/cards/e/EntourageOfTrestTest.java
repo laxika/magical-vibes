@@ -39,7 +39,7 @@ class EntourageOfTrestTest extends BaseCardTest {
                 new BlockerAssignment(0, 0),
                 new BlockerAssignment(0, 1)));
 
-        assertThat(entourage.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(entourage)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

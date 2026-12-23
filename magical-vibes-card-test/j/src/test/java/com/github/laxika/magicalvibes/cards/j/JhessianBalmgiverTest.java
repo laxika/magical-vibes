@@ -124,7 +124,6 @@ class JhessianBalmgiverTest extends BaseCardTest {
         Permanent attacker = addReadyBalmgiver(player1);
         attacker.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
         target.addBlockingTargetId(attacker.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

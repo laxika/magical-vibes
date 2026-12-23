@@ -45,7 +45,7 @@ class MangarasEquityTest extends BaseCardTest {
     private Permanent addBlocker(Card creature) {
         Permanent blocker = addCreatureReady(player2, creature);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 
@@ -98,8 +98,8 @@ class MangarasEquityTest extends BaseCardTest {
     @DisplayName("A creature of the chosen color damaging a white creature you control is punished")
     void damageToWhiteCreatureReflected() {
         addEquity(player2, CardColor.RED);
-        Permanent blocker = addBlocker(new FemerefScouts());
         attackWith(new TalruumMinotaur());
+        Permanent blocker = addBlocker(new FemerefScouts());
 
         resolveCombatAndTriggers();
 
@@ -113,8 +113,8 @@ class MangarasEquityTest extends BaseCardTest {
     @DisplayName("Damage to a non-white creature you control is not punished")
     void damageToNonWhiteCreatureNotReflected() {
         addEquity(player2, CardColor.RED);
-        addBlocker(new WallOfRoots());
         Permanent attacker = attackWith(new TalruumMinotaur());
+        addBlocker(new WallOfRoots());
 
         resolveCombatAndTriggers();
 
@@ -125,8 +125,8 @@ class MangarasEquityTest extends BaseCardTest {
     @DisplayName("Damage to a white creature is reflected even if that creature dies")
     void damageToWhiteCreatureThatDiesIsReflected() {
         addEquity(player2, CardColor.RED);
-        addBlocker(new FemerefHealer());
         attackWith(new TalruumMinotaur());
+        addBlocker(new FemerefHealer());
 
         resolveCombatAndTriggers();
 

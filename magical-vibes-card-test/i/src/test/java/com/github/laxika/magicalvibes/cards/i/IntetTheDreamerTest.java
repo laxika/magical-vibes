@@ -106,7 +106,7 @@ class IntetTheDreamerTest extends BaseCardTest {
         Permanent intet = addAttackingIntet();
         Permanent blocker = addCreatureReady(player2, new GossamerPhantasm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Card topCard = new GossamerPhantasm();
         harness.setLibrary(player1, List.of(topCard));
 

@@ -159,7 +159,7 @@ class TrestleTrollTest extends BaseCardTest {
         assertThat(troll.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(troll.getId())).isZero();
         assertThat(troll.isBlocking()).isFalse();
-        assertThat(troll.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(troll)).isEmpty();
     }
 
     @Test

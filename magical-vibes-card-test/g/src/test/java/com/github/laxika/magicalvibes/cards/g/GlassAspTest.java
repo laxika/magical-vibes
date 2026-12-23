@@ -100,7 +100,7 @@ class GlassAspTest extends BaseCardTest {
         asp.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BenalishCavalry());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
         dealCombatDamageToPlayer2();

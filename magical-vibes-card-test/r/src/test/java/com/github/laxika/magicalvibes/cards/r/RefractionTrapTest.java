@@ -44,8 +44,8 @@ class RefractionTrapTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addAttacker(player2);
+        blockAttackerAt(blocker, 0);
         castForMana(player2.getId());
         harness.handlePermanentChosen(player1, attacker.getId());
 

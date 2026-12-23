@@ -169,7 +169,7 @@ class WastelandViperTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         viper.setBlocking(true);
-        viper.addBlockingTarget(0);
+        blockAttackerAt(viper, 0);
 
         resolveCombat();
 

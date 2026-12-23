@@ -69,10 +69,10 @@ class CallousGiantTest extends BaseCardTest {
     void preventsCombatDamageAtOrBelowThreshold() {
         Permanent giant = addCreatureReady(player1, new CallousGiant());
         giant.setBlocking(true);
-        giant.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AncientKavu());
         attacker.setAttacking(true);
+        blockAttackerAt(giant, 0);
 
         resolveCombat(player2);
 
@@ -88,7 +88,7 @@ class CallousGiantTest extends BaseCardTest {
         for (int i = 0; i < 2; i++) {
             Permanent blocker = addCreatureReady(player2, new AncientKavu());
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blockAttackerAt(blocker, 0);
         }
 
         resolveCombat(player1);
@@ -106,9 +106,9 @@ class CallousGiantTest extends BaseCardTest {
     void doesNotPreventFourCombatDamage() {
         Permanent giant = addCreatureReady(player1, new CallousGiant());
         giant.setBlocking(true);
-        giant.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new CallousGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(giant, 0);
 
         resolveCombat(player2);
 

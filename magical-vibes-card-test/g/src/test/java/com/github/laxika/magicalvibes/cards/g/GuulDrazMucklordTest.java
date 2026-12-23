@@ -109,7 +109,7 @@ class GuulDrazMucklordTest extends BaseCardTest {
         Permanent blockerPermanent = harness.addToBattlefieldAndReturn(player2, new KazanduStomper());
         blockerPermanent.setSummoningSick(false);
         blockerPermanent.setBlocking(true);
-        blockerPermanent.addBlockingTarget(0);
+        blockAttackerAt(blockerPermanent, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

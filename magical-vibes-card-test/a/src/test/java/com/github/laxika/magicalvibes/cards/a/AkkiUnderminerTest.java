@@ -132,7 +132,7 @@ class AkkiUnderminerTest extends BaseCardTest {
         underminer.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new JukaiMessenger());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addToBattlefield(player2, new CloudcrestLake());
 
         resolveCombat();

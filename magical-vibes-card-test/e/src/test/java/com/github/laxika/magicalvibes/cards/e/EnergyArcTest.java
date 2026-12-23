@@ -197,7 +197,7 @@ class EnergyArcTest extends BaseCardTest {
         creature.setToughness(toughness);
         Permanent perm = addCreatureReady(owner, creature);
         perm.setBlocking(true);
-        perm.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(perm, blockedAttackerIndex);
         return perm;
     }
 }

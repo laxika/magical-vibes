@@ -69,7 +69,7 @@ class DiscipleOfGraceTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent disciple = addCreatureReady(player2, new DiscipleOfGrace());
         disciple.setBlocking(true);
-        disciple.addBlockingTarget(0);
+        blockAttackerAt(disciple, 0);
 
         resolveCombat();
 
@@ -133,7 +133,7 @@ class DiscipleOfGraceTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent disciple = addCreatureReady(player2, new DiscipleOfGrace());
         disciple.setBlocking(true);
-        disciple.addBlockingTarget(0);
+        blockAttackerAt(disciple, 0);
 
         resolveCombat();
 

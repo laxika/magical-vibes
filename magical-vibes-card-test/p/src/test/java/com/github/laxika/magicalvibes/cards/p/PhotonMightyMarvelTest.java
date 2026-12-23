@@ -58,7 +58,7 @@ class PhotonMightyMarvelTest extends BaseCardTest {
         photon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new PhotonMightyMarvel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

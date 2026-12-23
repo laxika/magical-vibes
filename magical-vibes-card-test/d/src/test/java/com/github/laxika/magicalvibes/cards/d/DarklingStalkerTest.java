@@ -37,9 +37,9 @@ class DarklingStalkerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         stalker.setBlocking(true);
-        stalker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new DarklingStalker());
         attacker.setAttacking(true);
+        blockAttackerAt(stalker, 0);
 
         resolveCombat(player2);
 

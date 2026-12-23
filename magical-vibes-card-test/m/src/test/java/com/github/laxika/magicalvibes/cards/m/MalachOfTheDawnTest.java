@@ -46,13 +46,13 @@ class MalachOfTheDawnTest extends BaseCardTest {
         Permanent malach = addCreatureReady(player1, new MalachOfTheDawn());
         gd.addRegenerationShields(malach.getId(), 1);
         malach.setBlocking(true);
-        malach.addBlockingTarget(0);
 
         MalachOfTheDawn attackerCard = new MalachOfTheDawn();
         attackerCard.setPower(5);
         attackerCard.setToughness(5);
         Permanent attacker = addCreatureReady(player2, attackerCard);
         attacker.setAttacking(true);
+        blockAttackerAt(malach, 0);
 
         resolveCombat(player2);
 
@@ -102,15 +102,15 @@ class MalachOfTheDawnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         malach.setBlocking(true);
-        malach.addBlockingTarget(0);
         sphinx.setAttacking(true);
+        blockAttackerAt(malach, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Malach of the Dawn");
         harness.assertNotInGraveyard(player1, "Malach of the Dawn");
         assertThat(malach.isTapped()).isTrue();
         assertThat(malach.isBlocking()).isFalse();
-        assertThat(malach.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(malach)).isEmpty();
         assertThat(gd.regenerationShieldCount(malach.getId())).isZero();
         assertThat(malach.getMarkedDamage()).isZero();
         assertThat(sphinx.getMarkedDamage()).isEqualTo(2);

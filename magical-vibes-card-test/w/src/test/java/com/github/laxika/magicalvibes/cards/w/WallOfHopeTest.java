@@ -55,7 +55,7 @@ class WallOfHopeTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
+        blockAttackerAt(wall, 0);
 
         harness.setLife(player2, 10);
         resolveCombat();

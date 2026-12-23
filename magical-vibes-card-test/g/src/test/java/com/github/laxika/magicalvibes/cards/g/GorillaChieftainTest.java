@@ -63,10 +63,10 @@ class GorillaChieftainTest extends BaseCardTest {
         Permanent chieftain = addCreatureReady(player1, new GorillaChieftain());
         gd.addRegenerationShields(chieftain.getId(), 1);
         chieftain.setBlocking(true);
-        chieftain.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());
         attacker.setAttacking(true);
+        blockAttackerAt(chieftain, 0);
 
         resolveCombat(player2);
 
@@ -80,10 +80,10 @@ class GorillaChieftainTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent chieftain = addCreatureReady(player1, new GorillaChieftain());
         chieftain.setBlocking(true);
-        chieftain.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GorillaChieftain());
         attacker.setAttacking(true);
+        blockAttackerAt(chieftain, 0);
 
         resolveCombat(player2);
 
@@ -134,8 +134,8 @@ class GorillaChieftainTest extends BaseCardTest {
 
         assertThat(chieftain.isTapped()).isFalse();
         chieftain.setBlocking(true);
-        chieftain.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(chieftain, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Gorilla Chieftain");
@@ -143,7 +143,7 @@ class GorillaChieftainTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Gorilla Chieftain");
         assertThat(chieftain.isTapped()).isTrue();
         assertThat(chieftain.isBlocking()).isFalse();
-        assertThat(chieftain.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(chieftain)).isEmpty();
         assertThat(chieftain.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(chieftain.getId())).isZero();
     }

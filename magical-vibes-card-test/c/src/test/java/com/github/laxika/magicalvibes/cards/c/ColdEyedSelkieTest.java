@@ -65,7 +65,7 @@ class ColdEyedSelkieTest extends BaseCardTest {
         addAttackingSelkie(player1);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player1, new ArrayList<>(List.of(new Forest())));
 
         resolveCombatAndTrigger();

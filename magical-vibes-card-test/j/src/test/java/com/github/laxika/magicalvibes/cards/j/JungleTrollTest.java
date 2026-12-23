@@ -45,10 +45,10 @@ class JungleTrollTest extends BaseCardTest {
         Permanent troll = addCreatureReady(player1, new JungleTroll());
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new TalruumMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -62,10 +62,10 @@ class JungleTrollTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent troll = addCreatureReady(player1, new JungleTroll());
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new TalruumMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -100,9 +100,9 @@ class JungleTrollTest extends BaseCardTest {
         assertThat(troll.isTapped()).isFalse();
 
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new TalruumMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -112,6 +112,6 @@ class JungleTrollTest extends BaseCardTest {
         assertThat(troll.getMarkedDamage()).isZero();
         assertThat(troll.isTapped()).isTrue();
         assertThat(troll.isBlocking()).isFalse();
-        assertThat(troll.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(troll)).isEmpty();
     }
 }

@@ -183,6 +183,6 @@ class MortisDogsTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new PhyrexianHulk());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 }

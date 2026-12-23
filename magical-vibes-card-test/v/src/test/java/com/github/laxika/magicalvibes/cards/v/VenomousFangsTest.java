@@ -96,7 +96,7 @@ class VenomousFangsTest extends BaseCardTest {
         attachFangs(player2, source);
         source.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
 
         resolveCombat();
 

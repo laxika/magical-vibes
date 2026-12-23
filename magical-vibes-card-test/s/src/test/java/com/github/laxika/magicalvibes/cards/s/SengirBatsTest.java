@@ -28,7 +28,7 @@ class SengirBatsTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SeaSprite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -47,7 +47,7 @@ class SengirBatsTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SengirBats());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -76,7 +76,7 @@ class SengirBatsTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SeaSprite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         resolveAllTriggers();
@@ -95,7 +95,7 @@ class SengirBatsTest extends BaseCardTest {
         Permanent serf = findPermanents(player2, "Serf").getFirst();
         serf.setAttacking(true);
         bats.setBlocking(true);
-        bats.addBlockingTarget(gd.playerBattlefields.get(player2.getId()).indexOf(serf));
+        blockAttackerAt(bats, gd.playerBattlefields.get(player2.getId()).indexOf(serf));
 
         resolveCombat(player2);
         resolveAllTriggers();
@@ -128,7 +128,7 @@ class SengirBatsTest extends BaseCardTest {
         bats.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SengirBats());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -152,7 +152,7 @@ class SengirBatsTest extends BaseCardTest {
         bats.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Ornithopter());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.forceActivePlayer(player1);

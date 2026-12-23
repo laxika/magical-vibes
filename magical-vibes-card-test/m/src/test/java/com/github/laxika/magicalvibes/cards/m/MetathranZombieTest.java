@@ -46,10 +46,10 @@ class MetathranZombieTest extends BaseCardTest {
         Permanent zombie = addCreatureReady(player1, new MetathranZombie());
         gd.addRegenerationShields(zombie.getId(), 1);
         zombie.setBlocking(true);
-        zombie.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KavuTitan());
         attacker.setAttacking(true);
+        blockAttackerAt(zombie, 0);
 
         resolveCombat(player2);
 
@@ -62,10 +62,10 @@ class MetathranZombieTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent zombie = addCreatureReady(player1, new MetathranZombie());
         zombie.setBlocking(true);
-        zombie.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KavuTitan());
         attacker.setAttacking(true);
+        blockAttackerAt(zombie, 0);
 
         resolveCombat(player2);
 
@@ -112,9 +112,9 @@ class MetathranZombieTest extends BaseCardTest {
         harness.passBothPriorities();
 
         zombie.setBlocking(true);
-        zombie.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new KavuTitan());
         attacker.setAttacking(true);
+        blockAttackerAt(zombie, 0);
 
         resolveCombat(player2);
 
@@ -124,7 +124,7 @@ class MetathranZombieTest extends BaseCardTest {
         assertThat(zombie.isTapped()).isTrue();
         assertThat(zombie.getMarkedDamage()).isZero();
         assertThat(zombie.isBlocking()).isFalse();
-        assertThat(zombie.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(zombie)).isEmpty();
         harness.assertLife(player1, 20);
     }
 }

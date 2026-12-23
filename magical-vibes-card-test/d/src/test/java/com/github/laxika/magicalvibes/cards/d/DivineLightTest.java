@@ -69,7 +69,7 @@ class DivineLightTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player1, new GoblinLegionnaire());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castDivineLight();
         resolveCombat(player2);

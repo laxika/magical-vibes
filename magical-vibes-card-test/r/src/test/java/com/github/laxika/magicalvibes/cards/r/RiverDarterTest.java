@@ -84,6 +84,6 @@ class RiverDarterTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(attackerIndex);
+        assertThat(blockedPositions(blocker)).containsExactly(attackerIndex);
     }
 }

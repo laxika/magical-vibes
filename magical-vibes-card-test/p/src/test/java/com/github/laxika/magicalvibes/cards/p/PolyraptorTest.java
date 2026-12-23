@@ -125,7 +125,7 @@ class PolyraptorTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -152,9 +152,9 @@ class PolyraptorTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);

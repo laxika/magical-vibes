@@ -287,7 +287,7 @@ class AdeptWatershaperTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new AdeptWatershaper());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1); // Index 1 (Watershaper is 0, attacker is 1)
+        blockAttackerAt(blocker, 1); // Index 1 (Watershaper is 0, attacker is 1)
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -313,7 +313,6 @@ class AdeptWatershaperTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.tap(); // Represents tapping the blocker after it was legally declared.
 
         assertThat(gqs.hasKeyword(gd, blocker, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -322,6 +321,7 @@ class AdeptWatershaperTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new AdeptWatershaper());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

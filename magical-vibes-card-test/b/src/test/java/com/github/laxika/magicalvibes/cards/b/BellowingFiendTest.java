@@ -253,6 +253,6 @@ class BellowingFiendTest extends BaseCardTest {
     private void blockAttacker(Player blocker, Card blockerCard, int attackerIndex) {
         Permanent perm = addCreatureReady(blocker, blockerCard);
         perm.setBlocking(true);
-        perm.addBlockingTarget(attackerIndex);
+        blockAttackerAt(perm, attackerIndex);
     }
 }

@@ -233,7 +233,7 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
         // Add a blocker for the attacker
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0); // blocks attacker at index 0
+        blockAttackerAt(blocker, 0); // blocks attacker at index 0
 
         prepareDeclareBlockers(player1);
 
@@ -265,7 +265,7 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
         // Blocker blocks attacker at index 0
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers(player1);
 
@@ -291,7 +291,7 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new LlanowarElves());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers(player1);
 

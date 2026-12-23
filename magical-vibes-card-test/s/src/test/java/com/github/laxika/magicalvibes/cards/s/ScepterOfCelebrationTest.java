@@ -66,7 +66,7 @@ class ScepterOfCelebrationTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 2, player2.getId(), 2));
@@ -87,9 +87,9 @@ class ScepterOfCelebrationTest extends BaseCardTest {
         Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,

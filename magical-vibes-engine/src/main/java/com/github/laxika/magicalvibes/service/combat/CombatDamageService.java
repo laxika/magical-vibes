@@ -1183,9 +1183,7 @@ public class CombatDamageService {
             List<Integer> blockers = new ArrayList<>();
             for (int i = 0; i < defBf.size(); i++) {
                 Permanent blocker = defBf.get(i);
-                if (blocker.isBlocking()
-                        && (blocker.getBlockingTargetIds().contains(attacker.getId())
-                                || blocker.getBlockingTargets().contains(atkIdx))) {
+                if (blocker.isBlocking() && blocker.getBlockingTargetIds().contains(attacker.getId())) {
                     blockers.add(i);
                 }
             }
@@ -1340,7 +1338,7 @@ public class CombatDamageService {
                     CombatantStats blkStats = snap.defenderStats().get(blkIdx);
                     boolean blkParticipates = blkStats.participatesInDamagePhase(phase);
                     if (blkParticipates && !blkStats.assignsNoCombatDamage()) {
-                        int blkTargetCount = blk.getBlockingTargets().size();
+                        int blkTargetCount = blk.getBlockingTargetIds().size();
                         Map<UUID, Integer> blockerAssignment = gameData.combatDamageBlockerAssignments.get(blkIdx);
                         int assignedDmg;
                         if (blockerAssignment != null) {

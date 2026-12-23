@@ -121,7 +121,7 @@ class ScragnothTest extends BaseCardTest {
 
         Permanent blocker = addScragnoth(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -137,7 +137,7 @@ class ScragnothTest extends BaseCardTest {
 
         Permanent blocker = addScragnoth(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

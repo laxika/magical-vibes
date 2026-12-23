@@ -124,7 +124,7 @@ class MuzzleTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new JhovallQueen());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new Muzzle());
         aura.setAttachedTo(attacker.getId());
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -143,7 +143,7 @@ class MuzzleTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new JhovallQueen());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Muzzle());
         aura.setAttachedTo(blocker.getId());
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

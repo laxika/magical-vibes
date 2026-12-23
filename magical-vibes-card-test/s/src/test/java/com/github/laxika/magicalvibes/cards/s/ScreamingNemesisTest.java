@@ -92,7 +92,7 @@ class ScreamingNemesisTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         nemesis.setBlocking(true);
-        nemesis.addBlockingTarget(0);
+        blockAttackerAt(nemesis, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

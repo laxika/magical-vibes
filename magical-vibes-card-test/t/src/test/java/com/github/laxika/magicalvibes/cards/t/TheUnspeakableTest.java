@@ -81,7 +81,7 @@ class TheUnspeakableTest extends BaseCardTest {
         addAttackingUnspeakable(player1);
         Permanent blocker = addCreatureReady(player2, new CallousDeceiver());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         ConsumingVortex arcane = new ConsumingVortex();
         harness.setGraveyard(player1, List.of(arcane));
 
@@ -173,7 +173,7 @@ class TheUnspeakableTest extends BaseCardTest {
         addAttackingUnspeakable(player1);
         Permanent blocker = addCreatureReady(player2, new TheUnspeakable());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setGraveyard(player1, List.of(new ConsumingVortex()));
 
         resolveCombat();

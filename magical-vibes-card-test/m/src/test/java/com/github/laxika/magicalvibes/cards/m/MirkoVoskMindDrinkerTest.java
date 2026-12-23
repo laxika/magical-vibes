@@ -57,7 +57,7 @@ class MirkoVoskMindDrinkerTest extends BaseCardTest {
         addAttackingMirko(player1);
         Permanent blocker = addCreatureReady(player2, new WindDrake());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player2, List.of(new DimirGuildgate(), new DimirGuildgate(), new DimirGuildgate(), new DimirGuildgate()));
 
         resolveCombatAndTrigger();

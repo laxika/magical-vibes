@@ -53,7 +53,7 @@ class SwansOfBrynArgollTest extends BaseCardTest {
         Permanent swans = harness.addToBattlefieldAndReturn(player2, new SwansOfBrynArgoll());
         swans.setSummoningSick(false);
         swans.setBlocking(true);
-        swans.addBlockingTarget(0);
+        blockAttackerAt(swans, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

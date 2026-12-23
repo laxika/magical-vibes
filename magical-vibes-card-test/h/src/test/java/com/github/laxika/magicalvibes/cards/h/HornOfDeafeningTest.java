@@ -161,7 +161,7 @@ class HornOfDeafeningTest extends BaseCardTest {
     private Permanent addBlocker(Player owner) {
         Permanent blocker = addCreature(owner);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 }

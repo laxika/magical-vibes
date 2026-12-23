@@ -38,7 +38,7 @@ class KnightOfSorrowsTest extends BaseCardTest {
         ));
 
         assertThat(knight.isBlocking()).isTrue();
-        assertThat(knight.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(knight)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

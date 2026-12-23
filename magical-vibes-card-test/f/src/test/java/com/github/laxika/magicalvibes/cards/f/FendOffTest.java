@@ -95,7 +95,7 @@ class FendOffTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2);
         Permanent blocker = addCreatureReady(player1, new CinderSeer());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         castFendOff(attacker);
 
         resolveCombat(player2);
@@ -111,7 +111,7 @@ class FendOffTest extends BaseCardTest {
         addAttacker(player2);
         Permanent blocker = addCreatureReady(player1, new CinderSeer());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         castFendOff(blocker);
 
         resolveCombat(player2);

@@ -39,7 +39,7 @@ class DawnElementalTest extends BaseCardTest {
 
         elemental.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -72,7 +72,7 @@ class DawnElementalTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player2, new DawnElemental());
         attacker.setAttacking(true);
         elemental.setBlocking(true);
-        elemental.addBlockingTarget(0);
+        blockAttackerAt(elemental, 0);
 
         resolveCombat();
 

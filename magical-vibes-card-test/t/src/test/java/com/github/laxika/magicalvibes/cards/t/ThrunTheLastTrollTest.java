@@ -146,10 +146,10 @@ class ThrunTheLastTrollTest extends BaseCardTest {
         Permanent thrunPerm = addCreatureReady(player1, new ThrunTheLastTroll());
         gd.addRegenerationShields(thrunPerm.getId(), 1);
         thrunPerm.setBlocking(true);
-        thrunPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new QuilledSlagwurm());
         attacker.setAttacking(true);
+        blockAttackerAt(thrunPerm, 0);
 
         resolveCombat(player2);
 
@@ -164,10 +164,10 @@ class ThrunTheLastTrollTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent thrunPerm = addCreatureReady(player1, new ThrunTheLastTroll());
         thrunPerm.setBlocking(true);
-        thrunPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new QuilledSlagwurm());
         attacker.setAttacking(true);
+        blockAttackerAt(thrunPerm, 0);
 
         resolveCombat(player2);
 

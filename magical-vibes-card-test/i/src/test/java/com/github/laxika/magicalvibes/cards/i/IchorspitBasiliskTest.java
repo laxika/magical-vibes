@@ -35,7 +35,7 @@ class IchorspitBasiliskTest extends BaseCardTest {
 
         Permanent basilisk = addCreatureReady(player2, new IchorspitBasilisk());
         basilisk.setBlocking(true);
-        basilisk.addBlockingTarget(0);
+        blockAttackerAt(basilisk, 0);
 
         resolveCombat();
 
@@ -78,7 +78,7 @@ class IchorspitBasiliskTest extends BaseCardTest {
         basilisk.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HillGiant());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -32,7 +32,7 @@ class InnerSanctumTest extends BaseCardTest {
     private Permanent addBlocker(Player controller, int blockingTarget) {
         Permanent blocker = addCreatureReady(controller, new CloudDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockingTarget);
+        blockAttackerAt(blocker, blockingTarget);
         return blocker;
     }
 
@@ -51,8 +51,8 @@ class InnerSanctumTest extends BaseCardTest {
     @DisplayName("Combat damage to a creature you control is prevented too")
     void preventsCombatDamage() {
         harness.addToBattlefield(player1, new InnerSanctum());
-        Permanent blocker = addBlocker(player1, 0);
         addAttacker(player2);
+        Permanent blocker = addBlocker(player1, 0);
 
         resolveCombat(player2);
 

@@ -95,7 +95,7 @@ class SubdueTest extends BaseCardTest {
         attacker.setAttackTarget(player1.getId());
         Permanent blocker = addCreatureReady(player1, new AzureDrake());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castSubdue(blocker);
         harness.forceActivePlayer(player2);

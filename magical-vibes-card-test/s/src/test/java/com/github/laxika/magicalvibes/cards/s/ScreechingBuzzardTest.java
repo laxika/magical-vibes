@@ -76,7 +76,7 @@ class ScreechingBuzzardTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(defender, new AvenSoulgazer());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat(attacker);
     }

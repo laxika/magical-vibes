@@ -31,7 +31,6 @@ class TwoHeadedCerberusTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new SatyrRambler());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
 
         resolveCombat();
@@ -49,7 +48,7 @@ class TwoHeadedCerberusTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -90,7 +90,7 @@ class DimirCutpurseTest extends BaseCardTest {
         addAttackingCutpurse(player1);
         Permanent blocker = addCreatureReady(player2, new GoblinSpelunkers());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

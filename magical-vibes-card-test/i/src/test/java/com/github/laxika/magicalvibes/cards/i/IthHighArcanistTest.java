@@ -180,7 +180,7 @@ class IthHighArcanistTest extends BaseCardTest {
         bears.setToughness(toughness);
         Permanent blocker = addCreatureReady(owner, bears);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(blocker, blockedAttackerIndex);
         return blocker;
     }
 }

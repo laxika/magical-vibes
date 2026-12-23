@@ -41,7 +41,7 @@ class DeathbloomGardenerTest extends BaseCardTest {
         gardener.setAttacking(true);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -104,7 +104,7 @@ class DeathbloomGardenerTest extends BaseCardTest {
         Permanent gardener = harness.addToBattlefieldAndReturn(player2, new DeathbloomGardener());
         attacker.setAttacking(true);
         gardener.setBlocking(true);
-        gardener.addBlockingTarget(0);
+        blockAttackerAt(gardener, 0);
 
         resolveCombat();
 

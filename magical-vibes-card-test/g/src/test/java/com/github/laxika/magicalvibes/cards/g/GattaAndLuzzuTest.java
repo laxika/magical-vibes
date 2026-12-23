@@ -40,11 +40,11 @@ class GattaAndLuzzuTest extends BaseCardTest {
 
         target.setSummoningSick(false);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(target, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

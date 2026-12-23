@@ -25,7 +25,7 @@ class StomperCubTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new NestInvader());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

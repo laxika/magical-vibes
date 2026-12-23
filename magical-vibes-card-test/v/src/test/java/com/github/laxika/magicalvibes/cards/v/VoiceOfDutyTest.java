@@ -99,7 +99,7 @@ class VoiceOfDutyTest extends BaseCardTest {
 
         Permanent voice = addCreatureReady(player2, new VoiceOfDuty());
         voice.setBlocking(true);
-        voice.addBlockingTarget(0);
+        blockAttackerAt(voice, 0);
 
         resolveCombat();
 
@@ -115,7 +115,7 @@ class VoiceOfDutyTest extends BaseCardTest {
 
         Permanent voice = addCreatureReady(player2, new VoiceOfDuty());
         voice.setBlocking(true);
-        voice.addBlockingTarget(0);
+        blockAttackerAt(voice, 0);
 
         resolveCombat();
 

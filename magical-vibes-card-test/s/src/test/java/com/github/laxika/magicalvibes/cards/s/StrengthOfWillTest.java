@@ -48,7 +48,7 @@ class StrengthOfWillTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new FugitiveWizard());
         attacker.setAttacking(true);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
+        blockAttackerAt(bears, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();

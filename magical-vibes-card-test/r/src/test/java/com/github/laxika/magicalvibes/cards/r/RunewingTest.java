@@ -48,11 +48,11 @@ class RunewingTest extends BaseCardTest {
         Permanent runewing = harness.addToBattlefieldAndReturn(player1, new Runewing());
         runewing.setSummoningSick(false);
         runewing.setBlocking(true);
-        runewing.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CentaurHealer());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(runewing, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -75,11 +75,11 @@ class RunewingTest extends BaseCardTest {
         Permanent runewing = harness.addToBattlefieldAndReturn(player1, new Runewing());
         runewing.setSummoningSick(false);
         runewing.setBlocking(true);
-        runewing.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new SellerOfSongbirds());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(runewing, 0);
 
         int handSizeBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 

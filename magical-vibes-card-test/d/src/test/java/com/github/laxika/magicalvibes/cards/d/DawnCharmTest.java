@@ -27,7 +27,7 @@ class DawnCharmTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setHand(player1, List.of(new DawnCharm()));
         addWhiteMana();

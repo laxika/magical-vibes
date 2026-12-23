@@ -23,10 +23,10 @@ class DarkslickDrakeTest extends BaseCardTest {
     void diesInCombatAsBlockerDrawsCard() {
         Permanent drakePerm = addCreatureReady(player1, new DarkslickDrake());
         drakePerm.setBlocking(true);
-        drakePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new SteelHellkite());
         attacker.setAttacking(true);
+        blockAttackerAt(drakePerm, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -55,7 +55,7 @@ class DarkslickDrakeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SteelHellkite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -111,11 +111,11 @@ class DarkslickDrakeTest extends BaseCardTest {
     void survivesNoCombatDeathTrigger() {
         Permanent drakePerm = addCreatureReady(player1, new DarkslickDrake());
         drakePerm.setBlocking(true);
-        drakePerm.addBlockingTarget(0);
 
         // 2/2 attacker — Drake (2/4) survives
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(drakePerm, 0);
 
         resolveCombat(player2);
 

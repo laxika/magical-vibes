@@ -56,7 +56,7 @@ class HoldAtBayTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();

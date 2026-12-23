@@ -264,7 +264,7 @@ class EbonyHorseTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(owner, bears);
         perm.setSummoningSick(false);
         perm.setBlocking(true);
-        perm.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(perm, blockedAttackerIndex);
         return perm;
     }
 }

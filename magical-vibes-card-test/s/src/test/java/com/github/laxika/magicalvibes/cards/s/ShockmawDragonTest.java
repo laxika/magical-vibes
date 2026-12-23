@@ -41,7 +41,7 @@ class ShockmawDragonTest extends BaseCardTest {
         dragon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MindscourDragon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent damagedPlayersCreature = addCreatureReady(player2, new FrontierMastodon());
 
         resolveCombat();

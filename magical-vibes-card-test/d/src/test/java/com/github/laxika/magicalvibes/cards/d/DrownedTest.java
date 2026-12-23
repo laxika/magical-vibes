@@ -44,10 +44,10 @@ class DrownedTest extends BaseCardTest {
         Permanent drowned = addCreatureReady(player1, new Drowned());
         gd.addRegenerationShields(drowned.getId(), 1);
         drowned.setBlocking(true);
-        drowned.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new Drowned());
         attacker.setAttacking(true);
+        blockAttackerAt(drowned, 0);
 
         resolveCombat(player2);
 

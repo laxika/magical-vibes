@@ -64,7 +64,7 @@ class LuminousGuardianTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, 1)
         ));
 
-        assertThat(guardian.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(guardian)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -134,7 +134,7 @@ class LuminousGuardianTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, 2)
         ));
 
-        assertThat(guardian.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(guardian)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

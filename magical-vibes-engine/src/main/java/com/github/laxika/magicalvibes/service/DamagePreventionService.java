@@ -2676,22 +2676,7 @@ public class DamagePreventionService {
                 && gameQueryService.isCreature(gameData, source)
                 && source.isAttacking()
                 && !source.isBlockedWithoutBlockers()
-                && !gameQueryService.isBlockedByAnyCreature(gameData, source)
-                && !isBlockedByIndex(gameData, source);
-    }
-
-    /** A blocker records the attacker it blocks by index on the active player's battlefield (banding). */
-    private static boolean isBlockedByIndex(GameData gameData, Permanent attacker) {
-        int attackerIndex = gameData.playerBattlefields.getOrDefault(gameData.activePlayerId, List.of())
-                .indexOf(attacker);
-        if (attackerIndex < 0) return false;
-        for (var entry : gameData.playerBattlefields.entrySet()) {
-            if (entry.getKey().equals(gameData.activePlayerId)) continue;
-            for (Permanent blocker : entry.getValue()) {
-                if (blocker.isBlocking() && blocker.getBlockingTargets().contains(attackerIndex)) return true;
-            }
-        }
-        return false;
+                && !gameQueryService.isBlockedByAnyCreature(gameData, source);
     }
 
     public boolean isColorDamagePreventedForTarget(GameData gameData, UUID targetId, Set<CardColor> sourceColors) {

@@ -44,9 +44,9 @@ class SporeCrawlerTest extends BaseCardTest {
     void diesInCombatAsBlockerDrawsCard() {
         Permanent crawlerPerm = addCreatureReady(player1, new SporeCrawler());
         crawlerPerm.setBlocking(true);
-        crawlerPerm.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new FlourishingHunter());
         attacker.setAttacking(true);
+        blockAttackerAt(crawlerPerm, 0);
 
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();

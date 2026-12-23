@@ -90,10 +90,10 @@ class SkeletalChangelingTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new SkeletalChangeling());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WoodlandChangeling());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -107,10 +107,10 @@ class SkeletalChangelingTest extends BaseCardTest {
     void diesWithoutRegenerationShieldInCombat() {
         Permanent perm = addCreatureReady(player1, new SkeletalChangeling());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WoodlandChangeling());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -169,9 +169,9 @@ class SkeletalChangelingTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(changeling.getId())).isEqualTo(2);
 
         changeling.setBlocking(true);
-        changeling.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new WoodlandChangeling());
         attacker.setAttacking(true);
+        blockAttackerAt(changeling, 0);
 
         resolveCombat(player2);
 
@@ -179,7 +179,7 @@ class SkeletalChangelingTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(changeling.getId())).isEqualTo(1);
         assertThat(changeling.isTapped()).isTrue();
         assertThat(changeling.isBlocking()).isFalse();
-        assertThat(changeling.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(changeling)).isEmpty();
         assertThat(changeling.getMarkedDamage()).isZero();
     }
 

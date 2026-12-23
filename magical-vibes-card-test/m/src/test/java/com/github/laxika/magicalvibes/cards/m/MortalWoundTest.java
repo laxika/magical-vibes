@@ -123,7 +123,7 @@ class MortalWoundTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();

@@ -58,7 +58,7 @@ class IonasBlessingTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, secondAttackerIndex)
         ));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(
                 firstAttackerIndex, secondAttackerIndex);
     }
 
@@ -114,7 +114,7 @@ class IonasBlessingTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, firstIndex),
                 new BlockerAssignment(blockerIndex, secondIndex)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(firstIndex, secondIndex);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(firstIndex, secondIndex);
     }
 
     @Test
@@ -159,6 +159,6 @@ class IonasBlessingTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player2.getId()).add(secondAura);
         gs.declareBlockers(gd, player2, blocks);
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 }

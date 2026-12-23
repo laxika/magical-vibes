@@ -108,7 +108,7 @@ class UnquestionedAuthorityTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GiantWarthog());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         enchant(creature);
 
         resolveCombat();

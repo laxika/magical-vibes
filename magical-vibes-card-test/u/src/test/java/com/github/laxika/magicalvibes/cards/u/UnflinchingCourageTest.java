@@ -98,7 +98,7 @@ class UnflinchingCourageTest extends BaseCardTest {
         attachCourage(player1, attacker);
         Permanent blocker = addCreatureReady(player2, new KraulWarrior());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 10);
         harness.setLife(player2, 10);
 

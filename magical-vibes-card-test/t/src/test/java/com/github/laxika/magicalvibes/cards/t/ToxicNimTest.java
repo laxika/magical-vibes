@@ -133,11 +133,11 @@ class ToxicNimTest extends BaseCardTest {
         Permanent nimPerm = addToxicNimReady(player1);
         gd.addRegenerationShields(nimPerm.getId(), 1);
         nimPerm.setBlocking(true);
-        nimPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(nimPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -162,11 +162,11 @@ class ToxicNimTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent nimPerm = addToxicNimReady(player1);
         nimPerm.setBlocking(true);
-        nimPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(nimPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -205,10 +205,10 @@ class ToxicNimTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.regenerationShieldCount(blocker.getId())).isEqualTo(1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addToxicNimReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

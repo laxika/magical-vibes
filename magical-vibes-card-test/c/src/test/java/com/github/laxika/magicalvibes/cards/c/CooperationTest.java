@@ -86,9 +86,9 @@ class CooperationTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         bandingBlocker.setBlocking(true);
-        bandingBlocker.addBlockingTarget(0);
+        blockAttackerAt(bandingBlocker, 0);
         plainBlocker.setBlocking(true);
-        plainBlocker.addBlockingTarget(0);
+        blockAttackerAt(plainBlocker, 0);
 
         resolveCombat();
 

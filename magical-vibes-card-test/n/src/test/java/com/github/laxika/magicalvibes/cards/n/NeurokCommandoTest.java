@@ -73,7 +73,7 @@ class NeurokCommandoTest extends BaseCardTest {
         // 4/4 blocker kills the 2/1 Commando
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

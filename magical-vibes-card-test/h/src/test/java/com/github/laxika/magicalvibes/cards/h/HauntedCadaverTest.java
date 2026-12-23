@@ -74,7 +74,7 @@ class HauntedCadaverTest extends BaseCardTest {
         addAttacker();
         Permanent blocker = addCreatureReady(player2, new HauntedCadaver());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

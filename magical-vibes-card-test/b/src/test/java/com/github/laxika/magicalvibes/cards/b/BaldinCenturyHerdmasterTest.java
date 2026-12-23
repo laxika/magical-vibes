@@ -61,7 +61,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         Permanent blocker = addReadyStats(player2, 1, 4);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(indexOf(player1, attacker));
+        blockAttackerAt(blocker, indexOf(player1, attacker));
 
         beginCombatDamage(player1);
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         Permanent blocker = addReadyStats(player1, 1, 5);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(indexOf(player2, attacker));
+        blockAttackerAt(blocker, indexOf(player2, attacker));
 
         beginCombatDamage(player2);
         harness.passBothPriorities();
@@ -168,7 +168,7 @@ class BaldinCenturyHerdmasterTest extends BaseCardTest {
         Permanent blocker = addReadyStats(player2, 1, 4);
         baldin.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(indexOf(player1, baldin));
+        blockAttackerAt(blocker, indexOf(player1, baldin));
 
         beginCombatDamage(player1);
         harness.passBothPriorities();

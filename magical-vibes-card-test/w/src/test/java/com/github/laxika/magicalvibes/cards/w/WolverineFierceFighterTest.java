@@ -62,7 +62,7 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         wolverine.setAttacking(true);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
+        blockAttackerAt(bears, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -120,9 +120,9 @@ class WolverineFierceFighterTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new GrizzlyBears());
         wolverine.setAttacking(true);
         first.setBlocking(true);
-        first.addBlockingTarget(0);
+        blockAttackerAt(first, 0);
         second.setBlocking(true);
-        second.addBlockingTarget(0);
+        blockAttackerAt(second, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

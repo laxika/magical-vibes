@@ -46,7 +46,7 @@ class AvengingArrowTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player1, new ProdigalSorcerer());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         dealCombatDamage(player2, bears);
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player1, "Prodigal Sorcerer");

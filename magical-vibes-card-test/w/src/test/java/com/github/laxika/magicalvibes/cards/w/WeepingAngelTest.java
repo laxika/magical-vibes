@@ -131,7 +131,7 @@ class WeepingAngelTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new WeepingAngel());
         angel.setBlocking(true);
-        angel.addBlockingTarget(0);
+        blockAttackerAt(angel, 0);
         harness.setLibrary(player1, List.of(new MindStone()));
 
         resolveWeepingAngelCombat();
@@ -173,7 +173,7 @@ class WeepingAngelTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player, blockerCard);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 

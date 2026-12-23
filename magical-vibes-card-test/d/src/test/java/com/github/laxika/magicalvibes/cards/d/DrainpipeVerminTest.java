@@ -39,11 +39,11 @@ class DrainpipeVerminTest extends BaseCardTest {
         Permanent vermin = harness.addToBattlefieldAndReturn(player1, new DrainpipeVermin());
         vermin.setSummoningSick(false);
         vermin.setBlocking(true);
-        vermin.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new AxebaneStag());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(vermin, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

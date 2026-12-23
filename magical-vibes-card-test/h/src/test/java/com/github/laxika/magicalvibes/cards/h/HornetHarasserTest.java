@@ -31,7 +31,7 @@ class HornetHarasserTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new LowlandOaf());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 
     @Test
@@ -158,7 +158,7 @@ class HornetHarasserTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new WoodlandChangeling());
         harasser.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

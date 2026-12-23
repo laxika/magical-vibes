@@ -77,7 +77,7 @@ class SkeletalVampireTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GiantSolifuge());
         attacker.setAttacking(true);
         vampire.setBlocking(true);
-        vampire.addBlockingTarget(0);
+        blockAttackerAt(vampire, 0);
 
         resolveCombat(player2);
         harness.handleCombatDamageAssigned(player2, 0, Map.of(

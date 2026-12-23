@@ -68,7 +68,7 @@ class ErdwalRipperTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

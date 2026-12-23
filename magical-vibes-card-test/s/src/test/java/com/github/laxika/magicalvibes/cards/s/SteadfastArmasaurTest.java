@@ -273,7 +273,6 @@ class SteadfastArmasaurTest extends BaseCardTest {
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
         int armasaurIndex = gd.playerBattlefields.get(player1.getId()).indexOf(armasaur);
-        blocker.addBlockingTarget(armasaurIndex);
         blocker.addBlockingTargetId(armasaur.getId());
 
         harness.forceActivePlayer(player1);
@@ -290,7 +289,6 @@ class SteadfastArmasaurTest extends BaseCardTest {
 
         armasaur.setBlocking(true);
         int attackerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(attacker);
-        armasaur.addBlockingTarget(attackerIndex);
         armasaur.addBlockingTargetId(attacker.getId());
 
         harness.forceActivePlayer(player2);

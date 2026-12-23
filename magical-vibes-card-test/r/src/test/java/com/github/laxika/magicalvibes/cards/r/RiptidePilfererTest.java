@@ -42,7 +42,7 @@ class RiptidePilfererTest extends BaseCardTest {
         addAttackingPilferer(player1);
         Permanent blocker = addCreatureReady(player2, new HedgeTroll());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new HedgeTroll()));
 
         resolveCombat();

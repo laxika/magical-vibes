@@ -249,7 +249,7 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         outcast.setAttacking(true);
         Permanent titan = addCreatureReady(player2, new SunTitan());
         titan.setBlocking(true);
-        titan.addBlockingTarget(0);
+        blockAttackerAt(titan, 0);
         return outcast;
     }
 

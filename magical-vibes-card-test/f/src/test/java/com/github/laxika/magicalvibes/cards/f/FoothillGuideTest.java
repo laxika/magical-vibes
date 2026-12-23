@@ -44,7 +44,7 @@ class FoothillGuideTest extends BaseCardTest {
 
         Permanent guide = addCreatureReady(player2, new FoothillGuide());
         guide.setBlocking(true);
-        guide.addBlockingTarget(0);
+        blockAttackerAt(guide, 0);
 
         resolveCombat(player1);
 
@@ -74,7 +74,7 @@ class FoothillGuideTest extends BaseCardTest {
 
         Permanent guide = addCreatureReady(player2, new FoothillGuide());
         guide.setBlocking(true);
-        guide.addBlockingTarget(0);
+        blockAttackerAt(guide, 0);
 
         resolveCombat(player1);
 
@@ -119,9 +119,9 @@ class FoothillGuideTest extends BaseCardTest {
         Permanent guide = findPermanent(player1, "Foothill Guide");
         assertThat(guide.isFaceDown()).isTrue();
         guide.setBlocking(true);
-        guide.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GoblinSledder());
         attacker.setAttacking(true);
+        blockAttackerAt(guide, 0);
 
         resolveCombat(player2);
 

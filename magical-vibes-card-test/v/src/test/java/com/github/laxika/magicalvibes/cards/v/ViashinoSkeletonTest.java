@@ -96,11 +96,11 @@ class ViashinoSkeletonTest extends BaseCardTest {
         Permanent skeleton = addSkeletonReady(player1);
         gd.addRegenerationShields(skeleton.getId(), 1);
         skeleton.setBlocking(true);
-        skeleton.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CylianElf());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(skeleton, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -117,11 +117,11 @@ class ViashinoSkeletonTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent skeleton = addSkeletonReady(player1);
         skeleton.setBlocking(true);
-        skeleton.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CylianElf());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(skeleton, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -184,10 +184,10 @@ class ViashinoSkeletonTest extends BaseCardTest {
 
         assertThat(skeleton.isTapped()).isFalse();
         skeleton.setBlocking(true);
-        skeleton.addBlockingTarget(0);
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CylianElf());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(skeleton, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

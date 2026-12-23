@@ -96,7 +96,7 @@ class TheBruteTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
+        blockAttackerAt(bears, 0);
         resolveCombat(player1);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");

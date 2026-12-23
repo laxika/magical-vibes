@@ -123,11 +123,11 @@ class CudgelTrollTest extends BaseCardTest {
         Permanent trollPerm = addCudgelTrollReady(player1);
         gd.addRegenerationShields(trollPerm.getId(), 1);
         trollPerm.setBlocking(true);
-        trollPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CudgelTroll());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(trollPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -147,11 +147,11 @@ class CudgelTrollTest extends BaseCardTest {
     void diesWithoutRegenerationShieldInCombat() {
         Permanent trollPerm = addCudgelTrollReady(player1);
         trollPerm.setBlocking(true);
-        trollPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CudgelTroll());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(trollPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -168,11 +168,11 @@ class CudgelTrollTest extends BaseCardTest {
     void survivesNonLethalCombatDamage() {
         Permanent trollPerm = addCudgelTrollReady(player1);
         trollPerm.setBlocking(true);
-        trollPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(trollPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -100,7 +100,7 @@ class ThrummingbirdTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0); // Thrummingbird is at index 0
+        blockAttackerAt(blocker, 0); // Thrummingbird is at index 0
 
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);

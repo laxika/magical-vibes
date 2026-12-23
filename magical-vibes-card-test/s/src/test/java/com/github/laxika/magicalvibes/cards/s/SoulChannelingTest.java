@@ -139,9 +139,9 @@ class SoulChannelingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         creature.setBlocking(true);
-        creature.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new FreshVolunteers());
         attacker.setAttacking(true);
+        blockAttackerAt(creature, 0);
 
         resolveCombat(player2);
 

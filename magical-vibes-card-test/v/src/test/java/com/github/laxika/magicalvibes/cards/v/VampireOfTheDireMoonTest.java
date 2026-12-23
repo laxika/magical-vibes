@@ -21,7 +21,7 @@ class VampireOfTheDireMoonTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new CentaurCourser());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -53,7 +53,7 @@ class VampireOfTheDireMoonTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent vampire = addCreatureReady(player2, new VampireOfTheDireMoon());
         vampire.setBlocking(true);
-        vampire.addBlockingTarget(0);
+        blockAttackerAt(vampire, 0);
 
         resolveCombat();
 
@@ -73,7 +73,7 @@ class VampireOfTheDireMoonTest extends BaseCardTest {
         vampire.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CentaurCourser());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -57,12 +57,12 @@ class OdiousTrowTest extends BaseCardTest {
         Permanent trow = addOdiousTrowReady(player1);
         gd.addRegenerationShields(trow.getId(), 1);
         trow.setBlocking(true);
-        trow.addBlockingTarget(0);
 
         // 4-power attacker deals lethal to the 1/1 Trow
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CudgelTroll());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(trow, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -81,11 +81,11 @@ class OdiousTrowTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent trow = addOdiousTrowReady(player1);
         trow.setBlocking(true);
-        trow.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CudgelTroll());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(trow, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -102,7 +102,6 @@ class OdiousTrowTest extends BaseCardTest {
     void shieldCreationDoesNotRegenerateImmediately() {
         Permanent trow = addOdiousTrowReady(player1);
         trow.setBlocking(true);
-        trow.addBlockingTarget(0);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);

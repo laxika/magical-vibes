@@ -139,7 +139,7 @@ class CorruptedConscienceTest extends BaseCardTest {
         // Player2 blocks with a creature
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker, attackerIndex);
 
         resolveCombat();
 
@@ -257,7 +257,7 @@ class CorruptedConscienceTest extends BaseCardTest {
         creature.setSummoningSick(false);
         creature.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(creature));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(creature));
         resolveCombat();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);

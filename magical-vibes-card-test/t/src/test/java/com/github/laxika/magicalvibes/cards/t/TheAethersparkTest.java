@@ -171,7 +171,7 @@ class TheAethersparkTest extends BaseCardTest {
         creature.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BrightfieldMustang());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(battlefieldIndex(player1, creature));
+        blockAttackerAt(blocker, battlefieldIndex(player1, creature));
 
         resolveCombat();
         harness.passBothPriorities();

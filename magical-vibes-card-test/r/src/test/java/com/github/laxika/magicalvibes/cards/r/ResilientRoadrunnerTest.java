@@ -46,7 +46,7 @@ class ResilientRoadrunnerTest extends BaseCardTest {
 
         Permanent roadrunner = addCreatureReady(player2, new ResilientRoadrunner());
         roadrunner.setBlocking(true);
-        roadrunner.addBlockingTarget(0);
+        blockAttackerAt(roadrunner, 0);
 
         resolveCombat();
 

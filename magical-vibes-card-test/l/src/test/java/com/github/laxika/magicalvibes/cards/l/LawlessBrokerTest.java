@@ -33,7 +33,7 @@ class LawlessBrokerTest extends BaseCardTest {
         blockerPerm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         blockerPerm.setSummoningSick(false);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

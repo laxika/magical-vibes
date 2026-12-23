@@ -173,7 +173,7 @@ class DiregrafEscortTest extends BaseCardTest {
         zombie.setSummoningSick(false);
         zombie.setAttacking(true);
         escort.setBlocking(true);
-        escort.addBlockingTarget(0);
+        blockAttackerAt(escort, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 

@@ -40,7 +40,7 @@ class CoverOfWinterTest extends BaseCardTest {
         Permanent blockedAttacker = addAttacker(player2);
         Permanent unblockedAttacker = addAttacker(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -135,7 +135,7 @@ class CoverOfWinterTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new PanglacialWurm());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
 
         resolveCombat(player2);
@@ -187,7 +187,7 @@ class CoverOfWinterTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1);
         Permanent blocker = addReadyCreature(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat(player1);
 

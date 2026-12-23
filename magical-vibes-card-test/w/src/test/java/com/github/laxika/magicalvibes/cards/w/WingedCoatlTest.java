@@ -93,7 +93,7 @@ class WingedCoatlTest extends BaseCardTest {
         coatl.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new AirElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -123,7 +123,7 @@ class WingedCoatlTest extends BaseCardTest {
 
         Permanent coatl = addCreatureReady(player2, new WingedCoatl());
         coatl.setBlocking(true);
-        coatl.addBlockingTarget(0);
+        blockAttackerAt(coatl, 0);
 
         resolveCombat();
 

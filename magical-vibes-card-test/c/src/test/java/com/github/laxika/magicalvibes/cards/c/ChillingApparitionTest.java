@@ -52,7 +52,7 @@ class ChillingApparitionTest extends BaseCardTest {
         apparition.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BogElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -86,7 +86,7 @@ class ChillingApparitionTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BogElemental(), new BogElemental()));
         Permanent blocker = addCreatureReady(player2, new BogElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

@@ -81,7 +81,7 @@ class SpiritLinkTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -103,7 +103,7 @@ class SpiritLinkTest extends BaseCardTest {
         // Player2 blocks with 2/2 that has Spirit Link
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         attachSpiritLink(player2, blocker);
 
         resolveCombat();
@@ -130,7 +130,7 @@ class SpiritLinkTest extends BaseCardTest {
         // Player2 blocks with a 2/2 — attacker deals damage to blocker, not to player
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

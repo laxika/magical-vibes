@@ -123,7 +123,6 @@ class KhrnTheBetrayerTest extends BaseCardTest {
         kharn.setAttacking(true);
         kharn.setAttackTarget(player2.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(kharn.getId());
 
         resolveCombat();

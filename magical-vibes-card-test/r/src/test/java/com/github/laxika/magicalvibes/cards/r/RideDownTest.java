@@ -136,7 +136,7 @@ class RideDownTest extends BaseCardTest {
 
         blocker.setBlocking(false);
         blocker.getBlockingTargetIds().clear();
-        blocker.getBlockingTargets().clear();
+        blocker.getBlockingTargetIds().clear();
         attacker.setBlockedWithoutBlockers(true);
         harness.passBothPriorities();
 

@@ -37,7 +37,7 @@ class SwarmSaboteurTest extends BaseCardTest {
         saboteur.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SwarmSaboteur());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -83,7 +83,7 @@ class SwarmSaboteurTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new SwarmSaboteur());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

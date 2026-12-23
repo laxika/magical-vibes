@@ -82,7 +82,7 @@ class NightveilSpecterTest extends BaseCardTest {
         Permanent specter = addAttackingSpecter(player1);
         Permanent blocker = addCreatureReady(player2, new CloudfinRaptor());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player2, List.of(new CloudfinRaptor(), new CloudfinRaptor(), new CloudfinRaptor()));
 
         resolveCombatAndTrigger();

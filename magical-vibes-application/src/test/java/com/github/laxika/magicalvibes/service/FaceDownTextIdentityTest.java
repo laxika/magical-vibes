@@ -174,7 +174,6 @@ class FaceDownTextIdentityTest extends BaseCardTest {
         attacker.setAttackTarget(player1.getId());
         for (Permanent blocker : List.of(first, second)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
             blocker.addBlockingTargetId(attacker.getId());
         }
         resolveCombat(player2);

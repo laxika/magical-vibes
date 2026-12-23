@@ -34,7 +34,7 @@ class ArmoredTransportTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(controller, card);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockingTarget);
+        blockAttackerAt(blocker, blockingTarget);
         return blocker;
     }
 
@@ -43,7 +43,6 @@ class ArmoredTransportTest extends BaseCardTest {
     void preventsDamageFromItsBlocker() {
         Permanent transport = addAttacker(player1, new ArmoredTransport());
         Permanent blocker = addBlocker(player2, new GrizzlyBears(), 0);
-        blocker.addBlockingTargetId(transport.getId());
 
         resolveCombat();
 
@@ -56,9 +55,8 @@ class ArmoredTransportTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage from a creature Armored Transport blocks is not prevented")
     void doesNotPreventDamageFromTheCreatureItBlocks() {
-        Permanent transport = addBlocker(player1, new ArmoredTransport(), 0);
         Permanent attacker = addAttacker(player2, new GrizzlyBears());
-        transport.addBlockingTargetId(attacker.getId());
+        Permanent transport = addBlocker(player1, new ArmoredTransport(), 0);
 
         resolveCombat(player2);
 
@@ -84,7 +82,6 @@ class ArmoredTransportTest extends BaseCardTest {
     void doesNotPreventBlockerDamageAfterLosingAbilities() {
         Permanent transport = addAttacker(player1, new ArmoredTransport());
         Permanent blocker = addBlocker(player2, new ArmoredTransport(), 0);
-        blocker.addBlockingTargetId(transport.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.setHand(player1, List.of(new TurnToFrog()));
@@ -121,7 +118,6 @@ class ArmoredTransportTest extends BaseCardTest {
     void doesNotPreventUnpreventableBlockerDamage() {
         Permanent transport = addAttacker(player1, new ArmoredTransport());
         Permanent blocker = addBlocker(player2, new GrizzlyBears(), 0);
-        blocker.addBlockingTargetId(transport.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.setHand(player1, List.of(new Skullcrack()));

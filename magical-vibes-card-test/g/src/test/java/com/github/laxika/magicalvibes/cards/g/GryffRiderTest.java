@@ -130,7 +130,7 @@ class GryffRiderTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        assertThat(gd.playerBattlefields.get(player2.getId()).getFirst().getBlockingTargets())
+        assertThat(blockedPositions(gd.playerBattlefields.get(player2.getId()).getFirst()))
                 .contains(0);
     }
 }

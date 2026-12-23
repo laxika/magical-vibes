@@ -73,7 +73,7 @@ class SilvosRogueElementalTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(silvos.getId())).isZero();
         assertThat(silvos.getMarkedDamage()).isZero();
         assertThat(silvos.isBlocking()).isFalse();
-        assertThat(silvos.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(silvos)).isEmpty();
         harness.assertInGraveyard(player2, "Towering Baloth");
     }
 

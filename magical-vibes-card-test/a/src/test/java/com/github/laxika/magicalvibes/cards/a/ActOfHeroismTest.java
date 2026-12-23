@@ -51,7 +51,7 @@ class ActOfHeroismTest extends BaseCardTest {
         ));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -139,7 +139,7 @@ class ActOfHeroismTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, blocker)).isEqualTo(7);
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

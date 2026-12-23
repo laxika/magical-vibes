@@ -56,10 +56,10 @@ class TelJiladExileTest extends BaseCardTest {
         Permanent exile = addTelJiladExileReady(player1);
         gd.addRegenerationShields(exile.getId(), 1);
         exile.setBlocking(true);
-        exile.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new Cathodion());
         attacker.setAttacking(true);
+        blockAttackerAt(exile, 0);
 
         resolveCombat(player2);
 
@@ -107,9 +107,9 @@ class TelJiladExileTest extends BaseCardTest {
         harness.passBothPriorities();
 
         exile.setBlocking(true);
-        exile.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new Cathodion());
         attacker.setAttacking(true);
+        blockAttackerAt(exile, 0);
 
         resolveCombat(player2);
 

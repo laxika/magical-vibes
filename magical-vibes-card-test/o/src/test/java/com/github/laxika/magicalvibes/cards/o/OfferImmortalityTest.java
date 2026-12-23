@@ -95,7 +95,7 @@ class OfferImmortalityTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         blocker.getBlockingTargetIds().add(attacker.getId());
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

@@ -39,7 +39,7 @@ class EntanglerTest extends BaseCardTest {
                 new BlockerAssignment(0, 1),
                 new BlockerAssignment(0, 2)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

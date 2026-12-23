@@ -82,7 +82,7 @@ class LashknifeBarrierTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new AlphaKavu());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -156,9 +156,9 @@ class LashknifeBarrierTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new AlphaKavu());
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(1);
+        blockAttackerAt(firstBlocker, 1);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(1);
+        blockAttackerAt(secondBlocker, 1);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 1,
@@ -176,7 +176,7 @@ class LashknifeBarrierTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Excruciator());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

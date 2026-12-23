@@ -135,7 +135,7 @@ class RithTheAwakenerTest extends BaseCardTest {
         addAttackingRith();
         Permanent blocker = addCreatureReady(player2, new RithTheAwakener());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

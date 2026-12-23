@@ -24,7 +24,7 @@ class DeathcoilWurmTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BearCub());
         wurm.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -42,7 +42,7 @@ class DeathcoilWurmTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BearCub());
         wurm.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -77,7 +77,7 @@ class DeathcoilWurmTest extends BaseCardTest {
 
         wurm.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 10));
@@ -95,7 +95,7 @@ class DeathcoilWurmTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BearCub());
         wurm.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         assertThatThrownBy(() -> harness.handleCombatDamageAssigned(player1, 0,
@@ -116,9 +116,9 @@ class DeathcoilWurmTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new BearCub());
         wurm.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
         resolveCombat();
 
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 7));

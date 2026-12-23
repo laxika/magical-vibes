@@ -38,7 +38,7 @@ class EagerTrufflesnoutTest extends BaseCardTest {
         addAttackingTrufflesnout(player1);
         Permanent blocker = addCreatureReady(player2, new TreetopSnarespinner());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -53,7 +53,7 @@ class EagerTrufflesnoutTest extends BaseCardTest {
         addAttackingTrufflesnout(player1);
         Permanent blocker = addCreatureReady(player2, new LlanowarElves());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         assertThat(gd.interaction.activeInteraction())

@@ -102,7 +102,7 @@ class StromkirkNobleTest extends BaseCardTest {
         // 2/2 blocker kills the 1/1 Noble
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         // Noble should be dead
@@ -117,7 +117,7 @@ class StromkirkNobleTest extends BaseCardTest {
         noble.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
 
         harness.forceActivePlayer(player1);

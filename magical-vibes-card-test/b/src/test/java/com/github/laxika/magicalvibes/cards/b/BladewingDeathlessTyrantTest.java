@@ -52,7 +52,7 @@ class BladewingDeathlessTyrantTest extends BaseCardTest {
         bladewing.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ZetalpaPrimalDawn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

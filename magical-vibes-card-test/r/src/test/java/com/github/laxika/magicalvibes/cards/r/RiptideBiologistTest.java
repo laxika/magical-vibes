@@ -90,7 +90,7 @@ class RiptideBiologistTest extends BaseCardTest {
 
         Permanent biologist = addCreatureReady(player2, new RiptideBiologist());
         biologist.setBlocking(true);
-        biologist.addBlockingTarget(0);
+        blockAttackerAt(biologist, 0);
 
         resolveCombat();
 
@@ -128,7 +128,7 @@ class RiptideBiologistTest extends BaseCardTest {
         Permanent beast = addCreatureReady(player1, new KrosanTusker());
         beast.setAttacking(true);
         biologist.setBlocking(true);
-        biologist.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(beast));
+        blockAttackerAt(biologist, gd.playerBattlefields.get(player1.getId()).indexOf(beast));
 
         resolveCombat();
 
@@ -147,7 +147,7 @@ class RiptideBiologistTest extends BaseCardTest {
         Permanent beast = addCreatureReady(player1, new KrosanTusker());
         beast.setAttacking(true);
         biologist.setBlocking(true);
-        biologist.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(beast));
+        blockAttackerAt(biologist, gd.playerBattlefields.get(player1.getId()).indexOf(beast));
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.DECLARE_BLOCKERS);
         harness.addMana(player2, ManaColor.BLUE, 1);

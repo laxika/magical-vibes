@@ -29,7 +29,7 @@ class CombatRemovalTest extends BaseCardTest {
         assertThat(removed.getBandId()).isNull();
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(blocker.getBlockingTargetIds()).containsExactly(other.getId());
-        assertThat(blocker.getBlockingTargets()).containsExactly(1);
+        assertThat(blockedPositions(blocker)).containsExactly(1);
         assertThat(gqs.isBlockedByAnyCreature(gd, removed)).isFalse();
     }
 
@@ -43,7 +43,7 @@ class CombatRemovalTest extends BaseCardTest {
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(blocker.getBlockingTargetIds()).isEmpty();
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
     }
 
     @Test
@@ -73,7 +73,6 @@ class CombatRemovalTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
         for (Permanent attacker : attackers) {
-            blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
             blocker.addBlockingTargetId(attacker.getId());
         }
         return blocker;

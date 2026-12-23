@@ -47,7 +47,7 @@ class SliverOfHopeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new SliverOfHope());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -75,7 +75,7 @@ class SliverOfHopeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
 
         resolveCombat();
 

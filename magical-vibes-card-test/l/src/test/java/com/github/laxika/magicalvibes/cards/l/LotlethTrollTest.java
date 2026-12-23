@@ -88,10 +88,10 @@ class LotlethTrollTest extends BaseCardTest {
         Permanent troll = addCreatureReady(player1, new LotlethTroll());
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 

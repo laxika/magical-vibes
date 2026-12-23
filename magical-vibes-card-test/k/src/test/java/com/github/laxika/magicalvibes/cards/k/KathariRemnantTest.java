@@ -128,11 +128,11 @@ class KathariRemnantTest extends BaseCardTest {
         Permanent kathariPerm = addKathariReady(player1);
         gd.addRegenerationShields(kathariPerm.getId(), 1);
         kathariPerm.setBlocking(true);
-        kathariPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(kathariPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -151,11 +151,11 @@ class KathariRemnantTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent kathariPerm = addKathariReady(player1);
         kathariPerm.setBlocking(true);
-        kathariPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(kathariPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

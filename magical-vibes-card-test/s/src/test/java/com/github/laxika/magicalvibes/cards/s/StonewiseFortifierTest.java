@@ -25,7 +25,7 @@ class StonewiseFortifierTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         fortifier.setBlocking(true);
-        fortifier.addBlockingTarget(0);
+        blockAttackerAt(fortifier, 0);
 
         activateFortifier(fortifier, attacker);
         resolveCombat(player2);
@@ -72,7 +72,7 @@ class StonewiseFortifierTest extends BaseCardTest {
         otherAttacker.setAttacking(true);
         otherAttacker.setAttackTarget(player1.getId());
         fortifier.setBlocking(true);
-        fortifier.addBlockingTarget(1);
+        blockAttackerAt(fortifier, 1);
 
         activateFortifier(fortifier, targetedCreature);
         resolveCombat(player2);

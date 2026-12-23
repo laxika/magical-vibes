@@ -88,10 +88,10 @@ class SpinedFlukeTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new SpinedFluke());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new CoralMerfolk());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -77,9 +77,9 @@ class TeremkoGriffinTest extends BaseCardTest {
         Permanent scout = addCreatureReady(player2, new FemerefScouts());
         attacker.setAttacking(true);
         griffin.setBlocking(true);
-        griffin.addBlockingTarget(0);
+        blockAttackerAt(griffin, 0);
         scout.setBlocking(true);
-        scout.addBlockingTarget(0);
+        blockAttackerAt(scout, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

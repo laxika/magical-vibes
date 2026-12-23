@@ -53,7 +53,7 @@ class SnappingSailbackTest extends BaseCardTest {
         Permanent sailback = gd.playerBattlefields.get(player2.getId()).getFirst();
         sailback.setSummoningSick(false);
         sailback.setBlocking(true);
-        sailback.addBlockingTarget(0);
+        blockAttackerAt(sailback, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

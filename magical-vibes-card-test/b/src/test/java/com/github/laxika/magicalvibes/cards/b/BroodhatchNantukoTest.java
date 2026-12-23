@@ -57,7 +57,7 @@ class BroodhatchNantukoTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         nantuko.setBlocking(true);
-        nantuko.addBlockingTarget(0);
+        blockAttackerAt(nantuko, 0);
 
         resolveCombat(player1);
         harness.passBothPriorities();
@@ -123,7 +123,7 @@ class BroodhatchNantukoTest extends BaseCardTest {
         var attacker = addCreatureReady(player1, new ElvishWarrior());
         attacker.setAttacking(true);
         nantuko.setBlocking(true);
-        nantuko.addBlockingTarget(0);
+        blockAttackerAt(nantuko, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();

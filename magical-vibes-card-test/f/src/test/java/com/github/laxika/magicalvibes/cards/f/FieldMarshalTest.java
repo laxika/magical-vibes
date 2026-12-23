@@ -164,7 +164,7 @@ class FieldMarshalTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new StalkingYeti());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
 

@@ -49,7 +49,7 @@ class TrueheartDuelistTest extends BaseCardTest {
 
         Permanent duelistPerm = gd.playerBattlefields.get(player2.getId()).get(duelistIdx);
         assertThat(duelistPerm.isBlocking()).isTrue();
-        assertThat(duelistPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(duelistPerm)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -142,7 +142,7 @@ class TrueheartDuelistTest extends BaseCardTest {
         gs.declareBlockers(gd, player1, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
-        assertThat(token.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(token)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

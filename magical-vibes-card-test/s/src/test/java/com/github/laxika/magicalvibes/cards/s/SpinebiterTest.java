@@ -46,7 +46,7 @@ class SpinebiterTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -71,7 +71,7 @@ class SpinebiterTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -95,7 +95,7 @@ class SpinebiterTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 3));
@@ -115,7 +115,7 @@ class SpinebiterTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -136,7 +136,7 @@ class SpinebiterTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 4));

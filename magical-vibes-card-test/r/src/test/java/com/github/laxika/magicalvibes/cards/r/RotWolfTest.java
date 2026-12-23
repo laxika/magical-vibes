@@ -40,7 +40,7 @@ class RotWolfTest extends BaseCardTest {
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -82,7 +82,7 @@ class RotWolfTest extends BaseCardTest {
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -121,7 +121,7 @@ class RotWolfTest extends BaseCardTest {
         Permanent blocker = gd.playerBattlefields.get(player2.getId()).getFirst();
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         // Resolve combat - Rot Wolf puts 2 -1/-1 counters on blocker, blocker survives (3 toughness left)
         resolveCombat();
@@ -166,7 +166,7 @@ class RotWolfTest extends BaseCardTest {
         wolf.setSummoningSick(false);
         wolf.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         resolveCombat();
         harness.assertInGraveyard(player1, "Rot Wolf");
@@ -189,7 +189,7 @@ class RotWolfTest extends BaseCardTest {
         wolf.setSummoningSick(false);
         wolf.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         assertThat(blocker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Rot Wolf");

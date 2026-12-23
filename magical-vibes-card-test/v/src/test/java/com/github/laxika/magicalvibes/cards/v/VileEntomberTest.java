@@ -101,7 +101,7 @@ class VileEntomberTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new VileEntomber());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

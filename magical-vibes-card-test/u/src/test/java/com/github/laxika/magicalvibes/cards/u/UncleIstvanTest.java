@@ -26,10 +26,10 @@ class UncleIstvanTest extends BaseCardTest {
     void combatDamageFromCreatureIsPrevented() {
         Permanent istvan = addCreatureReady(player1, new UncleIstvan());
         istvan.setBlocking(true);
-        istvan.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new BallLightning());
         attacker.setAttacking(true);
+        blockAttackerAt(istvan, 0);
 
         resolveCombat(player2);
 

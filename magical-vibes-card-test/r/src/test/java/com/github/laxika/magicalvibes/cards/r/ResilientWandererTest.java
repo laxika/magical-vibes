@@ -49,7 +49,7 @@ class ResilientWandererTest extends BaseCardTest {
         wanderer.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new KrosanAvenger());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -90,7 +90,7 @@ class ResilientWandererTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new FreneticOgre());
         attacker.setAttacking(true);
         wanderer.setBlocking(true);
-        wanderer.addBlockingTarget(0);
+        blockAttackerAt(wanderer, 0);
 
         resolveCombat(player2);
 

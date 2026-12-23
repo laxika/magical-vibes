@@ -53,7 +53,7 @@ class PinchyMcStingbuttTest extends BaseCardTest {
         pinchy.setAttackTarget(player2.getId());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

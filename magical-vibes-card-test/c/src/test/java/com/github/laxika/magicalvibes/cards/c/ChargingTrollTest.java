@@ -69,7 +69,7 @@ class ChargingTrollTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new RagingKavu());
         attacker.setAttacking(true);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -115,10 +115,10 @@ class ChargingTrollTest extends BaseCardTest {
         Permanent troll = addChargingTrollReady(player1);
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -132,10 +132,10 @@ class ChargingTrollTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent troll = addChargingTrollReady(player1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 

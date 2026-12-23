@@ -99,7 +99,7 @@ class SwordOfTruthAndJusticeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         otherCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 

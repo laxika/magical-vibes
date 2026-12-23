@@ -59,10 +59,10 @@ class TatteredDrakeTest extends BaseCardTest {
         Permanent drake = addCreatureReady(player1, new TatteredDrake());
         gd.addRegenerationShields(drake.getId(), 1);
         drake.setBlocking(true);
-        drake.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new TatteredDrake());
         attacker.setAttacking(true);
+        blockAttackerAt(drake, 0);
 
         resolveCombat(player2);
 
@@ -113,9 +113,9 @@ class TatteredDrakeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         drake.setBlocking(true);
-        drake.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new TatteredDrake());
         attacker.setAttacking(true);
+        blockAttackerAt(drake, 0);
 
         resolveCombat(player2);
 
@@ -123,7 +123,7 @@ class TatteredDrakeTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Tattered Drake");
         assertThat(drake.isTapped()).isTrue();
         assertThat(drake.isBlocking()).isFalse();
-        assertThat(drake.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(drake)).isEmpty();
         assertThat(drake.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(drake.getId())).isZero();
     }

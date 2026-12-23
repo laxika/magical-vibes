@@ -377,7 +377,7 @@ class AcolytesRewardTest extends BaseCardTest {
     private void block(Permanent blocker, Permanent attacker) {
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player2.getId()).indexOf(attacker));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player2.getId()).indexOf(attacker));
     }
 
     private void runCombatDamage() {

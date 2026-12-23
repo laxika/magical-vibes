@@ -52,9 +52,9 @@ class UthdenTrollTest extends BaseCardTest {
         harness.passBothPriorities();
 
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new UthdenTroll());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -102,10 +102,10 @@ class UthdenTrollTest extends BaseCardTest {
         Permanent troll = addCreatureReady(player1, new UthdenTroll());
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new UthdenTroll());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -119,10 +119,10 @@ class UthdenTrollTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent troll = addCreatureReady(player1, new UthdenTroll());
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new UthdenTroll());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 
@@ -172,9 +172,9 @@ class UthdenTrollTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(troll.getId())).isEqualTo(2);
 
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new UthdenTroll());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Uthden Troll");
@@ -182,6 +182,6 @@ class UthdenTrollTest extends BaseCardTest {
         assertThat(troll.getMarkedDamage()).isZero();
         assertThat(troll.isTapped()).isTrue();
         assertThat(troll.isBlocking()).isFalse();
-        assertThat(troll.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(troll)).isEmpty();
     }
 }

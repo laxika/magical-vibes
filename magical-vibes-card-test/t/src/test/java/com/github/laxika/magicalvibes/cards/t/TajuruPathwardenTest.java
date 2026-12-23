@@ -31,7 +31,7 @@ class TajuruPathwardenTest extends BaseCardTest {
 
         pathwarden.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

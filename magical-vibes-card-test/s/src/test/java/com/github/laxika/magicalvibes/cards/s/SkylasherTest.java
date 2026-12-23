@@ -96,7 +96,7 @@ class SkylasherTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Skylasher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -111,7 +111,7 @@ class SkylasherTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Skylasher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 

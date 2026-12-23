@@ -132,7 +132,7 @@ class ChaosLordTest extends BaseCardTest {
         blockerCard.setToughness(7);
         Permanent blocker = addCreatureReady(player2, blockerCard);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -99,7 +99,7 @@ class ShadowbaneTest extends BaseCardTest {
 
         panther.setAttacking(true);
         archers.setBlocking(true);
-        archers.addBlockingTarget(0);
+        blockAttackerAt(archers, 0);
         resolveCombat(player2);
 
         // All 2 damage Urborg Panther assigns to the blocker is prevented, so the 2/2 survives

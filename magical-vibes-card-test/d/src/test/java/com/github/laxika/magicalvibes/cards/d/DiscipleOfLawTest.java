@@ -55,7 +55,7 @@ class DiscipleOfLawTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent disciple = addCreatureReady(player2, new DiscipleOfLaw());
         disciple.setBlocking(true);
-        disciple.addBlockingTarget(0);
+        blockAttackerAt(disciple, 0);
 
         resolveCombat();
 

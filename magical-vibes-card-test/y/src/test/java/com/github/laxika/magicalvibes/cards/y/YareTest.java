@@ -55,7 +55,7 @@ class YareTest extends BaseCardTest {
         ));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -240,7 +240,7 @@ class YareTest extends BaseCardTest {
                 new BlockerAssignment(blockerIdx, 4)
         ));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2, 3, 4);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2, 3, 4);
     }
 
     private void castYare(Player caster, Permanent target) {

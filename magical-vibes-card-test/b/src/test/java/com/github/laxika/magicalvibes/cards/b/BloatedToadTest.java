@@ -71,7 +71,7 @@ class BloatedToadTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent toad = addCreatureReady(player1, new BloatedToad());
         toad.setBlocking(true);
-        toad.addBlockingTarget(0);
+        blockAttackerAt(toad, 0);
 
         resolveCombat(player2);
 

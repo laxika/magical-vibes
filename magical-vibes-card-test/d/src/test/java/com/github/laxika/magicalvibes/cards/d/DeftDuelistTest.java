@@ -28,7 +28,7 @@ class DeftDuelistTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new CylianElf());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         // Deft Duelist deals 2 first strike damage, killing the 2/2 before it can deal damage back.
@@ -44,7 +44,7 @@ class DeftDuelistTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Mosstodon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         // Mosstodon survives 2 first strike damage and kills the Duelist in regular damage.
@@ -91,7 +91,7 @@ class DeftDuelistTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new DeftDuelist());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

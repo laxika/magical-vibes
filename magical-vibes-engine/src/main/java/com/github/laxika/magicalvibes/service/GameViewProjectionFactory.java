@@ -382,6 +382,9 @@ public class GameViewProjectionFactory {
                     Set<CardSubtype> removedSubtypes = new HashSet<>(p.getCard().getSubtypes());
                     removedSubtypes.removeAll(gameQueryService.getEffectiveSubtypes(data, p));
                     PermanentView view = permanentViewFactory.create(p, adjustedBonusPower, adjustedBonusToughness, bonus.keywords(), bonus.animatedCreature(), allGrantedAbilities, bonus.grantedColors(), bonus.grantedSubtypes(), bonus.grantedCardTypes(), bonus.colorOverriding(), bonus.subtypeOverriding(), bonus.landSubtypeOverriding(), bonus.cardTypeOverriding(), bonus.removedKeywords(), bonus.losesAllAbilities(), bonus.losesAllNonManaAbilities(), bonus.grantedSupertypes(), explained.lines(), faceUpExiledWith, faceDownExiledCount, bonus.name(), removedSubtypes, data.regenerationShieldCount(p.getId()), data.lostActivatedAbilities(p.getId()), data.textReplacements(p.getId()));
+                    if (p.isBlocking()) {
+                        view = view.withBlockingTargets(blockedAttackerPositions(data, p));
+                    }
                     List<GrantedEffectAttribution> attributions =
                             new ArrayList<>(explained.grantedEffectAttributions());
                     attributions.addAll(gameQueryService.attachedRestrictionAttributions(data, p));
@@ -399,6 +402,24 @@ public class GameViewProjectionFactory {
             }
         }
         return new Board(battlefields, Map.copyOf(privateText));
+    }
+
+    /**
+     * Where the attackers {@code blocker} blocks are on their controller's battlefield right now, as the client finds
+     * them. One that has left the battlefield is left out.
+     */
+    private static List<Integer> blockedAttackerPositions(GameData data, Permanent blocker) {
+        List<Integer> positions = new ArrayList<>();
+        for (UUID attackerId : blocker.getBlockingTargetIds()) {
+            for (List<Permanent> battlefield : data.playerBattlefields.values()) {
+                for (int i = 0; i < battlefield.size(); i++) {
+                    if (battlefield.get(i).getId().equals(attackerId)) {
+                        positions.add(i);
+                    }
+                }
+            }
+        }
+        return positions;
     }
 
     /**

@@ -24,7 +24,7 @@ class DaggerbackBasiliskTest extends BaseCardTest {
         basilisk.setAttacking(true);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -42,7 +42,7 @@ class DaggerbackBasiliskTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         basilisk.setBlocking(true);
-        basilisk.addBlockingTarget(0);
+        blockAttackerAt(basilisk, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(basilisk.getId(), 2, player2.getId(), 4));

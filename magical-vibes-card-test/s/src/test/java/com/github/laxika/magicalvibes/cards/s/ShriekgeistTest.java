@@ -91,7 +91,7 @@ class ShriekgeistTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new StormboundGeist());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLibrary(player2, List.of(
                 new StormboundGeist(),

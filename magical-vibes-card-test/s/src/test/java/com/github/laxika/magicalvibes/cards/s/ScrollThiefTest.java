@@ -42,7 +42,7 @@ class ScrollThiefTest extends BaseCardTest {
         // 4/4 blocker kills the 1/3 Scroll Thief
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

@@ -38,7 +38,7 @@ class KnightOfMeadowgrainTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GoldmeadowStalwart());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -60,7 +60,7 @@ class KnightOfMeadowgrainTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent knight = addCreatureReady(player2, new KnightOfMeadowgrain());
         knight.setBlocking(true);
-        knight.addBlockingTarget(0);
+        blockAttackerAt(knight, 0);
 
         resolveCombat();
 
@@ -80,7 +80,7 @@ class KnightOfMeadowgrainTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new KnightOfMeadowgrain());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

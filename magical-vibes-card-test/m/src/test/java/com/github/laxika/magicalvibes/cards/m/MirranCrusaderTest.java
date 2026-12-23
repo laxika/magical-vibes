@@ -93,7 +93,7 @@ class MirranCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new LeoninSkyhunter());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -117,7 +117,7 @@ class MirranCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new VictorysHerald());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -204,7 +204,7 @@ class MirranCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new MirranCrusader());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -229,7 +229,7 @@ class MirranCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new MirranCrusader());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -254,7 +254,7 @@ class MirranCrusaderTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new MirranCrusader());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

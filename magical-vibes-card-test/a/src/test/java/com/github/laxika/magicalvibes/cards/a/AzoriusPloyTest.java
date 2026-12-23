@@ -188,7 +188,7 @@ class AzoriusPloyTest extends BaseCardTest {
     private Permanent addBlocker(Player owner, int power, int toughness, int blockedAttackerIndex) {
         Permanent blocker = addCreature(owner, power, toughness);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(blocker, blockedAttackerIndex);
         return blocker;
     }
 }

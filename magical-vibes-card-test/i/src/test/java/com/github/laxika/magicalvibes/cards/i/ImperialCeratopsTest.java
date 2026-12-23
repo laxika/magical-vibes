@@ -39,7 +39,7 @@ class ImperialCeratopsTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new FugitiveWizard());
         attacker.setAttacking(true);
         ceratops.setBlocking(true);
-        ceratops.addBlockingTarget(0);
+        blockAttackerAt(ceratops, 0);
 
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
         resolveCombat();

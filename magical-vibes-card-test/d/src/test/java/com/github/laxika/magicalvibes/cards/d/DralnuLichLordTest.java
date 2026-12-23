@@ -50,7 +50,7 @@ class DralnuLichLordTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         dralnu.setBlocking(true);
-        dralnu.addBlockingTarget(0);
+        blockAttackerAt(dralnu, 0);
 
         resolveCombat(player1);
 

@@ -919,7 +919,7 @@ class AiDecisionEngineTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
                 .allMatch(Permanent::isBlocking)
-                .allMatch(blocker -> blocker.getBlockingTargets().contains(0));
+                .allMatch(blocker -> blocker.getBlockingTargetIds().contains(guile.getId()));
     }
 
     // ===== Creature-targeting spell validation =====

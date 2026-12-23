@@ -96,8 +96,8 @@ class BristlingBoarTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 1)));
 
-        assertThat(firstBlocker.getBlockingTargets()).containsExactly(0);
-        assertThat(secondBlocker.getBlockingTargets()).containsExactly(1);
+        assertThat(blockedPositions(firstBlocker)).containsExactly(0);
+        assertThat(blockedPositions(secondBlocker)).containsExactly(1);
     }
 
     @Test
@@ -119,8 +119,8 @@ class BristlingBoarTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1), new BlockerAssignment(1, 1)));
 
-        assertThat(firstBlocker.getBlockingTargets()).containsExactly(1);
-        assertThat(secondBlocker.getBlockingTargets()).containsExactly(1);
+        assertThat(blockedPositions(firstBlocker)).containsExactly(1);
+        assertThat(blockedPositions(secondBlocker)).containsExactly(1);
     }
 
     @Test
@@ -145,7 +145,7 @@ class BristlingBoarTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
 
-        assertThat(firstBlocker.getBlockingTargets()).containsExactly(0);
-        assertThat(secondBlocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(firstBlocker)).containsExactly(0);
+        assertThat(blockedPositions(secondBlocker)).containsExactly(0);
     }
 }

@@ -72,7 +72,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, creature("Village Militia", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addRiders(player2, CardSubtype.GOBLIN);
 
@@ -95,7 +95,7 @@ class RidersOfGavonyTest extends BaseCardTest {
 
         Permanent riders = addRiders(player2, CardSubtype.GOBLIN);
         riders.setBlocking(true);
-        riders.addBlockingTarget(0);
+        blockAttackerAt(riders, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -117,7 +117,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, creature("Llanowar Elves", 1, 1, CardColor.GREEN, CardSubtype.ELF));
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addRiders(player2, CardSubtype.GOBLIN);
 
@@ -139,7 +139,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, creature("Village Militia", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addRiders(player2, CardSubtype.GOBLIN);
 
@@ -183,7 +183,7 @@ class RidersOfGavonyTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, creature("Village Militia", 1, 1, CardColor.WHITE, CardSubtype.HUMAN));
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         addRiders(player1, CardSubtype.GOBLIN);
 

@@ -49,7 +49,7 @@ class GiveNoGroundTest extends BaseCardTest {
                 new BlockerAssignment(blockerIndex, 2)
         ));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -110,7 +110,7 @@ class GiveNoGroundTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -126,7 +126,7 @@ class GiveNoGroundTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
     }
 
     @Test

@@ -107,7 +107,7 @@ class EmperorsVanguardTest extends BaseCardTest {
         // 4/4 blocker — Vanguard is 4/3, both die
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int deckSizeBefore = gd.playerDecks.get(player1.getId()).size();
 

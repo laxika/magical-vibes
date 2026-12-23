@@ -42,7 +42,6 @@ class KashiTribeReaverTest extends BaseCardTest {
         Permanent mossKami = addCreatureReady(player2, new MossKami());
 
         mossKami.setBlocking(true);
-        mossKami.addBlockingTarget(0);
         mossKami.addBlockingTargetId(reaver.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

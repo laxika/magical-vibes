@@ -72,10 +72,10 @@ class DiabolicMachineTest extends BaseCardTest {
         Permanent machinePerm = addCreatureReady(player1, new DiabolicMachine());
         gd.addRegenerationShields(machinePerm.getId(), 1);
         machinePerm.setBlocking(true);
-        machinePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DiabolicMachine());
         attacker.setAttacking(true);
+        blockAttackerAt(machinePerm, 0);
 
         resolveCombat(player2);
 
@@ -92,10 +92,10 @@ class DiabolicMachineTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent machinePerm = addCreatureReady(player1, new DiabolicMachine());
         machinePerm.setBlocking(true);
-        machinePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DiabolicMachine());
         attacker.setAttacking(true);
+        blockAttackerAt(machinePerm, 0);
 
         resolveCombat(player2);
 
@@ -112,9 +112,9 @@ class DiabolicMachineTest extends BaseCardTest {
         harness.passBothPriorities();
 
         machine.setBlocking(true);
-        machine.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new DiabolicMachine());
         attacker.setAttacking(true);
+        blockAttackerAt(machine, 0);
 
         resolveCombat(player2);
 

@@ -54,11 +54,11 @@ class DutifulThrullTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         thrull.setBlocking(true);
-        thrull.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new RuinationWurm());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(thrull, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -72,7 +72,7 @@ class DutifulThrullTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(survivingThrull.getId())).isZero();
         assertThat(survivingThrull.getMarkedDamage()).isZero();
         assertThat(survivingThrull.isBlocking()).isFalse();
-        assertThat(survivingThrull.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(survivingThrull)).isEmpty();
     }
 
     @Test
@@ -80,11 +80,11 @@ class DutifulThrullTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent thrull = addDutifulThrullReady(player1);
         thrull.setBlocking(true);
-        thrull.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new RuinationWurm());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(thrull, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

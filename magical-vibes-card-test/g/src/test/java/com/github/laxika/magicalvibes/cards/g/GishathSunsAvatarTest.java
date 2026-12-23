@@ -178,7 +178,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
 
         Permanent blocker1 = addCreatureReady(player2, new AncientBrontodon());
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
 
         harness.setHand(player1, new ArrayList<>());
         harness.setHand(player2, new ArrayList<>());
@@ -266,7 +266,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         gishath.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ColossalDreadmaw());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
 
         harness.resolveCombatDamage();

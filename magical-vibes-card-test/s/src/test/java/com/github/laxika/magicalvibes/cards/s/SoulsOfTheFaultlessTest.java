@@ -27,7 +27,7 @@ class SoulsOfTheFaultlessTest extends BaseCardTest {
 
         Permanent souls = addCreatureReady(player2, new SoulsOfTheFaultless());
         souls.setBlocking(true);
-        souls.addBlockingTarget(0);
+        blockAttackerAt(souls, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();
@@ -45,7 +45,7 @@ class SoulsOfTheFaultlessTest extends BaseCardTest {
 
         Permanent souls = addCreatureReady(player2, new SoulsOfTheFaultless());
         souls.setBlocking(true);
-        souls.addBlockingTarget(0);
+        blockAttackerAt(souls, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();
@@ -90,7 +90,7 @@ class SoulsOfTheFaultlessTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();

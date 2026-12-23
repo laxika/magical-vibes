@@ -195,6 +195,6 @@ class ThoughtweftTrioTest extends BaseCardTest {
         ));
 
         assertThat(trioPerm.isBlocking()).isTrue();
-        assertThat(trioPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(trioPerm)).containsExactlyInAnyOrder(0, 1, 2);
     }
 }

@@ -32,7 +32,7 @@ class BaronSengirTest extends BaseCardTest {
         baron.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -56,7 +56,7 @@ class BaronSengirTest extends BaseCardTest {
         baron.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -78,7 +78,7 @@ class BaronSengirTest extends BaseCardTest {
         baron.setAttacking(true);
 
         damagedCreature.setBlocking(true);
-        damagedCreature.addBlockingTarget(0);
+        blockAttackerAt(damagedCreature, 0);
 
         resolveCombat();
 
@@ -162,7 +162,7 @@ class BaronSengirTest extends BaseCardTest {
 
         baron.setAttacking(true);
         opposingBaron.setBlocking(true);
-        opposingBaron.addBlockingTarget(0);
+        blockAttackerAt(opposingBaron, 0);
 
         resolveCombat();
 

@@ -71,7 +71,7 @@ class HighGroundTest extends BaseCardTest {
         ));
 
         assertThat(blockerPerm.isBlocking()).isTrue();
-        assertThat(blockerPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blockerPerm)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -100,9 +100,9 @@ class HighGroundTest extends BaseCardTest {
                 new BlockerAssignment(defenderBattlefield.indexOf(blocker2), attackerBattlefield.indexOf(attacker4))
         ));
 
-        assertThat(blocker1.getBlockingTargets()).containsExactlyInAnyOrder(
+        assertThat(blockedPositions(blocker1)).containsExactlyInAnyOrder(
                 attackerBattlefield.indexOf(attacker1), attackerBattlefield.indexOf(attacker2));
-        assertThat(blocker2.getBlockingTargets()).containsExactlyInAnyOrder(
+        assertThat(blockedPositions(blocker2)).containsExactlyInAnyOrder(
                 attackerBattlefield.indexOf(attacker3), attackerBattlefield.indexOf(attacker4));
     }
 
@@ -192,7 +192,7 @@ class HighGroundTest extends BaseCardTest {
         ));
 
         assertThat(blockerPerm.isBlocking()).isTrue();
-        assertThat(blockerPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blockerPerm)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     // ===== Combat damage with multi-block =====
@@ -207,14 +207,14 @@ class HighGroundTest extends BaseCardTest {
         bigBlocker.setToughness(4);
         Permanent blockerPerm = addCreatureReady(player2, bigBlocker);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
-        blockerPerm.addBlockingTarget(1);
 
         Permanent atkPerm1 = addCreatureReady(player1, new GrizzlyBears());
         atkPerm1.setAttacking(true);
 
         Permanent atkPerm2 = addCreatureReady(player1, new GrizzlyBears());
         atkPerm2.setAttacking(true);
+        blockAttackerAt(blockerPerm, 0);
+        blockAttackerAt(blockerPerm, 1);
 
         resolveCombat();
 
@@ -236,8 +236,6 @@ class HighGroundTest extends BaseCardTest {
         bigBlocker.setToughness(5);
         Permanent blockerPerm = addCreatureReady(player2, bigBlocker);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
-        blockerPerm.addBlockingTarget(1);
 
         GrizzlyBears small1 = new GrizzlyBears();
         small1.setPower(1);
@@ -250,6 +248,8 @@ class HighGroundTest extends BaseCardTest {
         small2.setToughness(1);
         Permanent atkPerm2 = addCreatureReady(player1, small2);
         atkPerm2.setAttacking(true);
+        blockAttackerAt(blockerPerm, 0);
+        blockAttackerAt(blockerPerm, 1);
 
         resolveCombat();
 
@@ -269,10 +269,10 @@ class HighGroundTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0); // Blocks only first attacker
 
         Permanent atkPerm1 = addCreatureReady(player1, new GrizzlyBears());
         atkPerm1.setAttacking(true);
+        blockAttackerAt(blockerPerm, 0); // Blocks only first attacker
 
         Permanent atkPerm2 = addCreatureReady(player1, new GrizzlyBears());
         atkPerm2.setAttacking(true);
@@ -352,7 +352,7 @@ class HighGroundTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid blocker index");
         assertThat(blocker.isBlocking()).isFalse();
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
     }
 
     @Test
@@ -371,7 +371,7 @@ class HighGroundTest extends BaseCardTest {
         ));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 }
 

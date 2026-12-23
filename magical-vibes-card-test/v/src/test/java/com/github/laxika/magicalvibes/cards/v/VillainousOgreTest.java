@@ -89,7 +89,7 @@ class VillainousOgreTest extends BaseCardTest {
         ogre.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HumbleBudoka());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

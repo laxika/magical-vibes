@@ -73,7 +73,7 @@ class NecropolisRegentTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);

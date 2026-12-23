@@ -43,7 +43,7 @@ class QuilledGreatwurmTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new BearCub());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -59,9 +59,9 @@ class QuilledGreatwurmTest extends BaseCardTest {
     void doesNotTriggerDuringAnotherPlayersTurn() {
         Permanent blocker = addCreatureReady(player1, new QuilledGreatwurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new BearCub());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -205,7 +205,7 @@ class QuilledGreatwurmTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new QuilledGreatwurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 7));
         resolveAllTriggers();

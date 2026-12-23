@@ -69,7 +69,7 @@ class DraconianCylixTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Thallid());
         attacker.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
 
         resolveCombat(player2);
 

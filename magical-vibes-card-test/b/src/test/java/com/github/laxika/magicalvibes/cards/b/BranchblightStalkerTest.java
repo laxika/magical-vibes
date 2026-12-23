@@ -55,7 +55,7 @@ class BranchblightStalkerTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new BranchblightStalker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 

@@ -48,10 +48,10 @@ class DeathWardTest extends BaseCardTest {
 
         Permanent bear = harness.getGameData().playerBattlefields.get(player1.getId()).getFirst();
         bear.setBlocking(true);
-        bear.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HillGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(bear, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

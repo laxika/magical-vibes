@@ -77,7 +77,7 @@ class TelJiladLifebreatherTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new TelJiladLifebreather());
         attacker.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -86,7 +86,7 @@ class TelJiladLifebreatherTest extends BaseCardTest {
         assertThat(target.isTapped()).isTrue();
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(target.isBlocking()).isFalse();
-        assertThat(target.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(target)).isEmpty();
         harness.assertInGraveyard(player2, "Tel-Jilad Lifebreather");
     }
 

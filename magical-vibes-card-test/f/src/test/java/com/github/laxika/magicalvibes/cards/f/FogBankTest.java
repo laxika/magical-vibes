@@ -28,10 +28,10 @@ class FogBankTest extends BaseCardTest {
     void combatDamageToFogBankIsPrevented() {
         Permanent fogBank = addCreatureReady(player1, new FogBank());
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GoblinRaider());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
 
         resolveCombat(player2);
 
@@ -49,10 +49,10 @@ class FogBankTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, fogBank)).isEqualTo(1);
 
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GoblinRaider());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
 
         resolveCombat(player2);
 
@@ -70,10 +70,10 @@ class FogBankTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, fogBank.getId());
 
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GoblinRaider());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
 
         resolveCombat(player2);
 
@@ -94,10 +94,10 @@ class FogBankTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, fogBank)).isEqualTo(1);
 
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GoblinRaider());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
 
         resolveCombat(player2);
 
@@ -125,9 +125,9 @@ class FogBankTest extends BaseCardTest {
     void trampleOverflowIsNotPrevented() {
         Permanent fogBank = addCreatureReady(player1, new FogBank());
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new ArgothianWurm());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
         harness.setLife(player1, 20);
 
         resolveCombat(player2);
@@ -162,9 +162,9 @@ class FogBankTest extends BaseCardTest {
         harness.passBothPriorities();
 
         fogBank.setBlocking(true);
-        fogBank.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GoblinRaider());
         attacker.setAttacking(true);
+        blockAttackerAt(fogBank, 0);
         harness.addToBattlefield(player1, new LeylineOfPunishment());
 
         resolveCombat(player2);

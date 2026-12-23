@@ -43,7 +43,7 @@ class WightTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -70,7 +70,7 @@ class WightTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -88,7 +88,7 @@ class WightTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatDamage();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
@@ -139,7 +139,7 @@ class WightTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2, new Wight());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatDamage();
         harness.passBothPriorities();
@@ -194,7 +194,7 @@ class WightTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, raven.getId());
         wight.setAttacking(true);
         raven.setBlocking(true);
-        raven.addBlockingTarget(0);
+        blockAttackerAt(raven, 0);
 
         resolveCombatDamage();
         harness.passBothPriorities();

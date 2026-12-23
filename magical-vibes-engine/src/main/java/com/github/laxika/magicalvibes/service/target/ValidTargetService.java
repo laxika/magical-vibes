@@ -943,7 +943,7 @@ public class ValidTargetService {
                 if (!gameQueryService.isPeaceTalksActive(gameData)) {
                 gameData.forEachPermanent((playerId, perm) -> {
                     if (excludeIds.contains(perm.getId())) return;
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter, targetXValue)) {
+                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
@@ -989,7 +989,7 @@ public class ValidTargetService {
                                     .withGainLink(ability.getGainLink()))) {
                         return;
                     }
-                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter, targetXValue)) {
+                    if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, positionFilter, targetXValue)) {
                         validPermanentIds.add(perm.getId());
                     }
                 });
@@ -1010,7 +1010,7 @@ public class ValidTargetService {
                         trial.add(perm.getId());
                         if (ability.getMultiTargetFilters().stream().anyMatch(slotFilter ->
                                 isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId,
-                                        false, permanentIndex, slotFilter, targetXValue))
+                                        slotFilter, targetXValue))
                                 && targetLegalityService.fitsOptionalTargetSlots(
                                 gameData, ability, sourceCard, controllerId, trial)) {
                             validPermanentIds.add(perm.getId());
@@ -1151,10 +1151,12 @@ public class ValidTargetService {
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
         boolean targetsBlockingThis = targetingEffects.stream()
                 .anyMatch(e -> e instanceof DestroyCreatureBlockingThisEffect);
+        UUID sourcePermanentId = sourcePermanentId(gameData, sourceCard, permanentIndex);
 
         if (targetsPermanent) {
             gameData.forEachPermanent((playerId, perm) -> {
-                if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, targetsBlockingThis, permanentIndex, null, targetXValue)) {
+                if ((!targetsBlockingThis || isCreatureBlocking(gameData, perm, sourcePermanentId))
+                        && isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, null, targetXValue)) {
                     validPermanentIds.add(perm.getId());
                 }
             });
@@ -1755,32 +1757,31 @@ public class ValidTargetService {
                                                             Permanent target, UUID controllerId) {
         ActivatedAbility targeting = new ActivatedAbility(false, null, effects, "", filter);
         return isValidAbilityPermanentTarget(gameData, sourceCard, targeting, target, controllerId,
-                false, -1, filter, null);
+                filter, null);
     }
 
-    public boolean isValidAbilityPermanentTargetForPosition(GameData gameData, Card sourceCard,
-                                                             ActivatedAbility ability, Permanent perm,
-                                                             UUID controllerId, int sourcePermanentIndex,
-                                                             TargetFilter positionFilter) {
-        return isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId,
-                false, sourcePermanentIndex, positionFilter, null);
+    /** The permanent of {@code sourceCard} at {@code permanentIndex} of a battlefield, or {@code null}. */
+    private static UUID sourcePermanentId(GameData gameData, Card sourceCard, int permanentIndex) {
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+            if (permanentIndex >= 0 && permanentIndex < battlefield.size()
+                    && battlefield.get(permanentIndex).getCard() == sourceCard) {
+                return battlefield.get(permanentIndex).getId();
+            }
+        }
+        return null;
+    }
+
+    private boolean isCreatureBlocking(GameData gameData, Permanent blocker, UUID attackerId) {
+        return gameQueryService.isCreature(gameData, blocker) && blocker.isBlocking()
+                && attackerId != null && blocker.getBlockingTargetIds().contains(attackerId);
     }
 
     private boolean isValidAbilityPermanentTarget(GameData gameData, Card sourceCard, ActivatedAbility ability,
                                                    Permanent perm, UUID controllerId,
-                                                   boolean targetsBlockingThis, int sourcePermanentIndex,
                                                    TargetFilter positionFilter, Integer xValue) {
         if (gameQueryService.isPeaceTalksActive(gameData)) {
             return false;
-        }
-        // Special case: targeting blocking creature
-        if (targetsBlockingThis) {
-            if (!gameQueryService.isCreature(gameData, perm) || !perm.isBlocking()) {
-                return false;
-            }
-            if (!perm.getBlockingTargets().contains(sourcePermanentIndex)) {
-                return false;
-            }
         }
 
         if (isBlockedByHexproofOrGrantedEffect(gameData, perm, controllerId)) {

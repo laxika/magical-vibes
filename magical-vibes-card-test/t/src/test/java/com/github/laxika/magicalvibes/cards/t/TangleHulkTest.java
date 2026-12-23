@@ -143,11 +143,11 @@ class TangleHulkTest extends BaseCardTest {
         Permanent hulkPerm = addTangleHulkReady(player1);
         gd.addRegenerationShields(hulkPerm.getId(), 1);
         hulkPerm.setBlocking(true);
-        hulkPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new OgreResister());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(hulkPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -171,11 +171,11 @@ class TangleHulkTest extends BaseCardTest {
         // 4 damage >= 3 toughness - lethal, no regen to save it
         Permanent hulkPerm = addTangleHulkReady(player1);
         hulkPerm.setBlocking(true);
-        hulkPerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new OgreResister());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(hulkPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -198,7 +198,7 @@ class TangleHulkTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new OgreResister());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

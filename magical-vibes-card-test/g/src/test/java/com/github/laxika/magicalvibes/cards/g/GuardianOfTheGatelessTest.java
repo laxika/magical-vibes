@@ -48,7 +48,7 @@ class GuardianOfTheGatelessTest extends BaseCardTest {
                 new BlockerAssignment(0, 1),
                 new BlockerAssignment(0, 2)));
 
-        assertThat(guardian.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(guardian)).containsExactlyInAnyOrder(0, 1, 2);
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();

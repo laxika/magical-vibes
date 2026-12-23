@@ -601,12 +601,12 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
     void damagingCreatureLifePaymentAsksTheMasteryBeforeAnyLifeIsPaid() {
         Permanent albatross = addCreatureReady(player1, new GiantAlbatross());
         albatross.setBlocking(true);
-        albatross.addBlockingTarget(0);
         Card trader = new DwarvenTrader();
         trader.setPower(5);
         trader.setToughness(5);
         Permanent attacker = addCreatureReady(player2, trader);
         attacker.setAttacking(true);
+        blockAttackerAt(albatross, 0);
         resolveCombat(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

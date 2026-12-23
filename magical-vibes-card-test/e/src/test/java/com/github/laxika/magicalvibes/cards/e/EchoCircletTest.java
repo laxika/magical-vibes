@@ -55,7 +55,7 @@ class EchoCircletTest extends BaseCardTest {
         ));
 
         assertThat(blockerPerm.isBlocking()).isTrue();
-        assertThat(blockerPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blockerPerm)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -210,7 +210,7 @@ class EchoCircletTest extends BaseCardTest {
                 new BlockerAssignment(0, 1),
                 new BlockerAssignment(0, 2)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -233,7 +233,7 @@ class EchoCircletTest extends BaseCardTest {
                 new BlockerAssignment(0, 0),
                 new BlockerAssignment(0, 1)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

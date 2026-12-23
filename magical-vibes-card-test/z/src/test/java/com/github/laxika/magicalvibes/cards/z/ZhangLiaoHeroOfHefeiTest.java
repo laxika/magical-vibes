@@ -45,7 +45,7 @@ class ZhangLiaoHeroOfHefeiTest extends BaseCardTest {
         addAttackingZhangLiao(player1);
         Permanent blocker = addCreatureReady(player2, new ShuFootSoldiers());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, new ArrayList<>(List.of(new ShuFootSoldiers())));
 
         resolveCombatAndTrigger();

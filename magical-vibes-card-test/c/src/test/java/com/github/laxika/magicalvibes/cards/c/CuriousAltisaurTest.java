@@ -137,7 +137,7 @@ class CuriousAltisaurTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CuriousAltisaur());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Card ownTopCard = new Forest();
         Card opposingTopCard = new Forest();
         harness.setLibrary(player1, List.of(ownTopCard));

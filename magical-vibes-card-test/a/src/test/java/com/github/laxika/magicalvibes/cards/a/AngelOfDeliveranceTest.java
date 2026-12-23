@@ -123,7 +123,7 @@ class AngelOfDeliveranceTest extends BaseCardTest {
         addAttacker();
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         resolveCombat();
@@ -253,7 +253,7 @@ class AngelOfDeliveranceTest extends BaseCardTest {
     private Permanent addBlocker(int attackerIndex) {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker, attackerIndex);
         return blocker;
     }
 

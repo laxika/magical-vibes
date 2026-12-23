@@ -44,7 +44,7 @@ class TanaTheBloodsowerTest extends BaseCardTest {
         tana.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SuntailHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -63,7 +63,7 @@ class TanaTheBloodsowerTest extends BaseCardTest {
         tana.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new TanaTheBloodsower());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 2));

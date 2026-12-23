@@ -73,10 +73,10 @@ class LivingAirshipTest extends BaseCardTest {
         Permanent airship = addAirshipReady(player1);
         gd.addRegenerationShields(airship.getId(), 1);
         airship.setBlocking(true);
-        airship.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new PhyrexianGargantua());
         attacker.setAttacking(true);
+        blockAttackerAt(airship, 0);
 
         resolveCombat(player2);
 

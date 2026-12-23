@@ -140,7 +140,7 @@ class TreetopSentinelTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
-        assertThat(blocker.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(blocker)).contains(0);
     }
 
     @Test

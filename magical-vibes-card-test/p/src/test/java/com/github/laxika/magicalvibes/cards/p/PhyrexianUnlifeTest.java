@@ -198,13 +198,13 @@ class PhyrexianUnlifeTest extends BaseCardTest {
         defenderBear.setKeywords(EnumSet.of(Keyword.LIFELINK));
         Permanent blocker = addCreatureReady(player1, defenderBear);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         // Attacker (player2) has a 3/3 that attacks unblocked
         // and a 2/2 that the lifelink creature blocks
         GrizzlyBears attackerBlocked = new GrizzlyBears();
         Permanent blockedAttacker = addCreatureReady(player2, attackerBlocked);
         blockedAttacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         GrizzlyBears attackerUnblocked = new GrizzlyBears();
         Permanent unblockedAttacker = addCreatureReady(player2, attackerUnblocked);

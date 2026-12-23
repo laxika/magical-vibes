@@ -29,10 +29,10 @@ class MatopiGolemTest extends BaseCardTest {
     /** Puts a shielded Golem in front of a lethal attacker so combat damage forces regeneration. */
     private void blockPantherWarriors(Permanent golem) {
         golem.setBlocking(true);
-        golem.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new PantherWarriors());
         attacker.setAttacking(true);
+        blockAttackerAt(golem, 0);
         resolveCombat(player2);
     }
 

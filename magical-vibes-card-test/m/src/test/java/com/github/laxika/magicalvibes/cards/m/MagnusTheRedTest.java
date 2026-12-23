@@ -151,7 +151,7 @@ class MagnusTheRedTest extends BaseCardTest {
         magnus.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MagnusTheRed());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

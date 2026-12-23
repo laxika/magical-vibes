@@ -79,10 +79,10 @@ class MischievousPoltergeistTest extends BaseCardTest {
         Permanent poltergeist = addCreatureReady(player1, new MischievousPoltergeist());
         gd.addRegenerationShields(poltergeist.getId(), 1);
         poltergeist.setBlocking(true);
-        poltergeist.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(poltergeist, 0);
 
         resolveCombat(player2);
 
@@ -96,10 +96,10 @@ class MischievousPoltergeistTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent poltergeist = addCreatureReady(player1, new MischievousPoltergeist());
         poltergeist.setBlocking(true);
-        poltergeist.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(poltergeist, 0);
 
         resolveCombat(player2);
 
@@ -117,9 +117,9 @@ class MischievousPoltergeistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         poltergeist.setBlocking(true);
-        poltergeist.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(poltergeist, 0);
 
         resolveCombat(player2);
 

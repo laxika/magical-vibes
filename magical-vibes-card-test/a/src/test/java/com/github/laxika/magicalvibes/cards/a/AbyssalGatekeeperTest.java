@@ -209,7 +209,7 @@ class AbyssalGatekeeperTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(defender, new RedwoodTreefolk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
     }
 

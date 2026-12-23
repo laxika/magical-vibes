@@ -69,7 +69,7 @@ class RiteOfPassageTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new FurnaceWhelp());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();
@@ -114,7 +114,7 @@ class RiteOfPassageTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Arachnoid());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player2);
 
         harness.resolveCombatDamage();

@@ -37,10 +37,10 @@ class OrderOfTheStarsTest extends BaseCardTest {
         Permanent order = addCreatureReady(player2, new OrderOfTheStars());
         order.setChosenColor(CardColor.GREEN);
         order.setBlocking(true);
-        order.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DryadSophisticate());
         attacker.setAttacking(true);
+        blockAttackerAt(order, 0);
 
         resolveCombat();
 
@@ -52,10 +52,10 @@ class OrderOfTheStarsTest extends BaseCardTest {
         Permanent order = addCreatureReady(player2, new OrderOfTheStars());
         order.setChosenColor(CardColor.RED);
         order.setBlocking(true);
-        order.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DryadSophisticate());
         attacker.setAttacking(true);
+        blockAttackerAt(order, 0);
 
         resolveCombat();
 

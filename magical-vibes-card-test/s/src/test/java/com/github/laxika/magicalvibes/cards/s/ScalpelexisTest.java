@@ -148,7 +148,7 @@ class ScalpelexisTest extends BaseCardTest {
         scalpelexis.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.setLibrary(player2, List.of(
                 new GrizzlyBears(),

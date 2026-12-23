@@ -73,7 +73,7 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -249,7 +249,7 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(defender, blockerCard);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(attacker);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

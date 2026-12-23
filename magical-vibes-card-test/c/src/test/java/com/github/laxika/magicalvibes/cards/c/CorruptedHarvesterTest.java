@@ -72,11 +72,11 @@ class CorruptedHarvesterTest extends BaseCardTest {
         Permanent harvesterPerm = addHarvesterReady(player1);
         gd.addRegenerationShields(harvesterPerm.getId(), 1);
         harvesterPerm.setBlocking(true);
-        harvesterPerm.addBlockingTarget(0);
 
         // The opposing Harvester deals lethal damage.
         Permanent attacker = addHarvesterReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(harvesterPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -96,10 +96,10 @@ class CorruptedHarvesterTest extends BaseCardTest {
     void diesWithoutRegenerationShieldInCombat() {
         Permanent harvesterPerm = addHarvesterReady(player1);
         harvesterPerm.setBlocking(true);
-        harvesterPerm.addBlockingTarget(0);
 
         Permanent attacker = addHarvesterReady(player2);
         attacker.setAttacking(true);
+        blockAttackerAt(harvesterPerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

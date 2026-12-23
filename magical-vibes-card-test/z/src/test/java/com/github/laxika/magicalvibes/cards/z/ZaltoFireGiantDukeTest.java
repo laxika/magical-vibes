@@ -90,7 +90,7 @@ class ZaltoFireGiantDukeTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new ProdigalSorcerer());
         attacker.setAttacking(true);
         zalto.setBlocking(true);
-        zalto.addBlockingTarget(0);
+        blockAttackerAt(zalto, 0);
 
         resolveCombat();
         resolveAllTriggers();

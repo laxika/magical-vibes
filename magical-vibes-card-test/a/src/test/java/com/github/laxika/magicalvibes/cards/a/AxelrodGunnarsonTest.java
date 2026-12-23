@@ -259,7 +259,7 @@ class AxelrodGunnarsonTest extends BaseCardTest {
         blockerCard.setPower(power);
         blockerCard.setToughness(toughness);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 

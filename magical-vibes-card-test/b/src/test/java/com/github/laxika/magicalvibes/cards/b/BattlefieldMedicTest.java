@@ -81,7 +81,7 @@ class BattlefieldMedicTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         target.setBlocking(true);
-        target.addBlockingTarget(1);
+        blockAttackerAt(target, 1);
         resolveCombat(player1);
 
         assertThat(target.getMarkedDamage()).isEqualTo(3);

@@ -42,7 +42,7 @@ class DriderTest extends BaseCardTest {
         drider.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Drider());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         declareAttackers(List.of(0));
         resolveCombat();

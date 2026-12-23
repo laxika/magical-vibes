@@ -123,7 +123,7 @@ class DuskriderPeregrineTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent peregrine = addCreatureReady(player1, new DuskriderPeregrine());
         peregrine.setBlocking(true);
-        peregrine.addBlockingTarget(0);
+        blockAttackerAt(peregrine, 0);
 
         resolveCombat(player2);
 

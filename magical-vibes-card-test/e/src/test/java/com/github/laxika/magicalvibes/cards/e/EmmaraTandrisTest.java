@@ -77,11 +77,11 @@ class EmmaraTandrisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EmmaraTandris());
         Permanent blocker = addTokenCreature(player1.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -161,7 +161,7 @@ class SunhomeStalwartTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new VernadiShieldmate());
         stalwart.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

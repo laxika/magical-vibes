@@ -82,10 +82,10 @@ class ExperimentOneTest extends BaseCardTest {
         Permanent experimentOne = addCreatureReady(player1, new ExperimentOne());
         gd.addRegenerationShields(experimentOne.getId(), 1);
         experimentOne.setBlocking(true);
-        experimentOne.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DiscipleOfTheOldWays());
         attacker.setAttacking(true);
+        blockAttackerAt(experimentOne, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Experiment One");
@@ -177,16 +177,16 @@ class ExperimentOneTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         experimentOne.setBlocking(true);
-        experimentOne.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new DiscipleOfTheOldWays());
         attacker.setAttacking(true);
+        blockAttackerAt(experimentOne, 0);
 
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Experiment One");
         assertThat(experimentOne.isTapped()).isTrue();
         assertThat(experimentOne.isBlocking()).isFalse();
-        assertThat(experimentOne.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(experimentOne)).isEmpty();
         assertThat(experimentOne.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(experimentOne.getId())).isZero();
     }

@@ -197,7 +197,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
         vessel.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new NetworkDisruptor());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(

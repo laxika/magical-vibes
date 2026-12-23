@@ -108,7 +108,7 @@ class LuminesceTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SuntailHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -273,7 +273,7 @@ class LuminesceTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MassOfGhouls());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

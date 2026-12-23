@@ -135,7 +135,7 @@ class FleetingFlightTest extends BaseCardTest {
     private Permanent addBlocker(Player owner, Card card, int blockedAttackerIndex) {
         Permanent permanent = addCreatureReady(owner, card);
         permanent.setBlocking(true);
-        permanent.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(permanent, blockedAttackerIndex);
         return permanent;
     }
 }

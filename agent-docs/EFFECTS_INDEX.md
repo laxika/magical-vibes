@@ -4171,7 +4171,7 @@ against the *printed* type line, which the spec interpreter no longer reads anyw
 - **Pattern A:** `void method(TargetValidationContext ctx)` � effect not needed
 - **Pattern B:** `void method(TargetValidationContext ctx, ConcreteEffectType effect)` � effect auto-cast
 
-Helper methods on `TargetValidationService`: `requireTarget()`, `requireBattlefieldTarget()`, `requireCreature()`, `checkProtection()`, `requireTargetPlayer()`, `findSourcePermanentIndex()`, `findSourcePermanentController()`.
+Helper methods on `TargetValidationService`: `requireTarget()`, `requireBattlefieldTarget()`, `requireCreature()`, `checkProtection()`, `requireTargetPlayer()`, `findSourcePermanentId()`, `findSourcePermanentController()`.
 
 | `DamageToControllerCounterReplacementEffect` | `(CounterType)` | static replacement marker: damage to the controller is replaced by that many counters of the configured type on the source permanent. `DamageSupport` applies it to combat and noncombat player damage and still replaces damage when counters cannot be placed (Delaying Shield, Force Bubble) |
 

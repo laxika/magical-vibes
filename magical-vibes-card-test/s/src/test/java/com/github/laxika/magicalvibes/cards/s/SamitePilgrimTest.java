@@ -135,7 +135,7 @@ class SamitePilgrimTest extends BaseCardTest {
         activate(pilgrim, blocker);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

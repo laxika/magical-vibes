@@ -31,7 +31,7 @@ class SelesnyaSagittarsTest extends BaseCardTest {
         ));
 
         assertThat(sagittars.isBlocking()).isTrue();
-        assertThat(sagittars.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(sagittars)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -63,7 +63,7 @@ class SelesnyaSagittarsTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(sagittarsIndex, 0)));
 
         assertThat(sagittars.isBlocking()).isTrue();
-        assertThat(sagittars.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(sagittars)).containsExactly(0);
     }
 
     @Test
@@ -102,7 +102,7 @@ class SelesnyaSagittarsTest extends BaseCardTest {
         ));
 
         assertThat(sagittars.isBlocking()).isTrue();
-        assertThat(sagittars.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(sagittars)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

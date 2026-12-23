@@ -59,6 +59,15 @@ public record PermanentView(
                 modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
     }
 
+    /** This view with the attackers it blocks given as their current positions on their controller's battlefield. */
+    public PermanentView withBlockingTargets(List<Integer> positions) {
+        return new PermanentView(id, card, tapped, attacking, blocking, positions, summoningSick,
+                powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,
+                effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
+                animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
+                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
+    }
+
     /** This view with {@code lines} as its per-source attribution, such as the lines as one viewer reads them. */
     public PermanentView withModifierLines(List<ModifierLineView> lines) {
         return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,

@@ -69,7 +69,7 @@ class EvisceratorTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent eviscerator = addCreatureReady(player1, new Eviscerator());
         eviscerator.setBlocking(true);
-        eviscerator.addBlockingTarget(0);
+        blockAttackerAt(eviscerator, 0);
 
         resolveCombat(player2);
 

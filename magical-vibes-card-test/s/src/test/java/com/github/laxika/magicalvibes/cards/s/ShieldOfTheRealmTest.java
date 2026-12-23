@@ -99,7 +99,7 @@ class ShieldOfTheRealmTest extends BaseCardTest {
 
         // Defender blocks
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

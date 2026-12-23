@@ -53,7 +53,7 @@ class DawnGryffTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(blocker)).containsExactly(0);
     }
 
     @Test
@@ -72,6 +72,6 @@ class DawnGryffTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(blocker)).containsExactly(0);
     }
 }

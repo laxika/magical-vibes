@@ -38,7 +38,6 @@ class WallOfVaporTest extends BaseCardTest {
         Permanent wall = addCreatureReady(player1, new WallOfVapor());
         Permanent archer = addCreatureReady(player2, new DAvenantArcher());
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         wall.addBlockingTargetId(archer.getId());
 
         harness.activateAbility(player2, 0, null, wall.getId());
@@ -55,7 +54,6 @@ class WallOfVaporTest extends BaseCardTest {
         addCreatureReady(player1, new DAvenantArcher());
         Permanent blockedCreature = addCreatureReady(player1, new DAvenantArcher());
         wall.setBlocking(true);
-        wall.addBlockingTarget(1);
         wall.addBlockingTargetId(blockedCreature.getId());
 
         harness.activateAbility(player1, 0, null, wall.getId());

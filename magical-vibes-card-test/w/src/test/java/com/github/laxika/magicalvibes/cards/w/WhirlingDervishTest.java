@@ -241,7 +241,7 @@ class WhirlingDervishTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent dervish = addDervish(player1);
         dervish.setBlocking(true);
-        dervish.addBlockingTarget(0);
+        blockAttackerAt(dervish, 0);
 
         resolveCombat(player2);
 

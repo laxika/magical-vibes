@@ -146,11 +146,11 @@ class UlvenwaldMysticsTest extends BaseCardTest {
         gd.addRegenerationShields(mystics.getId(), 1);
         mystics.setSummoningSick(false);
         mystics.setBlocking(true);
-        mystics.addBlockingTarget(0);
 
         // Create a 6/3 attacker to deal lethal damage.
         Permanent attacker = addCreatureReady(player2, new UlvenwaldMystics());
         attacker.setAttacking(true);
+        blockAttackerAt(mystics, 0);
         PermanentGrants.setPowerBoost(gd, attacker, 3); // 3+3=6 power
 
         harness.forceActivePlayer(player2);

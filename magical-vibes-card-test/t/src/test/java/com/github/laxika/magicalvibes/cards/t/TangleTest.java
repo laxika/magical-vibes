@@ -73,7 +73,6 @@ class TangleTest extends BaseCardTest {
         attacker.tap();
         Permanent blocker = addCreatureReady(player1, new RazorfootGriffin());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

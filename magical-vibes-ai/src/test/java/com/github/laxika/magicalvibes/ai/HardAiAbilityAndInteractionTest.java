@@ -704,12 +704,10 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         bears.setSummoningSick(false);
         bears.setAttacking(true);
         gd.playerBattlefields.get(player1.getId()).add(bears);
-        int bearsIdx = gd.playerBattlefields.get(player1.getId()).indexOf(bears);
 
         Permanent angel = new Permanent(new SerraAngel()); // 4/4 flying vigilance
         angel.setSummoningSick(false);
         angel.setBlocking(true);
-        angel.addBlockingTarget(bearsIdx);
         angel.addBlockingTargetId(bears.getId());
         gd.playerBattlefields.get(player2.getId()).add(angel);
 
@@ -742,6 +740,32 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
+    @DisplayName("Combat trick value takes an attacker for unblocked when it only moved into a dead blocked attacker's place")
+    void combatTrickIgnoresBlockerOfDeadAttacker() {
+        HardAiDecisionEngine ai = createHardAi(player1);
+        List<Permanent> attackers = gd.playerBattlefields.get(player1.getId());
+        attackers.clear();
+        gd.playerBattlefields.get(player2.getId()).clear();
+        for (int i = 0; i < 2; i++) {
+            Permanent bears = new Permanent(new GrizzlyBears());
+            bears.setSummoningSick(false);
+            bears.setAttacking(true);
+            attackers.add(bears);
+        }
+        Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+        Card giantGrowth = new com.github.laxika.magicalvibes.cards.g.GiantGrowth();
+
+        angel.setBlocking(true);
+        angel.addBlockingTargetId(attackers.getFirst().getId());
+        attackers.removeFirst();
+        double value = ai.evaluateCombatTrickInCombat(gd, giantGrowth, false);
+        angel.clearCombatState();
+        double unblockedValue = ai.evaluateCombatTrickInCombat(gd, giantGrowth, false);
+
+        assertThat(value).isEqualTo(unblockedValue);
+    }
+
+    @Test
     @DisplayName("Defensive combat trick saves blocker and kills attacker")
     void defensiveCombatTrickSavesBlockerAndKillsAttacker() {
         HardAiDecisionEngine ai = createHardAi(player1);
@@ -751,12 +775,10 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
         angel.setSummoningSick(false);
         angel.setAttacking(true);
         gd.playerBattlefields.get(player2.getId()).add(angel);
-        int angelIdx = gd.playerBattlefields.get(player2.getId()).indexOf(angel);
 
         Permanent bears = new Permanent(new GrizzlyBears()); // 2/2
         bears.setSummoningSick(false);
         bears.setBlocking(true);
-        bears.addBlockingTarget(angelIdx);
         bears.addBlockingTargetId(angel.getId());
         gd.playerBattlefields.get(player1.getId()).add(bears);
 

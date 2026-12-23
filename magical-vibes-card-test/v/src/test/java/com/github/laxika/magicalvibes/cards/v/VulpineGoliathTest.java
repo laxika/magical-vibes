@@ -21,7 +21,7 @@ class VulpineGoliathTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -43,9 +43,9 @@ class VulpineGoliathTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         first.setBlocking(true);
-        first.addBlockingTarget(0);
+        blockAttackerAt(first, 0);
         second.setBlocking(true);
-        second.addBlockingTarget(0);
+        blockAttackerAt(second, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -65,7 +65,7 @@ class VulpineGoliathTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         blocker.setMarkedDamage(1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -83,7 +83,7 @@ class VulpineGoliathTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new TravelingPhilosopher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 6));

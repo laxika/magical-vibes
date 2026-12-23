@@ -60,7 +60,7 @@ class BookDevourerTest extends BaseCardTest {
         Permanent bookDevourer = addAttackingBookDevourer();
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, new ArrayList<>(List.of(new GrizzlyBears())));
 
         resolveCombat();
@@ -93,7 +93,7 @@ class BookDevourerTest extends BaseCardTest {
         addAttackingBookDevourer();
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, List.of(new BookDevourer()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 

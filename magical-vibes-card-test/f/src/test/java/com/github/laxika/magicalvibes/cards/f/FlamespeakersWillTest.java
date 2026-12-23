@@ -104,7 +104,7 @@ class FlamespeakersWillTest extends BaseCardTest {
         Permanent aura = attachFlamespeakersWill(player1, creature);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         creature.setAttacking(true);
 
         resolveCombat();

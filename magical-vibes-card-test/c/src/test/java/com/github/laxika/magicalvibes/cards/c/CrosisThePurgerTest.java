@@ -101,7 +101,7 @@ class CrosisThePurgerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Swamp());
         Permanent blocker = addCreatureReady(player2, new TowerDrake());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new TowerDrake()));
 
         resolveCombat();

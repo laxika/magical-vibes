@@ -72,7 +72,7 @@ class TheWandererTest extends BaseCardTest {
         Permanent attacker = addReadyCreature(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

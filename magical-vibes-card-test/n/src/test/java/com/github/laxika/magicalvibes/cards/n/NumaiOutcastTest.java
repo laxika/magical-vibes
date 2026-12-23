@@ -213,10 +213,10 @@ class NumaiOutcastTest extends BaseCardTest {
         Permanent outcast = addCreatureReady(player1, new NumaiOutcast());
         gd.addRegenerationShields(outcast.getId(), 1);
         outcast.setBlocking(true);
-        outcast.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HumbleBudoka());
         attacker.setAttacking(true);
+        blockAttackerAt(outcast, 0);
 
         resolveCombat(player2);
 

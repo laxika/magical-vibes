@@ -35,7 +35,6 @@ class CathedralMembraneTest extends BaseCardTest {
 
         membranePerm.setSummoningSick(false);
         membranePerm.setBlocking(true);
-        membranePerm.addBlockingTarget(0);
         membranePerm.addBlockingTargetId(attackerPerm.getId());
 
         harness.forceActivePlayer(player1);

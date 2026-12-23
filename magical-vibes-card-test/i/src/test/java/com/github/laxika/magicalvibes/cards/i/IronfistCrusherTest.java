@@ -34,7 +34,7 @@ class IronfistCrusherTest extends BaseCardTest {
                 new BlockerAssignment(0, 2)));
 
         assertThat(crusher.isBlocking()).isTrue();
-        assertThat(crusher.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(crusher)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -108,7 +108,7 @@ class IronfistCrusherTest extends BaseCardTest {
                 new BlockerAssignment(0, 2)));
 
         assertThat(crusher.isFaceDown()).isFalse();
-        assertThat(crusher.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(crusher)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

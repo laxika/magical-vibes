@@ -66,7 +66,7 @@ class TruefireCaptainTest extends BaseCardTest {
         Permanent captain = addCreatureReady(player2, new TruefireCaptain());
         wizard.setAttacking(true);
         captain.setBlocking(true);
-        captain.addBlockingTarget(0);
+        blockAttackerAt(captain, 0);
 
         resolveCombat();
 

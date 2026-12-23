@@ -72,7 +72,7 @@ class OraxidTest extends BaseCardTest {
 
         Permanent oraxid = addCreatureReady(player2, new Oraxid());
         oraxid.setBlocking(true);
-        oraxid.addBlockingTarget(0);
+        blockAttackerAt(oraxid, 0);
 
         resolveCombat();
 
@@ -88,7 +88,7 @@ class OraxidTest extends BaseCardTest {
 
         Permanent oraxid = addCreatureReady(player2, new Oraxid());
         oraxid.setBlocking(true);
-        oraxid.addBlockingTarget(0);
+        blockAttackerAt(oraxid, 0);
 
         resolveCombat();
 

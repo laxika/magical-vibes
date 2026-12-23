@@ -95,7 +95,7 @@ class HarpoonSniperTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GoldmeadowStalwart());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
@@ -192,7 +192,7 @@ class HarpoonSniperTest extends BaseCardTest {
         addAttackingCreature(player1);
         Permanent blocker = addCreatureReady(player2, new GoldmeadowStalwart());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 

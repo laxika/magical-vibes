@@ -69,7 +69,7 @@ class LensFlareTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LandscaperColos());
         target.setBlocking(true);
-        target.getBlockingTargets().add(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(target, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         prepareCast();
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 

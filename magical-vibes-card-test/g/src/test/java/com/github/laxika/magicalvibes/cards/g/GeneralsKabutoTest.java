@@ -73,10 +73,10 @@ class GeneralsKabutoTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new KamiOfAncientLaw());
         addKabutoAttached(player1, blocker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KamiOfThePaintedRoad());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -91,10 +91,10 @@ class GeneralsKabutoTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new KamiOfAncientLaw());
         addKabutoAttached(player1, blocker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KamiOfThePaintedRoad());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -124,10 +124,10 @@ class GeneralsKabutoTest extends BaseCardTest {
         Permanent kabuto = addKabutoAttached(player1, blocker);
         kabuto.setAttachedTo(null);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new KamiOfThePaintedRoad());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -211,7 +211,7 @@ class GeneralsKabutoTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new KamiOfThePaintedRoad());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 

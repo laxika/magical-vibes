@@ -79,7 +79,7 @@ class RimeboundDeadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
+        blockAttackerAt(dead, 0);
         attacker.setAttacking(true);
         resolveCombat(player2);
 
@@ -88,7 +88,7 @@ class RimeboundDeadTest extends BaseCardTest {
         assertThat(dead.getMarkedDamage()).isZero();
         assertThat(dead.isTapped()).isTrue();
         assertThat(dead.isBlocking()).isFalse();
-        assertThat(dead.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(dead)).isEmpty();
         harness.assertInGraveyard(player2, "Rimebound Dead");
     }
 
@@ -114,7 +114,7 @@ class RimeboundDeadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
+        blockAttackerAt(dead, 0);
         attacker.setAttacking(true);
 
         resolveCombat(player2);

@@ -49,7 +49,7 @@ class InkwellLeviathanTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CourtHomunculus());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,
                 Map.of(blocker.getId(), 1, player2.getId(), 6));
@@ -66,7 +66,7 @@ class InkwellLeviathanTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CourtHomunculus());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         assertThatThrownBy(() -> harness.handleCombatDamageAssigned(player1, 0,

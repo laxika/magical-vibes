@@ -90,7 +90,6 @@ class NecrobiteTest extends BaseCardTest {
     void deathtouchBlockerKillsAttackerAndRegenerates() {
         Permanent bears = addCreatureReady(player1, new MoorlandInquisitor());
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
 
         harness.setHand(player1, List.of(new Necrobite()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -99,6 +98,7 @@ class NecrobiteTest extends BaseCardTest {
 
         Permanent attacker = addCreatureReady(player2, new NettleSwine());
         attacker.setAttacking(true);
+        blockAttackerAt(bears, 0);
 
         resolveCombat(player2);
 

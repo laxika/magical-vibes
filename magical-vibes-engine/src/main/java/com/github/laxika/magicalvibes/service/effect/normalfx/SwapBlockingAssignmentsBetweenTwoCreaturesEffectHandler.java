@@ -60,11 +60,6 @@ public class SwapBlockingAssignmentsBetweenTwoCreaturesEffectHandler implements 
             return;
         }
 
-        if (!haveBattlefieldIndices(gameData, attackersBlockedByA)
-                || !haveBattlefieldIndices(gameData, attackersBlockedByB)) {
-            return;
-        }
-
         // Each attacker stays blocked while its blockers change places, as if none were left for that moment.
         attackersBlockedByA.forEach(attacker -> attacker.setBlockedWithoutBlockers(true));
         attackersBlockedByB.forEach(attacker -> attacker.setBlockedWithoutBlockers(true));
@@ -131,34 +126,15 @@ public class SwapBlockingAssignmentsBetweenTwoCreaturesEffectHandler implements 
         return true;
     }
 
-    private boolean haveBattlefieldIndices(GameData gameData, List<Permanent> attackers) {
-        for (Permanent attacker : attackers) {
-            if (attackerBattlefieldIndex(gameData, attacker) < 0) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /**
      * Removes {@code blocker} from combat and has it block {@code attackers}. Each block is a new block, so
      * "whenever this creature blocks" abilities trigger again; the attackers stay blocked throughout.
      */
     private void reassignBlocker(GameData gameData, Permanent blocker, List<Permanent> attackers) {
         blocker.setBlocking(false);
-        blocker.getBlockingTargets().clear();
         blocker.getBlockingTargetIds().clear();
         for (Permanent attacker : attackers) {
             combatBlockService.applyBlockFromEffect(gameData, blocker, attacker);
         }
-    }
-
-    private int attackerBattlefieldIndex(GameData gameData, Permanent attacker) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, attacker.getId());
-        if (controllerId == null) {
-            return -1;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        return battlefield == null ? -1 : battlefield.indexOf(attacker);
     }
 }

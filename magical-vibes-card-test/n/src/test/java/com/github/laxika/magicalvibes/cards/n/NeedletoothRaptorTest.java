@@ -111,7 +111,7 @@ class NeedletoothRaptorTest extends BaseCardTest {
         Permanent dreadmaw = harness.addToBattlefieldAndReturn(player1, new ColossalDreadmaw());
         attacker.setAttacking(true);
         raptor.setBlocking(true);
-        raptor.addBlockingTarget(0);
+        blockAttackerAt(raptor, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

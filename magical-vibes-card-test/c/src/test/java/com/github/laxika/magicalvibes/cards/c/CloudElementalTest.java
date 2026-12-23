@@ -157,7 +157,7 @@ class CloudElementalTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new CloudElemental());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat();
 

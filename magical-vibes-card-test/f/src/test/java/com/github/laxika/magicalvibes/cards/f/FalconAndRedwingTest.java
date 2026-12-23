@@ -36,7 +36,7 @@ class FalconAndRedwingTest extends BaseCardTest {
         falcon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new FalconAndRedwing());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

@@ -143,7 +143,7 @@ class SabertoothCobraTest extends BaseCardTest {
         cobra.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GiantMantis());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         dealCombatDamageToPlayer2();
 

@@ -168,10 +168,10 @@ class VoiceOfAllTest extends BaseCardTest {
         Permanent voiceOfAll = addCreatureReady(player2, new VoiceOfAll());
         voiceOfAll.setChosenColor(CardColor.RED);
         voiceOfAll.setBlocking(true);
-        voiceOfAll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new TahngarthTalruumHero());
         attacker.setAttacking(true);
+        blockAttackerAt(voiceOfAll, 0);
         resolveCombat();
 
         // Voice of All survives — red damage prevented (protection from red)
@@ -186,10 +186,10 @@ class VoiceOfAllTest extends BaseCardTest {
         Permanent voiceOfAll = addCreatureReady(player2, new VoiceOfAll());
         voiceOfAll.setChosenColor(CardColor.RED);
         voiceOfAll.setBlocking(true);
-        voiceOfAll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new StoneKavu());
         attacker.setAttacking(true);
+        blockAttackerAt(voiceOfAll, 0);
         resolveCombat();
 
         // Voice of All dies — green is not the chosen color, 3 >= 2 toughness
@@ -321,10 +321,10 @@ class VoiceOfAllTest extends BaseCardTest {
         Permanent voiceOfAll = addCreatureReady(player2, new VoiceOfAll());
         voiceOfAll.setChosenColor(CardColor.WHITE);
         voiceOfAll.setBlocking(true);
-        voiceOfAll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new SilverDrake());
         attacker.setAttacking(true);
+        blockAttackerAt(voiceOfAll, 0);
         resolveCombat();
 
         // Voice of All survives — damage from the white-blue source is prevented
@@ -337,10 +337,10 @@ class VoiceOfAllTest extends BaseCardTest {
         Permanent voiceOfAll = addCreatureReady(player2, new VoiceOfAll());
         // No chosenColor set
         voiceOfAll.setBlocking(true);
-        voiceOfAll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new TahngarthTalruumHero());
         attacker.setAttacking(true);
+        blockAttackerAt(voiceOfAll, 0);
         resolveCombat();
 
         // Voice of All dies — no protection without choosing a color (4 >= 2)

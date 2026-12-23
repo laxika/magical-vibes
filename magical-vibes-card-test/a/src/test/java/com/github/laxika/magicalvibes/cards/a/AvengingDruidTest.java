@@ -179,7 +179,7 @@ class AvengingDruidTest extends BaseCardTest {
         druid.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 

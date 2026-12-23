@@ -36,7 +36,7 @@ class FlensermiteTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new OgreResister());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -71,7 +71,7 @@ class FlensermiteTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new OgreResister());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -86,7 +86,7 @@ class FlensermiteTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Flensermite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -108,7 +108,7 @@ class FlensermiteTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Flensermite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

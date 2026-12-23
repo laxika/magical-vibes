@@ -56,7 +56,7 @@ class BraveTheSandsTest extends BaseCardTest {
         ));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test
@@ -123,7 +123,7 @@ class BraveTheSandsTest extends BaseCardTest {
         ));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

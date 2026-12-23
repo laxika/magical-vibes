@@ -127,7 +127,7 @@ class PhyresisTest extends BaseCardTest {
         // Player2 blocks with a creature
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker, attackerIndex);
 
         resolveCombat();
 
@@ -223,7 +223,7 @@ class PhyresisTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         resolveCombat();
 
         harness.assertOnBattlefield(player2, "Ogre Resister");

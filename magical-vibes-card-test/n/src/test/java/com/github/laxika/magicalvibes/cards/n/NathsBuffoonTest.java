@@ -33,7 +33,7 @@ class NathsBuffoonTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new NathsBuffoon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -49,7 +49,7 @@ class NathsBuffoonTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new NathsBuffoon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -104,7 +104,7 @@ class NathsBuffoonTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new NathsBuffoon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

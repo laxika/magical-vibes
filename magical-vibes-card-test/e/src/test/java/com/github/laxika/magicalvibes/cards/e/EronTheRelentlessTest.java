@@ -45,10 +45,10 @@ class EronTheRelentlessTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new EronTheRelentless());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new EronTheRelentless());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -63,10 +63,10 @@ class EronTheRelentlessTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCreatureReady(player1, new EronTheRelentless());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new EronTheRelentless());
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -121,9 +121,9 @@ class EronTheRelentlessTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(eron.getId())).isEqualTo(2);
 
         eron.setBlocking(true);
-        eron.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new EronTheRelentless());
         attacker.setAttacking(true);
+        blockAttackerAt(eron, 0);
 
         resolveCombat(player2);
 
@@ -133,6 +133,6 @@ class EronTheRelentlessTest extends BaseCardTest {
         assertThat(eron.getMarkedDamage()).isZero();
         assertThat(eron.isTapped()).isTrue();
         assertThat(eron.isBlocking()).isFalse();
-        assertThat(eron.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(eron)).isEmpty();
     }
 }

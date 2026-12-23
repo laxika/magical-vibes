@@ -148,7 +148,7 @@ class CloudSpriteTest extends BaseCardTest {
         // Player2 has Cloud Sprite as blocker
         Permanent blockerPerm = addCreatureReady(player2, new CloudSprite());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         resolveCombat();
 

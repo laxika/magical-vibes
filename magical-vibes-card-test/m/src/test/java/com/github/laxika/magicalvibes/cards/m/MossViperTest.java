@@ -22,7 +22,7 @@ class MossViperTest extends BaseCardTest {
         viper.setAttacking(true);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -40,7 +40,7 @@ class MossViperTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         viper.setBlocking(true);
-        viper.addBlockingTarget(0);
+        blockAttackerAt(viper, 0);
 
         resolveCombat();
 

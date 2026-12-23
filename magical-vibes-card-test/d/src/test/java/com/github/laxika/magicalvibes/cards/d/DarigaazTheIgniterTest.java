@@ -103,7 +103,7 @@ class DarigaazTheIgniterTest extends BaseCardTest {
         addAttackingDarigaaz();
         Permanent blocker = addCreatureReady(player2, new MetathranTransport());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new MetathranTransport()));
 
         resolveCombat();

@@ -57,9 +57,9 @@ class DamageResolutionNegativePowerTest extends BaseCardTest {
         Permanent blocker1 = defBf.get(0);
         Permanent blocker2 = defBf.get(1);
         blocker1.setBlocking(true);
-        blocker1.addBlockingTarget(0);
+        blockAttackerAt(blocker1, 0);
         blocker2.setBlocking(true);
-        blocker2.addBlockingTarget(0);
+        blockAttackerAt(blocker2, 0);
 
         harness.setLife(player2, 20);
         harness.forceActivePlayer(player1);

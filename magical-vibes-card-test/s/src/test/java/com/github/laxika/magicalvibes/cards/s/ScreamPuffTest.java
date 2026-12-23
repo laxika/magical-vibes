@@ -35,7 +35,7 @@ class ScreamPuffTest extends BaseCardTest {
         screamPuff.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ArmoryMice());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -50,7 +50,7 @@ class ScreamPuffTest extends BaseCardTest {
         screamPuff.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HamletGlutton());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

@@ -29,8 +29,8 @@ class LivingWallTest extends BaseCardTest {
         Permanent wall = addLivingWallReady(player1);
         gd.addRegenerationShields(wall.getId(), 1);
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         addAttackingCrawWurm(player2);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 
@@ -44,8 +44,8 @@ class LivingWallTest extends BaseCardTest {
     void livingWallDiesFromLethalCombatDamageWithoutShield() {
         Permanent wall = addLivingWallReady(player1);
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         addAttackingCrawWurm(player2);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 
@@ -92,8 +92,8 @@ class LivingWallTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         addAttackingCrawWurm(player2);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 
@@ -103,7 +103,7 @@ class LivingWallTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(wall.getId())).isZero();
         assertThat(wall.getMarkedDamage()).isZero();
         assertThat(wall.isBlocking()).isFalse();
-        assertThat(wall.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(wall)).isEmpty();
     }
     private Permanent addLivingWallReady(Player player) {
         return addCreatureReady(player, new LivingWall());

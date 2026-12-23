@@ -109,7 +109,7 @@ class HeadlessSpecterTest extends BaseCardTest {
         addCreatureReady(player1, new HeadlessSpecter()).setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HeadlessSpecter());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

@@ -39,10 +39,10 @@ class InviolabilityTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new FreshVolunteers());
         castInviolability(creature);
         creature.setBlocking(true);
-        creature.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new JhovallQueen());
         attacker.setAttacking(true);
+        blockAttackerAt(creature, 0);
 
         resolveCombat(player2);
 

@@ -74,7 +74,6 @@ class MercurialKiteTest extends BaseCardTest {
         kite.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Dragonstalker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(kite.getId());
         harness.forceActivePlayer(player1);
 

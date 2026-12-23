@@ -48,7 +48,7 @@ class SedraxisSpecterTest extends BaseCardTest {
         specter.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new KathariScreecher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new Forest()));
 
         resolveCombatAndTrigger();

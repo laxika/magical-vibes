@@ -303,7 +303,7 @@ class RoamingThroneTest extends BaseCardTest {
         attacker.setAttacking(true);
         raptor.setSummoningSick(false);
         raptor.setBlocking(true);
-        raptor.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(raptor, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

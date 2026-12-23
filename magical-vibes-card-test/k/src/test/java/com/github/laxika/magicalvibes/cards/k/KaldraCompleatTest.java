@@ -49,7 +49,7 @@ class KaldraCompleatTest extends BaseCardTest {
         int germIndex = gd.playerBattlefields.get(player1.getId()).indexOf(germ);
         germ.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(germIndex);
+        blockAttackerAt(blocker, germIndex);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -142,7 +142,7 @@ class KaldraCompleatTest extends BaseCardTest {
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(attackerIndex);
+        blockAttackerAt(blocker, attackerIndex);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

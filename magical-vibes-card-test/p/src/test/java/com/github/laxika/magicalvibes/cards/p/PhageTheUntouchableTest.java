@@ -89,7 +89,7 @@ class PhageTheUntouchableTest extends BaseCardTest {
         phage.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -106,7 +106,7 @@ class PhageTheUntouchableTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         gd.addRegenerationShields(blocker.getId(), 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.passBothPriorities();
@@ -191,7 +191,7 @@ class PhageTheUntouchableTest extends BaseCardTest {
         phage.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MahamotiDjinn());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

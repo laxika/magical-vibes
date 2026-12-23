@@ -46,10 +46,10 @@ class AlbinoTrollTest extends BaseCardTest {
         Permanent troll = addTrollReady();
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new BlanchwoodTreefolk());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 

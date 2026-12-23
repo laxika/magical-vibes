@@ -100,7 +100,7 @@ class SunCrownedHuntersTest extends BaseCardTest {
         Permanent hunters = gd.playerBattlefields.get(player2.getId()).getFirst();
         hunters.setSummoningSick(false);
         hunters.setBlocking(true);
-        hunters.addBlockingTarget(0);
+        blockAttackerAt(hunters, 0);
 
         harness.setLife(player1, 20);
 
@@ -136,7 +136,7 @@ class SunCrownedHuntersTest extends BaseCardTest {
         Permanent hunters = gd.playerBattlefields.get(player2.getId()).getFirst();
         hunters.setSummoningSick(false);
         hunters.setBlocking(true);
-        hunters.addBlockingTarget(0);
+        blockAttackerAt(hunters, 0);
 
         harness.setLife(player1, 20);
 

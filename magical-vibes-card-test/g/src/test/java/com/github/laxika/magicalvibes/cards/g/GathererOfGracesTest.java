@@ -61,9 +61,9 @@ class GathererOfGracesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         gatherer.setBlocking(true);
-        gatherer.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new Gristleback());
         attacker.setAttacking(true);
+        blockAttackerAt(gatherer, 0);
 
         resolveCombat(player2);
 

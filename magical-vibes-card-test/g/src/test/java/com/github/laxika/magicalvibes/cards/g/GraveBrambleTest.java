@@ -33,7 +33,7 @@ class GraveBrambleTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GraveBramble());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -52,7 +52,7 @@ class GraveBrambleTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GraveBramble());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -152,7 +152,7 @@ class GraveBrambleTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         bramble.setBlocking(true);
-        bramble.addBlockingTarget(0);
+        blockAttackerAt(bramble, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
@@ -175,7 +175,7 @@ class GraveBrambleTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         bramble.setBlocking(true);
-        bramble.addBlockingTarget(0);
+        blockAttackerAt(bramble, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

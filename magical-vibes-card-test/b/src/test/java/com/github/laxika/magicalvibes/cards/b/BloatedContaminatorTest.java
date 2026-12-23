@@ -51,7 +51,7 @@ class BloatedContaminatorTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
@@ -103,7 +103,7 @@ class BloatedContaminatorTest extends BaseCardTest {
         contaminator.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new Cankerbloom());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2,

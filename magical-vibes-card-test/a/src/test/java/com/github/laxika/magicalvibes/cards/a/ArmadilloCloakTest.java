@@ -54,7 +54,7 @@ class ArmadilloCloakTest extends BaseCardTest {
         blockerCard.setToughness(8);
         Permanent blocker = addCreatureReady(player2, blockerCard);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 10);
 
         resolveCombat();
@@ -163,7 +163,7 @@ class ArmadilloCloakTest extends BaseCardTest {
         attachCloak(player1, attacker);
         Permanent blocker = addCreatureReady(player2, new NomadicElf());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 10);
         harness.setLife(player2, 10);
 

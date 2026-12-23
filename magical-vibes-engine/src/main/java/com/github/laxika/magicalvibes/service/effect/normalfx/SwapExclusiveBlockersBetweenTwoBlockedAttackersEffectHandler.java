@@ -66,20 +66,14 @@ public class SwapExclusiveBlockersBetweenTwoBlockedAttackersEffectHandler implem
             return;
         }
 
-        int indexA = attackerBattlefieldIndex(gameData, attackerA);
-        int indexB = attackerBattlefieldIndex(gameData, attackerB);
-        if (indexA < 0 || indexB < 0) {
-            return;
-        }
-
         List<Permanent> exclusiveA = exclusiveBlockers(blockersOfA, attackerB.getId());
         List<Permanent> exclusiveB = exclusiveBlockers(blockersOfB, attackerA.getId());
 
         for (Permanent blocker : exclusiveA) {
-            reassignBlocker(blocker, attackerA.getId(), attackerB.getId(), indexB);
+            reassignBlocker(blocker, attackerA.getId(), attackerB.getId());
         }
         for (Permanent blocker : exclusiveB) {
-            reassignBlocker(blocker, attackerB.getId(), attackerA.getId(), indexA);
+            reassignBlocker(blocker, attackerB.getId(), attackerA.getId());
         }
         attackerA.setBlockedWithoutBlockers(findBlockers(gameData, attackerA.getId()).isEmpty());
         attackerB.setBlockedWithoutBlockers(findBlockers(gameData, attackerB.getId()).isEmpty());
@@ -157,30 +151,7 @@ public class SwapExclusiveBlockersBetweenTwoBlockedAttackersEffectHandler implem
         return exclusive;
     }
 
-    private int attackerBattlefieldIndex(GameData gameData, Permanent attacker) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, attacker.getId());
-        if (controllerId == null) {
-            return -1;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        return battlefield == null ? -1 : battlefield.indexOf(attacker);
-    }
-
-    private void reassignBlocker(Permanent blocker, UUID fromAttackerId, UUID toAttackerId, int toIndex) {
-        List<UUID> ids = blocker.getBlockingTargetIds();
-        List<Integer> indices = blocker.getBlockingTargets();
-        for (int i = 0; i < ids.size(); i++) {
-            if (fromAttackerId.equals(ids.get(i))) {
-                ids.set(i, toAttackerId);
-                if (i < indices.size()) {
-                    indices.set(i, toIndex);
-                } else {
-                    while (indices.size() < i) {
-                        indices.add(-1);
-                    }
-                    indices.add(toIndex);
-                }
-            }
-        }
+    private static void reassignBlocker(Permanent blocker, UUID fromAttackerId, UUID toAttackerId) {
+        blocker.getBlockingTargetIds().replaceAll(id -> fromAttackerId.equals(id) ? toAttackerId : id);
     }
 }

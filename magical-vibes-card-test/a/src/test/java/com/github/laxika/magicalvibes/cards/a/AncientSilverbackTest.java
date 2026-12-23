@@ -65,10 +65,10 @@ class AncientSilverbackTest extends BaseCardTest {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
         gd.addRegenerationShields(apePerm.getId(), 1);
         apePerm.setBlocking(true);
-        apePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());
         attacker.setAttacking(true);
+        blockAttackerAt(apePerm, 0);
 
         resolveCombat(player2);
 
@@ -84,10 +84,10 @@ class AncientSilverbackTest extends BaseCardTest {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
         gd.addRegenerationShields(apePerm.getId(), 1);
         apePerm.setBlocking(true);
-        apePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(apePerm, 0);
 
         resolveCombat(player2);
 
@@ -101,10 +101,10 @@ class AncientSilverbackTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
         apePerm.setBlocking(true);
-        apePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());
         attacker.setAttacking(true);
+        blockAttackerAt(apePerm, 0);
 
         resolveCombat(player2);
 
@@ -119,10 +119,10 @@ class AncientSilverbackTest extends BaseCardTest {
         apePerm.setMarkedDamage(4);
         gd.addRegenerationShields(apePerm.getId(), 1);
         apePerm.setBlocking(true);
-        apePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());
         attacker.setAttacking(true);
+        blockAttackerAt(apePerm, 0);
         resolveCombat(player2);
 
         Permanent ape = findPermanent(player1, "Ancient Silverback");
@@ -134,10 +134,10 @@ class AncientSilverbackTest extends BaseCardTest {
     void diesWithoutRegenerationShieldUpstreamReview() {
         Permanent apePerm = addCreatureReady(player1, new AncientSilverback());
         apePerm.setBlocking(true);
-        apePerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new AncientSilverback());
         attacker.setAttacking(true);
+        blockAttackerAt(apePerm, 0);
         resolveCombat(player2);
 
         harness.assertNotOnBattlefield(player1, "Ancient Silverback");
@@ -185,7 +185,7 @@ class AncientSilverbackTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AncientSilverback());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 

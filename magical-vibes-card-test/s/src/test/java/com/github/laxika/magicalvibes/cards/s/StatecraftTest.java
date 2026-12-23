@@ -31,7 +31,7 @@ class StatecraftTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new FreshVolunteers());
         Permanent attacker = addAttacker(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

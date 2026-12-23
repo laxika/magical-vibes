@@ -34,7 +34,7 @@ class WallOfGlareTest extends BaseCardTest {
                 new BlockerAssignment(0, 2)));
 
         assertThat(wall.isBlocking()).isTrue();
-        assertThat(wall.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(wall)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test

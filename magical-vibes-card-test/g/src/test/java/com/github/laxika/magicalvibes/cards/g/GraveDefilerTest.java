@@ -152,10 +152,10 @@ class GraveDefilerTest extends BaseCardTest {
         Permanent defiler = addCreatureReady(player1, new GraveDefiler());
         gd.addRegenerationShields(defiler.getId(), 1);
         defiler.setBlocking(true);
-        defiler.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new Dodecapod());
         attacker.setAttacking(true);
+        blockAttackerAt(defiler, 0);
 
         resolveCombat(player2);
 

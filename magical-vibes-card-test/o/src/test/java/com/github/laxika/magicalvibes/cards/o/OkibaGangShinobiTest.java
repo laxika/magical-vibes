@@ -48,7 +48,7 @@ class OkibaGangShinobiTest extends BaseCardTest {
         shinobi.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ChildOfThorns());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new ChildOfThorns(), new ChildOfThorns()));
 
         resolveCombat();

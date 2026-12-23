@@ -28,7 +28,7 @@ class FlayedNimTest extends BaseCardTest {
         // A 0/4 blocker survives the Nim's 2 damage, so its controller can change in response.
         Permanent blocker = addCreatureReady(player2, new SteelWall());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

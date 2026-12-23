@@ -46,11 +46,11 @@ class MendingTouchTest extends BaseCardTest {
 
         Permanent bear = harness.getGameData().playerBattlefields.get(player1.getId()).getFirst();
         bear.setBlocking(true);
-        bear.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new ArmoredWolfRider());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(bear, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -63,7 +63,7 @@ class MendingTouchTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(survivor.getId())).isEqualTo(0);
         assertThat(survivor.getMarkedDamage()).isZero();
         assertThat(survivor.isBlocking()).isFalse();
-        assertThat(survivor.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(survivor)).isEmpty();
     }
 
     @Test

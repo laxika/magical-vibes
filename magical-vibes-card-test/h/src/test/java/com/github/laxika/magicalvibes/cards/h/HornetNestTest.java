@@ -67,7 +67,7 @@ class HornetNestTest extends BaseCardTest {
         Permanent nest = gd.playerBattlefields.get(player2.getId()).getFirst();
         nest.setSummoningSick(false);
         nest.setBlocking(true);
-        nest.addBlockingTarget(0);
+        blockAttackerAt(nest, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();

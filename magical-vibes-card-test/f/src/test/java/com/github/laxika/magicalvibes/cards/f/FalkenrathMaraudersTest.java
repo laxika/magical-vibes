@@ -76,7 +76,7 @@ class FalkenrathMaraudersTest extends BaseCardTest {
         // 4/4 blocker kills the 2/2 Marauders
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1); // combat damage
 

@@ -33,10 +33,10 @@ class SoldeviSentryTest extends BaseCardTest {
 
     private void blockGrizzlyBears(Permanent sentry, Player attackingPlayer) {
         sentry.setBlocking(true);
-        sentry.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(attackingPlayer, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(sentry, 0);
 
         resolveCombat(attackingPlayer);
     }

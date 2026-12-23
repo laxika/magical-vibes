@@ -63,7 +63,7 @@ class ForiysianTotemTest extends BaseCardTest {
                 new BlockerAssignment(totemIndex, 1)
         ));
 
-        assertThat(totem.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(totem)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

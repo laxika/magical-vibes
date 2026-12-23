@@ -72,7 +72,7 @@ class TheGreatForestTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GiantSpider());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         harness.resolveCombatDamage();
@@ -91,7 +91,7 @@ class TheGreatForestTest extends BaseCardTest {
         harness.passBothPriorities();
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         harness.resolveCombatDamage();

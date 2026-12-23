@@ -522,19 +522,6 @@ public class TargetValidationService {
         }
     }
 
-    public int findSourcePermanentIndex(TargetValidationContext ctx) {
-        for (UUID playerId : ctx.gameData().orderedPlayerIds) {
-            List<Permanent> battlefield = ctx.gameData().playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (int i = 0; i < battlefield.size(); i++) {
-                if (battlefield.get(i).getCard() == ctx.sourceCard()) {
-                    return i;
-                }
-            }
-        }
-        return -1;
-    }
-
     public UUID findSourcePermanentId(TargetValidationContext ctx) {
         for (UUID playerId : ctx.gameData().orderedPlayerIds) {
             List<Permanent> battlefield = ctx.gameData().playerBattlefields.get(playerId);

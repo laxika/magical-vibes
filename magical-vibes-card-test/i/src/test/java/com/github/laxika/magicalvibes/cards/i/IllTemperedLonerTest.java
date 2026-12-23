@@ -64,7 +64,7 @@ class IllTemperedLonerTest extends BaseCardTest {
         attacker.setAttacking(true);
         avenger.setSummoningSick(false);
         avenger.setBlocking(true);
-        avenger.addBlockingTarget(0);
+        blockAttackerAt(avenger, 0);
         harness.setLife(player1, 20);
 
         harness.forceActivePlayer(player1);

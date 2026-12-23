@@ -142,7 +142,7 @@ class NehebDreadhordeChampionTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new NehebDreadhordeChampion());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, List.of(new NehebDreadhordeChampion()));
         harness.setLibrary(player1, List.of(new NehebDreadhordeChampion()));
 

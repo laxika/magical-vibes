@@ -249,8 +249,8 @@ private void setupCombatWhereCardDies(String cardName) {
     Permanent blockerPerm = new Permanent(bigBear);
     blockerPerm.setSummoningSick(false);
     blockerPerm.setBlocking(true);
-    blockerPerm.addBlockingTarget(0);
     gd.playerBattlefields.get(player2.getId()).add(blockerPerm);
+    blockAttackerAt(blockerPerm, 0); // the engine knows blocks by attacker id; this looks the id up
 
     harness.forceActivePlayer(player1);
     harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -41,7 +41,7 @@ class ElderCatharTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new SomberwaldSpider());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

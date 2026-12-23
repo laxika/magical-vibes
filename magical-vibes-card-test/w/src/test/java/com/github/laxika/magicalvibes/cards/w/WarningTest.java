@@ -38,7 +38,7 @@ class WarningTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1, player2, 2, 5);
         Permanent blocker = addCreatureReady(player2, new BalduvianBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castWarning(attacker);
         resolveCombat();
@@ -122,7 +122,7 @@ class WarningTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1, player2, 2, 2);
         Permanent blocker = addCreatureReady(player2, new BalduvianBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castWarning(attacker);
         resolveCombat();

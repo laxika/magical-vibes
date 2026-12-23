@@ -494,7 +494,6 @@ class CombatDamageServiceTest {
         Permanent perm = new Permanent(card);
         perm.setSummoningSick(false);
         perm.setBlocking(true);
-        perm.addBlockingTarget(attackerIndex);
         List<Permanent> attackers = gameData.playerBattlefields.get(player1Id);
         if (attackerIndex >= 0 && attackerIndex < attackers.size()) {
             perm.addBlockingTargetId(attackers.get(attackerIndex).getId());
@@ -709,7 +708,6 @@ class CombatDamageServiceTest {
             Permanent attackerC = addAttacker("Bear", 2, 2);
             addBlocker("Infector", 2, 2, 0, Keyword.INFECT);
             Permanent multiBlocker = addBlocker("Giant", 5, 5, 0);
-            multiBlocker.addBlockingTarget(1);
             multiBlocker.addBlockingTargetId(attackerC.getId());
 
             // First call pauses for the defending player's division of the Giant's 5 damage.
@@ -1077,15 +1075,13 @@ class CombatDamageServiceTest {
         void survivingBlockerClearedWhenAttackerDies() {
             Permanent attacker = addAttacker("Elf", 1, 1);
             Permanent blocker = addBlocker("Spider", 2, 4, 0);
-            blocker.addBlockingTargetId(attacker.getId());
 
             combatDamageService.resolveCombatDamage(gameData);
 
             verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
             // CR 506.4: only the blocker's own removal from combat stops it from being a blocking creature.
             assertThat(blocker.isBlocking()).isTrue();
-            assertThat(blocker.getBlockingTargetIds()).doesNotContain(attacker.getId());
-            assertThat(blocker.getBlockingTargets()).isEmpty();
+            assertThat(blocker.getBlockingTargetIds()).isEmpty();
         }
     }
 

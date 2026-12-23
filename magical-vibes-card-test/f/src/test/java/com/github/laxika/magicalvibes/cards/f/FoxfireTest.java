@@ -240,7 +240,7 @@ class FoxfireTest extends BaseCardTest {
         bears.setToughness(toughness);
         Permanent perm = addCreatureReady(owner, bears);
         perm.setBlocking(true);
-        perm.addBlockingTarget(blockedAttackerIndex);
+        blockAttackerAt(perm, blockedAttackerIndex);
         return perm;
     }
 }

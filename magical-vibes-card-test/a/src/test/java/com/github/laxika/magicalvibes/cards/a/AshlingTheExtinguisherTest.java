@@ -98,7 +98,7 @@ class AshlingTheExtinguisherTest extends BaseCardTest {
         ashling.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new NettleSentinel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

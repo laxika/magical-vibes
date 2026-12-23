@@ -115,7 +115,7 @@ class DropkickBomberTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         goblin.setBlocking(true);
-        goblin.addBlockingTarget(0);
+        blockAttackerAt(goblin, 0);
         resolveCombat(player2);
         resolveAllTriggers();
 
@@ -140,7 +140,7 @@ class DropkickBomberTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         goblin.setBlocking(true);
-        goblin.addBlockingTarget(0);
+        blockAttackerAt(goblin, 0);
         resolveCombat(player2);
         resolveAllTriggers();
 

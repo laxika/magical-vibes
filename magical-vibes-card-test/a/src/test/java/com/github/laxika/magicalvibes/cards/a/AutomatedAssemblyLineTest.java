@@ -101,7 +101,6 @@ class AutomatedAssemblyLineTest extends BaseCardTest {
         Permanent memnite = addAttacker(new Memnite());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(memnite));
         blocker.addBlockingTargetId(memnite.getId());
 
         resolveCombat();

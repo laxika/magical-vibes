@@ -176,11 +176,11 @@ class SkithiryxTheBlightDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         skithiryx.setBlocking(true);
-        skithiryx.addBlockingTarget(0);
 
         // Use a non-infect creature so damage is regular (not -1/-1 counters)
         Permanent attacker = addCreatureReady(player2, new SteelHellkite());
         attacker.setAttacking(true);
+        blockAttackerAt(skithiryx, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -204,11 +204,11 @@ class SkithiryxTheBlightDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         skithiryx.setBlocking(true);
-        skithiryx.addBlockingTarget(0);
 
         // Another infect creature with 4+ power
         Permanent attacker = addCreatureReady(player2, new SkithiryxTheBlightDragon());
         attacker.setAttacking(true);
+        blockAttackerAt(skithiryx, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -247,7 +247,7 @@ class SkithiryxTheBlightDragonTest extends BaseCardTest {
         // Block with a 5/5 so it survives
         Permanent blocker = addCreatureReady(player2, new SteelHellkite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

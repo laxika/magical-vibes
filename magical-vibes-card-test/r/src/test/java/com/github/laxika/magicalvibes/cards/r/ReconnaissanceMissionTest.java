@@ -118,7 +118,7 @@ class ReconnaissanceMissionTest extends BaseCardTest {
         addReadyAttacker();
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         resolveCombat();
         resolveAllTriggers();

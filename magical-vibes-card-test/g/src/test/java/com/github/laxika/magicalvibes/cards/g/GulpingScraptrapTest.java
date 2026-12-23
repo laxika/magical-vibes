@@ -43,7 +43,7 @@ class GulpingScraptrapTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GulpingScraptrap());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent creatureWithCounter = harness.addToBattlefieldAndReturn(player2, new ContagiousVorrac());
         creatureWithCounter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 

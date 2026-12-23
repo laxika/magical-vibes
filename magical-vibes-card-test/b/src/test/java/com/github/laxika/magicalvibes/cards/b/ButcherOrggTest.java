@@ -26,7 +26,7 @@ class ButcherOrggTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player2, new GlorySeeker());
         orgg.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -91,7 +91,7 @@ class ButcherOrggTest extends BaseCardTest {
         Permanent orgg = addCreatureReady(player2, new ButcherOrgg());
         Permanent ownCreature = addCreatureReady(player2, new GlorySeeker());
         orgg.setBlocking(true);
-        orgg.addBlockingTarget(0);
+        blockAttackerAt(orgg, 0);
 
         resolveCombat();
 
@@ -122,7 +122,7 @@ class ButcherOrggTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent orgg = addCreatureReady(player2, new ButcherOrgg());
         orgg.setBlocking(true);
-        orgg.addBlockingTarget(0);
+        blockAttackerAt(orgg, 0);
         resolveCombat();
 
         assertThatThrownBy(() -> harness.handleCombatDamageAssigned(player2, 0,
@@ -146,7 +146,7 @@ class ButcherOrggTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GlorySeeker());
         orgg.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -163,7 +163,7 @@ class ButcherOrggTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GlorySeeker());
         orgg.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(player2.getId(), 6));
@@ -183,7 +183,7 @@ class ButcherOrggTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player2, new GlorySeeker());
         orgg.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(otherCreature.getId(), 6));

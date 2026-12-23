@@ -54,7 +54,7 @@ class RapaciousOneTest extends BaseCardTest {
         rapaciousOne.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new UlamogsCrusher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();
@@ -104,7 +104,7 @@ class RapaciousOneTest extends BaseCardTest {
         rapaciousOne.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ReinforcedBulwark());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -144,7 +144,7 @@ class RapaciousOneTest extends BaseCardTest {
         Permanent rapaciousOne = addCreatureReady(player1, new RapaciousOne());
         rapaciousOne.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

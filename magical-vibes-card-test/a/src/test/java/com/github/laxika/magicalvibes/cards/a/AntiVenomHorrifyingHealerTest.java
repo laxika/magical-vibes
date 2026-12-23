@@ -86,10 +86,10 @@ class AntiVenomHorrifyingHealerTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, antiVenomCard);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

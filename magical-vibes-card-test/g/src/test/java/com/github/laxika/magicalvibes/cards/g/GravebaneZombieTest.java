@@ -2311,12 +2311,12 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         Permanent albatross = addCreatureReady(player1, new GiantAlbatross());
         albatross.setBlocking(true);
-        albatross.addBlockingTarget(0);
         Card zombieCard = new GravebaneZombie();
         zombieCard.setPower(5);
         zombieCard.setToughness(5);
         Permanent zombie = addCreatureReady(player2, zombieCard);
         zombie.setAttacking(true);
+        blockAttackerAt(albatross, 0);
         resolveCombat(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

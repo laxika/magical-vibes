@@ -61,10 +61,10 @@ class ScreechingHarpyTest extends BaseCardTest {
         Permanent harpy = addCreatureReady(player1, new ScreechingHarpy());
         gd.addRegenerationShields(harpy.getId(), 1);
         harpy.setBlocking(true);
-        harpy.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new LowlandGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(harpy, 0);
 
         resolveCombat(player2);
 
@@ -78,10 +78,10 @@ class ScreechingHarpyTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent harpy = addCreatureReady(player1, new ScreechingHarpy());
         harpy.setBlocking(true);
-        harpy.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new LowlandGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(harpy, 0);
 
         resolveCombat(player2);
 
@@ -132,8 +132,8 @@ class ScreechingHarpyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harpy.setBlocking(true);
-        harpy.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(harpy, 0);
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Screeching Harpy");
@@ -142,6 +142,6 @@ class ScreechingHarpyTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(harpy.getId())).isZero();
         assertThat(harpy.getMarkedDamage()).isZero();
         assertThat(harpy.isBlocking()).isFalse();
-        assertThat(harpy.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(harpy)).isEmpty();
     }
 }

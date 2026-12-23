@@ -76,7 +76,7 @@ class YouthfulKnightTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HonorGuard());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -95,7 +95,7 @@ class YouthfulKnightTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new YouthfulKnight());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -110,10 +110,10 @@ class YouthfulKnightTest extends BaseCardTest {
     void firstStrikeAppliesWhenBlocking() {
         Permanent blocker = addCreatureReady(player1, new YouthfulKnight());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HonorGuard());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 
@@ -142,7 +142,7 @@ class YouthfulKnightTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new YouthfulKnight());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

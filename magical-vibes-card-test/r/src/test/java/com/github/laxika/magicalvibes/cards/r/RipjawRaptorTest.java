@@ -75,7 +75,7 @@ class RipjawRaptorTest extends BaseCardTest {
         Permanent raptor = gd.playerBattlefields.get(player2.getId()).getFirst();
         raptor.setSummoningSick(false);
         raptor.setBlocking(true);
-        raptor.addBlockingTarget(0);
+        blockAttackerAt(raptor, 0);
 
         int handSizeBefore = gd.playerHands.get(player2.getId()).size();
 

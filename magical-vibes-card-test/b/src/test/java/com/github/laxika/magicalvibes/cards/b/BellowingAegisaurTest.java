@@ -87,7 +87,7 @@ class BellowingAegisaurTest extends BaseCardTest {
         Permanent aegisaur = gd.playerBattlefields.get(player2.getId()).get(0);
         aegisaur.setSummoningSick(false);
         aegisaur.setBlocking(true);
-        aegisaur.addBlockingTarget(0);
+        blockAttackerAt(aegisaur, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

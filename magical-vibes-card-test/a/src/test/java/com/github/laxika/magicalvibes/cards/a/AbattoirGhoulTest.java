@@ -33,7 +33,7 @@ class AbattoirGhoulTest extends BaseCardTest {
 
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
@@ -63,7 +63,7 @@ class AbattoirGhoulTest extends BaseCardTest {
 
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -126,7 +126,7 @@ class AbattoirGhoulTest extends BaseCardTest {
         ghoul.setSummoningSick(false);
         ghoul.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         harness.forceActivePlayer(player1);
@@ -257,7 +257,7 @@ class AbattoirGhoulTest extends BaseCardTest {
         Permanent crab = addCreatureReady(player2, new FortressCrab());
         ghoul.setAttacking(true);
         crab.setBlocking(true);
-        crab.addBlockingTarget(0);
+        blockAttackerAt(crab, 0);
         resolveCombat();
         assertThat(crab.getMarkedDamage()).isEqualTo(3);
 

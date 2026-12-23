@@ -52,7 +52,7 @@ class GuildpactInformantTest extends BaseCardTest {
         Permanent informant = addReadyInformant();
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         informant.setAttacking(true);

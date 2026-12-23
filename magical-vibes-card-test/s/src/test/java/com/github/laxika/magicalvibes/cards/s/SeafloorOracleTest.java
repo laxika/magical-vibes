@@ -111,7 +111,6 @@ class SeafloorOracleTest extends BaseCardTest {
         Permanent oracle = addAttacker(new SeafloorOracle());
         Permanent blocker = addCreatureReady(player2, new RaptorCompanion());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(oracle.getId());
         oracle.setBlockedThisCombat(true);
         harness.setHand(player1, List.of());
@@ -133,7 +132,6 @@ class SeafloorOracleTest extends BaseCardTest {
         addAttacker(new MistCloakedHerald());
         Permanent blocker = addCreatureReady(player2, new RaptorCompanion());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(oracle.getId());
         oracle.setBlockedThisCombat(true);
         harness.setHand(player1, List.of());

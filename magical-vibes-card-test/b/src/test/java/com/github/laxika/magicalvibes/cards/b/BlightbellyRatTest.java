@@ -37,7 +37,7 @@ class BlightbellyRatTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new ContagiousVorrac());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent creatureWithCounter = harness.addToBattlefieldAndReturn(player2, new ContagiousVorrac());
         creatureWithCounter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -146,7 +146,7 @@ class BlightbellyRatTest extends BaseCardTest {
         rat.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ContagiousVorrac());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(rat));
+        blockAttackerAt(blocker, gd.playerBattlefields.get(player1.getId()).indexOf(rat));
 
         resolveCombat();
         harness.assertInGraveyard(player1, "Blightbelly Rat");

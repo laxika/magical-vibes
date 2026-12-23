@@ -1586,7 +1586,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             List<CombatSimulator.CreatureInfo> blockerInfos = new ArrayList<>();
             for (int blkIdx = 0; blkIdx < defenderBf.size(); blkIdx++) {
                 Permanent blocker = defenderBf.get(blkIdx);
-                if (blocker.isBlocking() && blocker.getBlockingTargets().contains(atkIdx)) {
+                if (blocker.isBlocking() && blocker.getBlockingTargetIds().contains(attackerBf.get(atkIdx).getId())) {
                     blockerInfos.add(combatSimulator.buildCreatureInfo(
                             gameData, blocker, blkIdx, defenderId, attackerId));
                 }

@@ -171,6 +171,6 @@ class SerumRakerTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new ConsecratedSphinx());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 }

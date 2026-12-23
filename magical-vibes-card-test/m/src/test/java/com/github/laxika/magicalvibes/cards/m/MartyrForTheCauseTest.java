@@ -23,7 +23,7 @@ class MartyrForTheCauseTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         Permanent creatureWithCounter = addCreatureReady(player2, new GrizzlyBears());
         creatureWithCounter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -85,7 +85,7 @@ class MartyrForTheCauseTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MartyrForTheCause());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 }

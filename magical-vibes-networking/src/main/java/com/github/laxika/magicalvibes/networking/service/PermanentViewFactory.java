@@ -158,7 +158,7 @@ public class PermanentViewFactory {
         return new PermanentView(
                 p.getId(), cardView,
                 p.isTapped(), p.isAttacking(), p.isBlocking(),
-                new ArrayList<>(p.getBlockingTargets()), p.isSummoningSick() && !hasHaste(p, bonusKeywords, staticRemovedKeywords, losesAllAbilities),
+                List.of(), p.isSummoningSick() && !hasHaste(p, bonusKeywords, staticRemovedKeywords, losesAllAbilities),
                 bonusPower,
                 bonusToughness,
                 allKeywords,

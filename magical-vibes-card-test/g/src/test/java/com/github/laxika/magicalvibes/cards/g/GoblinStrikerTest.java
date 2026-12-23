@@ -33,7 +33,7 @@ class GoblinStrikerTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AuriokTransfixer());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -49,7 +49,7 @@ class GoblinStrikerTest extends BaseCardTest {
 
         Permanent striker = harness.addToBattlefieldAndReturn(player2, new GoblinStriker());
         striker.setBlocking(true);
-        striker.addBlockingTarget(0);
+        blockAttackerAt(striker, 0);
 
         resolveCombat();
 
@@ -66,7 +66,7 @@ class GoblinStrikerTest extends BaseCardTest {
 
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GoblinStriker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

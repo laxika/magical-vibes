@@ -37,7 +37,7 @@ class UnstoppableSlasherTest extends BaseCardTest {
         slasher.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new BalemurkLeech());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

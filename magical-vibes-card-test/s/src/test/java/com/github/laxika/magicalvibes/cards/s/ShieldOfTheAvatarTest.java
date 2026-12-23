@@ -114,7 +114,6 @@ class ShieldOfTheAvatarTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         for (Permanent blocker : List.of(firstBlocker, secondBlocker)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
             blocker.addBlockingTargetId(attacker.getId());
         }
         harness.forceActivePlayer(player1);

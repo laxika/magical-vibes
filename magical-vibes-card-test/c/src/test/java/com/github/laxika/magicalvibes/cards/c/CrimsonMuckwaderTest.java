@@ -71,10 +71,10 @@ class CrimsonMuckwaderTest extends BaseCardTest {
         Permanent perm = addMuckwaderReady(player1);
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -93,10 +93,10 @@ class CrimsonMuckwaderTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addMuckwaderReady(player1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -182,7 +182,7 @@ class CrimsonMuckwaderTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         muckwader.setBlocking(true);
-        muckwader.addBlockingTarget(0);
+        blockAttackerAt(muckwader, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -201,6 +201,6 @@ class CrimsonMuckwaderTest extends BaseCardTest {
         assertThat(muckwader.getMarkedDamage()).isZero();
         assertThat(muckwader.isTapped()).isTrue();
         assertThat(muckwader.isBlocking()).isFalse();
-        assertThat(muckwader.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(muckwader)).isEmpty();
     }
 }

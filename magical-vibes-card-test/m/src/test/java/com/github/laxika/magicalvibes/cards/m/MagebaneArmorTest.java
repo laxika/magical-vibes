@@ -171,7 +171,7 @@ class MagebaneArmorTest extends BaseCardTest {
 
         // Defender blocks
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
 
         resolveCombat(player2);
 

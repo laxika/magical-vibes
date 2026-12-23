@@ -87,10 +87,10 @@ class KusariGamaTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new SokenzanBruiser());
         addKusariGama(player1).setAttachedTo(blocker.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new IsamaruHoundOfKonda());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
         addCreatureReady(player2, new HumbleBudoka());
 
         resolveCombat(player2);
@@ -200,6 +200,6 @@ class KusariGamaTest extends BaseCardTest {
     private void blockAttacker(Player blocker, Card blockerCard, int attackerIndex) {
         Permanent perm = addCreatureReady(blocker, blockerCard);
         perm.setBlocking(true);
-        perm.addBlockingTarget(attackerIndex);
+        blockAttackerAt(perm, attackerIndex);
     }
 }

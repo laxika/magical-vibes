@@ -64,7 +64,7 @@ class BrimazKingOfOreskosTest extends BaseCardTest {
         assertThat(token.isTapped()).isFalse();
         assertThat(token.isBlocking()).isTrue();
         assertThat(token.getBlockingTargetIds()).containsExactly(attacker.getId());
-        assertThat(token.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(token)).containsExactly(0);
         assertThat(gqs.isBlockedByAnyCreature(gd, attacker)).isTrue();
     }
 

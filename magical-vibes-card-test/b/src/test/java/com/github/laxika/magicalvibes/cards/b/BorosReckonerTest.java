@@ -50,7 +50,7 @@ class BorosReckonerTest extends BaseCardTest {
 
         reckoner.setSummoningSick(false);
         reckoner.setBlocking(true);
-        reckoner.addBlockingTarget(0);
+        blockAttackerAt(reckoner, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -90,7 +90,7 @@ class BorosReckonerTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         reckoner.setBlocking(true);
-        reckoner.addBlockingTarget(0);
+        blockAttackerAt(reckoner, 0);
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

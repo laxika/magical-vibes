@@ -65,7 +65,7 @@ class ThirstingAxeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new WallOfWood());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         advanceToEndStep();
@@ -135,7 +135,7 @@ class ThirstingAxeTest extends BaseCardTest {
         creature.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new WallOfWood());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         Permanent axe = addAxeReady(player1);
@@ -155,7 +155,7 @@ class ThirstingAxeTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new WallOfWood());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         axe.setAttachedTo(newBearer.getId());

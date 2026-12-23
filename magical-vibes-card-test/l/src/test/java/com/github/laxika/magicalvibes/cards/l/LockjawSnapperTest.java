@@ -32,7 +32,7 @@ class LockjawSnapperTest extends BaseCardTest {
         Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, bigBear);
         blockerPerm.setSummoningSick(false);
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -92,7 +92,7 @@ class LockjawSnapperTest extends BaseCardTest {
         snapper.setSummoningSick(false);
         snapper.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();

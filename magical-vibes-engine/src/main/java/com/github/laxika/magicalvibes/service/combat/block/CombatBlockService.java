@@ -623,7 +623,6 @@ public class CombatBlockService {
             Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
             blocker.setBlocking(true);
             blocker.setBlockedThisTurn(true);
-            blocker.addBlockingTarget(assignment.attackerIndex());
             blocker.addBlockingTargetId(attacker.getId());
             recordCombatOpponents(gameData, blocker, attacker);
         }
@@ -735,10 +734,8 @@ public class CombatBlockService {
         // An attacker that was already blocked doesn't become blocked again (CR 509.3c).
         List<UUID> newlyBlockedIds = attackers.stream().filter(member -> !isBlocked(gameData, member))
                 .map(Permanent::getId).toList();
-        List<Permanent> attackerBattlefield = gameData.playerBattlefields.getOrDefault(activeId, List.of());
         blocker.setBlocking(true);
         for (Permanent blocked : attackers) {
-            blocker.addBlockingTarget(attackerBattlefield.indexOf(blocked));
             blocker.addBlockingTargetId(blocked.getId());
             blocked.setBlockedWithoutBlockers(false);
             recordCombatOpponents(gameData, blocker, blocked);
@@ -932,7 +929,6 @@ public class CombatBlockService {
                 Permanent member = attackerBattlefield.get(memberIdx);
                 if (!blocker.getBlockingTargetIds().contains(member.getId())) {
                     blocker.setBlocking(true);
-                    blocker.addBlockingTarget(memberIdx);
                     blocker.addBlockingTargetId(member.getId());
                     member.setBlockedOrWasBlockedSinceLastUpkeep(true);
                     member.setAttackedOrBlockedSinceLastUpkeep(true);

@@ -248,7 +248,7 @@ class RighteousnessTest extends BaseCardTest {
         // Player2 has a 2/2 blocker — set up blocking state manually
         Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
 
         // Cast and resolve Righteousness before combat damage
         harness.forceActivePlayer(player1);

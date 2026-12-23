@@ -62,7 +62,7 @@ class TempleAltisaurTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         dinosaur.setBlocking(true);
-        dinosaur.addBlockingTarget(0);
+        blockAttackerAt(dinosaur, 0);
 
         resolveCombat(player2);
 
@@ -124,9 +124,9 @@ class TempleAltisaurTest extends BaseCardTest {
         Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 0,

@@ -84,7 +84,7 @@ class YawgmothThranPhysicianTest extends BaseCardTest {
         human.setAttacking(true);
         Permanent yawgmoth = addCreatureReady(player2, new YawgmothThranPhysician());
         yawgmoth.setBlocking(true);
-        yawgmoth.addBlockingTarget(0);
+        blockAttackerAt(yawgmoth, 0);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         harness.resolveCombatDamage();

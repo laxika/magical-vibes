@@ -298,9 +298,9 @@ class RegenerationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         bears.setBlocking(true);
-        bears.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(bears, 0);
 
         resolveCombat(player2);
 

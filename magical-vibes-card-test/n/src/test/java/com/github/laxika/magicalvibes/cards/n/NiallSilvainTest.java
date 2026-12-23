@@ -47,7 +47,7 @@ class NiallSilvainTest extends BaseCardTest {
         harness.passBothPriorities();
 
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
         attacker.setAttacking(true);
 
         resolveCombat(player2);

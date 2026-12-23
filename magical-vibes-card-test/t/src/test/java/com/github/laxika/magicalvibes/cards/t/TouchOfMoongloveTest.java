@@ -54,7 +54,7 @@ class TouchOfMoongloveTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new BondedConstruct());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         castOn(attacker);
 
@@ -83,7 +83,7 @@ class TouchOfMoongloveTest extends BaseCardTest {
         harness.clearPriorityPassed();
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.resolveCombatDamage();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
 
@@ -164,7 +164,7 @@ class TouchOfMoongloveTest extends BaseCardTest {
     private Permanent addToughBlocker() {
         Permanent blocker = addCreatureReady(player2, new GuardiansOfMeletis());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 

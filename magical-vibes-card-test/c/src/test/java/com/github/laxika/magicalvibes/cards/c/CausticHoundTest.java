@@ -130,7 +130,7 @@ class CausticHoundTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new CausticHound());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -156,6 +156,6 @@ class CausticHoundTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new FangrenMarauder());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 }

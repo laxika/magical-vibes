@@ -78,7 +78,7 @@ class DragonMageTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new DragonMage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, List.of(new ScornfulEgotist()));
         harness.setHand(player2, List.of(new ScornfulEgotist()));
         harness.setLibrary(player1, sevenScornfulEgotists());

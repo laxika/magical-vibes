@@ -47,7 +47,7 @@ class OdylicWraithTest extends BaseCardTest {
         addAttackingWraith(player1);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, new ArrayList<>(List.of(new Forest())));
 
         resolveCombatAndTrigger();

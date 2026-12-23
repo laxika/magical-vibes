@@ -104,10 +104,10 @@ class SedgeTrollTest extends BaseCardTest {
         Permanent troll = harness.addToBattlefieldAndReturn(player1, new SedgeTroll());
         gd.addRegenerationShields(troll.getId(), 1);
         troll.setBlocking(true);
-        troll.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new HillGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(troll, 0);
 
         resolveCombat(player2);
 

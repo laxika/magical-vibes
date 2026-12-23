@@ -63,7 +63,7 @@ class HornedCheetahTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HoodedKavu());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -111,7 +111,7 @@ class HornedCheetahTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent cheetah = addCreatureReady(player2, new HornedCheetah());
         cheetah.setBlocking(true);
-        cheetah.addBlockingTarget(0);
+        blockAttackerAt(cheetah, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

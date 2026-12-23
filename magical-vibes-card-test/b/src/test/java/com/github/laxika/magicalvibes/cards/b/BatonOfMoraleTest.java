@@ -161,7 +161,6 @@ class BatonOfMoraleTest extends BaseCardTest {
         Permanent nonBanding = addCreatureReady(player2, new PaleBears());
         for (Permanent blocker : List.of(banding, nonBanding)) {
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
             blocker.addBlockingTargetId(attacker.getId());
         }
         harness.addToBattlefield(player2, new BatonOfMorale());

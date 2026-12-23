@@ -144,10 +144,10 @@ class DutyBoundDeadTest extends BaseCardTest {
         Permanent dead = addCreatureReady(player1, new DutyBoundDead());
         gd.addRegenerationShields(dead.getId(), 1);
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WalkingCorpse());
         attacker.setAttacking(true);
+        blockAttackerAt(dead, 0);
 
         resolveCombat(player2);
 
@@ -161,10 +161,10 @@ class DutyBoundDeadTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent dead = addCreatureReady(player1, new DutyBoundDead());
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WalkingCorpse());
         attacker.setAttacking(true);
+        blockAttackerAt(dead, 0);
 
         resolveCombat(player2);
 

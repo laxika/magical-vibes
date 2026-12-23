@@ -127,9 +127,9 @@ class SilvercladFerocidonsTest extends BaseCardTest {
         ferocidons.setAttacking(true);
         ferocidons.setSummoningSick(false);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
             resolveCombat(player1);

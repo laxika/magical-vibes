@@ -188,7 +188,7 @@ class BarkOfDoranTest extends BaseCardTest {
 
         Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -214,7 +214,7 @@ class BarkOfDoranTest extends BaseCardTest {
         Permanent bark = addBarkReady(player2);
         bark.setAttachedTo(blocker.getId());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

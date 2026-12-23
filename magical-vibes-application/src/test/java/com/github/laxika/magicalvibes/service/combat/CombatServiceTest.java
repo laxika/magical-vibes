@@ -350,14 +350,14 @@ class CombatServiceTest {
         void clearsBlockingFlagAndTargets() {
             Permanent blocker = addPermanent(player2Id, createCreature("Grizzly Bears"));
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blocker.addBlockingTargetId(UUID.randomUUID());
             assertThat(blocker.isBlocking()).isTrue();
-            assertThat(blocker.getBlockingTargets()).hasSize(1);
+            assertThat(blocker.getBlockingTargetIds()).hasSize(1);
 
             combatService.clearCombatState(gd);
 
             assertThat(blocker.isBlocking()).isFalse();
-            assertThat(blocker.getBlockingTargets()).isEmpty();
+            assertThat(blocker.getBlockingTargetIds()).isEmpty();
         }
 
         @Test
@@ -367,13 +367,13 @@ class CombatServiceTest {
             attacker.setAttacking(true);
             Permanent blocker = addPermanent(player2Id, createCreature("Serra Angel"));
             blocker.setBlocking(true);
-            blocker.addBlockingTarget(0);
+            blocker.addBlockingTargetId(UUID.randomUUID());
 
             combatService.clearCombatState(gd);
 
             assertThat(attacker.isAttacking()).isFalse();
             assertThat(blocker.isBlocking()).isFalse();
-            assertThat(blocker.getBlockingTargets()).isEmpty();
+            assertThat(blocker.getBlockingTargetIds()).isEmpty();
         }
 
         @Test

@@ -151,7 +151,7 @@ class CephalidConstableTest extends BaseCardTest {
         constable.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SuntailHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

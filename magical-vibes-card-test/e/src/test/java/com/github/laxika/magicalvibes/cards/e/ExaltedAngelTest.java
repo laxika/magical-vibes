@@ -62,10 +62,10 @@ class ExaltedAngelTest extends BaseCardTest {
         card.setToughness(1);
         Permanent angel = addCreatureReady(player1, card);
         angel.setBlocking(true);
-        angel.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GlorySeeker());
         attacker.setAttacking(true);
+        blockAttackerAt(angel, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();
@@ -119,9 +119,9 @@ class ExaltedAngelTest extends BaseCardTest {
 
         Permanent angel = findPermanent(player1, "Exalted Angel");
         angel.setBlocking(true);
-        angel.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new GlorySeeker());
         attacker.setAttacking(true);
+        blockAttackerAt(angel, 0);
 
         resolveCombat(player2);
         harness.passBothPriorities();

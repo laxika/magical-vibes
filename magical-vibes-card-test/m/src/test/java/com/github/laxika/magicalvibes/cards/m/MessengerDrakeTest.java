@@ -24,7 +24,6 @@ class MessengerDrakeTest extends BaseCardTest {
         Permanent drakePerm = harness.addToBattlefieldAndReturn(player1, new MessengerDrake());
         drakePerm.setSummoningSick(false);
         drakePerm.setBlocking(true);
-        drakePerm.addBlockingTarget(0);
 
         GrizzlyBears big = new GrizzlyBears();
         big.setPower(5);
@@ -32,6 +31,7 @@ class MessengerDrakeTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, big);
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(drakePerm, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -72,11 +72,11 @@ class MessengerDrakeTest extends BaseCardTest {
         Permanent drakePerm = harness.addToBattlefieldAndReturn(player1, new MessengerDrake());
         drakePerm.setSummoningSick(false);
         drakePerm.setBlocking(true);
-        drakePerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(drakePerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

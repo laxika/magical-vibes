@@ -62,7 +62,7 @@ class SwarmbornGiantTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         giant.setBlocking(true);
-        giant.addBlockingTarget(0);
+        blockAttackerAt(giant, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

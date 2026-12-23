@@ -81,11 +81,11 @@ class ProteanHydraTest extends BaseCardTest {
         blocker.setSummoningSick(false);
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5); // 5/5
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -173,11 +173,11 @@ class ProteanHydraTest extends BaseCardTest {
         blocker.setSummoningSick(false);
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5); // 5/5
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

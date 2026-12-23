@@ -108,7 +108,6 @@ class FrostwalkBastionTest extends BaseCardTest {
         bastion.setAttacking(true);
         Permanent blocker = addReady(player2, new GiantSpider());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(indexOf(player1, bastion));
         blocker.addBlockingTargetId(bastion.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -136,7 +135,6 @@ class FrostwalkBastionTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.tap();
         bastion.setBlocking(true);
-        bastion.addBlockingTarget(indexOf(player1, attacker));
         bastion.addBlockingTargetId(attacker.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

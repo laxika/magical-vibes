@@ -157,7 +157,7 @@ class BallynockCohortTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Somnomancer());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player2);
 

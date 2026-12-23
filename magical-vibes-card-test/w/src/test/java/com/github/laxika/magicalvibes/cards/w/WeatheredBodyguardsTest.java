@@ -55,7 +55,7 @@ class WeatheredBodyguardsTest extends BaseCardTest {
         addUnblockedAttacker(player1);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WeatheredBodyguards());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -89,7 +89,7 @@ class WeatheredBodyguardsTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new WeatheredBodyguards());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(

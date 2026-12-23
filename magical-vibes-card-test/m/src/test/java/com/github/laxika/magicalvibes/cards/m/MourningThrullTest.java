@@ -50,7 +50,7 @@ class MourningThrullTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Stratozeppelid());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -68,7 +68,7 @@ class MourningThrullTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Stratozeppelid());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -125,7 +125,7 @@ class MourningThrullTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MourningThrull());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

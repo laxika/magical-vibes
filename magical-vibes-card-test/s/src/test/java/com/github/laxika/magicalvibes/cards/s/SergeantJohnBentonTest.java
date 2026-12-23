@@ -53,7 +53,7 @@ class SergeantJohnBentonTest extends BaseCardTest {
         benton.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 
@@ -76,7 +76,7 @@ class SergeantJohnBentonTest extends BaseCardTest {
         benton.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () ->

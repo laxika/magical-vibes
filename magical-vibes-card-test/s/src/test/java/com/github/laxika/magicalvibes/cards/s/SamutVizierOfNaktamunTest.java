@@ -132,7 +132,6 @@ class SamutVizierOfNaktamunTest extends BaseCardTest {
         attacker.setAttacking(true);
         var blocker = addCreatureReady(player2, new CoppercoatVanguard());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
         blocker.addBlockingTargetId(attacker.getId());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

@@ -200,9 +200,9 @@ class ApexAltisaurTest extends BaseCardTest {
         Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
         apex.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0,

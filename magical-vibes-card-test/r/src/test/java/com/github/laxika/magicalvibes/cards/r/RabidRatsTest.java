@@ -25,7 +25,7 @@ class RabidRatsTest extends BaseCardTest {
 
     private void markAsBlocking(Permanent creature) {
         creature.setBlocking(true);
-        creature.addBlockingTarget(0);
+        blockAttackerAt(creature, 0);
     }
 
     @Test

@@ -129,11 +129,11 @@ class ManorSkeletonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -147,7 +147,7 @@ class ManorSkeletonTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(skele.getId())).isEqualTo(0);
         assertThat(skele.getMarkedDamage()).isZero();
         assertThat(skele.isBlocking()).isFalse();
-        assertThat(skele.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(skele)).isEmpty();
     }
 
     @Test
@@ -155,11 +155,11 @@ class ManorSkeletonTest extends BaseCardTest {
     void diesWithoutRegenerationShieldInCombat() {
         Permanent skelePerm = addManorSkeletonReady(player1);
         skelePerm.setBlocking(true);
-        skelePerm.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(skelePerm, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

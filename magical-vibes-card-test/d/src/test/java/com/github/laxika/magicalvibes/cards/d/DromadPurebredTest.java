@@ -62,7 +62,7 @@ class DromadPurebredTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         dromad.setBlocking(true);
-        dromad.addBlockingTarget(0);
+        blockAttackerAt(dromad, 0);
 
         resolveCombat(player2);
         resolveAllTriggers();

@@ -128,7 +128,7 @@ class BraceForImpactTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new MistralCharger());
         attacker.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
@@ -144,7 +144,7 @@ class BraceForImpactTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Malignus());
         attacker.setAttacking(true);
         target.setBlocking(true);
-        target.addBlockingTarget(0);
+        blockAttackerAt(target, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

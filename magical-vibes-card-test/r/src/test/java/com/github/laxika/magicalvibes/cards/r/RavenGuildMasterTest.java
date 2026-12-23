@@ -64,7 +64,7 @@ class RavenGuildMasterTest extends BaseCardTest {
         addAttackingRaven();
         Permanent blocker = addCreatureReady(player2, new ScornfulEgotist());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         List<Card> library = List.of(new ScornfulEgotist(), new ScornfulEgotist());
         harness.setLibrary(player2, library);
 

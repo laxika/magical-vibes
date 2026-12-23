@@ -54,7 +54,7 @@ class FiveAlarmFireTest extends BaseCardTest {
 
         Permanent blocker = addReadyCreature(new SerraAngel(), player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -149,7 +149,7 @@ class FiveAlarmFireTest extends BaseCardTest {
         addReadyCreature(new SerraAngel(), player2).setAttacking(true);
         Permanent blocker = addReadyCreature(new SerraAngel(), player1);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

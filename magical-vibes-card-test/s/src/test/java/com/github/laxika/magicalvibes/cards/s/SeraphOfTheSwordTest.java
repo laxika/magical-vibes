@@ -21,10 +21,10 @@ class SeraphOfTheSwordTest extends BaseCardTest {
     void combatDamageToSeraphIsPrevented() {
         Permanent seraph = addCreatureReady(player1, new SeraphOfTheSword());
         seraph.setBlocking(true);
-        seraph.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new SerraAngel());
         attacker.setAttacking(true);
+        blockAttackerAt(seraph, 0);
 
         resolveCombat(player2);
 
@@ -38,10 +38,10 @@ class SeraphOfTheSwordTest extends BaseCardTest {
     void seraphStillDealsCombatDamage() {
         Permanent seraph = addCreatureReady(player1, new SeraphOfTheSword());
         seraph.setBlocking(true);
-        seraph.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new SerraAngel());
         attacker.setAttacking(true);
+        blockAttackerAt(seraph, 0);
 
         resolveCombat(player2);
 

@@ -19,7 +19,7 @@ class LandLeechesTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -36,7 +36,7 @@ class LandLeechesTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HillGiant());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -53,7 +53,7 @@ class LandLeechesTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new LandLeeches());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

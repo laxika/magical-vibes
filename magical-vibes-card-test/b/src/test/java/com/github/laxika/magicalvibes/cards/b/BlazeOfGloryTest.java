@@ -40,7 +40,7 @@ class BlazeOfGloryTest extends BaseCardTest {
                 new BlockerAssignment(0, 1),
                 new BlockerAssignment(0, 2)));
 
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1, 2);
     }
 
     @Test
@@ -76,7 +76,7 @@ class BlazeOfGloryTest extends BaseCardTest {
         assertThatCode(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0))))
                 .doesNotThrowAnyException();
-        assertThat(blocker.getBlockingTargets()).containsExactly(0);
+        assertThat(blockedPositions(blocker)).containsExactly(0);
     }
 
     @Test
@@ -161,7 +161,7 @@ class BlazeOfGloryTest extends BaseCardTest {
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of()))
                 .doesNotThrowAnyException();
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
     }
 
 }

@@ -103,10 +103,10 @@ class NimShamblerTest extends BaseCardTest {
         Permanent nim = addCreatureReady(player1, new NimShambler());
         gd.addRegenerationShields(nim.getId(), 1);
         nim.setBlocking(true);
-        nim.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new DrossProwler());
         attacker.setAttacking(true);
+        blockAttackerAt(nim, 0);
 
         resolveCombat(player2);
 

@@ -49,7 +49,7 @@ class OhabiCaleriaTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         ohabi.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player1, new ArrayList<>(List.of(new Forest())));
         harness.setHand(player1, new ArrayList<>());
 
@@ -72,7 +72,7 @@ class OhabiCaleriaTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         ohabi.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player1, new ArrayList<>(List.of(new Forest())));
         harness.setHand(player1, new ArrayList<>());
 
@@ -132,7 +132,7 @@ class OhabiCaleriaTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -149,7 +149,7 @@ class OhabiCaleriaTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new FemerefArchers());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -181,7 +181,7 @@ class OhabiCaleriaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Humility());
         archers.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
@@ -204,9 +204,9 @@ class OhabiCaleriaTest extends BaseCardTest {
         ohabi.setAttacking(true);
         archers.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(1);
+        blockAttackerAt(secondBlocker, 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 

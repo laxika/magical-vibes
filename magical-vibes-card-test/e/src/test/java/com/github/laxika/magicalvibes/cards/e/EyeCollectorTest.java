@@ -39,7 +39,7 @@ class EyeCollectorTest extends BaseCardTest {
         addAttackingEyeCollector(player1);
         Permanent blocker = addCreatureReady(player2, new EyeCollector());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         setLibrary(player1, 2);
         setLibrary(player2, 2);
 

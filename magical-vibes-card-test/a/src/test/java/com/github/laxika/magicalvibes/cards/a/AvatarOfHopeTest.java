@@ -88,7 +88,7 @@ class AvatarOfHopeTest extends BaseCardTest {
         ));
 
         assertThat(avatarPerm.isBlocking()).isTrue();
-        assertThat(avatarPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2, 3);
+        assertThat(blockedPositions(avatarPerm)).containsExactlyInAnyOrder(0, 1, 2, 3);
     }
 
     @Test
@@ -156,6 +156,6 @@ class AvatarOfHopeTest extends BaseCardTest {
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(blocker)).containsExactlyInAnyOrder(0, 1);
     }
 }

@@ -62,7 +62,7 @@ class LilianasReaverTest extends BaseCardTest {
         addAttackingReaver(player1);
         Permanent blocker = addCreatureReady(player2, new SliverConstruct());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, new ArrayList<>(List.of(new Forest())));
 
         resolveCombatAndTrigger();
@@ -77,7 +77,7 @@ class LilianasReaverTest extends BaseCardTest {
         addAttackingReaver(player1);
         Permanent blocker = addCreatureReady(player2, new ArmoredCancrix());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombatAndTrigger();
 

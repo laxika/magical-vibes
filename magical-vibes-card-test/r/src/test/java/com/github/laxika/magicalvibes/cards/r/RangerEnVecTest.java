@@ -48,10 +48,10 @@ class RangerEnVecTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player1, new RangerEnVec());
         gd.addRegenerationShields(perm.getId(), 1);
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addHeartwoodTreefolkReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -66,10 +66,10 @@ class RangerEnVecTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent perm = addCreatureReady(player1, new RangerEnVec());
         perm.setBlocking(true);
-        perm.addBlockingTarget(0);
 
         Permanent attacker = addHeartwoodTreefolkReady(player2, 5, 5);
         attacker.setAttacking(true);
+        blockAttackerAt(perm, 0);
 
         resolveCombat(player2);
 
@@ -85,7 +85,7 @@ class RangerEnVecTest extends BaseCardTest {
 
         Permanent blocker = addHeartwoodTreefolkReady(player2, 2, 2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -151,8 +151,8 @@ class RangerEnVecTest extends BaseCardTest {
         harness.passBothPriorities();
 
         ranger.setBlocking(true);
-        ranger.addBlockingTarget(0);
         attacker.setAttacking(true);
+        blockAttackerAt(ranger, 0);
 
         resolveCombat(player2);
 
@@ -160,7 +160,7 @@ class RangerEnVecTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Ranger en-Vec");
         assertThat(ranger.isTapped()).isTrue();
         assertThat(ranger.isBlocking()).isFalse();
-        assertThat(ranger.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(ranger)).isEmpty();
         assertThat(ranger.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(ranger.getId())).isZero();
     }

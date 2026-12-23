@@ -29,7 +29,7 @@ class PlagueDogsTest extends BaseCardTest {
         dogs.setAttacking(true);
 
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         resolveAllTriggers();

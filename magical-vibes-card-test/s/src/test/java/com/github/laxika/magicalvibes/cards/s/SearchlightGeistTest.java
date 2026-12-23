@@ -99,7 +99,7 @@ class SearchlightGeistTest extends BaseCardTest {
 
         geist.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         resolveCombat();
 
         harness.assertInGraveyard(player1, "Searchlight Geist");

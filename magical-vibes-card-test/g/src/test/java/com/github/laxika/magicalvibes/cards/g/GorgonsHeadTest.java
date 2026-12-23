@@ -136,7 +136,7 @@ class GorgonsHeadTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new NyxbornTriton());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

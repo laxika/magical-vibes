@@ -107,7 +107,7 @@ class SilentBladeOniTest extends BaseCardTest {
         addAttackingSilentBladeOni(player1);
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player2, List.of(new GrizzlyBears()));
 
         resolveCombatAndTrigger();

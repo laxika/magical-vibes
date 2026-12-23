@@ -79,7 +79,7 @@ class BalshanBeguilerTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WoodlandDruid());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player2, List.of(new Forest(), new Island()));
 
         resolveCombatAndTrigger();

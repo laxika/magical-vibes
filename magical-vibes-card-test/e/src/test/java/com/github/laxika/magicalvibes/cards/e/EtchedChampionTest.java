@@ -163,7 +163,7 @@ class EtchedChampionTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-        assertThat(blocker.getBlockingTargets()).contains(0);
+        assertThat(blockedPositions(blocker)).contains(0);
     }
 
     @Test
@@ -175,7 +175,7 @@ class EtchedChampionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new EtchedChampion());
         harness.addToBattlefield(player2, new EtchedChampion());
         champion.setBlocking(true);
-        champion.addBlockingTarget(0);
+        blockAttackerAt(champion, 0);
 
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
@@ -195,7 +195,7 @@ class EtchedChampionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new EtchedChampion());
         harness.addToBattlefield(player2, new EtchedChampion());
         champion.setBlocking(true);
-        champion.addBlockingTarget(0);
+        blockAttackerAt(champion, 0);
 
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();

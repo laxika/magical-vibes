@@ -55,9 +55,9 @@ class GoldbugHumanitysAllyTest extends BaseCardTest {
         human.setAttacking(true);
         goldbug.setAttacking(true);
         humanBlocker.setBlocking(true);
-        humanBlocker.addBlockingTarget(1);
+        blockAttackerAt(humanBlocker, 1);
         goldbugBlocker.setBlocking(true);
-        goldbugBlocker.addBlockingTarget(0);
+        blockAttackerAt(goldbugBlocker, 0);
 
         resolveCombat();
 
@@ -257,7 +257,7 @@ class GoldbugHumanitysAllyTest extends BaseCardTest {
 
         human.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         resolveCombat();
 
         harness.assertInGraveyard(player1, "Elite Vanguard");

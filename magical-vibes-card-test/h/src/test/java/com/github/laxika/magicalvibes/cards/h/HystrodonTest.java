@@ -61,7 +61,7 @@ class HystrodonTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new Hystrodon());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 3));
@@ -100,7 +100,7 @@ class HystrodonTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new Hystrodon());
         blocker.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Hystrodon(), new Hystrodon()));

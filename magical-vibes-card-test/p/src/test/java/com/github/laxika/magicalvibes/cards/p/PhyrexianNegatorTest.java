@@ -59,7 +59,7 @@ class PhyrexianNegatorTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         negator.setBlocking(true);
-        negator.addBlockingTarget(0);
+        blockAttackerAt(negator, 0);
 
         resolveCombat(player1);
         harness.passBothPriorities();
@@ -86,7 +86,7 @@ class PhyrexianNegatorTest extends BaseCardTest {
 
         negator.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -148,7 +148,7 @@ class PhyrexianNegatorTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         negator.setBlocking(true);
-        negator.addBlockingTarget(0);
+        blockAttackerAt(negator, 0);
         resolveCombat(player1);
 
         for (int i = 0; i < 10; i++) {

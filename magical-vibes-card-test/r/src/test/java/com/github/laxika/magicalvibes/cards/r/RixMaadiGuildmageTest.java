@@ -30,7 +30,6 @@ class RixMaadiGuildmageTest extends BaseCardTest {
         readyGuildmage();
         Permanent blocker = addCreatureReady(player2, new RixMaadiGuildmage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         harness.activateAbility(player1, 0, 0, null, blocker.getId());
         harness.passBothPriorities();
@@ -45,7 +44,6 @@ class RixMaadiGuildmageTest extends BaseCardTest {
         readyGuildmage();
         Permanent blocker = addCreatureReady(player2, new RixMaadiGuildmage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         harness.activateAbility(player1, 0, 0, null, blocker.getId());
         harness.passBothPriorities();
@@ -109,11 +107,10 @@ class RixMaadiGuildmageTest extends BaseCardTest {
         readyGuildmage();
         Permanent blocker = addCreatureReady(player2, new RixMaadiGuildmage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         harness.activateAbility(player1, 0, 0, null, blocker.getId());
         blocker.setBlocking(false);
-        blocker.getBlockingTargets().clear();
+        blocker.getBlockingTargetIds().clear();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
@@ -127,7 +124,6 @@ class RixMaadiGuildmageTest extends BaseCardTest {
         readyGuildmage();
         Permanent blocker = addCreatureReady(player1, new RixMaadiGuildmage());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 

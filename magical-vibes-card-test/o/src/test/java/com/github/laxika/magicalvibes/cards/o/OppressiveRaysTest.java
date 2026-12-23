@@ -168,7 +168,7 @@ class OppressiveRaysTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
 
-        assertThat(wall.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(wall)).containsExactlyInAnyOrder(0, 1);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 

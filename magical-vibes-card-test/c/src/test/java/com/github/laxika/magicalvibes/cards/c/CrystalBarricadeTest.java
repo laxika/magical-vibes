@@ -64,8 +64,8 @@ class CrystalBarricadeTest extends BaseCardTest {
     @DisplayName("Combat damage to another creature you control is not prevented")
     void doesNotPreventCombatDamage() {
         harness.addToBattlefield(player1, new CrystalBarricade());
-        Permanent blocker = addReadyBlocker(player1);
         addReadyAttacker(player2);
+        Permanent blocker = addReadyBlocker(player1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -170,7 +170,7 @@ class CrystalBarricadeTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         return blocker;
     }
 }

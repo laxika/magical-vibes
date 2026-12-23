@@ -68,7 +68,6 @@ class QueenOfIceTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MerfolkSecretkeeper());
         queen.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(queen.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

@@ -58,10 +58,10 @@ class ChoMannoRevolutionaryTest extends BaseCardTest {
     void survivesCombatAgainstALargerCreature() {
         Permanent blocker = addCreatureReady(player2, new ChoMannoRevolutionary());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new HillGiant());
         attacker.setAttacking(true);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -82,7 +82,7 @@ class ChoMannoRevolutionaryTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new CrossbowInfantry());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
 
@@ -131,7 +131,7 @@ class ChoMannoRevolutionaryTest extends BaseCardTest {
         // First combat
         attacker.setAttacking(true);
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
 
@@ -144,7 +144,7 @@ class ChoMannoRevolutionaryTest extends BaseCardTest {
 
         defender.clearCombatState();
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
         harness.resolveCombatDamage();
 
         // Cho-Manno still survives second combat

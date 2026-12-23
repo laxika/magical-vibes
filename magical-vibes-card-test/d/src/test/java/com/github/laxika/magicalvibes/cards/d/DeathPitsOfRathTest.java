@@ -163,7 +163,7 @@ class DeathPitsOfRathTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new HillGiant()); // 3/3 blocker, survives combat
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1); // Grizzly Bears is index 1 on player1's battlefield
+        blockAttackerAt(blocker, 1); // Grizzly Bears is index 1 on player1's battlefield
 
         // Resolve combat damage and the Death Pits trigger it queues.
         resolveCombat();
@@ -255,7 +255,7 @@ class DeathPitsOfRathTest extends BaseCardTest {
         giant.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         giant.setAttacking(true);
         pits.setBlocking(true);
-        pits.addBlockingTarget(0);
+        blockAttackerAt(pits, 0);
 
         resolveCombat();
         resolveAllTriggers();

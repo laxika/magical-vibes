@@ -35,7 +35,7 @@ class BubbleMatrixTest extends BaseCardTest {
     private Permanent addBlocker(Player controller, int blockingTarget) {
         Permanent blocker = addCreatureReady(controller, new RedwoodTreefolk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(blockingTarget);
+        blockAttackerAt(blocker, blockingTarget);
         return blocker;
     }
 
@@ -71,8 +71,8 @@ class BubbleMatrixTest extends BaseCardTest {
     @DisplayName("Combat damage between creatures is prevented on both sides")
     void preventsCombatDamage() {
         harness.addToBattlefield(player1, new BubbleMatrix());
-        Permanent blocker = addBlocker(player1, 0);
         Permanent attacker = addAttacker(player2);
+        Permanent blocker = addBlocker(player1, 0);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -134,8 +134,8 @@ class BubbleMatrixTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, matrix.getId());
         harness.addToBattlefield(player1, new Humility());
-        addBlocker(player1, 0);
         addAttacker(player2);
+        addBlocker(player1, 0);
         harness.forceActivePlayer(player2);
 
         harness.resolveCombatDamage();

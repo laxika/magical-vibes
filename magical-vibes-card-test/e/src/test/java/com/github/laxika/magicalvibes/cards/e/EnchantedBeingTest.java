@@ -19,11 +19,11 @@ class EnchantedBeingTest extends BaseCardTest {
     void preventsCombatDamageFromEnchantedCreature() {
         Permanent being = addCreatureReady(player2, new EnchantedBeing());
         being.setBlocking(true);
-        being.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DAvenantArcher());
         attachGiantStrength(attacker);
         attacker.setAttacking(true);
+        blockAttackerAt(being, 0);
 
         resolveCombat();
 
@@ -35,11 +35,11 @@ class EnchantedBeingTest extends BaseCardTest {
     void preventsCombatDamageFromEnchantedCreatureRegardlessOfAuraController() {
         Permanent being = addCreatureReady(player2, new EnchantedBeing());
         being.setBlocking(true);
-        being.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DAvenantArcher());
         attachGiantStrength(player2, attacker);
         attacker.setAttacking(true);
+        blockAttackerAt(being, 0);
 
         resolveCombat();
 
@@ -51,10 +51,10 @@ class EnchantedBeingTest extends BaseCardTest {
     void doesNotPreventCombatDamageFromUnenchantedCreature() {
         Permanent being = addCreatureReady(player2, new EnchantedBeing());
         being.setBlocking(true);
-        being.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DAvenantArcher());
         attacker.setAttacking(true);
+        blockAttackerAt(being, 0);
 
         resolveCombat();
 
@@ -84,7 +84,7 @@ class EnchantedBeingTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new DAvenantArcher());
         attachGiantStrength(player2, blocker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -99,10 +99,10 @@ class EnchantedBeingTest extends BaseCardTest {
         Permanent being = addCreatureReady(player2, new EnchantedBeing());
         attachGiantStrength(player2, being);
         being.setBlocking(true);
-        being.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DAvenantArcher());
         attacker.setAttacking(true);
+        blockAttackerAt(being, 0);
 
         resolveCombat();
 
@@ -114,11 +114,11 @@ class EnchantedBeingTest extends BaseCardTest {
     void stopsPreventingDamageAfterSourceLosesAura() {
         Permanent being = addCreatureReady(player2, new EnchantedBeing());
         being.setBlocking(true);
-        being.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new DAvenantArcher());
         attachGiantStrength(attacker);
         attacker.setAttacking(true);
+        blockAttackerAt(being, 0);
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> attacker.getId().equals(p.getAttachedTo()));
 
         resolveCombat();

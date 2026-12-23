@@ -59,7 +59,7 @@ class WeatherseedFaeriesTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent faeries = addCreatureReady(player1, new WeatherseedFaeries());
         faeries.setBlocking(true);
-        faeries.addBlockingTarget(0);
+        blockAttackerAt(faeries, 0);
 
         resolveCombat(player2);
 
@@ -73,7 +73,7 @@ class WeatherseedFaeriesTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent faeries = addCreatureReady(player1, new WeatherseedFaeries());
         faeries.setBlocking(true);
-        faeries.addBlockingTarget(0);
+        blockAttackerAt(faeries, 0);
 
         resolveCombat(player2);
 

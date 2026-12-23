@@ -73,7 +73,7 @@ class StromkirkPatrolTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new RottingFensnake());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -94,7 +94,7 @@ class StromkirkPatrolTest extends BaseCardTest {
         patrol.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new StromkirkPatrol());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

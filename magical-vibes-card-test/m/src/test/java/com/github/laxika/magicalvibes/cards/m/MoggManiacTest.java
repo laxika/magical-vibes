@@ -41,7 +41,7 @@ class MoggManiacTest extends BaseCardTest {
 
         Permanent maniac = addCreatureReady(player2, new MoggManiac());
         maniac.setBlocking(true);
-        maniac.addBlockingTarget(0);
+        blockAttackerAt(maniac, 0);
 
         harness.setLife(player1, 20);
         resolveCombat();
@@ -109,7 +109,7 @@ class MoggManiacTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent maniac = addCreatureReady(player2, new MoggManiac());
         maniac.setBlocking(true);
-        maniac.addBlockingTarget(0);
+        blockAttackerAt(maniac, 0);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         jace.setCounterCount(CounterType.LOYALTY, 3);
         harness.setLife(player1, 20);

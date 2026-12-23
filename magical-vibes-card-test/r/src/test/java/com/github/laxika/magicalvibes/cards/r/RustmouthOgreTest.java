@@ -85,7 +85,7 @@ class RustmouthOgreTest extends BaseCardTest {
         ogre.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new GoblinStriker());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addToBattlefield(player2, new Bonesplitter());
 
         resolveCombat();

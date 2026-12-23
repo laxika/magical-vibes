@@ -18,7 +18,7 @@ class RamirezDePietroTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new BeastsOfBogardan());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -34,7 +34,7 @@ class RamirezDePietroTest extends BaseCardTest {
 
         Permanent ramirez = addCreatureReady(player2, new RamirezDePietro());
         ramirez.setBlocking(true);
-        ramirez.addBlockingTarget(0);
+        blockAttackerAt(ramirez, 0);
 
         resolveCombat();
 

@@ -118,7 +118,7 @@ class RestrainTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1, player2, 1, 1);
         Permanent blocker = addCreatureReady(player2, new SamiteArcher());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setLibrary(player2, List.of(new HolyDay()));
 
         castRestrain(attacker);

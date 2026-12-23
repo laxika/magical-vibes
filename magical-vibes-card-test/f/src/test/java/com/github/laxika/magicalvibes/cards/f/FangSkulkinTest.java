@@ -63,7 +63,7 @@ class FangSkulkinTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GiantSpider()); // 2/4
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

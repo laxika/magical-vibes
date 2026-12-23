@@ -143,7 +143,6 @@ class AangsDefenseTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         Permanent blocker = addBlockingCreature(player1);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
         setupDefense();
         harness.setHand(player1, List.of(new AangsDefense(), new AangsDefense()));

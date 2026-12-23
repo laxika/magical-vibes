@@ -76,7 +76,7 @@ class MaelstromArchangelTest extends BaseCardTest {
         addAttackingArchangel(player1);
         Permanent blocker = addCreatureReady(player2, new MaelstromArchangel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.setHand(player1, new ArrayList<>(List.of(new GrizzlyBears())));
 
         resolveCombatAndTrigger();

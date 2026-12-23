@@ -143,7 +143,7 @@ class ObservedStasisTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
         Permanent blocker = addCreatureReady(player2, new IncubationDruid());
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         blocker.getBlockingTargetIds().add(attacker.getId());
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -155,7 +155,7 @@ class ObservedStasisTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(blocker.isBlocking()).isFalse();
-        assertThat(blocker.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(blocker)).isEmpty();
         assertThat(blocker.getBlockingTargetIds()).isEmpty();
         assertThat(blocker.isTapped()).isFalse();
         assertThat(attacker.isBlockedWithoutBlockers()).isTrue();

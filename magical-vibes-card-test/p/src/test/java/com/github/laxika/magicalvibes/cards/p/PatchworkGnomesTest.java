@@ -94,10 +94,10 @@ class PatchworkGnomesTest extends BaseCardTest {
         Permanent gnomes = addCreatureReady(player1, new PatchworkGnomes());
         gd.addRegenerationShields(gnomes.getId(), 1);
         gnomes.setBlocking(true);
-        gnomes.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new PatchworkGnomes());
         attacker.setAttacking(true);
+        blockAttackerAt(gnomes, 0);
 
         resolveCombat(player2);
 
@@ -115,10 +115,10 @@ class PatchworkGnomesTest extends BaseCardTest {
     void diesWithoutShield() {
         Permanent gnomes = addCreatureReady(player1, new PatchworkGnomes());
         gnomes.setBlocking(true);
-        gnomes.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new PatchworkGnomes());
         attacker.setAttacking(true);
+        blockAttackerAt(gnomes, 0);
 
         resolveCombat(player2);
 
@@ -239,15 +239,15 @@ class PatchworkGnomesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         gnomes.setBlocking(true);
-        gnomes.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new PatchworkGnomes());
         attacker.setAttacking(true);
+        blockAttackerAt(gnomes, 0);
         resolveCombat(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(gnomes);
         assertThat(gnomes.isTapped()).isTrue();
         assertThat(gnomes.isBlocking()).isFalse();
-        assertThat(gnomes.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(gnomes)).isEmpty();
         assertThat(gnomes.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(gnomes.getId())).isZero();
         assertThat(gnomes.getTimesRegeneratedThisTurn()).isEqualTo(1);

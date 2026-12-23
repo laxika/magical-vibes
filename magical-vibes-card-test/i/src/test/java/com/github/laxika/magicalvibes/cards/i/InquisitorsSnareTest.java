@@ -89,7 +89,7 @@ class InquisitorsSnareTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new BoggartRamGang());
         Permanent blocker = addCreatureReady(player1, new BriarberryCohort());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castSnare(blocker);
 
@@ -192,7 +192,7 @@ class InquisitorsSnareTest extends BaseCardTest {
         addAttacker(player2, new AshenmoorCohort());
         Permanent blocker = addCreatureReady(player1, new AshenmoorCohort());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castSnare(blocker);
 
@@ -206,7 +206,7 @@ class InquisitorsSnareTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new BriarberryCohort());
         Permanent blocker = addCreatureReady(player1, new BriarberryCohort());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         castSnare(blocker);
 
         resolveCombat(player2);

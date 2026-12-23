@@ -96,11 +96,11 @@ class ArgothianPixiesTest extends BaseCardTest {
     void preventsCombatDamageFromArtifactCreatures() {
         Permanent pixies = addCreatureReady(player2, new ArgothianPixies());
         pixies.setBlocking(true);
-        pixies.addBlockingTarget(0);
 
         Permanent attacker = harness.enterBattlefieldAndReturn(player1, new Triskelion());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(pixies, 0);
 
         resolveCombat();
 
@@ -113,10 +113,10 @@ class ArgothianPixiesTest extends BaseCardTest {
     void doesNotPreventCombatDamageFromNonArtifactCreatures() {
         Permanent pixies = addCreatureReady(player2, new ArgothianPixies());
         pixies.setBlocking(true);
-        pixies.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(pixies, 0);
 
         resolveCombat();
 

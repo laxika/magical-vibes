@@ -26,7 +26,7 @@ class SwiftManeuverTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new KjeldoranOutrider());
         attacker.setAttacking(true);
         defender.setBlocking(true);
-        defender.addBlockingTarget(0);
+        blockAttackerAt(defender, 0);
 
         resolveCombat();
 

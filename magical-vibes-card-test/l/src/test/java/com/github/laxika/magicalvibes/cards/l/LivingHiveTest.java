@@ -48,7 +48,7 @@ class LivingHiveTest extends BaseCardTest {
         hive.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Frogmite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(
@@ -68,7 +68,7 @@ class LivingHiveTest extends BaseCardTest {
         hive.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new PlatedSlagwurm());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 6));
@@ -86,7 +86,7 @@ class LivingHiveTest extends BaseCardTest {
         hive.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new Frogmite());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
         harness.handleCombatDamageAssigned(player1, 0, Map.of(blocker.getId(), 6));

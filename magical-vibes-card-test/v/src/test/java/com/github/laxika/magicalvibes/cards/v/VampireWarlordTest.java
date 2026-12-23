@@ -64,10 +64,10 @@ class VampireWarlordTest extends BaseCardTest {
         Permanent warlord = addCreatureReady(player1, new VampireWarlord());
         gd.addRegenerationShields(warlord.getId(), 1);
         warlord.setBlocking(true);
-        warlord.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new CanyonMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(warlord, 0);
 
         resolveCombat(player2);
 
@@ -82,10 +82,10 @@ class VampireWarlordTest extends BaseCardTest {
     void diesWithoutRegenShield() {
         Permanent warlord = addCreatureReady(player1, new VampireWarlord());
         warlord.setBlocking(true);
-        warlord.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new CanyonMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(warlord, 0);
 
         resolveCombat(player2);
 
@@ -165,9 +165,9 @@ class VampireWarlordTest extends BaseCardTest {
         harness.passBothPriorities();
 
         warlord.setBlocking(true);
-        warlord.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new CanyonMinotaur());
         attacker.setAttacking(true);
+        blockAttackerAt(warlord, 0);
 
         resolveCombat(player2);
 
@@ -176,7 +176,7 @@ class VampireWarlordTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(warlord.getId())).isZero();
         assertThat(warlord.getMarkedDamage()).isZero();
         assertThat(warlord.isBlocking()).isFalse();
-        assertThat(warlord.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(warlord)).isEmpty();
     }
 
     @Test

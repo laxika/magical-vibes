@@ -65,7 +65,7 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         shisato.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new HumbleBudoka());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent enemyBudoka = addCreatureReady(player2, new HumbleBudoka());
         enemyBudoka.tap();
 

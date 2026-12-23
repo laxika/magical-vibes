@@ -35,10 +35,10 @@ class MerfolkSeerTest extends BaseCardTest {
     private Card killInCombatUntilMayPrompt() {
         Permanent seer = addCreatureReady(player1, new MerfolkSeer());
         seer.setBlocking(true);
-        seer.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new NettletoothDjinn());
         attacker.setAttacking(true);
+        blockAttackerAt(seer, 0);
 
         resolveCombat(player2);
         harness.passBothPriorities(); // resolve death trigger → may-pay prompt

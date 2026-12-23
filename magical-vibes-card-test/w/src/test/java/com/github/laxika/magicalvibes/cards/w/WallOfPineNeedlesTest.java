@@ -53,9 +53,9 @@ class WallOfPineNeedlesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new HyalopterousLemure());
         attacker.setAttacking(true);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 

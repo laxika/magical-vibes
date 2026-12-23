@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.testutil.BlockFixtures;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -85,9 +86,9 @@ class BandingMechanicTest {
         Permanent bandingBlocker = defBf().get(0);
         Permanent plainBlocker = defBf().get(1);
         bandingBlocker.setBlocking(true);
-        bandingBlocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, bandingBlocker, 0);
         plainBlocker.setBlocking(true);
-        plainBlocker.addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, plainBlocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -126,9 +127,9 @@ class BandingMechanicTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         defBf().get(0).setBlocking(true);
-        defBf().get(0).addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, defBf().get(0), 0);
         defBf().get(1).setBlocking(true);
-        defBf().get(1).addBlockingTarget(0);
+        BlockFixtures.blockAttackerAt(gd, defBf().get(1), 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -164,8 +165,8 @@ class BandingMechanicTest {
         // The blocker is blocking the whole band (as CR 702.22h would produce).
         Permanent blocker = defBf().get(0);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
-        blocker.addBlockingTarget(1);
+        BlockFixtures.blockAttackerAt(gd, blocker, 0);
+        BlockFixtures.blockAttackerAt(gd, blocker, 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

@@ -61,7 +61,7 @@ class RestlessBonesTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Gristleback());
         attacker.setAttacking(true);
         bones.setBlocking(true);
-        bones.addBlockingTarget(0);
+        blockAttackerAt(bones, 0);
 
         resolveCombat(player2);
 
@@ -118,7 +118,7 @@ class RestlessBonesTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new Gristleback());
         attacker.setAttacking(true);
         bones.setBlocking(true);
-        bones.addBlockingTarget(0);
+        blockAttackerAt(bones, 0);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);

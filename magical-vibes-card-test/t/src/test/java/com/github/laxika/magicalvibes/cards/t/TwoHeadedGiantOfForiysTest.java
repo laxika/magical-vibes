@@ -31,7 +31,7 @@ class TwoHeadedGiantOfForiysTest extends BaseCardTest {
         ));
 
         assertThat(giant.isBlocking()).isTrue();
-        assertThat(giant.getBlockingTargets()).containsExactlyInAnyOrder(0, 1);
+        assertThat(blockedPositions(giant)).containsExactlyInAnyOrder(0, 1);
     }
 
     @Test

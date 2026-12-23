@@ -63,7 +63,7 @@ class BlindingAngelTest extends BaseCardTest {
         // A second Blinding Angel (2/4 flier) can legally block and survives the 2 damage.
         Permanent blocker = addCreatureReady(player2, new BlindingAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

@@ -126,7 +126,7 @@ class ArchfiendOfSpiteTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         archfiend.setBlocking(true);
-        archfiend.addBlockingTarget(0);
+        blockAttackerAt(archfiend, 0);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -213,7 +213,7 @@ class ArchfiendOfSpiteTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new ArchfiendOfSpite());
         chancellor.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
 
@@ -238,9 +238,9 @@ class ArchfiendOfSpiteTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         archfiend.setAttacking(true);
         firstBlocker.setBlocking(true);
-        firstBlocker.addBlockingTarget(0);
+        blockAttackerAt(firstBlocker, 0);
         secondBlocker.setBlocking(true);
-        secondBlocker.addBlockingTarget(0);
+        blockAttackerAt(secondBlocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
             resolveCombat();

@@ -27,7 +27,7 @@ class AkkiBlizzardHerderTest extends BaseCardTest {
 
         Permanent blockerPerm = addCreatureReady(player2, new GnarledMass());
         blockerPerm.setBlocking(true);
-        blockerPerm.addBlockingTarget(0);
+        blockAttackerAt(blockerPerm, 0);
     }
 
     @Test

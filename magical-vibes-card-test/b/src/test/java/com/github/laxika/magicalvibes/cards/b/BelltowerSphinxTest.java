@@ -154,7 +154,7 @@ class BelltowerSphinxTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BelltowerSphinx());
         chancellor.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, this::resolveCombat);
 

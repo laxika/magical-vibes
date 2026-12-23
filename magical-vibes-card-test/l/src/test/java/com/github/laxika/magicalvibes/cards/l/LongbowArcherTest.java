@@ -53,7 +53,7 @@ class LongbowArcherTest extends BaseCardTest {
 
         Permanent python = addCreatureReady(player2, new Python());
         python.setBlocking(true);
-        python.addBlockingTarget(0);
+        blockAttackerAt(python, 0);
 
         resolveCombat();
 

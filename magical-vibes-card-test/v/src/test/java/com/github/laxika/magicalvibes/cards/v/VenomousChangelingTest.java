@@ -23,7 +23,7 @@ class VenomousChangelingTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new EnduringSliver());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -56,7 +56,7 @@ class VenomousChangelingTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent changeling = addCreatureReady(player2, new VenomousChangeling());
         changeling.setBlocking(true);
-        changeling.addBlockingTarget(0);
+        blockAttackerAt(changeling, 0);
 
         resolveCombat();
 

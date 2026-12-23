@@ -34,10 +34,10 @@ class WolfirAvengerTest extends BaseCardTest {
         Permanent avenger = addCreatureReady(player1, new WolfirAvenger());
         gd.addRegenerationShields(avenger.getId(), 1);
         avenger.setBlocking(true);
-        avenger.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WolfirAvenger());
         attacker.setAttacking(true);
+        blockAttackerAt(avenger, 0);
 
         resolveCombat(player2);
 
@@ -51,10 +51,10 @@ class WolfirAvengerTest extends BaseCardTest {
     void diesWithoutRegenerationShield() {
         Permanent avenger = addCreatureReady(player1, new WolfirAvenger());
         avenger.setBlocking(true);
-        avenger.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new WolfirAvenger());
         attacker.setAttacking(true);
+        blockAttackerAt(avenger, 0);
 
         resolveCombat(player2);
 
@@ -100,7 +100,7 @@ class WolfirAvengerTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new WolfirAvenger());
         attacker.setAttacking(true);
         avenger.setBlocking(true);
-        avenger.addBlockingTarget(0);
+        blockAttackerAt(avenger, 0);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -114,7 +114,7 @@ class WolfirAvengerTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Wolfir Avenger");
         assertThat(avenger.isTapped()).isTrue();
         assertThat(avenger.isBlocking()).isFalse();
-        assertThat(avenger.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(avenger)).isEmpty();
         assertThat(avenger.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(avenger.getId())).isZero();
     }

@@ -56,11 +56,11 @@ class AsphodelWandererTest extends BaseCardTest {
 
         Permanent wanderer = findPermanent(player1, "Asphodel Wanderer");
         wanderer.setBlocking(true);
-        wanderer.addBlockingTarget(0);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player2, new NessianCourser());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
+        blockAttackerAt(wanderer, 0);
 
         resolveCombat(player2);
 

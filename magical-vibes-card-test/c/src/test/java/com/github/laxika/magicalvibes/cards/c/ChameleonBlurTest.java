@@ -102,7 +102,7 @@ class ChameleonBlurTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1, new AshcoatBear());
         Permanent blocker = addCreatureReady(player2, new AshcoatBear());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         castChameleonBlur();
         resolveCombat(player1);

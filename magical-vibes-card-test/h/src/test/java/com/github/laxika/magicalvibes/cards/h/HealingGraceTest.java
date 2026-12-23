@@ -162,7 +162,7 @@ class HealingGraceTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         opponentCreature.setAttacking(true);
         myCreature.setBlocking(true);
-        myCreature.addBlockingTarget(0);
+        blockAttackerAt(myCreature, 0);
         resolveCombat(player2);
 
         // My 2/2 takes 3 damage from the 3/3, but 3 is prevented → creature survives

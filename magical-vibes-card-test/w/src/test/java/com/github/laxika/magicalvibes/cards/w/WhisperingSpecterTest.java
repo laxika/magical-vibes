@@ -89,7 +89,7 @@ class WhisperingSpecterTest extends BaseCardTest {
         specter.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new SpireMonitor());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

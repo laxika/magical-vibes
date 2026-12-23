@@ -109,7 +109,7 @@ class DestructiveUrgeTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new CoralMerfolk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addToBattlefield(player2, new Mountain());
 
         resolveCombat();

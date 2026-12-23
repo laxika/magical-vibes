@@ -150,7 +150,7 @@ class DaringSaboteurTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ShiningAerosaur());
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

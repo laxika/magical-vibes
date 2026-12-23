@@ -107,10 +107,10 @@ class WallOfBoneTest extends BaseCardTest {
         Permanent wallPerm = addWallOfBoneReady(player1);
         gd.addRegenerationShields(wallPerm.getId(), 1);
         wallPerm.setBlocking(true);
-        wallPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new EarthElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(wallPerm, 0);
 
         resolveCombat(player2);
 
@@ -126,10 +126,10 @@ class WallOfBoneTest extends BaseCardTest {
         // Wall of Bone (1/4) blocks Grizzly Bears (2/2): 2 damage is not lethal.
         Permanent wallPerm = addWallOfBoneReady(player1);
         wallPerm.setBlocking(true);
-        wallPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(wallPerm, 0);
 
         resolveCombat(player2);
 
@@ -142,10 +142,10 @@ class WallOfBoneTest extends BaseCardTest {
         Permanent wall = addWallOfBoneReady(player1);
         gd.addRegenerationShields(wall.getId(), 1);
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 
@@ -159,10 +159,10 @@ class WallOfBoneTest extends BaseCardTest {
         // Wall of Bone (1/4) blocks Earth Elemental (4/5): 4 damage is lethal.
         Permanent wallPerm = addWallOfBoneReady(player1);
         wallPerm.setBlocking(true);
-        wallPerm.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new EarthElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(wallPerm, 0);
 
         resolveCombat(player2);
 
@@ -270,16 +270,16 @@ class WallOfBoneTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         wall.setBlocking(true);
-        wall.addBlockingTarget(0);
         Permanent attacker = addCreatureReady(player2, new EarthElemental());
         attacker.setAttacking(true);
+        blockAttackerAt(wall, 0);
 
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Wall of Bone");
         assertThat(wall.isTapped()).isTrue();
         assertThat(wall.isBlocking()).isFalse();
-        assertThat(wall.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(wall)).isEmpty();
         assertThat(wall.getMarkedDamage()).isZero();
         assertThat(gd.regenerationShieldCount(wall.getId())).isZero();
         harness.assertLife(player1, 20);

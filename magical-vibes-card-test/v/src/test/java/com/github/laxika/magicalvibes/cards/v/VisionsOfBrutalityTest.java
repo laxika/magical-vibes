@@ -109,7 +109,6 @@ class VisionsOfBrutalityTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new CinderHellion());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);

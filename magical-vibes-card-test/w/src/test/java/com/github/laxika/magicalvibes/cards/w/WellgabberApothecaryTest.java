@@ -85,7 +85,7 @@ class WellgabberApothecaryTest extends BaseCardTest {
 
         merrow.untap();
         merrow.setBlocking(true);
-        merrow.addBlockingTarget(gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
+        blockAttackerAt(merrow, gd.playerBattlefields.get(player1.getId()).indexOf(attacker));
         resolveCombat(player1);
 
         harness.assertOnBattlefield(player2, "Deeptread Merrow");

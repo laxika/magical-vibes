@@ -56,7 +56,7 @@ class DemonOfLoathingTest extends BaseCardTest {
         demon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ZephyrGull());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         harness.addToBattlefield(player2, new Forest());
 
         resolveCombat();
@@ -83,7 +83,7 @@ class DemonOfLoathingTest extends BaseCardTest {
         demon.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ZephyrGull());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
         Permanent survivor = addCreatureReady(player2, new ZephyrGull());
 
         resolveCombat();

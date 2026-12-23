@@ -50,10 +50,10 @@ class DeathbellowRaiderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         raider.setBlocking(true);
-        raider.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new NessianAsp());
         attacker.setAttacking(true);
+        blockAttackerAt(raider, 0);
 
         resolveCombat(player2);
 

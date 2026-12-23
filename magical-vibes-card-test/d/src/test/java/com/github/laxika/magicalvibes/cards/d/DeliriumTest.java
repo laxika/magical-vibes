@@ -57,7 +57,7 @@ class DeliriumTest extends BaseCardTest {
         target.setAttackTarget(player1.getId());
         Permanent blocker = addCreature(player1, 3, 3);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player2);
         castDelirium(target);

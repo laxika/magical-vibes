@@ -68,10 +68,10 @@ class RegenerateTest extends BaseCardTest {
         // The shielded bear blocks a ground creature with lethal power.
         Permanent bear = harness.getGameData().playerBattlefields.get(player1.getId()).getFirst();
         bear.setBlocking(true);
-        bear.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new CrawWurm());
         attacker.setAttacking(true);
+        blockAttackerAt(bear, 0);
         resolveCombat(player2);
 
         // Bears should survive via regeneration
@@ -81,7 +81,7 @@ class RegenerateTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(survivedBear.getId())).isEqualTo(0);
         assertThat(survivedBear.getMarkedDamage()).isZero();
         assertThat(survivedBear.isBlocking()).isFalse();
-        assertThat(survivedBear.getBlockingTargets()).isEmpty();
+        assertThat(blockedPositions(survivedBear)).isEmpty();
     }
 
     @Test

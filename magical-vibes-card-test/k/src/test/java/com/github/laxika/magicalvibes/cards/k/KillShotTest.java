@@ -94,7 +94,7 @@ class KillShotTest extends BaseCardTest {
         Permanent attacker = addAttacker(player1, player2, new AlpineGrizzly());
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
         blocker.setBlocking(true);
-        blocker.getBlockingTargets().add(0);
+        blockAttackerAt(blocker, 0);
         blocker.getBlockingTargetIds().add(attacker.getId());
         attacker.setBlockedThisCombat(true);
         harness.setHand(player2, List.of(new KillShot()));

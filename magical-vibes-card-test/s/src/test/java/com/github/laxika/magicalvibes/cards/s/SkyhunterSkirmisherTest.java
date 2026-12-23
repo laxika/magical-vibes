@@ -28,7 +28,7 @@ class SkyhunterSkirmisherTest extends BaseCardTest {
 
         Permanent blocker = addReadySkirmisher(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -46,7 +46,6 @@ class SkyhunterSkirmisherTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new SuntailHawk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
         blocker.addBlockingTargetId(attacker.getId());
 
         resolveCombat();
@@ -105,7 +104,7 @@ class SkyhunterSkirmisherTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new AirElemental());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -121,7 +120,7 @@ class SkyhunterSkirmisherTest extends BaseCardTest {
 
         Permanent blocker = addReadySkirmisher(player2);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

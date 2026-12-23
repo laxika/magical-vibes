@@ -45,10 +45,10 @@ class UnworthyDeadTest extends BaseCardTest {
         harness.passBothPriorities();
 
         dead.setBlocking(true);
-        dead.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player2, new UnworthyDead());
         attacker.setAttacking(true);
+        blockAttackerAt(dead, 0);
 
         resolveCombat(player2);
 

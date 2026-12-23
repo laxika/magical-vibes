@@ -21,7 +21,7 @@ class UnderdarkBasiliskTest extends BaseCardTest {
 
         Permanent basilisk = addCreatureReady(player2, new UnderdarkBasilisk());
         basilisk.setBlocking(true);
-        basilisk.addBlockingTarget(0);
+        blockAttackerAt(basilisk, 0);
 
         resolveCombat();
 
@@ -36,7 +36,7 @@ class UnderdarkBasiliskTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new UnderdarkBasilisk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 
@@ -54,7 +54,7 @@ class UnderdarkBasiliskTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new UnderdarkBasilisk());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat();
 

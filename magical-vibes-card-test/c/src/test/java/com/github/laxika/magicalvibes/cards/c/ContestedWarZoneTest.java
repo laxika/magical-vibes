@@ -96,7 +96,7 @@ class ContestedWarZoneTest extends BaseCardTest {
         bigBlocker.setToughness(5);
         Permanent blocker = addCreatureReady(player2, bigBlocker);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         resolveCombat(player1);
         resolveAllTriggers();

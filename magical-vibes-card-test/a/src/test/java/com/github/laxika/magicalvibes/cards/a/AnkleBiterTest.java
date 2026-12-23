@@ -23,7 +23,7 @@ class AnkleBiterTest extends BaseCardTest {
         ankleBiter.setAttacking(true);
         blocker.setSummoningSick(false);
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -44,7 +44,7 @@ class AnkleBiterTest extends BaseCardTest {
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
         ankleBiter.setBlocking(true);
-        ankleBiter.addBlockingTarget(0);
+        blockAttackerAt(ankleBiter, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

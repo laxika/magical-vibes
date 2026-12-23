@@ -35,7 +35,7 @@ class GreatbowDoyenTest extends BaseCardTest {
         // A 4/4 blocker survives the boosted 3/3 Archer's damage, so its controller can change in response.
         Permanent blocker = addCreatureReady(player2, new SerraAngel());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(1);
+        blockAttackerAt(blocker, 1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -300,6 +300,6 @@ class GreatbowDoyenTest extends BaseCardTest {
     private void blockAttacker(Player blocker, Card blockerCard, int attackerIndex) {
         Permanent perm = addCreatureReady(blocker, blockerCard);
         perm.setBlocking(true);
-        perm.addBlockingTarget(attackerIndex);
+        blockAttackerAt(perm, attackerIndex);
     }
 }

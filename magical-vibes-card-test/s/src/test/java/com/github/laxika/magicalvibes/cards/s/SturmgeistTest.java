@@ -104,7 +104,7 @@ class SturmgeistTest extends BaseCardTest {
         // Chapel Geist (2/3 flying) blocks and kills the 2/2 Sturmgeist
         Permanent blocker = addCreatureReady(player2, new ChapelGeist());
         blocker.setBlocking(true);
-        blocker.addBlockingTarget(0);
+        blockAttackerAt(blocker, 0);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
