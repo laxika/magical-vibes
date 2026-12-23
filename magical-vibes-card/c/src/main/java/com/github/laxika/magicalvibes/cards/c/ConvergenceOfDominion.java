@@ -20,7 +20,7 @@ public class ConvergenceOfDominion extends Card {
         // cost {2} less to activate.
         addStaticEffect(new ConditionalEffect(
                 new ControllerControlsOwnCommander(),
-                new ReduceGraveyardCardActivatedAbilityCostEffect(new CardTruePredicate(), 2, 1)));
+                new ReduceGraveyardCardActivatedAbilityCostEffect(new CardTruePredicate(), 2, true)));
 
         // {3}, {T}: Mill three cards.
         addActivatedAbility(new ActivatedAbility(

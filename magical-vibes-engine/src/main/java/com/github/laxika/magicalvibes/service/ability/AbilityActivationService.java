@@ -2064,8 +2064,10 @@ public class AbilityActivationService {
         ManaCost manaCost = paysManaCost
                 ? effectiveAbilityManaCostForPayment(gameData, permanent, ability) : new ManaCost("{0}");
         int genericCost = manaCost.getGenericCost() - manaCost.getUnusedReduction();
-        int xAndIncreases = effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost;
         AbilityCostReductions reductions = new AbilityCostReductions();
+        additionalGenericCost += castingCostService.addOwnActivationCostModifiers(gameData, reductions, ability,
+                new AmountContext(playerId, permanent, targetId, effectiveXValue, 0).withTargetIds(targetIds),
+                paysManaCost);
         if (abilityCost != null) {
             castingCostService.addControllerAbilityCostReductions(
                     reductions, gameData, playerId, permanent, ability, targetId, targetIds);
@@ -2075,29 +2077,9 @@ public class AbilityActivationService {
         reductions.add(castingCostService.getTargetingAbilityCostReduction(
                 gameData, playerId, permanent, ability, targetId, targetIds), false);
         // The reductions lower the total cost, its increases included (CR 601.2f), down to no generic mana.
-        additionalGenericCost -= reductions.amountOff(
+        int xAndIncreases = effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost;
+        return additionalGenericCost - reductions.amountOff(
                 genericCost + xAndIncreases, manaCost.getManaValue() + xAndIncreases);
-        if (!paysManaCost) {
-            return additionalGenericCost;
-        }
-        AmountContext activationCostContext = new AmountContext(
-                playerId, permanent, targetId, effectiveXValue, 0).withTargetIds(targetIds);
-        for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ActivationCostModifierEffect modifier) {
-                int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), activationCostContext);
-                if (!modifier.modifiesGenericCost()) {
-                    continue;
-                }
-                if (modifier.reducesGenericCost()) {
-                    int reduction = Math.min(
-                            amount, Math.max(0, genericCost + additionalGenericCost));
-                    additionalGenericCost -= reduction;
-                } else {
-                    additionalGenericCost += amount;
-                }
-            }
-        }
-        return additionalGenericCost;
     }
 
     private ManaCost applyActivatedAbilityManaCostReductions(
@@ -2117,6 +2099,9 @@ public class AbilityActivationService {
                     effectiveCost = effectiveCost.reducedBy(reduction);
                 }
             }
+        }
+        if (ability.definesXInActivationCost()) {
+            effectiveCost.asAnnouncedXCost();
         }
         return effectiveCost;
     }
@@ -2427,8 +2412,14 @@ public class AbilityActivationService {
         if (manaPool == null) {
             return false;
         }
-        return new ManaCost("{" + amount + "}").canPay(manaPool,
+        return waterbendMana(ability, amount).canPay(manaPool,
                 activationContext(gameData, playerId, manaPool, source, ability), 0);
+    }
+
+    /** {@code amount} generic mana of {@code ability}'s waterbend cost, which may be the value of its {X}. */
+    private static ManaCost waterbendMana(ActivatedAbility ability, int amount) {
+        ManaCost mana = new ManaCost("{" + amount + "}");
+        return ability.hasXInActivationCost() ? mana.asAnnouncedXCost() : mana;
     }
 
     private void payWaterbendCost(GameData gameData, UUID playerId, Permanent source,
@@ -2453,7 +2444,7 @@ public class AbilityActivationService {
 
         int remaining = amount - tapCount;
         if (remaining > 0) {
-            payManaCost(new ManaCost("{" + remaining + "}"), gameData, playerId,
+            payManaCost(waterbendMana(ability, remaining), gameData, playerId,
                     activationContext(gameData, playerId, source, ability), 0, 0, null);
         }
         ActionEvents.bent(gameData, playerId, BendingType.WATERBEND);

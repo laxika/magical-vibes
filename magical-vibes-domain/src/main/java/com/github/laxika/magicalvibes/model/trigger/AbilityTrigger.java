@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.trigger;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 
@@ -123,7 +122,7 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
                 case WITH_TAP_COST -> ability.isRequiresTap();
                 case WITHOUT_TAP_COST -> !ability.isRequiresTap();
                 case EXHAUST -> ability.isExhaustAbility();
-                case WITH_X_IN_COST -> ability.getManaCost() != null && new ManaCost(ability.getManaCost()).hasX();
+                case WITH_X_IN_COST -> ability.hasXInActivationCost();
             };
         }
     }

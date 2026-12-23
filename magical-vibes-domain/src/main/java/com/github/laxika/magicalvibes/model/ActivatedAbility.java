@@ -12,9 +12,11 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
+import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import lombok.Getter;
 
 import java.util.EnumSet;
@@ -1064,6 +1066,22 @@ public non-sealed class ActivatedAbility implements Ability {
         return effects.stream()
                 .filter(effect -> !(effect instanceof CostEffect))
                 .anyMatch(ManaProducingEffect::addsManaWhenResolved);
+    }
+
+    /**
+     * Whether this ability's activation cost, everything before the colon (CR 602.1a), contains {X}: one its player
+     * chooses the value of, in its mana cost or its waterbend cost, or one its text defines (CR 107.3c).
+     */
+    public boolean hasXInActivationCost() {
+        return manaCost != null && new ManaCost(manaCost).hasX() || definesXInActivationCost()
+                || effects.stream().anyMatch(effect -> effect instanceof WaterbendCost waterbend
+                && waterbend.scalesWithX());
+    }
+
+    /** Whether this ability's text defines the value of an {X} in its activation cost (CR 107.3c). */
+    public boolean definesXInActivationCost() {
+        return effects.stream().anyMatch(effect -> effect instanceof IncreaseActivationCostEffect increase
+                && increase.definesX());
     }
 
     /** Whether this activated ability is an equip ability. */

@@ -24,7 +24,7 @@ public class ReflectingMirror extends Card {
                 true,
                 "{0}",
                 List.of(
-                        new IncreaseActivationCostEffect(new Scaled(new TargetSpellManaValue(), 2)),
+                        IncreaseActivationCostEffect.definingX(new Scaled(new TargetSpellManaValue(), 2)),
                         ChangeTargetOfTargetSpellWithSingleTargetEffect.playersOnlyIfTargetIsController()
                 ),
                 "{X}, {T}: Change the target of target spell with a single target if that target is you. The new target must be a player. X is twice the mana value of that spell.",

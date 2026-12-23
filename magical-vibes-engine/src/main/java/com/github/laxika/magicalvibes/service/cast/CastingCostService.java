@@ -39,6 +39,8 @@ import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreature
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
+import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
@@ -1503,6 +1505,43 @@ public class CastingCostService {
                 (predicate, context, effectSource) -> reachesCardSource(gameData, card, predicate, effectSource));
     }
 
+    /**
+     * As {@link #addControllerAbilityCostReductions(AbilityCostReductions, GameData, UUID, Card, ActivatedAbility)} for
+     * {@code ability} of an emblem: only a reduction of every activated ability reaches it, since an emblem has no
+     * characteristics but its abilities, a name included (CR 114.3), and isn't a permanent (CR 109.2).
+     */
+    public void addControllerEmblemAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                         UUID activatingPlayerId, ActivatedAbility ability) {
+        addControllerAbilityCostReductions(reductions, gameData, activatingPlayerId, ability, null, List.of(),
+                (predicate, context, effectSource) -> predicate instanceof PermanentTruePredicate);
+    }
+
+    /**
+     * Adds to {@code reductions} what {@code ability}'s own text takes off its generic mana ("This ability costs {1}
+     * less to activate for each ...") and returns what its text adds to it, both read in {@code context}: every
+     * increase is part of the total cost before any reduction comes off it (CR 601.2f, 602.2b). An {X} its text defines
+     * is mana of the activation cost itself, so it isn't added when that cost isn't paid ({@code paysManaCost} false,
+     * {0} paid rather than it).
+     */
+    public int addOwnActivationCostModifiers(GameData gameData, AbilityCostReductions reductions,
+                                             ActivatedAbility ability, AmountContext context,
+                                             boolean paysManaCost) {
+        int increase = 0;
+        for (CardEffect effect : ability.getEffects()) {
+            if (!(effect instanceof ActivationCostModifierEffect modifier) || !modifier.modifiesGenericCost()
+                    || !paysManaCost && modifier instanceof IncreaseActivationCostEffect own && own.definesX()) {
+                continue;
+            }
+            int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), context);
+            if (modifier.reducesGenericCost()) {
+                reductions.add(amount, false);
+            } else {
+                increase += amount;
+            }
+        }
+        return increase;
+    }
+
     private void addControllerAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
                                                     UUID activatingPlayerId, ActivatedAbility ability,
                                                     UUID targetId, List<UUID> targetIds,
@@ -1844,43 +1883,22 @@ public class CastingCostService {
     }
 
     /**
-     * Generic mana removed from the cost of activating an activated ability of {@code graveyardCard}
-     * from {@code activatingPlayerId}'s graveyard, summed over every
-     * {@link GraveyardActivatedAbilityCostReducingEffect} that player controls whose card predicate
-     * matches the card (e.g. Embalmer's Tools makes creature cards' graveyard abilities cost {1} less).
-     * Controller-scoped — "in your graveyard" benefits only the effect's own controller, and the
-     * activating player is always the graveyard's owner, so only their battlefield is scanned.
+     * Adds to {@code reductions} the generic mana that the {@link GraveyardActivatedAbilityCostReducingEffect}s
+     * {@code activatingPlayerId} controls take off the cost of an activated ability of {@code graveyardCard} in their
+     * graveyard (Embalmer's Tools makes creature cards' abilities cost {1} less), leaving at least one mana where the
+     * effect says so. The activating player is always the graveyard's owner, so only their battlefield is scanned.
      */
-    public int getGraveyardActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId, Card graveyardCard) {
-        return getGraveyardActivatedAbilityCostReduction(gameData, activatingPlayerId, graveyardCard, null);
-    }
-
-    public int getGraveyardActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId,
-                                                         Card graveyardCard, ManaCost abilityCost) {
-        int reduction = 0;
-        int boundedReduction = 0;
-        int minimumManaCost = 0;
+    public void addGraveyardAbilityCostReductions(AbilityCostReductions reductions, GameData gameData,
+                                                  UUID activatingPlayerId, Card graveyardCard) {
         for (GameQueryService.ActiveStaticEffect<GraveyardActivatedAbilityCostReducingEffect> active
                 : gameQueryService.activeStaticEffects(gameData, activatingPlayerId,
                 GraveyardActivatedAbilityCostReducingEffect.class)) {
             GraveyardActivatedAbilityCostReducingEffect reducer = active.effect();
             if (predicateEvaluationService.matchesCardPredicate(
                             graveyardCard, reducer.affectedGraveyardCards(), null, gameData)) {
-                if (reducer.minimumManaCost() == 0) {
-                    reduction += reducer.genericCostReduction();
-                } else {
-                    boundedReduction += reducer.genericCostReduction();
-                    minimumManaCost = Math.max(minimumManaCost, reducer.minimumManaCost());
-                }
+                reductions.add(reducer.genericCostReduction(), reducer.preventsReductionBelowOneMana());
             }
         }
-        if (abilityCost != null && minimumManaCost > 0) {
-            int nonGenericCost = abilityCost.getManaValue() - abilityCost.getGenericCost();
-            int genericFloor = Math.max(0, minimumManaCost - nonGenericCost);
-            boundedReduction = Math.min(boundedReduction,
-                    Math.max(0, abilityCost.getGenericCost() - genericFloor));
-        }
-        return reduction + boundedReduction;
     }
 
     public boolean hasAlternativeZeroCostFromBattlefield(GameData gameData, UUID playerId, Card card) {

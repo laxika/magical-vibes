@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.cards.g.GreaterSandwurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
 import com.github.laxika.magicalvibes.cards.p.Prismite;
+import com.github.laxika.magicalvibes.cards.r.ReassemblingSkeleton;
+import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -24,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ZirdaTheDawnwaker.class, AmaranthineWall.class, Prismite.class, GrizzlyBears.class, FrillscareMentor.class, GreaterSandwurm.class,
-        FiendArtisan.class, Fluctuator.class, HazeOfPollen.class})
+        FiendArtisan.class, Fluctuator.class, HazeOfPollen.class, SuppressionField.class, ReassemblingSkeleton.class})
 class ZirdaTheDawnwakerTest extends BaseCardTest {
 
     @Test
@@ -185,5 +187,37 @@ class ZirdaTheDawnwakerTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         assertThat(countPermanents(player1, "Fiend Artisan")).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Reduces the ability of a card in the graveyard, but not below one mana")
+    void reducesGraveyardAbility() {
+        harness.addToBattlefield(player1, new ZirdaTheDawnwaker());
+        harness.setGraveyard(player1, List.of(new ReassemblingSkeleton()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("The reduction of a graveyard ability comes off a cost increase too")
+    void reducesIncreasedGraveyardAbility() {
+        harness.addToBattlefield(player1, new ZirdaTheDawnwaker());
+        harness.addToBattlefield(player2, new SuppressionField());
+        harness.setGraveyard(player1, List.of(new ReassemblingSkeleton()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

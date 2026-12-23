@@ -15,7 +15,7 @@ public class BargainingTable extends Card {
 
     public BargainingTable() {
         addActivatedAbility(new ActivatedAbility(true, "{0}", List.of(
-                new IncreaseActivationCostEffect(new CardsInHand(CountScope.OPPONENTS)),
+                IncreaseActivationCostEffect.definingX(new CardsInHand(CountScope.OPPONENTS)),
                 new DrawCardEffect(1)),
                 "{X}, {T}: Draw a card. X is the number of cards in an opponent's hand."));
     }

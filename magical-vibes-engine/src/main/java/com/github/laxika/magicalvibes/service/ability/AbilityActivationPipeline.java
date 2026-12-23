@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
@@ -37,7 +36,6 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -107,10 +105,6 @@ public class AbilityActivationPipeline {
     @Autowired
     @Lazy
     private GameQueryService gameQueryService;
-
-    @Autowired
-    @Lazy
-    private AmountEvaluationService amountEvaluationService;
 
     @Autowired
     @Lazy
@@ -234,9 +228,7 @@ public class AbilityActivationPipeline {
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         activationCosts.requirePayable(costContext, ability, costs, request.x());
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
-        int costChange = fromHand && !ability.isNinjutsuAbility()
-                ? handCostChange(gameData, playerId, source.card(), ability, manaCost, request.x())
-                : totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
+        int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
         boolean paysMana = manaCost != null || costChange > 0;
         if (paysMana) {
             abilityActivationService.validateManaCostForSourceCard(gameData, playerId, source.card(),
@@ -496,75 +488,45 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * The total cost's change from the activation cost (CR 601.2f): the activation taxes (Suppression Field), less the
-     * reductions of an ability of a card in a graveyard (Embalmer's Tools) and its own cost modifiers, and less a
-     * ninjutsu reduction; a reduction takes no more than the generic mana {@code manaCost} has. The card isn't a
-     * permanent, so a tax on the abilities of permanents of some kind doesn't reach it (CR 109.2), and an emblem has
-     * no name for a tax on sources with a chosen name to reach (CR 114.3).
+     * The total cost's change from the activation cost of {@code ability} of a source that isn't a permanent: plus the
+     * activation taxes (Suppression Field) and the ability's own increases, less every reduction, which comes off the
+     * total with the increases in it (CR 601.2f, 602.2b) and takes no more than its generic mana: those of the
+     * abilities its player activates (Zirda, the Dawnwaker), of cycling, of ninjutsu, of the abilities of cards in a
+     * graveyard (Embalmer's Tools) and the ability's own. A tax or a reduction on the abilities of permanents of some
+     * kind doesn't reach the source (CR 109.2), nor does one on sources with a chosen name reach an emblem, which has
+     * no name (CR 114.3).
+     *
+     * @param manaCost the mana cost paid, or {@code null} for an ability without one or when {0} is paid rather than it
      */
     private int totalCostChange(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                 ActivatedAbility ability, String manaCost, int xValue) {
         boolean manaAbility = AbilityActivationService.isManaAbility(ability);
-        int tax = source.source() instanceof ActivationSource.OfEmblem
-                ? castingCostService.getEmblemAbilityActivationTax(gameData, playerId, ability, manaAbility)
-                : castingCostService.getActivatedAbilityActivationTax(gameData, playerId, source.card(), ability,
-                manaAbility);
-        if (manaCost == null) {
-            return tax;
-        }
-        ManaCost cost = new ManaCost(manaCost);
-        int generic = cost.getGenericCost();
-        int change = 0;
-        if (source.zone() == Zone.GRAVEYARD) {
-            change -= Math.min(castingCostService.getGraveyardActivatedAbilityCostReduction(gameData, playerId,
-                    source.card(), cost), generic);
-        }
-        change += tax;
-        AmountContext amountContext = new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(),
-                source.card());
-        for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ActivationCostModifierEffect modifier && modifier.modifiesGenericCost()) {
-                int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), amountContext);
-                change += modifier.reducesGenericCost() ? -Math.min(amount, Math.max(0, generic + change)) : amount;
-            }
-        }
-        if (ability.isNinjutsuAbility()) {
-            change -= Math.min(castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), generic);
-        }
-        return change;
-    }
-
-    /**
-     * The total cost's change from the activation cost of {@code ability} of {@code card}, a card in a hand (CR
-     * 601.2f): plus the activation taxes, less the cycling reductions, the reductions of activated abilities' costs
-     * (leaving at least one mana where a reduction says so) and the ability's own cost modifiers. The card isn't a
-     * permanent, so a tax or a reduction on the abilities of permanents of some kind doesn't reach it (CR 109.2).
-     *
-     * @param manaCost the mana cost paid, or {@code null} when {0} is paid rather than the ability's cost
-     */
-    private int handCostChange(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
-                               String manaCost, int xValue) {
-        ManaCost cost = new ManaCost(manaCost == null ? "{0}" : manaCost);
-        int change = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, card, ability,
-                AbilityActivationService.isManaAbility(ability));
+        Card card = source.card();
         AbilityCostReductions reductions = new AbilityCostReductions();
-        if (ability.isCyclingAbility()) {
+        int change;
+        if (source.source() instanceof ActivationSource.OfEmblem) {
+            change = castingCostService.getEmblemAbilityActivationTax(gameData, playerId, ability, manaAbility);
+            castingCostService.addControllerEmblemAbilityCostReductions(reductions, gameData, playerId, ability);
+        } else {
+            change = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, card, ability,
+                    manaAbility);
+            castingCostService.addControllerAbilityCostReductions(reductions, gameData, playerId, card, ability);
+        }
+        if (source.zone() == Zone.GRAVEYARD) {
+            castingCostService.addGraveyardAbilityCostReductions(reductions, gameData, playerId, card);
+        }
+        if (source.zone() == Zone.HAND && ability.isCyclingAbility()) {
             reductions.add(castingCostService.getCyclingAbilityCostReduction(gameData, playerId), false);
         }
-        castingCostService.addControllerAbilityCostReductions(reductions, gameData, playerId, card, ability);
-        int xAndIncreases = xValue * cost.getXSymbolCount() + change;
-        change -= reductions.amountOff(cost.getGenericCost() + xAndIncreases, cost.getManaValue() + xAndIncreases);
-        AmountContext amountContext = new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(),
-                card);
-        for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ActivationCostModifierEffect modifier && modifier.modifiesGenericCost()) {
-                int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), amountContext);
-                change += modifier.reducesGenericCost()
-                        ? -Math.min(amount, Math.max(0, cost.getGenericCost() + change))
-                        : amount;
-            }
+        if (ability.isNinjutsuAbility()) {
+            reductions.add(castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), false);
         }
-        return change;
+        change += castingCostService.addOwnActivationCostModifiers(gameData, reductions, ability,
+                new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(), card), manaCost != null);
+        ManaCost cost = new ManaCost(manaCost == null ? "{0}" : manaCost);
+        int xAndIncreases = xValue * cost.getXSymbolCount() + change;
+        return change - reductions.amountOff(
+                cost.getGenericCost() + xAndIncreases, cost.getManaValue() + xAndIncreases);
     }
 
     /** Refuses a payment for a ninjutsu ability other than its attacker's, at position 0. */

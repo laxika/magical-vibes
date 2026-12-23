@@ -27,10 +27,10 @@ public class ChromaticArmor extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.SLEIGHT, new Fixed(1)));
 
         // "{X}: Put a sleight counter on this Aura and choose a color. X is the number of sleight
-        // counters on this Aura." X is not chosen by the player — the printed cost is {0} and the
-        // per-counter increase supplies the generic mana, read at activation time.
+        // counters on this Aura." X is not chosen by the player — the per-counter increase
+        // supplies its generic mana, read at activation time.
         addActivatedAbility(new ActivatedAbility(false, "{0}",
-                List.of(new IncreaseActivationCostEffect(new CountersOnSource(CounterType.SLEIGHT)),
+                List.of(IncreaseActivationCostEffect.definingX(new CountersOnSource(CounterType.SLEIGHT)),
                         PutCountersEffect.onSelf(CounterType.SLEIGHT),
                         new ChooseColorForSourceEffect()),
                 "{X}: Put a sleight counter on this Aura and choose a color. X is the number of sleight counters on this Aura."));

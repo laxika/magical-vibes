@@ -61,8 +61,8 @@ public class ManaCost {
     /** When true, this is a cumulative upkeep payment, which mana restricted to such costs may pay. */
     private final boolean cumulativeUpkeepPayment;
     /**
-     * Set on a freshly parsed cost that is the value of an {X} ("unless its controller pays {X}"), so
-     * mana that can be spent only on costs containing {X} may pay it. Not carried to derived costs.
+     * Set on a cost that is the value of an {X} ("unless its controller pays {X}", an activation cost whose {X} the
+     * ability's text defines), so mana that can be spent only on costs containing {X} may pay it. Not carried to derived costs.
      */
     private boolean paysAnnouncedX;
 
@@ -431,7 +431,7 @@ public class ManaCost {
     }
 
     /**
-     * Marks this freshly parsed cost as the resolved value of an {X} in an effect's cost, so mana
+     * Marks this cost as the value of an {X} in an effect's or an ability's cost, so mana
      * that can be spent only on costs containing {X} (Rosheen Meanderer) can pay it. Returns this cost.
      */
     public ManaCost asAnnouncedXCost() {

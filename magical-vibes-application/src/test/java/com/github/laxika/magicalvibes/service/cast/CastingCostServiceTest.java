@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
+import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
@@ -1224,6 +1226,37 @@ class CastingCostServiceTest {
             assertThat(controllerReduction(player1Id, reducer, equipAbility)).isZero();
         }
 
+    }
+
+    @Nested
+    @DisplayName("Cost changes of an activated ability's own text")
+    class OwnActivationCostModifiers {
+
+        private final com.github.laxika.magicalvibes.service.effect.AmountContext context =
+                new com.github.laxika.magicalvibes.service.effect.AmountContext(null, null, null, 0, 0);
+
+        @Test
+        @DisplayName("Returns the increases and collects the reductions, which come off the increases too")
+        void separatesIncreasesFromReductions() {
+            ActivatedAbility ability = new ActivatedAbility(false, "{0}", List.of(
+                    IncreaseActivationCostEffect.definingX(new Fixed(3)),
+                    new ReduceActivationCostEffect(new Fixed(2))), "test");
+            AbilityCostReductions reductions = new AbilityCostReductions();
+
+            assertThat(svc.addOwnActivationCostModifiers(gd, reductions, ability, context, true)).isEqualTo(3);
+            assertThat(reductions.amountOff(3, 3)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("An {X} the text defines isn't added when the activation cost isn't paid, but a tax of the text is")
+        void definedXIsPartOfTheUnpaidCost() {
+            ActivatedAbility ability = new ActivatedAbility(false, "{0}", List.of(
+                    IncreaseActivationCostEffect.definingX(new Fixed(3)),
+                    new IncreaseActivationCostEffect(new Fixed(1))), "test");
+
+            assertThat(svc.addOwnActivationCostModifiers(
+                    gd, new AbilityCostReductions(), ability, context, false)).isEqualTo(1);
+        }
     }
 
     @Nested

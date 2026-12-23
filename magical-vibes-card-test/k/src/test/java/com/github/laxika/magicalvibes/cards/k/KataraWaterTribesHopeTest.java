@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.r.RosheenMeanderer;
+import com.github.laxika.magicalvibes.cards.u.UnboundFlourishing;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({KataraWaterTribesHope.class, GrizzlyBears.class})
+@CardUsed({KataraWaterTribesHope.class, GrizzlyBears.class, UnboundFlourishing.class, RosheenMeanderer.class})
 class KataraWaterTribesHopeTest extends BaseCardTest {
 
     @Test
@@ -181,5 +183,31 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, katara)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Mana that can be spent only on costs that contain {X} can pay for the waterbend cost")
+    void xCostOnlyManaPaysForWaterbend() {
+        Permanent katara = addCreatureReady(player1, new KataraWaterTribesHope());
+        Permanent rosheen = addCreatureReady(player1, new RosheenMeanderer());
+        harness.activateAbility(player1, 1, null, null);
+
+        harness.activateAbility(player1, 0, 4, null);
+        harness.passBothPriorities();
+
+        assertThat(katara.isTapped()).isFalse();
+        assertThat(gqs.getEffectivePower(gd, rosheen)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Unbound Flourishing copies the waterbend ability because its cost contains {X}")
+    void unboundFlourishingCopiesWaterbendAbility() {
+        addCreatureReady(player1, new KataraWaterTribesHope());
+        harness.addToBattlefield(player1, new UnboundFlourishing());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 2, null);
+
+        assertThat(gd.stack).hasSize(2);
     }
 }

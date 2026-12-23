@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
+import com.github.laxika.magicalvibes.service.cast.AbilityCostReductions;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -111,6 +112,12 @@ class AbilityActivationServiceTest {
     @Mock private GameQueryService gameQueryService;
     @Mock private DurationClock durationClock;
     @Mock private GameLogService gameLogService;
+    /** The casting cost service adding a reduction of {2} by the ability's own text to the collected ones. */
+    private static final org.mockito.stubbing.Answer<Integer> OWN_REDUCTION_OF_TWO = invocation -> {
+        invocation.<AbilityCostReductions>getArgument(1).add(2, false);
+        return 0;
+    };
+
     @Mock private CastingCostService castingCostService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ActivatedAbilityExecutionService activatedAbilityExecutionService;
@@ -680,7 +687,8 @@ class AbilityActivationServiceTest {
             Permanent perm = addReadyPermanent(player1Id, artifact);
             gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
 
-            when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(2);
+            when(castingCostService.addOwnActivationCostModifiers(eq(gameData), any(), any(), any(), eq(true)))
+                    .thenAnswer(OWN_REDUCTION_OF_TWO);
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
             activate(player1, 0, null, null, null, null);
@@ -709,8 +717,9 @@ class AbilityActivationServiceTest {
             UUID targetId = UUID.randomUUID();
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(amountEvaluationService.evaluate(eq(gameData), any(),
-                    argThat(context -> targetId.equals(context.targetPermanentId())))).thenReturn(2);
+            when(castingCostService.addOwnActivationCostModifiers(eq(gameData), any(), any(),
+                    argThat(context -> targetId.equals(context.targetPermanentId())), eq(true)))
+                    .thenAnswer(OWN_REDUCTION_OF_TWO);
 
             assertThat(service.getActivatedAbilityAdditionalGenericCost(
                     gameData, player1Id, perm, 0, targetId, List.of())).isEqualTo(-2);
