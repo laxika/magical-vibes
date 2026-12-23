@@ -1,16 +1,28 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
- * Casts an exiled card through the shared support during the surrounding effect's resolution.
+ * Casts an exiled card through the shared support during the surrounding effect's resolution. Suspend lets its owner play
+ * the card (CR 702.62a), so a suspended card that can be played as a land with one of its faces up, or cast as another
+ * face, asks which first ({@link ResolutionPlayFaces}) and the effect runs again with the answer.
  */
 @Component
 @RequiredArgsConstructor
@@ -18,6 +30,17 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
 
     private final ExileFreeCastSupport exileFreeCastSupport;
     private final GameQueryService gameQueryService;
+    private final ResolutionPlayFaces resolutionPlayFaces;
+    private final CastingPermissionService castingPermissionService;
+    private final AdditionalSpellCostService additionalSpellCostService;
+    private SpellCastingService spellCastingService;
+
+    /** Set after construction, as spell casting itself needs the effect handlers. */
+    @Autowired
+    @Lazy
+    void setSpellCastingService(SpellCastingService spellCastingService) {
+        this.spellCastingService = spellCastingService;
+    }
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -35,6 +58,22 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
             return;
         }
         Player player = new Player(entry.getControllerId(), gameData.playerIdToName.get(entry.getControllerId()));
+        ExiledCardEntry exiled = castEffect.suspendHaste() ? gameData.findExiledCard(castEffect.exiledCardId()) : null;
+        if (exiled != null) {
+            gameData.rerunCurrentEffectAfterInteraction = false;
+            Card face = resolutionPlayFaces.choose(gameData, player, null, exiled.card(), Zone.EXILE, spell ->
+                    castingPermissionService.canCastDuringResolution(gameData, player.getId(), spell, Zone.EXILE)
+                            && additionalSpellCostService.satisfiableWithoutManaCost(gameData, player.getId(), spell));
+            if (face == null) {
+                gameData.rerunCurrentEffectAfterInteraction = true;
+                return;
+            }
+            gameData.resolutionPlayFace = null;
+            if (face.hasType(CardType.LAND) && spellCastingService.playLandFromExileDuringResolution(
+                    gameData, player, castEffect.exiledCardId(), face, false)) {
+                return;
+            }
+        }
         exileFreeCastSupport.castFromExileWithoutPaying(
                 gameData, player, castEffect.exiledCardId(), castEffect.grantHaste(), false,
                 castEffect.suspendHaste(), false);

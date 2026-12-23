@@ -14,7 +14,8 @@ import java.util.Set;
 
 /**
  * The player picks the face of the card a resolving effect lets them play (CR 712.9, asked by
- * {@code ResolutionPlayFaces}): the accepted offer is carried out again with that face, and ends the answer itself.
+ * {@code ResolutionPlayFaces}): the accepted offer is carried out again with that face, and ends the answer itself. With
+ * no offer, the paused resolution goes on with the effect that asked, which reads the face.
  */
 @Component
 @RequiredArgsConstructor
@@ -38,6 +39,10 @@ public class ResolutionPlayFaceContinuation implements ListChoiceContinuation<Ch
     @Override
     public Epilogue apply(GameData gameData, Player player, ChoiceContext.ResolutionPlayFaceChoice choice,
                           ListAnswer answer) {
+        if (choice.offer() == null) {
+            gameData.resolutionPlayFace = choice.faces().get(answer.key());
+            return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        }
         MayEffectHandlerBean handler = choice.offer().effects().stream()
                 .map((CardEffect effect) -> mayEffectHandlerRegistry.getHandler(effect))
                 .filter(Objects::nonNull)

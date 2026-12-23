@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.b.BlindPhantasm;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.n.Nihilith;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({JhoiraOfTheGhitu.class, BlindPhantasm.class, DryadArbor.class, Nihilith.class})
+@CardUsed({KazanduMammoth.class, JhoiraOfTheGhitu.class, BlindPhantasm.class, DryadArbor.class, Nihilith.class})
 class JhoiraOfTheGhituTest extends BaseCardTest {
 
     @Test
@@ -204,5 +206,44 @@ class JhoiraOfTheGhituTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardCostChoice.class);
         harness.handleCardChosen(player1, handCardIndex);
         harness.passBothPriorities();
+    }
+
+    /** Kazandu Mammoth has its last time counter removed in {@code player1}'s upkeep, who accepts to play it. */
+    private KazanduMammoth acceptTheLastCounterOfKazanduMammoth() {
+        Permanent jhoira = jhoira();
+        KazanduMammoth mammoth = new KazanduMammoth();
+        harness.setHand(player1, List.of(mammoth));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        activate(jhoira, 0);
+        for (int i = 0; i < 4; i++) {
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+        }
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        return mammoth;
+    }
+
+    @Test
+    @DisplayName("A suspended creature card with a land back face can be played as that land")
+    void suspendedCardIsPlayedAsItsLandBackFace() {
+        KazanduMammoth mammoth = acceptTheLastCounterOfKazanduMammoth();
+        harness.handleListChoice(player1, "Play Kazandu Valley");
+
+        assertThat(findPermanent(player1, "Kazandu Valley").getOriginalCard()).isSameAs(mammoth);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(mammoth);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A suspended creature card with a land back face can be cast as the creature, which gains haste")
+    void suspendedCardWithLandBackFaceIsCastInstead() {
+        acceptTheLastCounterOfKazanduMammoth();
+        harness.handleListChoice(player1, "Cast Kazandu Mammoth");
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Kazandu Mammoth"), Keyword.HASTE)).isTrue();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
     }
 }

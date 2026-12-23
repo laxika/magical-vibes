@@ -1239,8 +1239,9 @@ public sealed interface ChoiceContext {
 
     /**
      * The player picks the face of a double-faced card a resolving effect lets them play (CR 712.9): one of its land
-     * faces to play, or its nonland front face to cast. {@code offer} is the accepted offer, carried out again with the
-     * face; {@code faces} are the faces by their option keys.
+     * faces to play, or its nonland front face to cast; or of a land card with an Adventure, to play or to cast as that
+     * Adventure (CR 716.3). {@code offer} is the accepted offer, carried out again with the face, {@code null} when the
+     * paused resolution runs its effect again with it instead; {@code faces} are the faces by their option keys.
      */
     record ResolutionPlayFaceChoice(PendingMayAbility offer, java.util.Map<String, SpellFace> faces)
             implements ChoiceContext {

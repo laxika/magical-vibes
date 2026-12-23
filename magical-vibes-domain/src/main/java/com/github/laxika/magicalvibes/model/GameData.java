@@ -8316,9 +8316,10 @@ public class GameData {
      */
     public String announcedAlternativeCostId;
     /**
-     * The face its player chose for the card a resolving effect lets them play ({@link SpellFace#CARD} or
-     * {@link SpellFace#BACK_FACE}, CR 712.9), or {@code null} when it wasn't asked. Set only while the accepted offer
-     * is carried out again with that answer.
+     * The face its player chose for the card a resolving effect lets them play ({@link SpellFace#CARD},
+     * {@link SpellFace#BACK_FACE}, CR 712.9, or {@link SpellFace#ADVENTURE}, CR 716.3), or {@code null} when it wasn't
+     * asked. Set only while the accepted offer, or the effect of the paused resolution, is carried out again with that
+     * answer.
      */
     public SpellFace resolutionPlayFace;
     /**

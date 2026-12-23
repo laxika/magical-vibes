@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -125,5 +126,22 @@ class ResolutionPlayFacesTest {
         assertThat(faces.playableAsLand(gd, player.getId(), land, Zone.LIBRARY)).isTrue();
         when(gameQueryService.isCardBlockedFromEnteringFromZone(gd, land, Zone.LIBRARY)).thenReturn(true);
         assertThat(faces.playableAsLand(gd, player.getId(), land, Zone.LIBRARY)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A land card with an Adventure is played as the land or cast as the Adventure, if that can be cast")
+    void landWithAnAdventureCanBeCastAsTheAdventure() {
+        Card adventure = card("Adventure", CardType.SORCERY);
+        Card land = card("Town", CardType.LAND);
+        land.setBackFaceCard(adventure);
+        land.addCastingOption(new AdventureCast("{2}{B}"));
+
+        assertThat(choose(land, false)).isSameAs(land);
+        assertThat(choose(land, true)).isNull();
+        gd.resolutionPlayFace = SpellFace.ADVENTURE;
+        assertThat(choose(land, true)).isSameAs(adventure);
+        gd.resolutionPlayFace = null;
+        when(castingPermissionService.canPlayLandDuringResolution(any(), any(), any())).thenReturn(false);
+        assertThat(choose(land, true)).isSameAs(adventure);
     }
 }

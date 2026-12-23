@@ -23,7 +23,8 @@ import java.util.function.Predicate;
 /**
  * The face a card is played as when a resolving effect lets a player play it ("you may play that card"). A modal
  * double-faced card played as a land enters with the land face its player chose up (CR 712.9), and one with a nonland
- * front face may be cast as that face or played as its land back face.
+ * front face may be cast as that face or played as its land back face. An adventurer card may be cast as its Adventure
+ * instead of being played normally (CR 716.3), a land card with an Adventure too.
  */
 @Service
 @RequiredArgsConstructor
@@ -38,19 +39,28 @@ public class ResolutionPlayFaces {
         return !landFaces(gameData, playerId, card, zone).isEmpty();
     }
 
+    /** The Adventure an adventurer card may be cast as instead of being played normally (CR 716.3), else {@code null}. */
+    public static Card adventureOf(Card card) {
+        return card.hasInsetSpell() ? card.getBackFaceCard() : null;
+    }
+
     /**
      * The face {@code player} plays {@code card} as from {@code zone}, by the accepted {@code offer}: the only one that
-     * can be played now, else the one they chose. {@code spellPlayable} says whether a nonland front face can be cast.
-     * With no face to play it is the card itself, for the caller to refuse.
+     * can be played now, else the one they chose. {@code spellPlayable} says whether a nonland front face or an
+     * Adventure can be cast. A nonland adventurer card that can be cast normally is its front face here, as its cast
+     * asks whether it is an Adventure. With no face to play it is the card itself, for the caller to refuse.
      *
-     * @return the face's card, or {@code null} when the player is asked first; the offer is then carried out again
-     * with the answer
+     * @param offer the offer to carry out again with the answer, or {@code null} when the resolving effect runs again
+     *              itself and reads {@link GameData#resolutionPlayFace}
+     * @return the face's card, or {@code null} when the player is asked first
      */
     public Card choose(GameData gameData, Player player, PendingMayAbility offer, Card card, Zone zone,
                        Predicate<Card> spellPlayable) {
         Map<String, SpellFace> faces = new LinkedHashMap<>();
         if (!card.hasType(CardType.LAND) && spellPlayable.test(card)) {
             faces.put("Cast " + card.getName(), SpellFace.CARD);
+        } else if (adventureOf(card) != null && spellPlayable.test(adventureOf(card))) {
+            faces.put("Cast " + adventureOf(card).getName(), SpellFace.ADVENTURE);
         }
         faces.putAll(landFaces(gameData, player.getId(), card, zone));
         if (faces.isEmpty()) {
@@ -58,7 +68,7 @@ public class ResolutionPlayFaces {
         }
         SpellFace chosen = faces.size() == 1 ? faces.values().iterator().next() : gameData.resolutionPlayFace;
         if (chosen != null && faces.containsValue(chosen)) {
-            return chosen == SpellFace.BACK_FACE ? card.getBackFaceCard() : card;
+            return chosen == SpellFace.CARD ? card : card.getBackFaceCard();
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
                 new ChoiceContext.ResolutionPlayFaceChoice(offer, faces), new ArrayList<>(faces.keySet()),

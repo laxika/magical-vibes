@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.r.ReactorRaid;
+import com.github.laxika.magicalvibes.cards.m.MidgarCityOfMako;
 import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.b.BarkchannelPathway;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -34,7 +36,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 
-@CardUsed({DjinnOfWishes.class, GrizzlyBears.class, Pyroclasm.class, Shock.class, Forest.class,
+@CardUsed({ReactorRaid.class, MidgarCityOfMako.class, DjinnOfWishes.class, GrizzlyBears.class, Pyroclasm.class, Shock.class, Forest.class,
         DemonOfCatastrophes.class, HaakonStromgaldScourge.class, KalonianBehemoth.class})
 class DjinnOfWishesTest extends BaseCardTest {
 
@@ -750,5 +752,32 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Kazandu Mammoth");
         assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
+    }
+
+    @Test
+    @CardUsed({MidgarCityOfMako.class, ReactorRaid.class})
+    @DisplayName("A revealed land card with an Adventure can be cast for free as that Adventure")
+    void revealedLandWithAdventureIsCastAsTheAdventure() {
+        MidgarCityOfMako midgar = new MidgarCityOfMako();
+        revealAndAccept(midgar);
+        harness.handleListChoice(player1, "Cast Reactor Raid");
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Reactor Raid");
+        assertThat(gd.stack.getLast().getPhysicalCard()).isSameAs(midgar);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(midgar);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
+    }
+
+    @Test
+    @CardUsed({MidgarCityOfMako.class, ReactorRaid.class})
+    @DisplayName("A revealed land card with an Adventure can still be played as the land")
+    void revealedLandWithAdventureIsPlayedAsTheLand() {
+        revealAndAccept(new MidgarCityOfMako());
+        harness.handleListChoice(player1, "Play Midgar, City of Mako");
+
+        harness.assertOnBattlefield(player1, "Midgar, City of Mako");
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

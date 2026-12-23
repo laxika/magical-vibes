@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.r.ReactorRaid;
+import com.github.laxika.magicalvibes.cards.m.MidgarCityOfMako;
 import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NamelessInversion;
@@ -21,7 +23,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HowltoothHollow.class, GrizzlyBears.class, Plains.class, Shock.class, NamelessInversion.class,
+@CardUsed({ReactorRaid.class, MidgarCityOfMako.class, HowltoothHollow.class, GrizzlyBears.class, Plains.class, Shock.class, NamelessInversion.class,
         Confiscate.class})
 class HowltoothHollowTest extends BaseCardTest {
 
@@ -331,5 +333,24 @@ class HowltoothHollowTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
         assertThat(gd.getImprintedCard(hollow.getCard())).isSameAs(bears);
+    }
+
+    @Test
+    @DisplayName("An exiled land card with an Adventure can be cast as that Adventure")
+    void playsExiledLandAsItsAdventure() {
+        MidgarCityOfMako midgar = new MidgarCityOfMako();
+        addHollowWithImprint(midgar);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Cast Reactor Raid");
+
+        assertThat(harness.getGameData().stack.getLast().getCard().getName()).isEqualTo("Reactor Raid");
+        assertThat(harness.getGameData().stack.getLast().getPhysicalCard()).isSameAs(midgar);
     }
 }

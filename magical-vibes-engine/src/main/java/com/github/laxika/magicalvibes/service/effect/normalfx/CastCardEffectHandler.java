@@ -354,7 +354,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         }
         Card card = located.card();
         boolean playableAsLand = resolutionPlayFaces.playableAsLand(gameData, casterId, card, located.zone());
-        if (card.hasType(CardType.LAND) && !playableAsLand) {
+        // A land card with an Adventure may be cast as that Adventure even when no land may be played (CR 716.3).
+        if (card.hasType(CardType.LAND) && !playableAsLand && ResolutionPlayFaces.adventureOf(card) == null) {
             gameLogService.append(gameData, GameLog.cardThen(card, " can't be played now."));
             return;
         }

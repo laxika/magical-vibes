@@ -257,7 +257,7 @@ public class MayCastHandlerService {
                 return;
             }
             if (!face.hasType(CardType.LAND)) {
-                castLibraryTopThroughSession(gameData, player, land, LookDestination.TOP_OF_LIBRARY);
+                castLibraryTopThroughSession(gameData, player, land, LookDestination.TOP_OF_LIBRARY, Integer.MAX_VALUE);
                 return;
             }
             if (!castingPermissionService.canPlayLandDuringResolution(gameData, player.getId(), face)
@@ -343,7 +343,7 @@ public class MayCastHandlerService {
         if (face.hasType(CardType.LAND)) {
             playLandFromLibrary(gameData, player, cardToPlay, face, deck);
         } else {
-            castLibraryTopThroughSession(gameData, player, cardToPlay, notPlayedDestination);
+            castLibraryTopThroughSession(gameData, player, cardToPlay, notPlayedDestination, maxManaValue);
             return;
         }
 
@@ -352,12 +352,13 @@ public class MayCastHandlerService {
 
     /**
      * Casts {@code card}, on top of {@code player}'s library, that a "you may cast it without paying its mana cost"
-     * offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card; not cast, it goes where
+     * offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card or its Adventure (CR 716.3), a
+     * face whose mana value is at most {@code maxManaValue}; not cast, it goes where
      * {@code notPlayedDestination} puts it (Ziatora's Envoy: into its owner's hand); the offer has refused a card
      * whose additional costs can't be paid ({@link #cannotPlayFromLibrary}).
      */
     private void castLibraryTopThroughSession(GameData gameData, Player player, Card card,
-                                                 LookDestination notPlayedDestination) {
+                                                 LookDestination notPlayedDestination, int maxManaValue) {
         IfNotCast ifNotCast = switch (notPlayedDestination) {
             case HAND -> IfNotCast.HAND;
             case BOTTOM_OF_LIBRARY, BOTTOM_OF_LIBRARY_RANDOM -> IfNotCast.LIBRARY_BOTTOM;
@@ -369,7 +370,8 @@ public class MayCastHandlerService {
         castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(ifNotCast, player.getId(), null),
-                        asTheCard(card)).forGeneric(0));
+                        facesWhoseAdditionalCostsArePaid(asThePlayedCard(card), card,
+                                face -> gameData.manaValueOf(face) <= maxManaValue)).forGeneric(0));
     }
 
     /**
@@ -738,15 +740,17 @@ public class MayCastHandlerService {
 
     /**
      * Casts {@code graveyardCard}, in {@code graveyardOwnerId}'s graveyard, that a "play target card from a graveyard
-     * without paying its mana cost" offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card,
+     * without paying its mana cost" offer was accepted for, through the cast session (CR 608.2g, 118.9): as one of
+     * {@code playedAs}, the faces the offer lets it be cast as,
      * exiled instead of put into a graveyard when {@code exileInsteadOfGraveyard}; not cast, it stays in the graveyard.
      * A split card is cast as a half, each judged alone (CR 709.3a), a modal double-faced card as either face
      * (CR 712.8b); a card with no face whose additional costs can be paid isn't cast and stays in the graveyard
      * (CR 601.2h).
      */
     private void castGraveyardPlayThroughSession(GameData gameData, Player player, Card graveyardCard,
-                                                    UUID graveyardOwnerId, boolean exileInsteadOfGraveyard) {
-        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(graveyardCard, characteristics ->
+                                                    UUID graveyardOwnerId, boolean exileInsteadOfGraveyard,
+                                                    java.util.Set<SpellFace> playedAs) {
+        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(playedAs, graveyardCard, characteristics ->
                 additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), characteristics));
         if (faces.isEmpty()) {
             CastOfferRounds.forget(gameData, graveyardCard.getId());
@@ -861,8 +865,7 @@ public class MayCastHandlerService {
 
         // Non-land cards can't be cast from graveyards if a permanent forbids it (e.g. Ashes of the Abhorrent).
         if (!face.hasType(CardType.LAND)
-                && !gameQueryService.canCastSpellFromZone(gameData, cardToPlay, Zone.GRAVEYARD, player.getId())) {
-            
+                && !gameQueryService.canCastSpellFromZone(gameData, face, Zone.GRAVEYARD, player.getId())) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " can't be cast from the graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
@@ -879,7 +882,7 @@ public class MayCastHandlerService {
         // and it must be paid (CR 601.2h): it is asked for after the targets, and a card whose cost can't be paid
         // that way stays where it is rather than being cast with the cost skipped.
         if (!face.hasType(CardType.LAND)
-                && !exileFreeCastQueueSupport.preparedCastCostsPayable(gameData, player.getId(), cardToPlay)) {
+                && !exileFreeCastQueueSupport.preparedCastCostsPayable(gameData, player.getId(), face)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " can't be cast without paying its additional cost."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -912,7 +915,7 @@ public class MayCastHandlerService {
         CastOfferRounds.propose(gameData, cardToPlay.getId(), null, null, withdrawnOffers);
         if (!face.hasType(CardType.LAND)) {
             castGraveyardPlayThroughSession(gameData, player, graveyardCard, graveyardOwnerId,
-                    exileInsteadOfGraveyard);
+                    exileInsteadOfGraveyard, allowLand ? asThePlayedCard(graveyardCard) : asTheCard(graveyardCard));
             return;
         }
         if (!allowLand) {
@@ -1476,6 +1479,18 @@ public class MayCastHandlerService {
                 ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE)
                 : java.util.EnumSet.of(SpellFace.CARD);
         com.github.laxika.magicalvibes.service.spell.CastAnnouncer.addPrototyped(faces, card, prototyped -> true);
+        return faces;
+    }
+
+    /**
+     * The faces a cast of {@code card} an effect lets its player play may be: as {@link #asTheCard}, and an adventurer
+     * card's Adventure, which its player chooses as they play it (CR 716.3).
+     */
+    private static java.util.Set<SpellFace> asThePlayedCard(Card card) {
+        java.util.Set<SpellFace> faces = asTheCard(card);
+        if (card.hasInsetSpell()) {
+            faces.add(SpellFace.ADVENTURE);
+        }
         return faces;
     }
 

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.r.ReactorRaid;
+import com.github.laxika.magicalvibes.cards.m.MidgarCityOfMako;
 import com.github.laxika.magicalvibes.cards.t.TurntimberSymbiosis;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
@@ -24,7 +26,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ZiatorasEnvoy.class, AirElemental.class, ColossalDreadmaw.class, Forest.class, BigScore.class,
+@CardUsed({ReactorRaid.class, MidgarCityOfMako.class, ZiatorasEnvoy.class, AirElemental.class, ColossalDreadmaw.class, Forest.class, BigScore.class,
         InscriptionOfRuin.class, GrizzlyBears.class})
 class ZiatorasEnvoyTest extends BaseCardTest {
 
@@ -279,5 +281,21 @@ class ZiatorasEnvoyTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Turntimber, Serpentine Wood").getOriginalCard()).isSameAs(symbiosis);
         assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Turntimber Symbiosis"));
+    }
+
+    @Test
+    @CardUsed({MidgarCityOfMako.class, ReactorRaid.class})
+    @DisplayName("A land with an Adventure on top can be cast as the Adventure once no land may be played")
+    void landWithAdventureIsCastAsTheAdventureWithoutALandPlay() {
+        MidgarCityOfMako midgar = new MidgarCityOfMako();
+        harness.setLibrary(player1, List.of(midgar));
+        addAttackingEnvoy();
+        gd.payLandDrop(player1.getId());
+
+        resolveCombatAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Reactor Raid");
+        assertThat(gd.stack.getLast().getPhysicalCard()).isSameAs(midgar);
     }
 }

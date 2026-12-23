@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.r.ReactorRaid;
+import com.github.laxika.magicalvibes.cards.m.MidgarCityOfMako;
 import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -26,7 +28,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HordeOfNotions.class, Smokebraider.class, GrizzlyBears.class,
+@CardUsed({ReactorRaid.class, MidgarCityOfMako.class, HordeOfNotions.class, Smokebraider.class, GrizzlyBears.class,
         AvianChangeling.class, NamelessInversion.class, ProtectiveBubble.class, ThornOfAmethyst.class,
         Forest.class})
 class HordeOfNotionsTest extends BaseCardTest {
@@ -298,5 +300,23 @@ class HordeOfNotionsTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(e -> e.getCard() == elemental);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(elemental);
+    }
+
+    @Test
+    @DisplayName("An Elemental land card with an Adventure can be cast from the graveyard as that Adventure")
+    void playsElementalLandAsItsAdventure() {
+        addReadyHorde();
+        MidgarCityOfMako land = new MidgarCityOfMako();
+        land.setSubtypes(List.of(CardSubtype.ELEMENTAL));
+        harness.setGraveyard(player1, List.of(land));
+        addWubrg(1);
+
+        harness.activateAbility(player1, 0, 0, null, land.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Cast Reactor Raid");
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Reactor Raid");
+        assertThat(gd.stack.getLast().getPhysicalCard()).isSameAs(land);
     }
 }

@@ -58,8 +58,10 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
         Card topCard = deck.getFirst();
         int maxManaValue = amountEvaluationService.evaluate(gameData, lookEffect.maxManaValue(),
                 AmountContext.forStackEntry(entry, null));
+        Card adventure = ResolutionPlayFaces.adventureOf(topCard);
         boolean castable = !topCard.hasType(CardType.LAND) && !topCard.isCastOnlyFromGraveyard()
-                && gameData.manaValueOf(topCard) <= maxManaValue;
+                && gameData.manaValueOf(topCard) <= maxManaValue
+                || adventure != null && gameData.manaValueOf(adventure) <= maxManaValue;
         boolean playableAsLand = resolutionPlayFaces.playableAsLand(gameData, controllerId, topCard, Zone.LIBRARY);
         if (!castable && !playableAsLand) {
             putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);
