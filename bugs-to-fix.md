@@ -171,33 +171,6 @@ former controller chose" and "The ability can't be activated when no creature ty
 
 ---
 
-## 19. A reflexive ability that counts the mana value of revealed cards ignores a revealed card that has since entered the battlefield as a copy
-
-**Found:** 2026-12-22, card review of DSC 353 (A Premonition of Your Demise).
-
-A Premonition of Your Demise reveals the top two cards of its controller's library, puts them into their hand, and
-creates a reflexive ability that deals damage equal to the total mana value of the nonland cards revealed. Players can
-respond to that ability, so a revealed card can be cast and resolve before the damage is dealt. The amount is about the
-cards that were revealed. A card that has left the hand by then should count with its last known information (CR
-608.2h), so a revealed Clone counts 4 whatever it became afterwards.
-
-The engine instead evaluates the amount when the damage ability resolves. AmountEvaluationService.revealedStat calls
-GameQueryService.findCardById for each card the reveal step recorded, and skips a card that isn't found. For permanents,
-findCardById compares only the id of Permanent.getCard(). When a creature enters as a copy,
-PermanentCopierService.applyCloneCopy replaces that card with a newly created Card that has its own id, so the revealed
-card is no longer found and contributes 0. With Vedalken Orrery, casting the revealed Clone in response and copying
-Grizzly Bears makes the scheme deal 0 damage instead of 4.
-
-A likely fix is to keep the mana value of each revealed card with the reveal step's outcome, or at the latest when
-QueueReflexiveAbilityEffectHandler makes the reflexive ability, and to have revealedStat use that value once the card
-has left the zone it was expected in. Looking the card up through Permanent.getOriginalCard() as well would fix the
-Clone case, but it would still not be last known information in general.
-
-The failing test is APremonitionOfYourDemiseTest, "A revealed Clone that enters as a copy in response still counts its
-own mana value".
-
----
-
 ## 20. Aang, Airbending Master gives an experience counter for each creature that leaves the battlefield without dying instead of one for the whole event
 
 **Found:** 2026-12-22, card review of TLE 74 (Aang, Airbending Master).

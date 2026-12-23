@@ -960,7 +960,9 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   resolvingEntry, effects)`: card, controller, source, X, trigger event via `copyTriggerEventFrom`, snapshot, active
   player, alternative cost, "that player" non-targeting; `recordFor` / `resolvingEntryOf` for a choice handler's
   follow-up), stamps what it needs (cost payments as X, the permanent sacrificed, its own target filter) and calls
-  `putMade` or `putDelayed`. The door marks `StackEntry.madeByResolution` and routes as `put` does (CR 603.3c, 603.3d);
+  `putMade` or `putDelayed`. What the resolution's reveal step showed is recorded as the ability is made
+  (`StepOutcome.lastKnownCards`), so "the total mana value of the cards revealed" survives a card cast in response
+  (CR 608.2h). The door marks `StackEntry.madeByResolution` and routes as `put` does (CR 603.3c, 603.3d);
   choices begin after the resolution.
 - Its target groups are only those its own effects are bound to (and their bare groups), even if the maker's effect is
   bound there too; never another ability's group or the card's first filter. Targets the maker gave are kept; a delayed

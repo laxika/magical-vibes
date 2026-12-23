@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
@@ -94,6 +96,7 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         }
         // "When you do, ... that creature's power": the ability reads what the earlier steps of this resolution did.
         record.carryResolutionResultsFrom(entry);
+        recordRevealedCards(gameData, record);
         if (entry.getSacrificedPermanentSnapshot() != null) {
             // "When you sacrifice [a permanent] this way, … that Aura": the permanent the resolution's sacrifice took.
             record.setSacrificedPermanentSnapshot(entry.getSacrificedPermanentSnapshot());
@@ -128,6 +131,24 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         }
         recordSetup.accept(record);
         triggeredAbilityStackService.putMade(gameData, record);
+    }
+
+    /**
+     * Records the cards the resolution's reveal step showed as they are while {@code record}'s ability is made, so the
+     * ability still reads "the total mana value of the cards revealed this way" once a player has cast one of them in
+     * response (CR 608.2h).
+     */
+    private void recordRevealedCards(GameData gameData, StackEntry record) {
+        StepOutcome revealed = record.getResolutionResults().outcome(StepKind.REVEAL);
+        if (revealed.movedCards().isEmpty() || !revealed.lastKnownCards().isEmpty()) {
+            return;
+        }
+        List<LastKnownCardStats> shown = revealed.movedCards().stream()
+                .map(moved -> gameQueryService.findCardById(gameData, moved.cardId()))
+                .filter(Objects::nonNull)
+                .map(card -> gameQueryService.asItIs(gameData, card))
+                .toList();
+        record.recordStep(StepKind.REVEAL, revealed.withLastKnownCards(shown));
     }
 
     /**

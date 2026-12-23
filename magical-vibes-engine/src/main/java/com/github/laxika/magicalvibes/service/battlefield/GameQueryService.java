@@ -5058,10 +5058,15 @@ public class GameQueryService {
     public List<LastKnownCardStats> asInGraveyard(GameData gameData, Collection<Card> cards) {
         List<LastKnownCardStats> known = new ArrayList<>(cards.size());
         for (Card card : cards) {
-            known.add(new LastKnownCardStats(card.getId(), getEffectiveCardPower(gameData, card),
-                    getEffectiveCardToughness(gameData, card), gameData.manaValueOf(card)));
+            known.add(asItIs(gameData, card));
         }
         return known;
+    }
+
+    /** {@code card}'s power, toughness and mana value as it is in its zone now, for an effect that reads them later. */
+    public LastKnownCardStats asItIs(GameData gameData, Card card) {
+        return new LastKnownCardStats(card.getId(), getEffectiveCardPower(gameData, card),
+                getEffectiveCardToughness(gameData, card), gameData.manaValueOf(card));
     }
 
     /** Returns the current power of a non-battlefield card, including temporary graveyard changes. */

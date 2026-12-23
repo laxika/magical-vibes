@@ -1489,8 +1489,8 @@ public class AmountEvaluationService {
      * a graveyard as the step recorded it there, a card exiled from a hidden zone as it is now in exile.
      */
     /**
-     * Over a reveal step: how many cards, or their total mana value as they are now; with {@code yours} only those
-     * revealed from {@code playerId}'s library.
+     * Over a reveal step: how many cards, or their total mana value as they are now, or for a reflexive ability as they
+     * were when it was made (CR 608.2h); with {@code yours} only those revealed from {@code playerId}'s library.
      */
     private int revealedStat(GameData gameData, StackEntry entry, StepOutcome revealed, AmountThisWay thisWay,
                              UUID playerId) {
@@ -1504,16 +1504,20 @@ public class AmountEvaluationService {
                 continue;
             }
             Card card = gameQueryService.findCardById(gameData, shown.cardId());
-            if (card == null || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(card,
+            LastKnownCardStats recorded = thisWay.cardFilter() != null && card == null ? null
+                    : revealed.lastKnownCard(shown.cardId()).orElse(null);
+            if (card == null && recorded == null
+                    || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(card,
                     thisWay.cardFilter(), entry.getCard() == null ? null : entry.getCard().getId(), gameData,
                     shown.ownerId(), entry.getSourcePermanentId(), null, entry.getXValue(),
                     entry.getSourcePermanentSnapshot())) {
                 continue;
             }
+            LastKnownCardStats stats = recorded != null ? recorded : gameQueryService.asItIs(gameData, card);
             Integer value = switch (thisWay.stat()) {
-                case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
-                case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
-                case MANA_VALUE -> gameData.manaValueOf(card);
+                case POWER -> stats.power();
+                case TOUGHNESS -> stats.toughness();
+                case MANA_VALUE -> stats.manaValue();
                 case AMOUNT -> 1;
                 case DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
             };

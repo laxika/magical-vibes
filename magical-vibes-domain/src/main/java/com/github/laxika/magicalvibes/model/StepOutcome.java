@@ -22,7 +22,8 @@ import java.util.UUID;
  *                   nothing, and for an object that is a card already in the zone the step put it in (a card exiled
  *                   from a graveyard keeps its id)
  * @param lastKnownCards for the cards the step exiled from a graveyard, each as it last existed there (CR 608.2h);
- *                       empty for every other object and step
+ *                       for the cards a reveal step showed, once a reflexive ability about them was made, each as it was
+ *                       then; empty for every other object and step
  * @param lastKnownPermanents for the permanents the step exiled, each by its id as it last existed on the battlefield
  *                       (CR 608.2h), which a reflexive or delayed ability reads too ("the exiled creature's power");
  *                       empty for every other object and step
@@ -363,7 +364,7 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
                 : (int) votes.stream().filter(vote -> candidateId.equals(vote.candidateId())).count();
     }
 
-    /** This outcome with {@code cards}, the cards it exiled from a graveyard as each last existed there. */
+    /** This outcome with {@code cards}, the cards it exiled from a graveyard, or revealed, as each last existed there. */
     public StepOutcome withLastKnownCards(List<LastKnownCardStats> cards) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, cards, lastKnownPermanents, fromHand,
                 amountByPlayer, votes, manaByColor, choices, flips);
