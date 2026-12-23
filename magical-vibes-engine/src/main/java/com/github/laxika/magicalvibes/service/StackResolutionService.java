@@ -565,12 +565,6 @@ public class StackResolutionService {
         }
     }
 
-    /**
-     * Starts the "as this permanent enters, choose a card name" choice (CR 614.1c) if {@code card} has
-     * one, first granting whatever hand access the effect specifies. Returns {@code false} when there is
-     * no such effect, or when the effect restricts the name to opponents' revealed cards and they hold
-     * none — in both cases the caller lets the permanent enter right away.
-     */
     /** Whether {@code permanent}'s entry waits for a choice made before it enters (CR 614.12a), whose answer runs it. */
     private static boolean entryWaitsForChoice(GameData gameData, UUID controllerId, Permanent permanent) {
         return gameData.interaction.isAwaitingInput()
