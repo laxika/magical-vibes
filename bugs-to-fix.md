@@ -18128,3 +18128,31 @@ condition and card.
 
 The failing test is BarrensteppeSiegeTest, "Mardu trigger still resolves if the Siege became a copy of another permanent
 after it triggered".
+
+---
+
+## 663. The cost of exiling the top creature card of your graveyard skips a card that is a creature card only because of an effect, such as Grist
+
+**Found:** 2026-12-23, card review of WTH 61 (Barrow Ghoul).
+
+Barrow Ghoul (WTH 61) says "At the beginning of your upkeep, sacrifice this creature unless you exile the top creature
+card of your graveyard." Grist, the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as
+long as it isn't on the battlefield, and its 2021-06-18 rulings say that it is a creature card in the graveyard. With
+Grist put into the graveyard after Benalish Infantry, Grist is the top creature card and must be the one exiled.
+
+The engine exiles Benalish Infantry instead. When Grist is the only creature card in the graveyard, the engine judges
+the cost unpayable and sacrifices Barrow Ghoul without asking. ExileTopCardOfGraveyardCostHandler.top, which canPay,
+candidates, validate and pay all use, looks for the required type with card.hasType. That reads only the card's own type
+line and ignores BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard cards by other permanents and
+perpetual card types. Circling Vultures uses the same kind of cost and has the same upkeep ability. This is the same
+kind of mistake as entries 156, 241, 493, 560 and 607, but in a different class and for a different mechanic, so fixing
+those doesn't fix this one.
+
+The likely fix is to use GameQueryService.cardHasType in that method, with the game data and the payer as the
+graveyard's owner, or to pass a CardTypePredicate to GraveyardCardPaymentSupport.graveyardCards, which already evaluates
+it that way. GraveyardArrangementService.arrangeableCards makes the same printed type check when it decides which
+simultaneously arriving cards the owner may order, so it should be changed along with it. Otherwise the owner isn't
+offered the order of Grist and another creature card.
+
+The failing test is BarrowGhoulTest, "Grist on top of the graveyard is the top creature card and is the one exiled". It
+was not run during the review; the defect was confirmed by reading the code.
