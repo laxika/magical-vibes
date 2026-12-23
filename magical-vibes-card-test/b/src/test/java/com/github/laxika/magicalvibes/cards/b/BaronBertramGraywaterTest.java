@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
+import com.github.laxika.magicalvibes.cards.c.Cloudshift;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PristineTalisman;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
@@ -8,9 +10,11 @@ import com.github.laxika.magicalvibes.cards.t.TreasureDredger;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BaronBertramGraywater.class, QueensCommission.class, GrizzlyBears.class,
-        PristineTalisman.class, TreasureDredger.class, Panharmonicon.class})
+        PristineTalisman.class, TreasureDredger.class, Panharmonicon.class,
+        CacklingCounterpart.class, Cloudshift.class})
 class BaronBertramGraywaterTest extends BaseCardTest {
 
     @Test
@@ -177,6 +182,83 @@ class BaronBertramGraywaterTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         resolveAllTriggers();
         harness.assertInHand(player1, "Baron Bertram Graywater");
+    }
+
+    @Test
+    @DisplayName("A nontoken creature entering doesn't create a Vampire Rogue or use up the turn's trigger")
+    void nontokenCreatureDoesNotTrigger() {
+        addCreatureReady(player1, new BaronBertramGraywater());
+        Permanent dredger = addCreatureReady(player1, new TreasureDredger());
+        harness.castFromHand(player1, new TreasureDredger(), "{1}{B}");
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Treasure Dredger")).isEqualTo(2);
+        assertThat(countPermanents(player1, "Vampire Rogue")).isZero();
+
+        createTreasure(dredger);
+        assertThat(countPermanents(player1, "Vampire Rogue")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A token copy of Baron triggers for itself, and so does the original that sees it enter")
+    void tokenCopyOfBaronTriggersForItself() {
+        Permanent baron = addCreatureReady(player1, new BaronBertramGraywater());
+        harness.setHand(player1, List.of(new CacklingCounterpart()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, baron.getId());
+        assertThat(gd.interaction.permanentChoiceContext())
+                .isInstanceOf(PermanentChoiceContext.LegendRule.class);
+        harness.handlePermanentChosen(player1, baron.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Baron Bertram Graywater")).containsExactly(baron);
+        assertThat(countPermanents(player1, "Vampire Rogue")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Baron can trigger again in the same turn after returning to the battlefield as a new object")
+    void returnedBaronHasItsOwnTurnLimit() {
+        Permanent baron = addCreatureReady(player1, new BaronBertramGraywater());
+        Permanent firstDredger = addCreatureReady(player1, new TreasureDredger());
+        Permanent secondDredger = addCreatureReady(player1, new TreasureDredger());
+        createTreasure(firstDredger);
+        assertThat(countPermanents(player1, "Vampire Rogue")).isEqualTo(1);
+
+        harness.setHand(player1, List.of(new Cloudshift()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, baron.getId());
+        createTreasure(secondDredger);
+
+        assertThat(countPermanents(player1, "Vampire Rogue")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The controller chooses which creature or artifact to sacrifice, and it can be the Vampire Rogue token")
+    void canChooseToSacrificeTheVampireRogueToken() {
+        addCreatureReady(player1, new BaronBertramGraywater());
+        Permanent dredger = addCreatureReady(player1, new TreasureDredger());
+        createTreasure(dredger);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new TreasureDredger()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, findPermanent(player1, "Vampire Rogue").getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Vampire Rogue");
+        harness.assertOnBattlefield(player1, "Treasure Dredger");
+        harness.assertOnBattlefield(player1, "Treasure");
+        harness.assertInHand(player1, "Treasure Dredger");
+    }
+
+    private void createTreasure(Permanent dredger) {
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(dredger), null, null);
+        resolveAllTriggers();
     }
 
     @Test
