@@ -1711,6 +1711,17 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("The simulation copy of an ability keeps whether its targets may be shared")
+    void deepCopyKeepsWhetherAnAbilitysTargetsMayBeShared() {
+        StackEntry ability = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new GrizzlyBears(),
+                player1.getId(), "Two target creatures", List.of(), 0);
+        ability.setSharedTargetsAllowed(true);
+        gd.stack.add(ability);
+
+        assertThat(gd.simulationCopy().stack.getFirst().isSharedTargetsAllowed()).isTrue();
+    }
+
+    @Test
     @DisplayName("A permanent's copy keeps the counters it was instructed to enter with, independently of the original")
     void permanentCopyKeepsInstructedEntryCountersIndependently() {
         Permanent entering = new Permanent(new GrizzlyBears());

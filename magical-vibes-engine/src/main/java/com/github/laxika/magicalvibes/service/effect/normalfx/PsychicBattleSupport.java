@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -77,9 +76,8 @@ public class PsychicBattleSupport {
 
     /**
      * The legal new targets for the target at {@code targetIndex}, one step of a "choose new targets" sequence that
-     * started with {@code startTargets} ({@code null} when this step starts it). For a spell or a division a target is
-     * offered only when the later targets can still be kept or changed so that the changes leave the targets legal
-     * together (CR 115.7d).
+     * started with {@code startTargets} ({@code null} when this step starts it). A target is offered only when the later
+     * targets can still be kept or changed so that the changes leave the targets legal together (CR 115.7d).
      */
     public List<UUID> collectLegalAlternatives(GameData gameData, StackEntry entry, int targetIndex,
                                                List<UUID> startTargets) {
@@ -90,21 +88,8 @@ public class PsychicBattleSupport {
 
         Set<UUID> candidates = collectCandidates(gameData, entry);
         List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
-            GroupRetarget groupRetarget = judgesTargetsTogether(entry)
-                    ? groupRetarget(gameData, entry, chosen, startTargets, candidates)
-                    : null;
-            List<UUID> legal = new ArrayList<>();
-            for (UUID candidate : candidates) {
-                if (chosen.get(targetIndex).equals(candidate)) {
-                    continue;
-                }
-                if (groupRetarget != null
-                        ? groupRetarget.offers(targetIndex, candidate)
-                        : isLegalReplacement(gameData, entry, candidate)) {
-                    legal.add(candidate);
-                }
-            }
-            return legal;
+            GroupRetarget groupRetarget = groupRetarget(gameData, entry, chosen, startTargets, candidates);
+            return candidates.stream().filter(candidate -> groupRetarget.offers(targetIndex, candidate)).toList();
         });
         return gameQueryService.choosablePermanentIds(gameData, valid);
     }
@@ -126,9 +111,8 @@ public class PsychicBattleSupport {
 
     /**
      * The new targets for the next position of a "change the targets" list (CR 115.7a), whose earlier positions
-     * already hold {@code replacements}: each target changes to another legal target, or none changes. For a
-     * spell or a division a target is offered only when every later target can change too and the new targets are
-     * legal together; otherwise each position is judged on its own, apart from targets already chosen for the list.
+     * already hold {@code replacements}: each target changes to another legal target, or none changes. A target is
+     * offered only when every later target can change too and the new targets are legal together.
      */
     public List<UUID> collectAllChangeAlternatives(GameData gameData, StackEntry entry, List<UUID> replacements) {
         List<UUID> start = targetIds(entry);
@@ -136,34 +120,25 @@ public class PsychicBattleSupport {
         if (index >= start.size()) {
             return List.of();
         }
-        if (!judgesTargetsTogether(entry)) {
-            return collectLegalAlternatives(gameData, entry, index).stream()
-                    .filter(id -> !replacements.contains(id))
-                    .toList();
-        }
         List<UUID> current = new ArrayList<>(replacements);
         current.addAll(start.subList(index, start.size()));
         Set<UUID> candidates = collectCandidates(gameData, entry);
         List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
             GroupRetarget groupRetarget = new GroupRetarget(
-                    groupLegality(gameData, entry, start.size()), current, start, candidates, true);
+                    targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates, true);
             return candidates.stream().filter(candidate -> groupRetarget.offers(index, candidate)).toList();
         });
         return gameQueryService.choosablePermanentIds(gameData, valid);
     }
 
     /**
-     * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets of a
-     * spell or division, since the sequence started with {@code startTargets} ({@code null}: the targets as they
+     * Whether the target at {@code targetIndex} can't stay because the changes already made to earlier targets, since the sequence started with {@code startTargets} ({@code null}: the targets as they
      * stand), need it changed: to keep the targets distinct (CR 115.3), as in the second half of a swap, or to meet
      * a constraint between the targets that an earlier change broke (CR 115.7d). Choosing new targets one position
      * at a time passes through such a list; the choice at this position then has to change the target. A target
      * with no legal new target stays.
      */
     public boolean mustChangeTarget(GameData gameData, StackEntry entry, int targetIndex, List<UUID> startTargets) {
-        if (!judgesTargetsTogether(entry)) {
-            return false;
-        }
         List<UUID> current = targetIds(entry);
         if (targetIndex < 0 || targetIndex >= current.size()) {
             return false;
@@ -350,25 +325,7 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * Whether new targets for {@code entry} are judged with its other targets by {@link GroupRetarget}: every spell's
-     * are, and an ability's when it divides damage among them. The targets of any other ability are each judged alone.
-     */
-    private boolean judgesTargetsTogether(StackEntry entry) {
-        return !isAbility(entry) || dividedDamage(entry) != null;
-    }
-
-    private com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect dividedDamage(StackEntry entry) {
-        if (entry.getDamageAssignments().isEmpty()) {
-            return null;
-        }
-        return entry.getEffectsToResolve().stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect.class::isInstance)
-                .map(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect.class::cast)
-                .findFirst().orElse(null);
-    }
-
-    /**
-     * The per-position judge of new targets for a spell or division whose targets are {@code current} after the
+     * The per-position judge of new targets for a spell or ability whose targets are {@code current} after the
      * changes made since the sequence started with {@code startTargets} ({@code null}: {@code current}). A start of
      * another length (the spell's targets changed some other way meanwhile) is not comparable, so the current
      * targets stand in for it.
@@ -376,41 +333,11 @@ public class PsychicBattleSupport {
     private GroupRetarget groupRetarget(GameData gameData, StackEntry entry, List<UUID> current,
                                         List<UUID> startTargets, Set<UUID> candidates) {
         List<UUID> start = startTargets != null && startTargets.size() == current.size() ? startTargets : current;
-        return new GroupRetarget(groupLegality(gameData, entry, current.size()), current, start, candidates, false);
-    }
-
-    private MultiSpellTargetLegality groupLegality(GameData gameData, StackEntry entry, int targetCount) {
-        if (isAbility(entry)) {
-            // The targets of one division are different (CR 115.3).
-            return new MultiSpellTargetLegality(
-                    (position, target) -> isLegalReplacement(gameData, entry, target), targets -> true,
-                    new int[targetCount]);
-        }
-        return targetLegalityService.newTargetLegality(gameData, entry);
-    }
-
-    /** Whether {@code candidate} is a legal new target for one of the ability's targets. */
-    private boolean isLegalReplacement(GameData gameData, StackEntry entry, UUID candidate) {
-        var divided = dividedDamage(entry);
-        List<CardEffect> effects = divided == null ? List.copyOf(entry.getEffectsToResolve())
-                : List.of(new com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect(
-                        divided.totalDamage(), divided.orderedAmounts(), divided.mode(), divided.targetRestriction(),
-                        divided.maxTargets(), divided.canTargetPlayers(), divided.damagedCreaturesCantBlock(), false,
-                        divided.tapDamagedCreatures(), divided.damagedPlayersCantCastNoncreatureSpells(),
-                        divided.canTargetPlaneswalkers()));
-        var ability = new com.github.laxika.magicalvibes.model.ActivatedAbility(false, null, effects, "retarget",
-                entry.getTargetFilter());
-        try {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, entry.getControllerId(), ability, effects,
-                    candidate, entry.getTargetZone(), entry.getCard(), entry.getXValue());
-            return true;
-        } catch (IllegalStateException ignored) {
-            return false;
-        }
+        return new GroupRetarget(targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates, false);
     }
 
     /**
-     * Choosing new targets for a spell or division one position at a time (CR 115.7d, 707.10c). The sequence
+     * Choosing new targets for a spell or ability one position at a time (CR 115.7d, 707.10c). The sequence
      * started with {@code start}; the positions before the one being chosen are settled, each kept or changed. Each
      * later position either keeps its target, which stays even if it has become illegal, or changes to a target legal
      * at that position on its own. A list is acceptable when it is the start, or when its targets are distinct where

@@ -494,6 +494,7 @@ public class CopySupport {
         copy.setTargetGroupSizes(List.copyOf(source.getTargetGroupSizes()));
         copy.setPrimaryTargetStoredSeparately(source.isPrimaryTargetStoredSeparately());
         copy.setMultiTargetConstraint(source.getMultiTargetConstraint());
+        copy.setSharedTargetsAllowed(source.isSharedTargetsAllowed());
         if (targetCardIds != null && targetCardIds.equals(source.getTargetCardIds())) {
             copy.setTargetCardIdsByEffect(source.getTargetCardIdsByEffect());
             copy.setTargetCardGroupSizes(List.copyOf(source.getTargetCardGroupSizes()));

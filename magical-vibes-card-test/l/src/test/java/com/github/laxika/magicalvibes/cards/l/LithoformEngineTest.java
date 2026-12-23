@@ -1,15 +1,22 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.a.ArgothianElder;
 import com.github.laxika.magicalvibes.cards.b.BubbleSnare;
+import com.github.laxika.magicalvibes.cards.c.CalixDestinysHand;
 import com.github.laxika.magicalvibes.cards.c.CliffhavenKitesail;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.FelisaFangOfSilverquill;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.p.ProwlingFelidar;
+import com.github.laxika.magicalvibes.cards.r.RimehornAurochs;
 import com.github.laxika.magicalvibes.cards.t.TrialOfZeal;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -26,7 +33,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({LithoformEngine.class, CounselOfTheSoratami.class, GrizzlyBears.class, TrialOfZeal.class,
         BubbleSnare.class, CliffhavenKitesail.class, ProwlingFelidar.class, IntoTheRoil.class,
-        FelisaFangOfSilverquill.class})
+        FelisaFangOfSilverquill.class, CalixDestinysHand.class, ArgothianElder.class,
+        RimehornAurochs.class, Forest.class})
 class LithoformEngineTest extends BaseCardTest {
 
     @Test
@@ -209,6 +217,90 @@ class LithoformEngineTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Inkling")).hasSize(4);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each new target of a copied ability must be one its own instance of \"target\" allows (CR 707.10c)")
+    void newTargetsOfAnAbilityWithDifferentKindsOfTargets() {
+        addReadyEngine();
+        Permanent calix = harness.addToBattlefieldAndReturn(player1, new CalixDestinysHand());
+        calix.setCounterCount(CounterType.LOYALTY, 4);
+        Permanent ownEnchantment = harness.addToBattlefieldAndReturn(player1, new TrialOfZeal());
+        Permanent otherOwnEnchantment = harness.addToBattlefieldAndReturn(player1, new TrialOfZeal());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent otherBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
+
+        harness.activateAbilityWithMultiTargets(player1, 1, 1, List.of(bears.getId(), ownEnchantment.getId()));
+        copyTopAbility();
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(offeredTargets()).containsExactly(otherBears.getId())
+                .doesNotContain(ownCreature.getId(), land.getId(), player2.getId());
+        harness.handlePermanentChosen(player1, otherBears.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(offeredTargets()).containsExactly(otherOwnEnchantment.getId());
+        harness.handlePermanentChosen(player1, otherOwnEnchantment.getId());
+
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).singleElement()
+                .satisfies(copy -> assertThat(copy.getTargetIds())
+                        .containsExactly(otherBears.getId(), otherOwnEnchantment.getId()));
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A copy of \"untap two target lands\" can't be given the same land twice (CR 115.3)")
+    void newTargetsOfOneInstanceOfTargetDiffer() {
+        addReadyEngine();
+        Permanent elder = harness.addToBattlefieldAndReturn(player1, new ArgothianElder());
+        elder.setSummoningSick(false);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent third = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+        harness.activateAbilityWithMultiTargets(player1, 1, 0, List.of(first.getId(), second.getId()));
+        copyTopAbility();
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(offeredTargets()).contains(third.getId()).doesNotContain(first.getId(), elder.getId());
+        harness.handlePermanentChosen(player1, third.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(offeredTargets()).containsExactly(first.getId());
+    }
+
+    @Test
+    @DisplayName("A copy of an ability with two instances of \"target creature\" can have one creature for both")
+    void newTargetsOfTwoInstancesOfTargetMayBeTheSame() {
+        addReadyEngine();
+        harness.addToBattlefield(player1, new RimehornAurochs());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+
+        harness.activateAbilityWithMultiTargets(player1, 1, 0, List.of(first.getId(), second.getId()));
+        copyTopAbility();
+
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(offeredTargets()).contains(second.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).singleElement()
+                .satisfies(copy -> assertThat(copy.getTargetIds()).containsExactly(second.getId(), second.getId()));
+    }
+
+    private void copyTopAbility() {
+        UUID abilityId = gd.stack.getLast().getTargetableId();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, 0, null, abilityId);
+        harness.passBothPriorities();
+    }
+
+    private List<UUID> offeredTargets() {
+        return gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds().stream().toList();
     }
 
     private void addReadyEngine() {

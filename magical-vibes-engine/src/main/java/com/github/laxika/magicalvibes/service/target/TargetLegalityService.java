@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -2496,7 +2497,8 @@ public class TargetLegalityService {
     }
 
     /**
-     * The legality of a spell's targets, each and together, split for choosing new targets for it (CR 115.7d, 707.10c):
+     * The legality of a spell's or ability's targets, each and together, split for choosing new targets for it (CR
+     * 115.7d, 707.10c):
      * an unchanged target stays even if it has become illegal, so each changed position is judged on its own
      * ({@link #isLegalNewTarget}) and the list only by the constraints between positions
      * ({@link MultiSpellTargetLegality#allowsChanged}). Positions are {@link StackEntry#targetSlots}. A
@@ -2507,7 +2509,8 @@ public class TargetLegalityService {
     public MultiSpellTargetLegality newTargetLegality(GameData gameData, StackEntry entry) {
         List<StackEntry.TargetSlot> slots = entry.targetSlots();
         int listStart = !slots.isEmpty() && slots.getFirst().store() == StackEntry.TargetStore.PRIMARY ? 1 : 0;
-        MultiTargetConstraint constraint = multiTargetConstraintForResolution(entry);
+        MultiTargetConstraint constraint = entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+                ? entry.getMultiTargetConstraint() : multiTargetConstraintForResolution(entry);
         ConstraintPairs pairs = constraintPairs(constraint);
         return new MultiSpellTargetLegality(
                 (position, targetId) -> isLegalNewTarget(gameData, entry, position, targetId),
@@ -2539,7 +2542,8 @@ public class TargetLegalityService {
         }
         Card card = entry.getTargetingCard();
         int firstFlatGroup = entry.isPrimaryTargetStoredSeparately() ? 1 : 0;
-        if (card != null && !flatTargetIds.isEmpty() && !entry.isTargetIdsFromAssignments()) {
+        if (card != null && !flatTargetIds.isEmpty() && !entry.isTargetIdsFromAssignments()
+                && targetsByCardGroups(entry)) {
             List<TargetGroup> groups = spellTargetGroups(card, firstFlatGroup, entry.getEffectsToResolve(), false)
                     .stream().filter(group -> entry.isTargetGroupActive(group.getIndex())).toList();
             SpellTargetLayout layout = spellTargetLayout(card, groups, flatTargetIds.size(), entry.getControllerId(),
@@ -2553,7 +2557,28 @@ public class TargetLegalityService {
         if (constraint != MultiTargetConstraint.AT_MOST_ONE_PER_COLOR) {
             validateMultiTargetConstraint(gameData, constraint, targetIds.subList(listStart, targetIds.size()));
         }
+        if (isAbility(entry)) {
+            validateTargetCardGroupConstraints(gameData, entry.getEffectsToResolve(), targetIds);
+        }
         validateNewGraveyardTargetsTogether(gameData, entry, targetIds, graveyardCardIds);
+    }
+
+    private static boolean isAbility(StackEntry entry) {
+        return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
+    }
+
+    /**
+     * Whether the entry's targets are those of its card's target groups: a spell's are, and a triggered ability's when
+     * the card binds one of its effects to a group. An activated ability declares its own targets.
+     */
+    private static boolean targetsByCardGroups(StackEntry entry) {
+        if (!isAbility(entry)) {
+            return true;
+        }
+        Card card = entry.getTargetingCard();
+        return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY && card != null
+                && entry.getEffectsToResolve().stream().anyMatch(effect -> card.getEffectTargetIndex(effect) >= 0);
     }
 
     private void validateNewGraveyardTargetsTogether(GameData gameData, StackEntry entry, List<UUID> targetIds,
@@ -2590,10 +2615,10 @@ public class TargetLegalityService {
     }
 
     /**
-     * Whether {@code candidateId} is a legal new target for the spell {@code entry} at {@code position} of its targets
-     * ({@link StackEntry#targetSlots}), apart from its other targets (CR 115.7, 707.10c). It is judged from the stack
-     * entry, not the card: by the effects of the chosen modes, that target's own restriction, and the X, kicker, gift
-     * and other choices the spell was cast with. A spell that has no target yet is judged as having one to choose.
+     * Whether {@code candidateId} is a legal new target for the spell or ability {@code entry} at {@code position} of its
+     * targets ({@link StackEntry#targetSlots}), apart from its other targets (CR 115.7, 707.10c). It is judged from the
+     * stack entry, not the card: by the effects of the chosen modes, that target's own restriction, and the X, kicker,
+     * gift and other choices the spell was cast with. A spell that has no target yet is judged as having one to choose.
      */
     public boolean isLegalNewTarget(GameData gameData, StackEntry entry, int position, UUID candidateId) {
         if (candidateId == null || entry.isIdentifiedBy(candidateId)) {
@@ -2604,8 +2629,13 @@ public class TargetLegalityService {
                 : new StackEntry.TargetSlot(StackEntry.TargetStore.PRIMARY, 0);
         return gameQueryService.withQueryScope(gameData, () -> {
             try {
+                if (isAbility(entry) && (slots.size() <= 1 || dividedDamage(entry) != null)) {
+                    return isLegalNewTargetOfAbility(gameData, entry, candidateId);
+                }
                 return switch (slot.store()) {
-                    case PRIMARY -> isLegalNewPrimaryTarget(gameData, entry, slots.size(), candidateId);
+                    case PRIMARY -> isAbility(entry)
+                            ? isLegalNewPrimaryTargetOfAbility(gameData, entry, candidateId)
+                            : isLegalNewPrimaryTarget(gameData, entry, slots.size(), candidateId);
                     case FLAT -> isLegalNewFlatTarget(gameData, entry, slot.index(), candidateId);
                     case CARD -> isLegalNewCardTarget(gameData, entry, slot.index(), candidateId);
                 };
@@ -2613,6 +2643,51 @@ public class TargetLegalityService {
                 return false;
             }
         });
+    }
+
+    /**
+     * Whether {@code candidateId} is a legal new target for an ability with one target, or for any of the targets it
+     * divides damage among, as if the ability were activated with it.
+     */
+    private boolean isLegalNewTargetOfAbility(GameData gameData, StackEntry entry, UUID candidateId) {
+        DealDividedDamageEffect divided = dividedDamage(entry);
+        List<CardEffect> effects = divided == null ? List.copyOf(entry.getEffectsToResolve())
+                : List.of(new DealDividedDamageEffect(divided.totalDamage(), divided.orderedAmounts(), divided.mode(),
+                        divided.targetRestriction(), divided.maxTargets(), divided.canTargetPlayers(),
+                        divided.damagedCreaturesCantBlock(), false, divided.tapDamagedCreatures(),
+                        divided.damagedPlayersCantCastNoncreatureSpells(), divided.canTargetPlaneswalkers()));
+        TargetFilter filter = entry.getTargetFilter() == null && entry.getTargetFilters().size() == 1
+                ? entry.getTargetFilters().getFirst() : entry.getTargetFilter();
+        validateActivatedAbilityTargeting(gameData, entry.getControllerId(),
+                new ActivatedAbility(false, null, effects, "new target", filter), effects, candidateId,
+                entry.getTargetZone(), entry.getCard(), entry.getXValue());
+        return true;
+    }
+
+    private static DealDividedDamageEffect dividedDamage(StackEntry entry) {
+        if (entry.getDamageAssignments().isEmpty()) {
+            return null;
+        }
+        return entry.getEffectsToResolve().stream()
+                .filter(DealDividedDamageEffect.class::isInstance).map(DealDividedDamageEffect.class::cast)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Whether {@code candidateId} is legal for the target an ability stores apart from its other targets. Beside target
+     * cards in graveyards that target is the permanent or player, though the entry's target zone names the graveyard.
+     */
+    private boolean isLegalNewPrimaryTargetOfAbility(GameData gameData, StackEntry entry, UUID candidateId) {
+        Zone zone = entry.getTargetZone();
+        boolean onBattlefield = zone == null || zone == Zone.BATTLEFIELD || zone == Zone.GRAVEYARD
+                && !entry.getTargetCardIds().isEmpty() && !entry.getTargetCardIds().contains(entry.getTargetId());
+        if (!onBattlefield) {
+            return isLegalNewPrimaryTarget(gameData, entry, entry.targetSlots().size(), candidateId);
+        }
+        TargetFilter filter = primaryTargetFilter(gameData, entry);
+        return isBattlefieldTargetLegalOnResolution(gameData, entry, candidateId, filter)
+                && battlefieldTargetFits(gameData, entry, candidateId, filter,
+                        filter == null ? entry.getEffectsToResolve() : List.of());
     }
 
     private boolean isLegalNewPrimaryTarget(GameData gameData, StackEntry entry, int targetCount, UUID candidateId) {
@@ -2737,7 +2812,9 @@ public class TargetLegalityService {
         }
         return isBattlefieldTargetLegalOnResolution(gameData, entry, candidateId, filter)
                 && assignmentTargetMatchesRestriction(gameData, entry, candidateId)
-                && battlefieldTargetFits(gameData, entry, candidateId, filter, effects);
+                && battlefieldTargetFits(gameData, entry, candidateId, filter,
+                        // The filter an ability gives this target restricts it alone; its effects name all the targets.
+                        isAbility(entry) && filter != null && !entry.getTargetFilters().isEmpty() ? List.of() : effects);
     }
 
     /** The effects that name the flat target at {@code index}: the division's, or its group's, else all of them. */
@@ -2863,12 +2940,21 @@ public class TargetLegalityService {
     /**
      * Which of the entry's targets must be different, as {@link #validateMultiTargetCount} enforces it as the targets are
      * chosen (CR 115.3): one scope for every position, one per target group (or per shared distinct scope) when the card
-     * allows shared targets across groups, or none at all. The parts of a division are one instance of "target".
+     * allows shared targets across groups, or none at all. The parts of a division are one instance of "target". An
+     * activated ability says itself whether its targets can be shared.
      */
     private int[] distinctTargetScopes(GameData gameData, StackEntry entry, List<StackEntry.TargetSlot> slots,
                                        MultiTargetConstraint constraint) {
         Card card = entry.getTargetingCard();
         int[] scopes = new int[slots.size()];
+        if (isAbility(entry) && !targetsByCardGroups(entry)) {
+            boolean shared = entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
+                    ? entry.isSharedTargetsAllowed() : card != null && card.isAllowSharedTargets();
+            if (shared && dividedDamage(entry) == null && constraint != MultiTargetConstraint.DISTINCT_TARGETS) {
+                java.util.Arrays.fill(scopes, MultiSpellTargetLegality.NO_DISTINCT_SCOPE);
+            }
+            return scopes;
+        }
         boolean sharedWithinGroup = constraint
                 == MultiTargetConstraint.AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER
                 || constraint

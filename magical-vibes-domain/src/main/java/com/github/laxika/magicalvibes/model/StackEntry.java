@@ -299,6 +299,11 @@ public class StackEntry {
     @Setter private List<TargetFilter> targetFilters = List.of();
     /** Cross-target restriction declared by a multi-target activated ability. */
     @Setter private MultiTargetConstraint multiTargetConstraint;
+    /**
+     * Whether an activated ability's targets are of separate instances of the word "target" that may share an object
+     * (CR 115.3, {@link ActivatedAbility#isAllowSharedTargets()}).
+     */
+    @Setter private boolean sharedTargetsAllowed;
     @Setter private boolean copy;
     /**
      * CR 613.7d timestamp this spell received when it was put on the stack (0 for abilities and
@@ -1875,6 +1880,7 @@ public class StackEntry {
         this.targetIds = source.targetIds.isEmpty() ? List.of() : new ArrayList<>(source.targetIds);
         this.targetFilters = source.targetFilters.isEmpty() ? List.of() : new ArrayList<>(source.targetFilters);
         this.multiTargetConstraint = source.multiTargetConstraint;
+        this.sharedTargetsAllowed = source.sharedTargetsAllowed;
         this.targetIdOverriddenForEffectResolution = source.targetIdOverriddenForEffectResolution;
         this.primaryTargetBeforeEffectResolution = source.primaryTargetBeforeEffectResolution;
         this.targetIdsFromAssignments = source.targetIdsFromAssignments;

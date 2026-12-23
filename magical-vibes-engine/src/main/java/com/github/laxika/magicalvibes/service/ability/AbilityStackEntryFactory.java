@@ -237,6 +237,7 @@ public class AbilityStackEntryFactory {
             entry.setTargetFilters(targetFilters);
         }
         entry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
+        entry.setSharedTargetsAllowed(ability.isAllowSharedTargets());
     }
 
     /**
@@ -348,6 +349,7 @@ public class AbilityStackEntryFactory {
                     slotFilters, targetFilter, permanentTargetIds, activation.xValue()));
         }
         entry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
+        entry.setSharedTargetsAllowed(ability.isAllowSharedTargets());
         entry.setTargetCardIdsByEffect(targetCardIdsByEffect(ability, activation.effects(), targetIds, targetZone));
         entry.setSourcePermanentSnapshot(sourceAsItLastExisted(gameData, permanent, targetId));
         entry.setSourcePermanentControllerId(activation.sourceControllerId());
@@ -477,6 +479,7 @@ public class AbilityStackEntryFactory {
             entry.setTargetFilters(new ArrayList<>(ability.getMultiTargetFilters()));
         }
         entry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
+        entry.setSharedTargetsAllowed(ability.isAllowSharedTargets());
         entry.setSourcePermanentSnapshot(new Permanent(permanent));
         return entry;
     }
