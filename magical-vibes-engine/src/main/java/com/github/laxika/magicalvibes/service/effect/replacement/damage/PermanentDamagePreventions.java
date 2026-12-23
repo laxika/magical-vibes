@@ -37,7 +37,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
 
     /** Steps about the source of the damage; every other step is about all the damage the permanent is dealt. */
     private static final Set<String> PER_SOURCE_STEPS = Set.of("CombatDamageToPlusOneCounter",
-            "ControllerAndCreaturesPerSource", "AllButOneToHero",
+            "ControllerAndCreaturesPerSource",
             "ArtifactToEnchantedCreature", "ArtifactToSelf", "CreatureSourceToSelf", "DesertsToCamelOrBanded",
             "SelfDamagePrevention", "ControlledCreaturesReduction", "HalfDamage",
             "ControlledCreatureDamageLimit", "ChosenSourceControlledPermanentRedirectShield");
@@ -261,14 +261,9 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         for (CreatureDamageStep step : prevention.creatureDamageSteps()) {
             all.add(stepRule(step));
         }
-        all.add(pure("AllButOneToPlaneswalker", PREVENTION,
-                ctx -> !ctx.targetProtectedFromPrevention() && gameQueryService.isPlaneswalker(ctx.gameData(), ctx.target())
-                        && prevention.applyAllButOneDamageToPermanentPrevention(
-                        ctx.gameData(), ctx.target(), ctx.amount(), ctx.combat()) > 0,
-                ctx -> GameText.plain("Prevent all but 1 of the damage to your planeswalker"),
-                ctx -> ctx.event().withAmount(ctx.amount() - prevention.applyAllButOneDamageToPermanentPrevention(
-                        ctx.gameData(), ctx.target(), ctx.amount(), ctx.combat())),
-                PermanentDamageCandidateSource::noLog));
+        all.add(allButOneRule(ctx -> ctx.targetProtectedFromPrevention() || sourceUnpreventable(ctx) ? List.of()
+                : prevention.allButOnePreventionsOfPermanentDamage(
+                        ctx.gameData(), ctx.target(), ctx.amount(), ctx.combat())));
         return List.copyOf(all);
     }
 
@@ -278,13 +273,17 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
      */
     private List<DamagePreventionService.StaticPrevention> staticPreventions(PermanentDamageContext ctx) {
         if (!gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
-                || ctx.damageSource() != null && gameQueryService.damageCantBePreventedFromSource(
-                ctx.gameData(), ctx.damageSource(), ctx.combat())) {
+                || sourceUnpreventable(ctx)) {
             return List.of();
         }
         return prevention.staticPreventionsOfPermanentDamage(ctx.gameData(), ctx.target(), ctx.targetControllerId(),
                 new DamagePreventionService.StaticDamage(ctx.entry(), ctx.sourceCard(), ctx.damageSource(),
                         ctx.sourceControllerId(), ctx.combat(), ctx.dealtByStackEntry(), ctx.damageSourceColors()));
+    }
+
+    private boolean sourceUnpreventable(PermanentDamageContext ctx) {
+        return ctx.damageSource() != null && gameQueryService.damageCantBePreventedFromSource(
+                ctx.gameData(), ctx.damageSource(), ctx.combat());
     }
 
     private DamagePreventionService.StaticPrevention partialPrevention(PermanentDamageContext ctx, String instance) {

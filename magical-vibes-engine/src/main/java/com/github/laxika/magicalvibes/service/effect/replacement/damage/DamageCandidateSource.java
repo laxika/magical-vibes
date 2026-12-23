@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -202,6 +203,29 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 (ctx, instance) -> new ApplyResult.Applied<>(ctx.event().withAmount(
                         SaturatingMath.multiply(ctx.amount(), multiplier(multipliers.apply(ctx), instance).factor()))));
     }
+
+    /**
+     * "If a source would deal damage to you or [a permanent you control], prevent all but 1 of that damage" (Ajani
+     * Steadfast's emblem, Hyperion, Supreme Hero), one option per effect: each gets its one opportunity to affect the
+     * damage (CR 614.5), so a second one still applies once a multiplier raised what the first left (CR 616.1f).
+     */
+    protected Rule<C> allButOneRule(Function<C, List<DamagePreventionService.StaticPrevention>> preventions) {
+        return new Rule<C>(RedirectedDamageRules.ALL_BUT_ONE, ReplacementOption.Kind.PREVENTION, true,
+                ctx -> preventions.apply(ctx).stream().map(DamagePreventionService.StaticPrevention::instance).toList(),
+                (ctx, instance) -> preventions.apply(ctx).stream()
+                        .filter(prevention -> prevention.instance().equals(instance)).findFirst()
+                        .map(prevention -> GameText.builder().text("Prevent all but 1 of the damage (")
+                                .append(prevention.sourceName()).text(")").build())
+                        .orElse(GameText.plain("Prevent all but 1 of the damage")),
+                (ctx, instance) -> ctx.event().withAmount(Math.min(1, ctx.amount())),
+                (ctx, instance) -> {
+                    logPartPrevented(ctx, ctx.amount() - 1);
+                    return new ApplyResult.Applied<>(ctx.event().withAmount(Math.min(1, ctx.amount())));
+                });
+    }
+
+    /** Logs that {@code prevented} of the source's damage is prevented. */
+    protected abstract void logPartPrevented(C ctx, int prevented);
 
     private static GameQueryService.DamageMultiplier multiplier(List<GameQueryService.DamageMultiplier> multipliers,
                                                                 String instance) {

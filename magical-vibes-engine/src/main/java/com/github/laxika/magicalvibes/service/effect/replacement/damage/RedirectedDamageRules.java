@@ -26,6 +26,9 @@ public final class RedirectedDamageRules {
     /** The turn-long redirections to one creature, each named by its position among the shields. */
     static final String TURN_REDIRECT_TO_CREATURE = "TurnRedirectToCreature";
 
+    /** "Prevent all but 1 of that damage", each option named by the permanent or emblem with the effect. */
+    static final String ALL_BUT_ONE = "AllButOnePrevention";
+
     private static final Set<String> SOURCE_SIDE_FAMILIES = Set.of(
             "GlobalDamageMultiplier", "SourceMultiplier", "SourceBonus", "AdditionalDamageBonus",
             "ControllerNoncombatBonus", "PerpetualNoncombatBonus", "SpellDamageReduction", "OjerAxonil",
@@ -40,6 +43,12 @@ public final class RedirectedDamageRules {
             PERMANENT_ABSORBS_DAMAGE, TURN_REDIRECT_TO_CREATURE, "EnchantedCreatureRedirectToController",
             "CreatureRedirectShield");
 
+    /**
+     * Preventions whose option key names the one effect it is and that protect a player and their permanents alike, so
+     * damage redirected between those is still damage the effect already affected.
+     */
+    private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(ALL_BUT_ONE);
+
     private RedirectedDamageRules() {
     }
 
@@ -53,7 +62,8 @@ public final class RedirectedDamageRules {
             }
         }
         String family = key.substring(0, end);
-        return SOURCE_SIDE_FAMILIES.contains(family) || REDIRECTION_FAMILIES.contains(family);
+        return SOURCE_SIDE_FAMILIES.contains(family) || REDIRECTION_FAMILIES.contains(family)
+                || SHARED_PREVENTION_FAMILIES.contains(family);
     }
 
     /**

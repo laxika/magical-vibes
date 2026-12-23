@@ -69,7 +69,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         this.permanentControlSupport = permanentControlSupport;
         this.combatDamageService = combatDamageService;
         this.rules = List.of(
-                partialPrevention("AllButOnePrevention", ctx -> prevention.applyAllButOneDamagePrevention(
+                allButOneRule(ctx -> prevention.allButOnePreventionsOfPlayerDamage(
                         ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat())),
                 effect("NoncombatPreventionLifeGain", PREVENTION,
                         ctx -> !ctx.combat() && prevention.applyControllerNoncombatDamagePrevention(
@@ -215,20 +215,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
     @Override
     protected List<Rule<PlayerDamageContext>> rules() {
         return rules;
-    }
-
-    /** Urza's Armor-style prevention of part of the damage, logged as "N of Source's damage ...". */
-    private Rule<PlayerDamageContext> partialPrevention(String family, ToIntFunction<PlayerDamageContext> prevented) {
-        return pure(family, PREVENTION,
-                ctx -> prevented.applyAsInt(ctx) > 0,
-                ctx -> GameText.plain("Prevent " + prevented.applyAsInt(ctx) + " of the damage"),
-                ctx -> ctx.event().withAmount(ctx.amount() - prevented.applyAsInt(ctx)),
-                (ctx, result) -> {
-                    gameLogService.append(ctx.gameData(), GameLog.textCardText(
-                            (ctx.amount() - result.amount()) + " of ", ctx.source(),
-                            "'s damage to " + ctx.playerName() + " is prevented."));
-                    return null;
-                });
     }
 
     private Rule<PlayerDamageContext> wholeEventReplacement(String family, String label,

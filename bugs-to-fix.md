@@ -3489,59 +3489,6 @@ distribution to the engine directly. The fix needs a frontend spec or a server t
 
 ---
 
-## 166. Ajani Steadfast's emblem applies twice to the same damage to a planeswalker
-
-**Found:** 2026-12-22, card review of M15 1 (Ajani Steadfast).
-
-Ajani Steadfast's emblem says "If a source would deal damage to you or a planeswalker you control, prevent all but 1 of
-that damage." An effect gets only one opportunity to affect an event or its modified versions (CR 614.5), and the
-damaged permanent's controller chooses the order when several replacement and prevention effects apply (CR 616.1). The
-official ruling on the card says that with Dictate of the Twin Gods, preventing first and doubling afterwards results in
-2 damage, and doubling first results in 1.
-
-For a planeswalker the engine has two rules for the same effect. DamagePreventionService.buildCreatureDamageSteps adds
-the step AllButOneToHero, whose condition is only that applyAllButOneDamageToPermanentPrevention prevents something, so
-it also matches planeswalkers. PermanentDamagePreventions.buildRules then adds AllButOneToPlaneswalker, which calls the
-same method. The two have different keys, so ReplacementOrderService treats them as two effects. When one has reduced
-Lightning Strike's 3 damage to 1 and Dictate of the Twin Gods has doubled it to 2, the other reduces it to 1 again.
-Every order therefore ends at 1, the order is judged irrelevant, and the controller is never asked. Hyperion, Supreme
-Hero has the same problem for a Hero that is also a planeswalker.
-
-The likely fix is to remove the AllButOneToPlaneswalker rule and keep the one step for every permanent the effect's
-predicate matches, preferably with a neutral name.
-
-The failing test is in AjaniSteadfastTest: "One emblem applies only once to damage to a planeswalker that is doubled
-after the prevention". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 167. Several "prevent all but 1 of that damage" effects count as one, so a second Ajani Steadfast emblem doesn't apply to doubled damage
-
-**Found:** 2026-12-22, card review of M15 1 (Ajani Steadfast).
-
-Each Ajani Steadfast emblem has its own prevention effect. After one effect is applied, the process repeats with every
-other effect that is now applicable (CR 616.1f), and only an effect that has already been applied is excluded (CR
-614.5). A player with two emblems who would be dealt 3 damage with Dictate of the Twin Gods on the battlefield can
-prevent down to 1 with the first emblem and double that to 2, but the second emblem must then apply and leave 1. Every
-order ends at 1 damage.
-
-The engine offers one option however many of these effects the player has.
-DamagePreventionService.hasAllButOneDamagePrevention only answers whether any permanent or emblem has
-PreventAllButOneDamageToControllerAndPermanentsEffect, and the AllButOnePrevention rule in PlayerDamageFinalReplacements
-is built with partialPrevention, which has a single instance and a single applied key. Once the first emblem has been
-applied the key is spent, so the second emblem never applies to the doubled damage. The player is asked for an order
-that shouldn't matter, and is dealt 2 damage after choosing the prevention first. An emblem together with Hyperion,
-Supreme Hero goes through the same code. The AllButOneToHero step for permanents also has a single instance, but for
-planeswalkers this is currently hidden by the separate defect that registers the effect under two rules.
-
-The likely fix is to list the matching effects with an instance id for each permanent or emblem and offer one option per
-instance, as multiplierRule and bonusRule in DamageCandidateSource already do, for both players and permanents.
-
-The failing test is in AjaniSteadfastTest: "Two emblems each apply, so doubled damage to their controller is always
-reduced to 1". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 171. Akiri, Fearless Voyager doesn't tap or protect a permanent that stops being a creature as the Equipment is unattached.
 
 **Found:** 2026-12-22, card review of ZNR 220 (Akiri, Fearless Voyager).

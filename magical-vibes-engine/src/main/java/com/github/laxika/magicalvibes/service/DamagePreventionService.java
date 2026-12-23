@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.DamagePreventionLifeGainShield;
 import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.model.EyeForAnEyeReflection;
+import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetCreatureInsteadOfNextDamageEffect;
@@ -794,11 +795,6 @@ public class DamagePreventionService {
                         damage, c.combatDamage(), c.damageSource(), c.permanent()) > 0,
                 (gd, c, damage) -> damage - controllerAndCreaturesPerSourcePrevention(gd,
                         controllerOf(gd, c.permanent()), damage, c.combatDamage(), c.damageSource(), c.permanent())));
-        steps.add(step("AllButOneToHero", "Prevent all but 1 of the damage", prevention, true,
-                (gd, c, damage) -> preventable(gd, c)
-                        && applyAllButOneDamageToPermanentPrevention(gd, c.permanent(), damage, c.combatDamage()) > 0,
-                (gd, c, damage) -> damage - applyAllButOneDamageToPermanentPrevention(gd, c.permanent(), damage,
-                        c.combatDamage())));
         steps.add(step("SacrificeEquipment", "Sacrifice an attached Equipment to prevent the damage", prevention, false,
                 (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasActiveStaticEffect(
                         gd, c.permanent(), PreventDamageAndSacrificeAttachedEquipmentEffect.class)
@@ -2867,56 +2863,56 @@ public class DamagePreventionService {
     }
 
     /**
-     * Ajani Steadfast-style prevention for a damaged player: all but 1 of the damage to the controller of a
-     * {@link PreventAllButOneDamageToControllerAndPermanentsEffect} is prevented, once per damage event.
+     * The {@link PreventAllButOneDamageToControllerAndPermanentsEffect}s that apply to {@code damage} from one source
+     * to the player {@code playerId} (Ajani Steadfast's emblem, Hyperion, Supreme Hero), each permanent's and emblem's
+     * an effect of its own (CR 616.1f); none while the damage can't be prevented or is only 1.
      */
-    public int applyAllButOneDamagePrevention(GameData gameData, UUID recipientControllerId, int damage) {
-        return applyAllButOneDamagePrevention(gameData, recipientControllerId, damage, false);
+    public List<StaticPrevention> allButOnePreventionsOfPlayerDamage(GameData gameData, UUID playerId, int damage,
+                                                                     boolean combatDamage) {
+        return allButOnePreventions(gameData, playerId, damage, combatDamage, prevention -> true);
     }
 
-    public int applyAllButOneDamagePrevention(GameData gameData, UUID recipientControllerId, int damage,
-                                               boolean combatDamage) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage)) return 0;
-        if (damage <= 1 || recipientControllerId == null) return 0;
-
-        return hasAllButOneDamagePrevention(gameData, recipientControllerId, prevention -> true)
-                ? damage - 1
-                : 0;
-    }
-
-    /**
-     * Ajani Steadfast's emblem and Hyperion, Supreme Hero for a damaged permanent: all but 1 of the damage to
-     * {@code permanent} is prevented when its controller has a
-     * {@link PreventAllButOneDamageToControllerAndPermanentsEffect} whose permanents it matches.
-     */
-    public int applyAllButOneDamageToPermanentPrevention(GameData gameData, Permanent permanent, int damage,
-                                                          boolean combatDamage) {
-        if (!gameQueryService.isDamagePreventable(gameData, combatDamage) || permanent == null || damage <= 1) {
-            return 0;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        return controllerId != null
-                && hasAllButOneDamagePrevention(gameData, controllerId,
+    /** {@link #allButOnePreventionsOfPlayerDamage} for damage to {@code permanent}, which the effect must name. */
+    public List<StaticPrevention> allButOnePreventionsOfPermanentDamage(GameData gameData, Permanent permanent,
+                                                                        int damage, boolean combatDamage) {
+        return allButOnePreventions(gameData, controllerOf(gameData, permanent), damage, combatDamage,
                 prevention -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, prevention.permanents()))
-                ? damage - 1
-                : 0;
+                        gameData, permanent, prevention.permanents()));
     }
 
-    private boolean hasAllButOneDamagePrevention(GameData gameData, UUID controllerId,
-                                                  Predicate<PreventAllButOneDamageToControllerAndPermanentsEffect> applies) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        boolean hasPrevention = battlefield != null && battlefield.stream()
-                .flatMap(p -> gameQueryService.getActiveStaticEffects(gameData, p, controllerId).stream())
-                .anyMatch(effect -> effect instanceof PreventAllButOneDamageToControllerAndPermanentsEffect prevention
-                        && applies.test(prevention));
-        if (hasPrevention) return true;
+    private List<StaticPrevention> allButOnePreventions(
+            GameData gameData, UUID controllerId, int damage, boolean combatDamage,
+            Predicate<PreventAllButOneDamageToControllerAndPermanentsEffect> applies) {
+        if (damage <= 1 || controllerId == null || !gameQueryService.isDamagePreventable(gameData, combatDamage)) {
+            return List.of();
+        }
+        List<StaticPrevention> found = new ArrayList<>();
+        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
+            addAllButOnePreventions(gameQueryService.getActiveStaticEffects(gameData, permanent, controllerId), applies,
+                    permanent.getId().toString(), GameText.of(FaceDownVisibility.ref(gameData, permanent)), damage,
+                    found);
+        }
+        for (int i = 0; i < gameData.emblems.size(); i++) {
+            Emblem emblem = gameData.emblems.get(i);
+            if (controllerId.equals(emblem.controllerId())) {
+                addAllButOnePreventions(emblem.staticEffects(), applies, "emblem" + i, emblem.source(), damage, found);
+            }
+        }
+        return found;
+    }
 
-        return gameData.emblems.stream()
-                .anyMatch(emblem -> controllerId.equals(emblem.controllerId())
-                        && emblem.staticEffects().stream()
-                        .anyMatch(effect -> effect instanceof PreventAllButOneDamageToControllerAndPermanentsEffect prevention
-                                && applies.test(prevention)));
+    private static void addAllButOnePreventions(
+            List<CardEffect> effects, Predicate<PreventAllButOneDamageToControllerAndPermanentsEffect> applies,
+            String holder, GameText sourceName, int damage, List<StaticPrevention> found) {
+        int place = 0;
+        for (CardEffect effect : effects) {
+            if (effect instanceof PreventAllButOneDamageToControllerAndPermanentsEffect prevention) {
+                place++;
+                if (applies.test(prevention)) {
+                    found.add(new StaticPrevention(holder + "#" + place, sourceName, damage - 1));
+                }
+            }
+        }
     }
 
     /**

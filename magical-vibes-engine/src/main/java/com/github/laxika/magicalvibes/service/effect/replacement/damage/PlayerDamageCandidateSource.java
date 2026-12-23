@@ -103,6 +103,13 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
         return null;
     }
 
+    /** "N of Source's damage to Player is prevented." */
+    @Override
+    protected void logPartPrevented(PlayerDamageContext ctx, int prevented) {
+        gameLogService.append(ctx.gameData(), GameLog.textCardText(prevented + " of ", ctx.source(),
+                "'s damage to " + ctx.playerName() + " is prevented."));
+    }
+
     protected static Void noLog(PlayerDamageContext ctx, DamageEvent ignored) {
         return null;
     }

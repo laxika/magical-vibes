@@ -34,6 +34,13 @@ class RedirectedDamageRulesTest {
     }
 
     @Test
+    @DisplayName("Preventions that aren't about one recipient stay spent for the damage they affected")
+    void sharedPreventionsStaySpent() {
+        assertThat(RedirectedDamageRules.staysSpent("AllButOnePrevention:emblem0#1")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("AllButOnePrevention:3f1c#1@a1b2")).isTrue();
+    }
+
+    @Test
     @DisplayName("A redirection effect that moved the damage stays spent, per instance and source portion")
     void redirectionEffectsStaySpent() {
         assertThat(RedirectedDamageRules.staysSpent("PermanentAbsorbsDamage:3f1c")).isTrue();

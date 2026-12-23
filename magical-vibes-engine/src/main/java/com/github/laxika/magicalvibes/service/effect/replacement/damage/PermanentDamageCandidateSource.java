@@ -94,6 +94,13 @@ abstract class PermanentDamageCandidateSource extends DamageCandidateSource<Perm
         return null;
     }
 
+    /** "N of Permanent's damage is prevented." */
+    @Override
+    protected void logPartPrevented(PermanentDamageContext ctx, int prevented) {
+        gameLogService.append(ctx.gameData(), GameLog.textCardText(prevented + " of ", ctx.target().getCard(),
+                "'s damage is prevented."));
+    }
+
     protected static Void noLog(PermanentDamageContext ctx, DamageEvent ignored) {
         return null;
     }
