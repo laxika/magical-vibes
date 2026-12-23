@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -100,7 +101,10 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                     .filter(card -> card != null
                             && (e.filter() == null || predicateEvaluationService.matchesCardPredicate(
                             card, e.filter(), entry.getCard().getId(), gameData, entry.getControllerId()))
-                            && gameData.manaValueOf(card) <= e.bargainedBattlefieldMaxManaValue())
+                            && gameData.manaValueOf(card) <= e.bargainedBattlefieldMaxManaValue()
+                            // A card that can't enter can't be the one put onto the battlefield (CR 608.2d).
+                            && !graveyardReturnSupport.isCardBlockedFromEnteringFromZone(
+                            gameData, card, Zone.GRAVEYARD))
                     .toList();
             if (!eligibleCards.isEmpty()) {
                 gameData.graveyardTargetOperation.resolutionTimeBargainedReturnChoiceResume = true;
