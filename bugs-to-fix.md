@@ -13602,31 +13602,6 @@ spells from exile".
 
 ---
 
-## 562. Amass permanently grants its creature type to an Army that already has that type
-
-**Found:** 2026-12-23, card review of WAR 42 (Aven Eternal).
-
-Aven Eternal (WAR 42) says "When this creature enters, amass Zombies 1." CR 701.47a ends the amass instruction with "If
-it isn't a [subtype], it becomes a [subtype] in addition to its other types." An Army that is already a Zombie as this
-instruction is carried out gets no type-changing effect. If it was a Zombie only because of another continuous effect,
-such as Arcane Adaptation with Zombie chosen, it must stop being a Zombie when that effect ends.
-
-The engine grants the type unconditionally. AmassGoblinsEffectHandler.resolve always adds a GrantSubtypeEffect step for
-the chosen Army, and GrantSubtypeEffectResolutionHandler.resolve then adds a floating effect with Duration.PERMANENT
-without checking whether the permanent already has the subtype. After Arcane Adaptation leaves the battlefield, the Army
-is still a Zombie because of the amass. The game log also says that an Army that was already a Zombie becomes one. Every
-card that uses AmassGoblinsEffect is affected, whichever subtype it amasses.
-
-The likely fix is to make the amass's grant step conditional on the chosen Army not having the subtype when that step
-resolves, judged by its effective subtypes. The check belongs to the amass step and not to every GrantSubtypeEffect,
-because effects that say "becomes a Zombie in addition to its other types" without the "if it isn't" condition do apply
-to a permanent that already has the type.
-
-The failing test is AvenEternalTest, "Amassing an Army that is already a Zombie doesn't keep it a Zombie once the effect
-making it one ends". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 563. A plotted card that may also be cast from exile through another permission can't be cast through it on the turn it became plotted
 
 **Found:** 2026-12-23, card review of OTJ 4 (Aven Interrupter).

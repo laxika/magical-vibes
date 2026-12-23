@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -82,7 +83,9 @@ public class AmassGoblinsEffectHandler implements NormalEffectHandlerBean {
                 "an Army you control").chosenBy(amasser));
         steps.add(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE,
                 new Fixed(count)).placedByEachController());
-        steps.add(new GrantSubtypeEffect(amass.subtype(), Subjects.thisWay(StepKind.CHOOSE)));
+        // "If it isn't a [subtype]": an Army that is one as this step applies gets no type-changing effect.
+        steps.add(new GrantSubtypeEffect(amass.subtype(), Subjects.thisWay(StepKind.CHOOSE,
+                new PermanentNotPredicate(new PermanentHasSubtypePredicate(amass.subtype())))));
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 
