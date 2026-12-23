@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -90,5 +92,18 @@ class AwakenedAmalgamTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Awakened Amalgam");
         harness.assertInGraveyard(player1, "Awakened Amalgam");
+    }
+
+    @Test
+    @DisplayName("A face-down land has no name, so it doesn't add to power and toughness")
+    void ignoresFaceDownLand() {
+        Permanent amalgam = harness.addToBattlefieldAndReturn(player1, new AwakenedAmalgam());
+        harness.addToBattlefield(player1, new Forest());
+        Permanent hidden = harness.addToBattlefieldAndReturn(player1, new Island());
+        hidden.setFaceDown(0, 0, Set.of(CardType.LAND));
+
+        assertThat(gqs.isLand(gd, hidden)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, amalgam)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, amalgam)).isEqualTo(1);
     }
 }
