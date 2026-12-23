@@ -89,7 +89,7 @@ class AetherPoisonerTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerEnergyCounters.getOrDefault(player1.getId(), 0)).isZero();
         assertThat(countPermanents(player1, "Servo")).isZero();
     }
@@ -103,7 +103,7 @@ class AetherPoisonerTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
         assertThat(countPermanents(player1, "Servo")).isZero();
     }

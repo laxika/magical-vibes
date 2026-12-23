@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DogmeatEverLoyal;
 import com.github.laxika.magicalvibes.cards.s.SecuritronSquadron;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -98,7 +99,7 @@ class AssaultronDominatorTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

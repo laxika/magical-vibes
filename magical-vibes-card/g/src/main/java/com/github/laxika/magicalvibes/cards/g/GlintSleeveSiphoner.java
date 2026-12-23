@@ -2,13 +2,12 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -22,12 +21,10 @@ public class GlintSleeveSiphoner extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), gainEnergy);
         addTrigger(Triggers.attacks(), gainEnergy);
 
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(2),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-2),
-                                new DrawCardEffect(1),
-                                new LoseLifeEffect(1))),
-                "Pay {E}{E} to draw a card and lose 1 life?"));
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), UnlessPaysEffect.youMayPay(new PayEnergyCost(2),
+                SequenceEffect.of(
+                        new DrawCardEffect(1),
+                        new LoseLifeEffect(1)))
+                .withPrompt("Pay {E}{E} to draw a card and lose 1 life?"));
     }
 }

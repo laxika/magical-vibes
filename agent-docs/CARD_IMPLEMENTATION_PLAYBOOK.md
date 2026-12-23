@@ -646,7 +646,7 @@ Which engine layers support each condition. Check this before using a conditiona
 | ConditionalEffect | Static | Effect Resolution | Trigger Time |
 |---|---|---|---|
 | `ConditionalEffect(new ControllerLifeAtLeast(threshold), wrapped)` | yes | yes | - |
-| `ConditionalEffect(new ControllerEnergyAtLeast(threshold), wrapped)` | - | yes | - | controller has at least N energy counters; useful for optional energy payments |
+| `ConditionalEffect(new ControllerEnergyAtLeast(threshold), wrapped)` | - | yes | - | controller has at least N energy counters; an optional energy payment is `UnlessPaysEffect.youMayPay(new PayEnergyCost(N), effect)` |
 | `ConditionalEffect(new ControllerLifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) |
 | `ConditionalEffect(new EachPlayerLifeAtMost(threshold), wrapped)` | - | yes | yes (upkeep) | "if each player has N or less life" (Cryptolith Fragment, 10) |
 | `ConditionalEffect(new GainedLifeThisTurn(), wrapped)` | yes | yes | yes (end step) |

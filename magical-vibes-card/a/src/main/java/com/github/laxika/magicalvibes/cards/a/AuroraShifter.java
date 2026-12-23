@@ -4,15 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -40,14 +38,11 @@ public class AuroraShifter extends Card {
         target(new PermanentPredicateTargetFilter(
                 anotherCreatureYouControl,
                 "Target must be another creature you control"
-        )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(2),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-2),
-                                new QueueReflexiveAbilityEffect(BecomeCopyOfSubjectEffect.of(Subjects.target())
-                                        .keepingThisAbility()
-                                        .except(CopyExceptions.withAbilities(energyForCombatDamage()))))),
-                "Pay {E}{E} to have Aurora Shifter become a copy of another creature you control?"));
+        )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), UnlessPaysEffect.youMayPay(new PayEnergyCost(2),
+                new QueueReflexiveAbilityEffect(BecomeCopyOfSubjectEffect.of(Subjects.target())
+                        .keepingThisAbility()
+                        .except(CopyExceptions.withAbilities(energyForCombatDamage()))))
+                .withPrompt("Pay {E}{E} to have Aurora Shifter become a copy of another creature you control?"));
     }
 
     /** "Whenever this creature deals combat damage to a player, you get that many {E}." */

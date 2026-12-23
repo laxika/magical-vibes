@@ -1575,7 +1575,7 @@ Core wrappers (all take `CardEffect wrapped` as first/only effect arg):
 - `ConditionalEffect(new ControllerLifeAtLeast(threshold), wrapped)` — life >= N. Pass `true` as the second condition argument to compare against the format's starting life total plus N.
 - `ConditionalEffect(new ColorsAmongControlledPermanentsAtLeast(threshold), wrapped)` — at least N distinct effective colors among permanents the controller controls
 - `ConditionalEffect(new CardTypesAmongControlledPermanentsAndGraveyardAtLeast(threshold), wrapped)` — at least N distinct card types among the controller's effective permanents and nontoken graveyard cards
-- `ConditionalEffect(new ControllerEnergyAtLeast(threshold), wrapped)` — controller has at least N energy counters; use with `EnergyCountersEffect(-N)` for an optional energy payment
+- `ConditionalEffect(new ControllerEnergyAtLeast(threshold), wrapped)` — controller has at least N energy counters; for "if you have {E}{E}..."; "you may pay {E}{E}. If you do" is `UnlessPaysEffect.youMayPay(new PayEnergyCost(N), effect).withPrompt(...)`, not offered to a player with less energy (CR 118.3)
 - `CardsInExileAtLeast(threshold)` — the total number of cards in exile is at least N, regardless of owner or how they were exiled; use with `CantAttackOrBlockUnlessEffect` for Ketramose, the New Dawn
 - `ConditionalEffect(new AnOpponentLifeAtMost(threshold), wrapped)` — some opponent's life <= N; the two-argument constructor with `belowHalfStartingLife=true` instead compares against half the game's starting life total.
 - `ConditionalEffect(new AnOpponentLifeAtOrBelowHalfStartingLife(), wrapped)` — some opponent's life <= half the format's starting life total (rounded down; Game Over).

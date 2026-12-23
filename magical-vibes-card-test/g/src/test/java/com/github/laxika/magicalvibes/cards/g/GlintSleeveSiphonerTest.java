@@ -80,7 +80,7 @@ class GlintSleeveSiphonerTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -136,7 +136,7 @@ class GlintSleeveSiphonerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);

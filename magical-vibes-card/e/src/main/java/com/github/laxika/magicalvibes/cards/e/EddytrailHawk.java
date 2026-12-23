@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
@@ -33,13 +31,8 @@ public class EddytrailHawk extends Card {
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
                 )),
                 "Target must be another attacking creature"
-        )).addTrigger(Triggers.attacks(), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(1),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-1),
-                                new GrantKeywordEffect(Keyword.FLYING, Subjects.target())
-                        )),
-                "Pay {E} to give another target attacking creature flying until end of turn?"
-        ));
+        )).addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new PayEnergyCost(1),
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.target()))
+                .withPrompt("Pay {E} to give another target attacking creature flying until end of turn?"));
     }
 }

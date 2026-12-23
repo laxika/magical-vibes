@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -42,9 +40,8 @@ public class AssaultronDominator extends Card {
                         PutCountersEffect.onTriggeringPermanent(CounterType.TRAMPLE, 1))));
 
         addTrigger(Triggers.creatureYouControlAttacks().withFilter(artifactCreature),
-                new MayEffect(
-                        new ConditionalEffect(new ControllerEnergyAtLeast(1),
-                                SequenceEffect.of(new EnergyCountersEffect(-1), counterChoice)),
-                        "Pay {E} to put your choice of a +1/+1, first strike, or trample counter on that creature?"));
+                UnlessPaysEffect.youMayPay(new PayEnergyCost(1),
+                        counterChoice)
+                        .withPrompt("Pay {E} to put your choice of a +1/+1, first strike, or trample counter on that creature?"));
     }
 }

@@ -6,13 +6,11 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -38,13 +36,8 @@ public class RobobrainWarMind extends Card {
         );
         addTrigger(Triggers.enters(ObjectRelation.THIS), new EnergyCountersEffect(artifactCreaturesYouControl));
 
-        addTrigger(Triggers.attacks(), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(3),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-3),
-                                new DrawCardEffect(1)
-                        )),
-                "Pay {E}{E}{E} to draw a card?"
-        ));
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new PayEnergyCost(3),
+                new DrawCardEffect(1))
+                .withPrompt("Pay {E}{E}{E} to draw a card?"));
     }
 }

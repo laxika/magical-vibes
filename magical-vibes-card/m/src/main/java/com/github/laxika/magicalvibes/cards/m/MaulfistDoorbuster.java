@@ -2,13 +2,11 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -19,11 +17,8 @@ public class MaulfistDoorbuster extends Card {
     public MaulfistDoorbuster() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new EnergyCountersEffect(2));
 
-        target(TargetFilters.creature()).addTrigger(Triggers.attacks(), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(1),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-1),
-                                new CantBlockThisTurnEffect(Subjects.target()))),
-                "Pay {E} so target creature can't block this turn?"));
+        target(TargetFilters.creature()).addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new PayEnergyCost(1),
+                new CantBlockThisTurnEffect(Subjects.target()))
+                .withPrompt("Pay {E} so target creature can't block this turn?"));
     }
 }

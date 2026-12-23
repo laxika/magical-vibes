@@ -5,13 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingSourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -36,11 +34,8 @@ public class SentryBot extends Card {
                 new PermanentCount(attackingCreatures, CountScope.ANY_PLAYER)));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new EnergyCountersEffect(new PermanentCount(attackingCreatures, CountScope.ANY_PLAYER)));
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(3),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-3),
-                                PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()))),
-                "Pay {E}{E}{E} to put a +1/+1 counter on each creature you control?"));
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), UnlessPaysEffect.youMayPay(new PayEnergyCost(3),
+                PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()))
+                .withPrompt("Pay {E}{E}{E} to put a +1/+1 counter on each creature you control?"));
     }
 }

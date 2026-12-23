@@ -6,14 +6,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
 import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,14 +21,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class OverclockedElectromancer extends Card {
 
     public OverclockedElectromancer() {
-        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(3),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-3),
-                                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 1)
-                        )),
-                "Pay {E}{E}{E} to put a +1/+1 counter on Overclocked Electromancer?"
-        ));
+        addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), UnlessPaysEffect.youMayPay(new PayEnergyCost(3),
+                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 1))
+                .withPrompt("Pay {E}{E}{E} to put a +1/+1 counter on Overclocked Electromancer?"));
 
         addTrigger(Triggers.attacks(),
                 BoostEffect.self(new SourcePower(), new Fixed(0)));

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -87,10 +88,7 @@ class SentryBotTest extends BaseCardTest {
 
         advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handleMayAbilityChosen(player1, true);
-            resolveAllTriggers();
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
         assertThat(sentryBot.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

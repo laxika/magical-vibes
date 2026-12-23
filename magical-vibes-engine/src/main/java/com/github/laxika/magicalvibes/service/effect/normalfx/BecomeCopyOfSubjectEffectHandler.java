@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -319,6 +320,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             case ConditionalReplacementEffect conditional -> contains(conditional.baseEffect(), become)
                     || contains(conditional.upgradedEffect(), become);
             case MayEffect may -> contains(may.wrapped(), become);
+            case UnlessPaysEffect pays -> contains(pays.ifPaid(), become) || contains(pays.ifNotPaid(), become);
             case QueueReflexiveAbilityEffect reflexive -> contains(reflexive.effect(), become);
             case null, default -> false;
         };

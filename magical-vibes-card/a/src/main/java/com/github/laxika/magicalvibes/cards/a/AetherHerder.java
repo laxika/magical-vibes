@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,14 +20,9 @@ public class AetherHerder extends Card {
     public AetherHerder() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new EnergyCountersEffect(2));
 
-        addTrigger(Triggers.attacks(), new MayEffect(
-                new ConditionalEffect(new ControllerEnergyAtLeast(2),
-                        SequenceEffect.of(
-                                new EnergyCountersEffect(-2),
-                                new CreateTokenEffect(1, "Servo", 1, 1, null,
-                                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT))
-                        )),
-                "Pay {E}{E} to create a 1/1 colorless Servo artifact creature token?"
-        ));
+        addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPay(new PayEnergyCost(2),
+                new CreateTokenEffect(1, "Servo", 1, 1, null,
+                        List.of(CardSubtype.SERVO), Set.of(), Set.of(CardType.ARTIFACT)))
+                .withPrompt("Pay {E}{E} to create a 1/1 colorless Servo artifact creature token?"));
     }
 }
