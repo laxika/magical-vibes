@@ -5321,32 +5321,6 @@ before ninjutsu resolved". It has not been run yet.
 
 ---
 
-## 592. A token copy of a double-faced permanent that exiles itself and returns transformed comes back to the battlefield
-
-**Found:** 2026-12-23, card review of NEO 172 (Azusa's Many Journeys // Likeness of the Seeker).
-
-Chapter III of Azusa's Many Journeys (NEO 172) says "Exile this Saga, then return it to the battlefield transformed
-under your control." A token that is a copy of a double-faced permanent is itself a double-faced token (CR 707.8a), but
-a token that has left the battlefield can't come back onto the battlefield (CR 111.8). A token copy of the Saga must
-therefore be exiled and cease to exist, and its controller gets no Likeness of the Seeker.
-
-Instead the engine returns the token as Likeness of the Seeker. TokenCopySupport.buildTokenCopyCard gives the token card
-a back face, and ExileAndReturnTransformedService.exileAndReturn only checks whether the original card has a back face.
-It exiles the token, removes it from exile at once and puts a new permanent made from the token card onto the
-battlefield, without ever checking whether the permanent was a token. BattlefieldPlacementService doesn't stop it
-either. Every card that uses this service is affected, including the other Sagas whose last chapter returns them
-transformed, such as Fable of the Mirror Breaker, and permanents that exile themselves and return on either face.
-
-The likely fix is for ExileAndReturnTransformedService.exileAndReturn to exile a token and then stop, as it already does
-for a single-faced card that copies a double-faced one. The check should be made before the permanent leaves and should
-also cover a permanent that an effect has made a token. The method's return value should be reviewed at the same time,
-because callers read it as "if you do" for the exile.
-
-The failing test is AzusasManyJourneysTest, "Chapter III doesn't return a token copy of the Saga, because an exiled
-token can't come back". It has not been run yet.
-
----
-
 ## 604. Backdraft adds up the damage of both spells when the same sorcery card was cast twice in one turn
 
 **Found:** 2026-12-23, card review of LEG 132 (Backdraft).
