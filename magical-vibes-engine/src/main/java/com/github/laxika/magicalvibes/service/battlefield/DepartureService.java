@@ -861,11 +861,7 @@ public class DepartureService {
         DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, permanent.getId())
                 .toDepartedAttachments();
         boolean creature = gameQueryService.isCreature(gameData, permanent);
-        if (!creature) {
-            return new DepartureSnapshot(lastKnown, departing.controllerId(), false, Map.of(), grantedAbilities,
-                    attachments);
-        }
-        return new DepartureSnapshot(lastKnown, departing.controllerId(), true, Map.of(
+        return new DepartureSnapshot(lastKnown, departing.controllerId(), creature, Map.of(
                 Keyword.PERSIST, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.PERSIST),
                 Keyword.UNDYING, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.UNDYING)),
                 grantedAbilities, attachments);
@@ -877,13 +873,13 @@ public class DepartureService {
         gameData.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, snapshot.grantedZoneChangeAbilities());
         gameData.simultaneousDyingPermanents.put(permanentId, snapshot.permanent());
         gameData.simultaneousDyingPermanentControllers.put(permanentId, snapshot.controllerId());
+        gameData.simultaneousDyingTriggerKeywordInstances.put(permanentId, snapshot.triggerKeywordInstances());
         if (!snapshot.creature()) {
             return;
         }
         gameData.simultaneousDyingCreatures.put(permanentId, snapshot.permanent());
         gameData.simultaneousDyingControllers.put(permanentId, snapshot.controllerId());
         gameData.simultaneousDyingPowers.put(permanentId, snapshot.permanent().getLastKnownPower());
-        gameData.simultaneousDyingTriggerKeywordInstances.put(permanentId, snapshot.triggerKeywordInstances());
     }
 
     private static <V> void restore(Map<UUID, V> map, Map<UUID, V> previous) {

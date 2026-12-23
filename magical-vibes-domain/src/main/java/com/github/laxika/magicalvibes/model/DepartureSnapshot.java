@@ -13,7 +13,7 @@ import java.util.UUID;
  * @param permanent                   last-known copy, with its effective card and last-known power and toughness
  * @param controllerId                its controller immediately before it left
  * @param creature                    whether it was a creature immediately before it left
- * @param triggerKeywordInstances     its persist and undying instance counts, for creatures
+ * @param triggerKeywordInstances     its persist and undying instance counts, creature or not (CR 702.79a, 702.93a)
  * @param grantedZoneChangeAbilities  continuously granted abilities that trigger on a zone change, its own ("when
  *                                    this dies") or another object's ("whenever a creature dies")
  * @param attachments                 the Auras and Equipment attached to it immediately before it left (CR 608.2h)

@@ -1452,32 +1452,6 @@ battlefield".
 
 ---
 
-## 104. Persist and undying don't trigger when the permanent isn't a creature as it is put into the graveyard
-
-**Found:** 2026-12-22, card review of EVE 65 (Aerie Ouphes).
-
-CR 702.79a defines persist as "When this permanent is put into a graveyard from the battlefield, if it had no -1/-1
-counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it", and CR 702.93a words
-undying the same way with +1/+1 counters. Neither needs the permanent to be a creature, and an official ruling on Aerie
-Ouphes (EVE 65) says that if a creature with persist stops being a creature, persist will still work. One with the Stars
-(THB 59) makes the enchanted creature only an enchantment that keeps its abilities, so an Aerie Ouphes enchanted by it
-and sacrificed for its own ability should return with a -1/-1 counter.
-
-The engine counts these abilities only for creatures. DepartureService.snapshot returns an empty keyword-instance map
-for a noncreature permanent, and DepartureService.publish returns before it stores the map. PermanentRemovalService sets
-undyingInstances and persistInstances to 0 unless wasCreature, both where it builds DeathLookBack and in the direct
-graveyard removal path, and processGraveyardAndTriggers calls collectUndyingTrigger and collectPersistTriggers only when
-wasCreature is true. The card stays in the graveyard.
-
-A likely fix is to count and publish the persist and undying instances for every departing permanent, and to drop the
-wasCreature condition from the counts and from the two collect calls. The suppression of abilities caused by creatures
-dying should stay, since it is about creatures only.
-
-The failing test is in AerieOuphesTest: "Persist still returns Aerie Ouphes if it wasn't a creature when it was
-sacrificed".
-
----
-
 ## 108. A spell whose text defines X has its targets asked with X as 0 when it is cast through the cast session, so Aether Burst can take only one target
 
 **Found:** 2026-12-22, card review of ODY 60 (Aether Burst).

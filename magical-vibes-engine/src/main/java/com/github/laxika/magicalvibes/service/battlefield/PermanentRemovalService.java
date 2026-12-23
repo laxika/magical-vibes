@@ -125,11 +125,11 @@ public class PermanentRemovalService {
     private static final List<Keyword> LAST_KNOWN_DAMAGE_KEYWORDS =
             List.of(Keyword.LIFELINK, Keyword.DEATHTOUCH, Keyword.INFECT, Keyword.WITHER);
 
-    /** Undying (CR 702.93a), the ability a creature with the keyword has once for each instance of it. */
+    /** Undying (CR 702.93a), the ability a permanent with the keyword has once for each instance of it. */
     private static final TriggeredAbility UNDYING_ABILITY = new TriggeredAbility(
             Triggers.dies(ObjectRelation.THIS), PersistReturnEffect.undying());
 
-    /** Persist (CR 702.79a), the ability a creature with the keyword has once for each instance of it. */
+    /** Persist (CR 702.79a), the ability a permanent with the keyword has once for each instance of it. */
     private static final TriggeredAbility PERSIST_ABILITY = new TriggeredAbility(
             Triggers.dies(ObjectRelation.THIS), new PersistReturnEffect());
 
@@ -646,8 +646,8 @@ public class PermanentRemovalService {
         Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
                 ? effectiveCreatureSubtypesAtDeath(gameData, target)
                 : Set.of();
-        int undyingInstances = wasCreature ? countUndyingInstances(gameData, target) : 0;
-        int persistInstances = wasCreature ? countPersistInstances(gameData, target) : 0;
+        int undyingInstances = countUndyingInstances(gameData, target);
+        int persistInstances = countPersistInstances(gameData, target);
         boolean creatureDeathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
         snapshotEffectiveSubtypes(gameData, target);
         return new DeathLookBack(wasCreature, wasLand, dyingPowerAtDeath, dyingToughnessAtDeath,
@@ -1242,8 +1242,8 @@ public class PermanentRemovalService {
             Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
                     ? effectiveCreatureSubtypesAtDeath(gameData, target)
                     : Set.of();
-            int undyingInstances = wasCreature ? countUndyingInstances(gameData, target) : 0;
-            int persistInstances = wasCreature ? countPersistInstances(gameData, target) : 0;
+            int undyingInstances = countUndyingInstances(gameData, target);
+            int persistInstances = countPersistInstances(gameData, target);
             boolean creatureDeathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
             // The departure's last-known information (CR 603.10a): the card as it was, with the types it had, and
             // its toughness, for "whenever a creature dies" abilities that read them.
@@ -3074,9 +3074,9 @@ public class PermanentRemovalService {
             target.setLastKnownToughness(dyingToughnessAtDeath);
         }
         if (wentToGraveyard) {
-            if (wasCreature && !creatureDeathTriggersSuppressed) {
-                collectUndyingTrigger(gameData, target, controllerId, undyingInstances);
-                collectPersistTriggers(gameData, target, controllerId, persistInstances);
+            if (!creatureDeathTriggersSuppressed) {
+                collectUndyingTrigger(gameData, target, controllerId, undyingInstances, wasCreature);
+                collectPersistTriggers(gameData, target, controllerId, persistInstances, wasCreature);
             }
             recordEnchantedPermanentDeparture(gameData, target.getId(),
                     controllerId);
@@ -3173,8 +3173,8 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Undying (CR 702.93): when a creature with undying dies, if it had no +1/+1 counters on it, push a
-     * triggered ability that returns it from the graveyard to the battlefield with a +1/+1 counter. The
+     * Undying (CR 702.93): when a permanent with undying, creature or not, is put into a graveyard from the
+     * battlefield, if it had no +1/+1 counters on it, push a triggered ability that returns it with a +1/+1 counter. The
      * "if it had no +1/+1 counters" intervening-if uses the counter count at the moment it died (the
      * permanent has already left the battlefield, so this is last-known information).
      */
@@ -3190,19 +3190,20 @@ public class PermanentRemovalService {
         return gameQueryService.triggerKeywordInstances(gameData, permanent, keyword);
     }
 
-    private void collectUndyingTrigger(GameData gameData, Permanent dyingPermanent, UUID controllerId, int undyingInstances) {
+    private void collectUndyingTrigger(GameData gameData, Permanent dyingPermanent, UUID controllerId,
+                                       int undyingInstances, boolean wasCreature) {
         if (undyingInstances == 0) return;
         if (dyingPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0) return;
         for (int instance = 0; instance < undyingInstances; instance++) {
-            putDyingKeywordAbility(gameData, UNDYING_ABILITY, dyingPermanent, controllerId, "undying");
+            putDyingKeywordAbility(gameData, UNDYING_ABILITY, dyingPermanent, controllerId, "undying", wasCreature);
         }
         log.info("Game {} - {} undying triggers ({} instance(s))", gameData.id,
                 dyingPermanent.getOriginalCard().getName(), undyingInstances);
     }
 
     /**
-     * Persist (CR 702.79): when a creature with persist dies, if it had no -1/-1 counters on it, push a
-     * triggered ability that returns it from the graveyard to the battlefield with a -1/-1 counter. The
+     * Persist (CR 702.79): when a permanent with persist, creature or not, is put into a graveyard from the
+     * battlefield, if it had no -1/-1 counters on it, push a triggered ability that returns it with a -1/-1 counter. The
      * "if it had no -1/-1 counters" intervening-if uses the counter count at the moment it died (the
      * permanent has already left the battlefield, so this is last-known information).
      */
@@ -3211,22 +3212,22 @@ public class PermanentRemovalService {
     }
 
     private void collectPersistTriggers(GameData gameData, Permanent dyingPermanent, UUID controllerId,
-                                        int persistInstances) {
+                                        int persistInstances, boolean wasCreature) {
         if (persistInstances == 0 || dyingPermanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) > 0) return;
         for (int instance = 0; instance < persistInstances; instance++) {
-            putDyingKeywordAbility(gameData, PERSIST_ABILITY, dyingPermanent, controllerId, "persist");
+            putDyingKeywordAbility(gameData, PERSIST_ABILITY, dyingPermanent, controllerId, "persist", wasCreature);
         }
     }
 
     /**
-     * Puts one instance of {@code ability}, a "when this creature dies" keyword ability of {@code dyingPermanent}
+     * Puts one instance of {@code ability}, a "when this permanent is put into a graveyard" keyword ability of {@code dyingPermanent}
      * (undying, persist), on the stack through the stack door as its own dies abilities go there: its intervening
-     * "if" was judged on the creature as it last existed (CR 603.10a), and a creature dying makes the "triggers an
-     * additional time" effects count it (CR 603.2c). It returns the card it left as, in the graveyard stay it went to
+     * "if" was judged on the permanent as it last existed (CR 603.10a), and when it was a creature its dying makes the
+     * "triggers an additional time" effects count it (CR 603.2d). It returns the card it left as, in the graveyard stay it went to
      * (CR 400.7).
      */
     private void putDyingKeywordAbility(GameData gameData, TriggeredAbility ability, Permanent dyingPermanent,
-                                        UUID controllerId, String keyword) {
+                                        UUID controllerId, String keyword, boolean wasCreature) {
         Card dyingCard = dyingPermanent.getOriginalCard();
         long graveyardStay = gameData.graveyardEntryVersion(dyingCard.getId());
         LeavingComponents components = LeavingComponents.of(gameData, dyingPermanent, Zone.GRAVEYARD);
@@ -3241,9 +3242,10 @@ public class PermanentRemovalService {
                         entry.setSourcePermanentSnapshot(severalCards);
                         components.stamp(entry);
                     }
-                })
-                .withCause(new TriggerCause.CreatureDied())
-                .withCreatureDying();
+                });
+        if (wasCreature) {
+            request = request.withCause(new TriggerCause.CreatureDied()).withCreatureDying();
+        }
         if (triggeredAbilityStackService.put(gameData, request)) {
             gameLogService.append(gameData, GameLog.cardThen(dyingCard, "'s " + keyword + " ability triggers."));
         }
