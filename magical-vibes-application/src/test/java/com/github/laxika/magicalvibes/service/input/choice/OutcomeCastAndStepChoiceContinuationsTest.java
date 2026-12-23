@@ -429,7 +429,8 @@ class OutcomeCastAndStepChoiceContinuationsTest {
             stackedDividedDamageTriggerService = mock(StackedDividedDamageTriggerService.class);
             continuation = new CounterAssignmentContinuation(gameQueryService, gameLogService, playerInputService,
                     provider(triggeredAbilityStackService), provider(stackedDividedDamageTriggerService),
-                    provider(mock(CastSessionService.class)), provider(mock(PermanentRemovalService.class)));
+                    provider(mock(CastSessionService.class)), provider(mock(PermanentRemovalService.class)),
+                    provider(mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline.class)));
         }
 
         private ChoiceContext.CounterDistributionAssignment division(Map<UUID, Integer> assigned, int next,

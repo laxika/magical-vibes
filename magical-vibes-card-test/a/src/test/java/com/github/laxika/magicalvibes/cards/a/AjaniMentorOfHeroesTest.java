@@ -279,4 +279,59 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
     }
+
+    @Test
+    @DisplayName("First +1 activated with targets and no distribution asks how many counters each gets")
+    void firstPlusOneAsksForTheDistribution() {
+        Permanent ajani = addReadyAjani(4);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(first.getId(), second.getId()));
+
+        PendingInteraction.ColorChoice share = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(share.playerId()).isEqualTo(player1.getId());
+        assertThat(share.keys()).containsExactly("1", "2");
+        assertThat(share.prompt().renderFor(player1.getId()))
+                .isEqualTo("Choose how many plus one plus one counters to put on Golden Hind.");
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+
+        harness.handleListChoice(player1, "1");
+        harness.handleListChoice(player1, "2");
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+        harness.passBothPriorities();
+
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.pendingActivation).isNull();
+    }
+
+    @Test
+    @DisplayName("First +1 doesn't ask when its targets leave only one distribution")
+    void firstPlusOneDoesNotAskForTheOnlyDistribution() {
+        addReadyAjani(4);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(creature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.passBothPriorities();
+
+        assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("First +1 rejects a distribution that gives counters to a creature it doesn't target")
+    void firstPlusOneRejectsCountersOnANontarget() {
+        Permanent ajani = addReadyAjani(4);
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
+
+        harness.ensurePriority(player1);
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 0, null, null, null, List.of(target.getId()),
+                Map.of(target.getId(), 2, other.getId(), 1), null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).isEmpty();
+    }
 }

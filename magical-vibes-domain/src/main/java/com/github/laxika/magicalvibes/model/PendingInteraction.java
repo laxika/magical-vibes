@@ -303,10 +303,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
          * Per-target amount pick of a damage division announced at resolution; {@code distribution}
          * carries the division so far and receives the chosen amount.
          */
-        public static XValueChoice forDistribution(UUID playerId, int minValue, int maxValue, String prompt,
+        public static XValueChoice forDistribution(UUID playerId, int minValue, int maxValue, GameText prompt,
                                                    String cardName,
                                                    ChoiceContext.CounterDistributionAssignment distribution) {
-            return new XValueChoice(playerId, minValue, maxValue, plainText(prompt), plainText(cardName), false,
+            return new XValueChoice(playerId, minValue, maxValue, prompt, plainText(cardName), false,
                     null, null, distribution, false, null, null);
         }
 

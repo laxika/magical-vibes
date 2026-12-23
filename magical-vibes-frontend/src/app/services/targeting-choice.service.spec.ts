@@ -627,8 +627,52 @@ describe('TargetingChoiceService "any player may activate" abilities on another 
   });
 });
 
+describe('TargetingChoiceService targets of an ability that divides an amount', () => {
+  const targets = (overrides: Partial<ValidTargetsResponse>) => ({ type: MessageType.VALID_TARGETS_RESPONSE,
+    validPermanentIds: [], validPlayerIds: [], validGraveyardCardIds: [], validExiledCardIds: [],
+    minTargets: 1, maxTargets: 3, prompt: 'Select targets', ...overrides }) as unknown as ValidTargetsResponse;
 
+  it('sends every chosen target and leaves the division to the server\'s question', () => {
+    const sent: any[] = [];
+    const service = makePaymentService([abilitySource('source', [abilityView({ manaCost: null, needsTarget: true })])],
+      signal(gameWithPool({})), sent);
 
+    service.tapPermanent(0);
+    service.handleValidTargetsResponse(targets({ validPermanentIds: ['a', 'b'] }));
+    service.addMultiTarget('a');
+    service.handleValidTargetsResponse(targets({ validPermanentIds: ['b'] }));
+    service.addMultiTarget('b');
+    service.handleValidTargetsResponse(targets({}));
+    expect(service.multiTargetSelectedIds()).toEqual(['a', 'b']);
+    service.confirmMultiTargets();
 
+    expect(sent[sent.length - 1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0,
+      targetIds: ['a', 'b'] });
+  });
 
+  it('can be activated with no target when none is needed', () => {
+    const sent: any[] = [];
+    const service = makePaymentService([abilitySource('source', [abilityView({ manaCost: null, needsTarget: true })])],
+      signal(gameWithPool({})), sent);
 
+    service.tapPermanent(0);
+    service.handleValidTargetsResponse(targets({ validPermanentIds: ['a'], minTargets: 0, maxTargets: 1 }));
+    expect(service.multiTargeting).toBe(true);
+    service.confirmMultiTargets();
+
+    expect(sent[1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0 });
+  });
+
+  it('names the target of an activation that takes at most one as its single target', () => {
+    const sent: any[] = [];
+    const service = makePaymentService([abilitySource('source', [abilityView({ manaCost: null, needsTarget: true })])],
+      signal(gameWithPool({})), sent);
+
+    service.tapPermanent(0);
+    service.handleValidTargetsResponse(targets({ validPermanentIds: ['a'], minTargets: 0, maxTargets: 1 }));
+    service.addMultiTarget('a');
+    service.confirmMultiTargets();
+
+    expect(sent[1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0, targetId: 'a' });
+  });
+});

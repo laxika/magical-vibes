@@ -117,6 +117,7 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.target.AbilityDivision;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -1670,6 +1671,26 @@ public class AbilityActivationService {
         int additionalGenericCost = getActivatedAbilityAdditionalGenericCost(
                 gameData, playerId, permanent, ability, targetId, targetIds, effectiveXValue);
 
+        // An activation that names its targets without dividing what the ability divides among them is judged by a
+        // division each of them gets some of, and its player is asked for theirs once the targets are legal.
+        AbilityDivision division = AbilityDivision.of(activationEffects);
+        List<UUID> dividedTargets = division == null ? List.of()
+                : AbilityDivision.announcedTargets(targetId, targetIds);
+        boolean divisionAnnounced = damageAssignments != null && !damageAssignments.isEmpty();
+        boolean divisionTotalFromCosts = AbilityDivision.totalComesFromCosts(abilityEffects);
+        boolean asksDivision = !dividedTargets.isEmpty() && !divisionAnnounced;
+        if (division != null && divisionAnnounced) {
+            ActivationTargets.requireDivisionAmongTargets(ability, dividedTargets, damageAssignments);
+        } else if (asksDivision) {
+            damageAssignments = ActivationTargets.leastDivision(dividedTargets, divisionTotalFromCosts
+                    ? dividedTargets.size()
+                    : activationTargets.divisionTotal(gameData, playerId, permanent, division, effectiveXValue));
+        }
+        if (division != null && !AbilityDivision.listsTargets(ability)) {
+            targetId = null;
+            targetIds = null;
+        }
+
         // All state-based legality checks, shared with the AI's dry-run query. Nothing is mutated
         // until every check (including targeting below) has passed, so an illegal activation
         // rewinds cleanly with no cost paid (CR 602.2b/601.2c).
@@ -1725,10 +1746,8 @@ public class AbilityActivationService {
                 .filter(CostEffect.class::isInstance)
                 .map(CostEffect.class::cast)
                 .anyMatch(CostEffect::derivesXValueFromPayment);
-        boolean derivesDamageFromEquipment = abilityEffects.stream()
-                .anyMatch(UnattachEquipmentFromSourceCost.class::isInstance);
         activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
-                effectiveXValue, damageAssignments, derivesDamageFromEquipment || hasPaymentDerivedXValue);
+                effectiveXValue, damageAssignments, divisionTotalFromCosts);
 
         if (costs.stream().noneMatch(keyed -> ActivationCosts.takesChosenPermanents(keyed.cost()))
                 && ability.getTargetFilter() != null && ability.getEffectiveMinTargets(effectiveXValue) > 0
@@ -1752,6 +1771,10 @@ public class AbilityActivationService {
         }
         activationTargets.validatePermanentAbilityTargets(gameData, playerId, permanent, ability, activationEffects,
                 targetId, targetZone, targetIds, targetValidationXValue);
+        if (asksDivision && !divisionTotalFromCosts && askDivision(gameData, playerId, permanent, request, division,
+                dividedTargets, effectiveXValue)) {
+            return;
+        }
 
         // Every object its costs take is chosen and checked before anything is paid (CR 601.2h via 602.2b).
         List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, costs, request, permanentCostX);
@@ -1817,15 +1840,25 @@ public class AbilityActivationService {
             CostEffect cost = costs.get(part).cost();
             if (ActivationCosts.takesChosenPermanents(cost)) {
                 Integer chosenX = permanentCostXValue(gameData, playerId, permanent, ability, activationEffects,
-                        targetId, targetZone, damageAssignments, cost, costObjects.get(part).permanentIds());
+                        targetId, targetZone, asksDivision ? null : damageAssignments, cost,
+                        costObjects.get(part).permanentIds());
                 if (chosenX != null) {
                     costDerivedXValue = chosenX;
                 }
             }
         }
-        if (hasPaymentDerivedXValue) {
+        int xOnceCostsAreChosen = costDerivedXValue != null ? costDerivedXValue : effectiveXValue;
+        if (asksDivision && divisionTotalFromCosts) {
+            damageAssignments = ActivationTargets.leastDivision(dividedTargets,
+                    activationTargets.divisionTotal(gameData, playerId, permanent, division, xOnceCostsAreChosen));
+        }
+        if (hasPaymentDerivedXValue || asksDivision && divisionTotalFromCosts) {
             activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
-                    costDerivedXValue != null ? costDerivedXValue : effectiveXValue, damageAssignments, false);
+                    xOnceCostsAreChosen, damageAssignments, false);
+        }
+        if (asksDivision && divisionTotalFromCosts && askDivision(gameData, playerId, permanent, request, division,
+                dividedTargets, xOnceCostsAreChosen)) {
+            return;
         }
 
         // Validate X for Prototype Portal-style abilities here rather than in the shared legality
@@ -2950,7 +2983,8 @@ public class AbilityActivationService {
     /**
      * The X of an ability whose cost of chosen permanents gives it ("X is the sacrificed creature's power", the exiled
      * permanent's or the unattached Equipment's mana value), or {@code null}; a mana value the ability's targets and
-     * division depend on is checked against them for each permanent chosen.
+     * division depend on is checked against them for each permanent chosen ({@code damageAssignments} {@code null} for
+     * a division its player has yet to announce).
      */
     private Integer permanentCostXValue(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
                                         List<CardEffect> activationEffects, UUID targetId, Zone targetZone,
@@ -2967,8 +3001,10 @@ public class AbilityActivationService {
                 targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                         gameData, playerId, ability, activationEffects, targetId, targetZone, source.getCard(),
                         costDerivedXValue);
-                activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
-                        costDerivedXValue, damageAssignments, false);
+                if (damageAssignments != null) {
+                    activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
+                            costDerivedXValue, damageAssignments, false);
+                }
             }
             if (costEffect instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue()) {
                 xValue = trackedSacrificeValue(gameData, sacrifice, chosen);
@@ -3110,6 +3146,25 @@ public class AbilityActivationService {
     /** Completes the activation waiting on the permanents chosen at once for one of its costs. */
     public void answerActivatedAbilityCostPermanents(GameData gameData, Player player, List<UUID> permanentIds) {
         abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.permanents(key, permanentIds));
+    }
+
+    /**
+     * Asks the player how {@code division} divides its total, the X being {@code xValue}, among {@code targetIds}, the
+     * targets {@code request} names without a division (CR 601.2d via 602.2b), and holds {@code request} in
+     * {@link GameData#pendingActivation} until they answer. Doesn't ask when only one division gives each target at
+     * least one.
+     *
+     * @return whether the player is asked
+     */
+    private boolean askDivision(GameData gameData, UUID playerId, Permanent permanent, ActivationRequest request,
+                                AbilityDivision division, List<UUID> targetIds, int xValue) {
+        int total = activationTargets.divisionTotal(gameData, playerId, permanent, division, xValue);
+        if (!division.allowsPartialDistribution() && (targetIds.size() == 1 || targetIds.size() == total)) {
+            return false;
+        }
+        gameData.pendingActivation = PendingActivation.forDivision(playerId, request);
+        activationTargets.askDivision(gameData, playerId, permanent, division, targetIds, total);
+        return true;
     }
 
     /**

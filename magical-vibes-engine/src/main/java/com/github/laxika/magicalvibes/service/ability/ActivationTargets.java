@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,6 +32,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.target.AbilityDivision;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import org.springframework.context.annotation.Lazy;
@@ -38,6 +40,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -432,6 +435,62 @@ public class ActivationTargets {
             targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, abilityEffects,
                     assignment.getKey(), null, sourcePermanent.getCard(), xValue);
         }
+    }
+
+    /**
+     * Checks that the division {@code assignments} an activation announces names exactly the targets it names beside
+     * it, so that each target gets at least one of what is divided (CR 601.2d via 602.2b). An ability whose targets are
+     * the ones its division names may leave them out.
+     *
+     * @throws IllegalStateException when a target is assigned nothing or something that isn't a target is assigned some
+     */
+    public static void requireDivisionAmongTargets(ActivatedAbility ability, List<UUID> announcedTargets,
+                                                   Map<UUID, Integer> assignments) {
+        if (announcedTargets.isEmpty() && !AbilityDivision.listsTargets(ability)) {
+            return;
+        }
+        if (!new HashSet<>(announcedTargets).equals(assignments.keySet())) {
+            throw new IllegalStateException("Each target must receive at least one of what is divided, "
+                    + "and nothing else may receive any");
+        }
+    }
+
+    /**
+     * The division of {@code total} among {@code targetIds} with one for each but the first, which gets the rest: the
+     * only one for a single target or as many targets as the total, and one to judge the targets by before their player
+     * chooses another.
+     *
+     * @throws IllegalStateException when there are more targets than there is to divide (CR 601.2d)
+     */
+    public static Map<UUID, Integer> leastDivision(List<UUID> targetIds, int total) {
+        if (targetIds.size() > total) {
+            throw new IllegalStateException("Too many targets to divide " + total + " among");
+        }
+        Map<UUID, Integer> division = new LinkedHashMap<>();
+        for (UUID targetId : targetIds) {
+            division.put(targetId, division.isEmpty() ? total - targetIds.size() + 1 : 1);
+        }
+        return division;
+    }
+
+    /** What {@code division} of {@code sourcePermanent}'s ability divides, its X being {@code xValue}. */
+    public int divisionTotal(GameData gameData, UUID playerId, Permanent sourcePermanent, AbilityDivision division,
+                             int xValue) {
+        return amountEvaluationService.evaluate(gameData, division.total(),
+                new AmountContext(playerId, sourcePermanent, null, xValue, 0));
+    }
+
+    /**
+     * Asks {@code playerId} how {@code division} divides {@code total} among {@code targetIds}, one target at a time
+     * (CR 601.2d via 602.2b); the answer completes the activation {@link GameData#pendingActivation} holds.
+     */
+    public void askDivision(GameData gameData, UUID playerId, Permanent sourcePermanent, AbilityDivision division,
+                            List<UUID> targetIds, int total) {
+        playerInputService.beginCounterDistributionAssignmentChoice(gameData, playerId,
+                ChoiceContext.CounterDistributionAssignment.forActivation(sourcePermanent.getCard(), playerId,
+                        division.effect(), sourcePermanent.getId(), division.counterType(), targetIds, total,
+                        division.allowsPartialDistribution()));
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
     /**

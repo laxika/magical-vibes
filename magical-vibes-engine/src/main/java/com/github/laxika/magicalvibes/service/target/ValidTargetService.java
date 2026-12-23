@@ -828,9 +828,41 @@ public class ValidTargetService {
      * Enumerates an ability's legal targets. {@code xValue} is the X the player announced for an
      * {@code {X}} cost: it bounds the target count for X-scaled abilities (Runed Arch's "X target creatures with
      * power 2 or less") and is the X a target restriction reads ("target creature with power X or less"). For an
-     * ability whose mode is chosen at activation it is the encoded mode instead.
+     * ability whose mode is chosen at activation it is the encoded mode instead. An ability that divides an amount
+     * among its targets takes no more of them than that amount, each getting at least one (CR 601.2d).
      */
     public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds, Integer xValue) {
+        ValidTargetsResponse valid = enumerateTargetsForAbility(gameData, sourceCard, ability, controllerId,
+                permanentIndex, alreadySelectedIds, xValue);
+        AbilityDivision division = AbilityDivision.of(ability.getEffects());
+        return division == null ? valid
+                : withDivisionBounds(gameData, valid, division, sourceCard, ability, controllerId, alreadySelectedIds, xValue);
+    }
+
+    private ValidTargetsResponse withDivisionBounds(GameData gameData, ValidTargetsResponse valid,
+                                                    AbilityDivision division, Card sourceCard,
+                                                    ActivatedAbility ability, UUID controllerId,
+                                                    List<UUID> alreadySelectedIds, Integer xValue) {
+        boolean announcesCount = AbilityDivision.listsTargets(ability) || ability.getMaxTargets() > 1;
+        int maxTargets = Math.min(announcesCount ? valid.maxTargets() : Integer.MAX_VALUE, division.maxTargets());
+        if (!AbilityDivision.totalComesFromCosts(ability.getEffects())) {
+            UUID sourceId = targetLegalityService.findSourcePermanentIdByCardId(gameData, sourceCard.getId());
+            Permanent source = sourceId == null ? null : gameQueryService.findPermanentById(gameData, sourceId);
+            maxTargets = Math.min(maxTargets, Math.max(0, amountEvaluationService.evaluate(gameData, division.total(),
+                    new AmountContext(controllerId, source, null, xValue == null ? 0 : xValue, 0))));
+        }
+        int minTargets = AbilityDivision.listsTargets(ability) ? valid.minTargets()
+                : division.allowsNoTargets(ability) ? 0 : 1;
+        List<UUID> selected = alreadySelectedIds == null ? List.of() : alreadySelectedIds;
+        List<UUID> permanentIds = valid.validPermanentIds().stream().filter(id -> !selected.contains(id)).toList();
+        List<UUID> playerIds = valid.validPlayerIds().stream().filter(id -> !selected.contains(id)).toList();
+        if (!announcesCount) {
+            maxTargets = Math.min(maxTargets, selected.size() + permanentIds.size() + playerIds.size());
+        }
+        return new ValidTargetsResponse(permanentIds, playerIds, minTargets, maxTargets, "Select targets for " + sourceCard.getName() + " ability");
+    }
+
+    private ValidTargetsResponse enumerateTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex, List<UUID> alreadySelectedIds, Integer xValue) {
         List<UUID> validPermanentIds = new ArrayList<>();
         List<UUID> validPlayerIds = new ArrayList<>();
         List<UUID> validGraveyardCardIds = new ArrayList<>();

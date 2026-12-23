@@ -658,7 +658,8 @@ public sealed interface ChoiceContext {
      * cast ({@link PermanentChoiceContext.CastStepTargets}). {@code entryTargetIds} and {@code entryTargetGroupSizes}, when
      * set, are every target of an ETB ability whose counters are divided among only one of its target
      * groups (Rhino, Terrible Trampler also destroys a target land), so the ability's stack entry
-     * keeps all of its targets while only {@code targetIds} receive counters.
+     * keeps all of its targets while only {@code targetIds} receive counters. {@code activation} says that it is the
+     * division of the activation {@link GameData#pendingActivation} holds.
      */
     record CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                           UUID sourcePermanentId, CounterType counterType,
@@ -667,7 +668,8 @@ public sealed interface ChoiceContext {
                                           PermanentChoiceContext spellCast,
                                           UUID stackEntryId, List<UUID> entryTargetIds,
                                           List<Integer> entryTargetGroupSizes,
-                                          StackEntry triggerRecord) implements ChoiceContext {
+                                          StackEntry triggerRecord,
+                                          boolean activation) implements ChoiceContext {
 
         public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                               UUID sourcePermanentId, CounterType counterType,
@@ -678,7 +680,16 @@ public sealed interface ChoiceContext {
                                               List<Integer> entryTargetGroupSizes) {
             this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
                     total, nextTargetIndex, allowsPartialDistribution, spellCast, stackEntryId, entryTargetIds,
-                    entryTargetGroupSizes, null);
+                    entryTargetGroupSizes, null, false);
+        }
+
+        /** The division the activation {@link GameData#pendingActivation} holds waits on (CR 601.2d via 602.2b). */
+        public static CounterDistributionAssignment forActivation(Card sourceCard, UUID controllerId,
+                CardEffect division, UUID sourcePermanentId, CounterType counterType, List<UUID> targetIds,
+                int total, boolean allowsPartialDistribution) {
+            return new CounterDistributionAssignment(sourceCard, controllerId, List.of(division), sourcePermanentId,
+                    counterType, targetIds, Map.of(), total, 0, allowsPartialDistribution, null, null, null, null,
+                    null, true);
         }
 
         /**
@@ -689,7 +700,7 @@ public sealed interface ChoiceContext {
             return new CounterDistributionAssignment(sourceCard, controllerId, effects, sourcePermanentId,
                     counterType, targetIds, assignments, total, nextTargetIndex, allowsPartialDistribution,
                     spellCast, stackEntryId, entryTargetIds, entryTargetGroupSizes,
-                    record);
+                    record, activation);
         }
 
         public CounterDistributionAssignment(Card sourceCard, UUID controllerId, List<CardEffect> effects,
@@ -742,7 +753,8 @@ public sealed interface ChoiceContext {
         public CounterDistributionAssignment withProgress(Map<UUID, Integer> newAssignments, int newNextTargetIndex) {
             return new CounterDistributionAssignment(sourceCard, controllerId, effects, sourcePermanentId,
                     counterType, targetIds, newAssignments, total, newNextTargetIndex, allowsPartialDistribution,
-                    spellCast, stackEntryId, entryTargetIds, entryTargetGroupSizes, triggerRecord);
+                    spellCast, stackEntryId, entryTargetIds, entryTargetGroupSizes, triggerRecord,
+                    activation);
         }
     }
 

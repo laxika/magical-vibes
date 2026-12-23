@@ -144,6 +144,8 @@ Why: a route per zone with a positional parameter per cost shape ran a different
 
 ### One pipeline owns CR 602.2's order (CR 602.2a, 602.2b, 601.2f, 601.2i, 605.3b)
 `AbilityActivationPipeline.activate` takes every activation: it finds the object and the abilities it has in its zone (`ActivationSources`, CR 113.6), asks legality, checks the targets (`ActivationTargets`), prices the total cost, checks, chooses and pays the costs, records the use and puts the ability on the stack, then "whenever you activate" abilities trigger and the cost triggers wait above it (CR 603.3); a mana ability of a card off the battlefield resolves at once. A permanent's request goes to `AbilityActivationService.activateAbility`, which asks the same legality, targets and costs and hands a `PaidActivation` to `ActivatedAbilityExecutionService.completeActivation`; suspend and Circling Vultures are special actions taken by `HandAbilitySteps` (CR 116.2e, 116.2f).
+
+An ability that divides an amount among its targets (`AbilityDivision`) may be activated with its targets alone, as the web client does: `AbilityActivationService.askDivision` then asks how much each target gets (`ChoiceContext.CounterDistributionAssignment` with `activation` set, one question per target) and holds the request in `GameData.pendingActivation` with no cost key; nothing has been paid yet. It asks nothing when each target can only get one share. `ValidTargetService.computeValidTargetsForAbility` bounds the number of targets by the amount.
 Owner: `AbilityActivationPipeline`, `AbilityActivationService`, `HandAbilitySteps`.
 Why: steps a zone's route left out or ran out of order went unnoticed until a card needed them.
 

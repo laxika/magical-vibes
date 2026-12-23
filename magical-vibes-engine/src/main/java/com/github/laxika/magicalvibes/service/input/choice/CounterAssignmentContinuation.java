@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LastKnownInformation;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -30,8 +31,8 @@ import java.util.UUID;
  * (CR 601.2d): a Saga chapter's counters or any other division. Each answer but the last asks for the next target's
  * amount ({@link Epilogue#PUBLISH_STATE}); the last, which must make the amounts add up to the total (or, for a division
  * that may leave some out, not exceed it), announces the division: on the parked chapter ability or triggered ability
- * as it goes on the stack, on a triggered ability already on the stack, or to the cast session casting the spell
- * (which goes on by itself). An amount chosen as a number ({@code XValueChoice}) for a division comes here too.
+ * as it goes on the stack, on a triggered ability already on the stack, to the cast session casting the spell (which
+ * goes on by itself), or to the activation waiting on it, which is made again. An amount chosen as a number ({@code XValueChoice}) for a division comes here too.
  */
 @Component
 public class CounterAssignmentContinuation implements ListChoiceContinuation<ChoiceContext> {
@@ -43,6 +44,7 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
     private final ObjectProvider<StackedDividedDamageTriggerService> stackedDividedDamageTriggerService;
     private final ObjectProvider<CastSessionService> castSessionService;
     private final ObjectProvider<PermanentRemovalService> permanentRemovalService;
+    private final ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline;
 
     /** The stack, cast-session and removal services are looked up when an answer comes: they depend on the input. */
     public CounterAssignmentContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
@@ -51,7 +53,8 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
                                          ObjectProvider<StackedDividedDamageTriggerService>
                                                  stackedDividedDamageTriggerService,
                                          ObjectProvider<CastSessionService> castSessionService,
-                                         ObjectProvider<PermanentRemovalService> permanentRemovalService) {
+                                         ObjectProvider<PermanentRemovalService> permanentRemovalService,
+                                         ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
@@ -59,6 +62,7 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
         this.stackedDividedDamageTriggerService = stackedDividedDamageTriggerService;
         this.castSessionService = castSessionService;
         this.permanentRemovalService = permanentRemovalService;
+        this.abilityActivationPipeline = abilityActivationPipeline;
     }
 
     @Override
@@ -128,6 +132,11 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
             return Epilogue.PUBLISH_STATE;
         }
 
+        if (ctx.activation()) {
+            abilityActivationPipeline.getObject().answer(gameData, player,
+                    builder -> builder.damageAssignments(assignments));
+            return Epilogue.NONE;
+        }
         if (ctx.spellCast() instanceof PermanentChoiceContext.CastStepTargets castStep) {
             castSessionService.getObject().answerDivision(gameData, assignments, castStep);
             return Epilogue.NONE;

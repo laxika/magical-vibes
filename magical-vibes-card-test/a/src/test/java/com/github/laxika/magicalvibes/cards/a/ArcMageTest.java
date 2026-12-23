@@ -243,4 +243,19 @@ class ArcMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
     }
+
+    @Test
+    @DisplayName("Activated with a single target alone, it deals that target all the damage")
+    void singleTargetGetsAllTheDamage() {
+        addCreatureReady(player1, new ArcMage());
+        harness.setHand(player1, List.of(new ArcMage()));
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        if (gd.interaction.activeInteraction() != null) harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
 }

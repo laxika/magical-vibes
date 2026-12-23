@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.cards.a.ArgothianSwine;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -186,5 +189,55 @@ class SerrasHymnTest extends BaseCardTest {
         Permanent hymn = harness.addToBattlefieldAndReturn(owner, new SerrasHymn());
         hymn.setSummoningSick(false);
         return hymn;
+    }
+
+    @Test
+    @DisplayName("Activated with targets alone, it asks how much damage to prevent for each")
+    void asksForThePreventionDivision() {
+        Permanent hymn = addReadyHymn(player1);
+        hymn.setCounterCount(CounterType.VERSE, 3);
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new ArgothianSwine());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(creature.getId(), player2.getId()));
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(hymn);
+        harness.handleListChoice(player1, "2");
+        harness.handleListChoice(player1, "1");
+        harness.passBothPriorities();
+
+        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(2);
+        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can be activated with no target")
+    void canBeActivatedWithNoTarget() {
+        Permanent hymn = addReadyHymn(player1);
+        hymn.setCounterCount(CounterType.VERSE, 3);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hymn);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Offers no more targets than there are, or than its verse counters")
+    void offersUpToItsVerseCountersTargets() {
+        Permanent hymn = addReadyHymn(player1);
+        hymn.setCounterCount(CounterType.VERSE, 3);
+        ValidTargetService targets = GameTestEngineContext.get().getBean(ValidTargetService.class);
+
+        ValidTargetsResponse offered = targets.computeValidTargetsForAbility(gd, hymn.getCard(),
+                gs.getEffectiveActivatedAbilities(gd, hymn).getFirst(), player1.getId(), 0, List.of(player1.getId()), null);
+
+        assertThat(offered.minTargets()).isZero();
+        assertThat(offered.maxTargets()).isEqualTo(2);
+        assertThat(offered.validPlayerIds()).containsExactly(player2.getId());
+
+        hymn.setCounterCount(CounterType.VERSE, 1);
+        assertThat(targets.computeValidTargetsForAbility(gd, hymn.getCard(),
+                gs.getEffectiveActivatedAbilities(gd, hymn).getFirst(), player1.getId(), 0, List.of(), null)
+                .maxTargets()).isEqualTo(1);
     }
 }

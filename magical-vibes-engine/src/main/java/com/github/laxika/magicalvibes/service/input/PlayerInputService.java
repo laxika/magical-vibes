@@ -759,12 +759,32 @@ public class PlayerInputService {
         int remaining = context.total() - assigned;
         int remainingTargets = context.targetIds().size() - context.nextTargetIndex();
         List<String> options = counterAssignmentOptions(remaining, remainingTargets, false);
-        String prompt = context.counterType() == null
-                ? "Choose how much damage to deal to this target."
-                : "Choose how many " + context.counterType().name().toLowerCase().replace('_', ' ')
-                + " counters to put on the target creature.";
+        GameText prompt = divisionPrompt(gameData, context.counterType(), false,
+                context.targetIds().get(context.nextTargetIndex()));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, context, options, prompt));
+                playerId, null, null, context, ChoiceOption.plain(options), prompt));
+    }
+
+    /**
+     * Asks how much of a division {@code targetId} gets, named so that the player knows which of the targets it is: of
+     * {@code counterType} counters, or of damage dealt or prevented when that is {@code null}.
+     */
+    private static GameText divisionPrompt(GameData gameData, CounterType counterType, boolean prevention,
+                                           UUID targetId) {
+        GameText.Builder prompt = GameText.builder().text(prevention ? "Choose how much damage to prevent for "
+                : counterType == null ? "Choose how much damage to deal to "
+                : "Choose how many " + counterType.name().toLowerCase().replace('_', ' ') + " counters to put on ");
+        String playerName = gameData.playerIdToName.get(targetId);
+        Permanent permanent = gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                .filter(candidate -> candidate.getId().equals(targetId)).findFirst().orElse(null);
+        if (playerName != null) {
+            prompt.text(playerName);
+        } else if (permanent != null) {
+            prompt.ref(FaceDownVisibility.ref(gameData, permanent));
+        } else {
+            prompt.text(counterType == null ? "this target" : "the target creature");
+        }
+        return prompt.text(".").build();
     }
 
     /**
@@ -787,12 +807,8 @@ public class PlayerInputService {
                 context.allowsPartialDistribution());
         boolean prevention = context.counterType() == null && context.effects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect.class::isInstance);
-        String prompt = prevention
-                ? "Choose how much damage to prevent for this target."
-                : context.counterType() == null
-                ? "Choose how much damage to deal to this target."
-                : "Choose how many " + context.counterType().name().toLowerCase().replace('_', ' ')
-                + " counters to put on the target creature.";
+        GameText prompt = divisionPrompt(gameData, context.counterType(), prevention,
+                context.targetIds().get(context.nextTargetIndex()));
         boolean announcedAtResolution = context.counterType() == null && context.effects().stream()
                 .anyMatch(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect divided
                         && divided.etbAssignments() && divided.xValueDivisionPrompt());
@@ -804,7 +820,7 @@ public class PlayerInputService {
             return;
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, context, options, prompt));
+                playerId, null, null, context, ChoiceOption.plain(options), prompt));
     }
 
     private static List<String> counterAssignmentOptions(int remaining, int remainingTargets,

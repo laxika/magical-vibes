@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.f.FlowstoneCrusher;
@@ -212,6 +213,32 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(stone.getAttachedTo()).isNull();
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Throw activated with targets alone asks for the Equipment, then divides its mana value")
+    void throwAsksForTheDivisionOnceTheEquipmentIsChosen() {
+        Permanent captain = addCreatureReady(player1, new CaptainAmericaFirstAvenger());
+        Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        scimitar.setAttachedTo(captain.getId());
+        Permanent hammer = harness.addToBattlefieldAndReturn(player1, new LoxodonWarhammer());
+        hammer.setAttachedTo(captain.getId());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FlowstoneCrusher());
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(target.getId(), player2.getId()));
+        harness.handlePermanentChosen(player1, hammer.getId());
+        assertThat(hammer.getAttachedTo()).isEqualTo(captain.getId());
+        PendingInteraction.ColorChoice share = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(share.keys()).containsExactly("1", "2");
+        harness.handleListChoice(player1, "1");
+        harness.handleListChoice(player1, "2");
+        harness.passBothPriorities();
+
+        assertThat(hammer.getAttachedTo()).isNull();
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player2, 18);
     }
 }

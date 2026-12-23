@@ -340,4 +340,22 @@ class AjaniSleeperAgentTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return ajani;
     }
+
+    @Test
+    @DisplayName("-3 activated with targets and no division asks for it, so no target gets vigilance alone")
+    void minusThreeAsksForTheDivision() {
+        Permanent ajani = addReadyAjani(4);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AutomaticLibrarian());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AutomaticLibrarian());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(first.getId(), second.getId()));
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        harness.handleListChoice(player1, "2");
+        harness.handleListChoice(player1, "1");
+        harness.passBothPriorities();
+
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, second, Keyword.VIGILANCE)).isTrue();
+    }
 }

@@ -341,4 +341,33 @@ class HuatliWarriorPoetTest extends BaseCardTest {
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(recipient.getId(), CantBlockEffect.class)).isTrue();
     }
+
+    @Test
+    @DisplayName("-X activated with X and its targets alone asks for the division, before any loyalty is paid")
+    void minusXAsksForTheDivision() {
+        Permanent huatli = addReadyHuatli(player1);
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new AncientBrontodon());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new AncientBrontodon());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 2, 3, List.of(first.getId(), second.getId()));
+        assertThat(huatli.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        harness.handleListChoice(player1, "1");
+        harness.handleListChoice(player1, "2");
+        harness.passBothPriorities();
+
+        assertThat(first.getMarkedDamage()).isEqualTo(1);
+        assertThat(second.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("-X can't take more targets than X")
+    void minusXRejectsMoreTargetsThanX() {
+        Permanent huatli = addReadyHuatli(player1);
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new IxallisKeeper());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new IxallisKeeper());
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, 0, 2, 1,
+                List.of(first.getId(), second.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThat(huatli.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+    }
 }

@@ -181,9 +181,10 @@ export class TargetingChoiceService {
     const hasGraveyardTargets = msg.validGraveyardCardIds && msg.validGraveyardCardIds.length > 0;
     const hasExileTargets = msg.validExiledCardIds && msg.validExiledCardIds.length > 0;
 
-    // No valid targets — auto-cancel to prevent stuck UI
+    // Too few targets — auto-cancel to prevent stuck UI. None may be left once every legal target is selected.
+    const selectedCount = this.multiTargeting ? this.multiTargetSelectedIds().length : 0;
     if (msg.validPermanentIds.length === 0 && msg.validPlayerIds.length === 0
-        && !hasGraveyardTargets && !hasExileTargets && msg.minTargets > 0) {
+        && !hasGraveyardTargets && !hasExileTargets && selectedCount < msg.minTargets) {
       this.resetTargetingState();
       this.cancelMultiTargeting();
       return;
@@ -197,7 +198,9 @@ export class TargetingChoiceService {
     this.graveyardTargetCardIds = [];
     this.graveyardTargetPrompt = '';
 
-    if (msg.maxTargets > 1) {
+    // An activation that may choose no target needs the multi-target confirmation to say so.
+    const mayChooseNone = msg.minTargets === 0 && !hasGraveyardTargets && !hasExileTargets && !this.planarActivation;
+    if (msg.maxTargets > 1 || mayChooseNone) {
       // Responses also arrive as refreshes after each pick (addMultiTarget/removeMultiTarget
       // re-request valid targets) — only clear the selection when first entering the mode.
       if (!this.multiTargeting) {
@@ -260,7 +263,7 @@ export class TargetingChoiceService {
       return;
     }
 
-    if (msg.maxTargets <= 1) {
+    if (!this.multiTargeting) {
       this.selectingTarget = true;
     }
   }
@@ -793,6 +796,8 @@ export class TargetingChoiceService {
     if (!this.multiTargeting) return;
     const selected = [...this.multiTargetSelectedIds()];
     if (selected.length < this.multiTargetMinCount) return;
+    // An activation that takes at most one target names it as its single target.
+    const singleTarget = this.multiTargetMaxCount <= 1 ? selected[0] ?? null : undefined;
 
     this.multiTargeting = false;
     this.multiTargetSelectedIds.set([]);
@@ -806,7 +811,7 @@ export class TargetingChoiceService {
         type: MessageType.ACTIVATE_GRAVEYARD_ABILITY,
         graveyardCardIndex: this.multiTargetCardIndex,
         abilityIndex: this.targetingAbilityIndex >= 0 ? this.targetingAbilityIndex : 0,
-        graveyardCardIds: selected
+        ...(singleTarget === undefined ? { graveyardCardIds: selected } : singleTarget ? { targetId: singleTarget } : {})
       });
     } else if (this.targetingForAbility) {
       // Multi-target activated ability (e.g. Brass Squire)
@@ -814,7 +819,7 @@ export class TargetingChoiceService {
         type: MessageType.ACTIVATE_ABILITY,
         permanentIndex: this.multiTargetCardIndex,
         abilityIndex: this.targetingAbilityIndex,
-        targetIds: selected
+        ...(singleTarget === undefined ? { targetIds: selected } : singleTarget ? { targetId: singleTarget } : {})
       };
       if (this.pendingAbilityXValue != null) {
         msg.xValue = this.pendingAbilityXValue;
