@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.a.ArmoredSkaab;
 import com.github.laxika.magicalvibes.cards.h.HeartlessSummoning;
 import com.github.laxika.magicalvibes.cards.m.MikaeusTheLunarch;
 import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
+import com.github.laxika.magicalvibes.cards.r.RingsOfBrighthearth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VillageIronsmith;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BackFromTheBrink.class, GrizzlyBears.class, LlanowarElves.class, Shock.class,
         DryadArbor.class, Naturalize.class, PullFromEternity.class, MikaeusTheLunarch.class,
-        HeartlessSummoning.class, ArmoredSkaab.class, VillageIronsmith.class})
+        HeartlessSummoning.class, ArmoredSkaab.class, VillageIronsmith.class, RingsOfBrighthearth.class})
 class BackFromTheBrinkTest extends BaseCardTest {
 
     @Test
@@ -65,6 +66,23 @@ class BackFromTheBrinkTest extends BaseCardTest {
         // Token copy of Llanowar Elves should be on the battlefield
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getName().equals("Llanowar Elves") && p.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("A copy of the ability still knows the card exiled for the original's cost")
+    void copyOfTheAbilityKnowsTheExiledCard() {
+        harness.addToBattlefield(player1, new BackFromTheBrink());
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        harness.setGraveyard(player1, List.of(new LlanowarElves()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Llanowar Elves")).hasSize(2);
     }
 
     @Test

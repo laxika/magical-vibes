@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.o.OvergrownBattlement;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MomentousFall.class, GiantSpider.class, OvergrownBattlement.class})
+@CardUsed({MomentousFall.class, GiantSpider.class, OvergrownBattlement.class, Twincast.class})
 class MomentousFallTest extends BaseCardTest {
 
     @Test
@@ -38,6 +39,25 @@ class MomentousFallTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore - 1 + 2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(libraryBefore - 2);
         harness.assertInGraveyard(player1, "Giant Spider");
+    }
+
+    @Test
+    @DisplayName("A copy draws and gains life for the creature sacrificed for the original")
+    void copyUsesTheOriginalsSacrificedCreature() {
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
+        MomentousFall fall = new MomentousFall();
+        harness.setHand(player1, List.of(fall, new Twincast()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        int lifeBefore = gd.getLife(player1.getId());
+        int libraryBefore = gd.playerDecks.get(player1.getId()).size();
+
+        harness.castInstantWithSacrifice(player1, 0, null, sacrifice.getId());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, fall.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, lifeBefore + 8);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(libraryBefore - 4);
     }
 
     @Test

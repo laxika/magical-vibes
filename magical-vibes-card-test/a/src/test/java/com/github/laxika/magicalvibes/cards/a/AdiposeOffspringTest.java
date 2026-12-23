@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.StrionicResonator;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +15,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AdiposeOffspring.class, DoubleMajor.class, GrizzlyBears.class, Unsummon.class})
+@CardUsed({AdiposeOffspring.class, DoubleMajor.class, GrizzlyBears.class, StrionicResonator.class,
+        Unsummon.class})
 class AdiposeOffspringTest extends BaseCardTest {
 
     @Test
@@ -63,6 +65,24 @@ class AdiposeOffspringTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Adipose Offspring")).hasSize(2);
         // Two for the original and two for its copy
+        assertThat(findPermanents(player1, "Alien")).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("A copy of its enters ability uses the toughness of the creature sacrificed for the emerge cost")
+    void copyOfTheEntersAbilityUsesTheSacrificedToughness() {
+        addCreatureReady(player1, new StrionicResonator());
+        var sacrificedId = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
+        harness.setHand(player1, List.of(new AdiposeOffspring()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithAlternateCost(player1, 0, List.of(sacrificedId));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, gd.stack.getFirst().getTargetableId());
+        resolveAllTriggers();
+
         assertThat(findPermanents(player1, "Alien")).hasSize(4);
     }
 
