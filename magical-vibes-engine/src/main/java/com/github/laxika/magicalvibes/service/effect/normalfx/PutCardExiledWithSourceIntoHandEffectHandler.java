@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -73,23 +74,7 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
         // decision to make — take the first without prompting.
         if (matching.size() == 1 || requiredName != null) {
             Card card = matching.getFirst();
-            UUID destinationId = returnEffect.toOwnersHand() ? gameData.exiledCards.stream()
-                    .filter(exiled -> exiled.card().getId().equals(card.getId()))
-                    .map(com.github.laxika.magicalvibes.model.ExiledCardEntry::ownerId).findFirst().orElse(controllerId)
-                    : controllerId;
-            boolean faceDown = gameData.exiledCards.stream()
-                    .anyMatch(exiled -> exiled.card().getId().equals(card.getId()) && exiled.faceDown());
-            gameData.removeFromExile(card.getId());
-            gameData.addCardToHand(destinationId, card);
-            // A face-down exiled card's identity is hidden information, so the shared log must not name it.
-            if (faceDown) {
-                gameLogService.append(gameData, GameLog.text(
-                        controllerName + " puts a face-down card from exile into their hand."));
-            } else {
-                gameLogService.append(gameData, GameLog.textCardText(controllerName + " puts ", card, " from exile into their hand."));
-            }
-            log.info("Game {} - {} returns {} from exile ({}) to hand",
-                    gameData.id, controllerName, card.getName(), sourceName);
+            putIntoHand(gameData, controllerId, card, returnEffect.toOwnersHand());
             return;
         }
 
@@ -104,6 +89,26 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",
                 gameData.id, controllerName, matching.size(), sourceName);
+    }
+
+    /**
+     * {@code playerId} puts the exiled {@code card} into its owner's hand ({@code toOwnersHand}) or into their own: the
+     * only card there was, or the one they chose. A card exiled face down is named in no log line, since nobody may
+     * look at it in the hand it goes to but that hand's player (CR 406.3, 402.3).
+     */
+    public void putIntoHand(GameData gameData, UUID playerId, Card card, boolean toOwnersHand) {
+        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
+        UUID handPlayerId = toOwnersHand && exiled != null ? exiled.ownerId() : playerId;
+        boolean faceDown = exiled != null && exiled.faceDown();
+        gameData.removeFromExile(card.getId());
+        gameData.addCardToHand(handPlayerId, card);
+        String playerName = gameData.playerIdToName.get(playerId);
+        String destination = " from exile into " + (handPlayerId.equals(playerId)
+                ? "their hand." : gameData.playerIdToName.get(handPlayerId) + "'s hand.");
+        gameLogService.append(gameData, faceDown
+                ? GameLog.text(playerName + " puts a face-down card" + destination)
+                : GameLog.textCardText(playerName + " puts ", card, destination));
+        log.info("Game {} - {} returns {} from exile to hand", gameData.id, playerName, card.getName());
     }
 
     /**

@@ -183,6 +183,8 @@ public class LibraryChoiceHandlerService
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardExiledWithSourceToBattlefieldEffectHandler returnCardExiledWithSourceToBattlefieldEffectHandler;
 
+    private final com.github.laxika.magicalvibes.service.effect.normalfx.PutCardExiledWithSourceIntoHandEffectHandler putCardExiledWithSourceIntoHandEffectHandler;
+
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifestService manifestService;
@@ -4348,21 +4350,11 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        String controllerName = gameData.playerIdToName.get(controllerId);
         Set<UUID> selectedIds = new HashSet<>(selectedCardIds);
         for (Card card : allRevealedCards) {
             if (selectedIds.contains(card.getId())) {
-                UUID destinationId = pending != null && pending.toOwnersHand()
-                        ? gameData.exiledCards.stream().filter(exiled -> exiled.card().getId().equals(card.getId()))
-                                .map(com.github.laxika.magicalvibes.model.ExiledCardEntry::ownerId)
-                                .findFirst().orElse(controllerId)
-                        : controllerId;
-                gameData.removeFromExile(card.getId());
-                gameData.addCardToHand(destinationId, card);
-                gameLogService.append(gameData, GameLog.textCardText(
-                        controllerName + " puts ", card, " from exile into their hand."));
-                log.info("Game {} - {} returns {} from exile to hand",
-                        gameData.id, controllerName, card.getName());
+                putCardExiledWithSourceIntoHandEffectHandler.putIntoHand(
+                        gameData, controllerId, card, pending != null && pending.toOwnersHand());
                 break;
             }
         }
