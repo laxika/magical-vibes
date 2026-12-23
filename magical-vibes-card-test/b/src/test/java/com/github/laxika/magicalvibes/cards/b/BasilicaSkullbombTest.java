@@ -89,10 +89,27 @@ class BasilicaSkullbombTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, opponentBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Basilica Skullbomb");
+    }
+
+    @Test
+    @DisplayName("The second ability cannot target a noncreature artifact you control")
+    void cannotTargetNoncreatureArtifact() {
+        Permanent skullbomb = harness.addToBattlefieldAndReturn(player1, new BasilicaSkullbomb());
+        Permanent otherSkullbomb = harness.addToBattlefieldAndReturn(player1, new BasilicaSkullbomb());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, otherSkullbomb.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(skullbomb, otherSkullbomb);
     }
 
     @Test
