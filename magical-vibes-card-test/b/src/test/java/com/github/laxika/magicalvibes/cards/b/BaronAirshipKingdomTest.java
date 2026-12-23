@@ -84,6 +84,20 @@ class BaronAirshipKingdomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An untapped Baron can be tapped for only the chosen color the turn it came under its controller's control")
+    void canBeTappedForManaTheTurnItArrives() {
+        Permanent baron = harness.addToBattlefieldAndReturn(player1, new BaronAirshipKingdom());
+        baron.setSummoningSick(true);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(baron.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+    }
+
+    @Test
     @DisplayName("A tapped Baron cannot activate its mana ability")
     void cannotActivateWhileTapped() {
         Permanent baron = addBaronReady(player1);
