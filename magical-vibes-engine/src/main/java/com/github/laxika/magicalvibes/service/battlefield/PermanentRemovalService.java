@@ -1643,16 +1643,13 @@ public class PermanentRemovalService {
      */
     public List<Permanent> removeAllToLibraryBottom(GameData gameData, List<Permanent> permanents) {
         List<Permanent> moved = new ArrayList<>();
-        beginPermanentLeaveBatch(gameData);
-        try {
+        removeTogether(gameData, permanents, () -> {
             for (Permanent perm : permanents) {
                 if (removePermanentToLibraryBottom(gameData, perm)) {
                     moved.add(perm);
                 }
             }
-        } finally {
-            endPermanentLeaveBatch(gameData);
-        }
+        });
         removeOrphanedAuras(gameData);
         return moved;
     }

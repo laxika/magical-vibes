@@ -451,8 +451,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      *
      * <p>With a {@code destinationZone} the cards are the nontoken components of a merged permanent that already
      * reached that owner's graveyard or library (at {@code destinationPosition}); the owner arranges them
-     * (CR 731.3a) by reordering them in place, without another zone change. Such an order is begun before the
-     * other queued input continuations.
+     * (CR 731.3a) by reordering them in place, without another zone change. So are several cards put on the bottom of
+     * a library at the same time (CR 401.4, Aetherspouts). Such an order is begun before the other queued input
+     * continuations.
      */
     record LibraryReorder(UUID playerId, java.util.List<Card> cards, boolean toBottom,
                           UUID deckOwnerId, String prompt, int drawAfterReorder,

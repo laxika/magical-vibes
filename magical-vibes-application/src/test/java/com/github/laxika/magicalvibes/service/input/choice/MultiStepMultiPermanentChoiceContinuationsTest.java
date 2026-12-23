@@ -71,6 +71,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -103,6 +104,10 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         gameQueryService = mock(GameQueryService.class);
         gameLogService = mock(GameLogService.class);
         permanentRemovalService = mock(PermanentRemovalService.class);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(permanentRemovalService).removeTogether(any(), any(), any());
         playerInputService = mock(PlayerInputService.class);
     }
 
@@ -263,6 +268,7 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                             List.of(top.getId(), bottom.getId()), List.of(), List.of(), List.of(), "Aetherspouts"),
                     List.of(top.getId()));
 
+            verify(permanentRemovalService).removeTogether(eq(gameData), eq(List.of(top, bottom)), any());
             verify(permanentRemovalService).removePermanentToLibraryTop(gameData, top);
             verify(permanentRemovalService).removePermanentToLibraryBottom(gameData, bottom);
             verify(permanentRemovalService).removeOrphanedAuras(gameData);

@@ -65,18 +65,20 @@ public class PutSourceAndBlockingCreaturesOnTopOfLibraryEffectHandler implements
         }
 
         Set<UUID> shuffledOwnerIds = new LinkedHashSet<>();
-        for (Permanent permanent : permanents) {
-            UUID ownerId = gameData.defaultControllerOf(permanent.getId());
-            if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
-                if (ownerId != null) {
-                    shuffledOwnerIds.add(ownerId);
+        permanentRemovalService.removeTogether(gameData, permanents, () -> {
+            for (Permanent permanent : permanents) {
+                UUID ownerId = gameData.defaultControllerOf(permanent.getId());
+                if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
+                    if (ownerId != null) {
+                        shuffledOwnerIds.add(ownerId);
+                    }
+                    gameLogService.append(gameData,
+                            GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
+                    log.info("Game {} - {} put on top of its owner's library", gameData.id,
+                            permanent.getCard().getName());
                 }
-                gameLogService.append(gameData,
-                        GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
-                log.info("Game {} - {} put on top of its owner's library", gameData.id,
-                        permanent.getCard().getName());
             }
-        }
+        });
 
         for (UUID ownerId : shuffledOwnerIds) {
             LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);

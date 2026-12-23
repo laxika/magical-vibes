@@ -121,14 +121,18 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
     }
 
     private void finish(GameData gameData, List<UUID> orderedPermanentIds, boolean resumeAfterCompletion) {
-        for (UUID permanentId : orderedPermanentIds.reversed()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null && permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
-                gameLogService.append(gameData,
-                        GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
-                log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
+        List<Permanent> departing = orderedPermanentIds.reversed().stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(java.util.Objects::nonNull).toList();
+        permanentRemovalService.removeTogether(gameData, departing, () -> {
+            for (Permanent permanent : departing) {
+                if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
+                    gameLogService.append(gameData,
+                            GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
+                    log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
+                }
             }
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
         if (resumeAfterCompletion) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

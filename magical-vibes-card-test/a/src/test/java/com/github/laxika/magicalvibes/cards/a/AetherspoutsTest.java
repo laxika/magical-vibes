@@ -250,7 +250,14 @@ class AetherspoutsTest extends BaseCardTest {
         assertThat(reorder).isNotNull();
         assertThat(reorder.playerId()).isEqualTo(player2.getId());
         assertThat(reorder.cards()).containsExactlyInAnyOrder(bear, spider);
-        assertThat(gd.stack).hasSize(1);
+        // Aetherspouts is still resolving (CR 608.2n), above the spell it was cast in response to.
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Raise the Alarm", "Aetherspouts");
+
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(List.of(1, 0)));
+
+        harness.assertInGraveyard(player1, "Aetherspouts");
+        assertThat(gd.playerDecks.get(player2.getId())).endsWith(spider, bear);
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player,
@@ -268,5 +275,21 @@ class AetherspoutsTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.castAndResolveInstant(player1, 0);
+    }
+
+    @Test
+    @DisplayName("Cards waiting for their bottom order are already in the library")
+    void bottomCardsAreInTheLibraryWhileTheyAreOrdered() {
+        RuneclawBear bear = new RuneclawBear();
+        NetcasterSpider spider = new NetcasterSpider();
+        Forest forest = new Forest();
+        addAttacker(player2, bear);
+        addAttacker(player2, spider);
+        harness.setLibrary(player2, List.of(forest));
+
+        castAetherspouts();
+        harness.handleMultiplePermanentsChosen(player2, List.of());
+
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(forest, bear, spider);
     }
 }

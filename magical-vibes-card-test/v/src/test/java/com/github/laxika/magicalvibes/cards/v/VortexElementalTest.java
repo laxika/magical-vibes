@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.b.BileBlight;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -203,5 +204,25 @@ class VortexElementalTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of());
 
         assertThat(target.isBlocking()).isFalse();
+    }
+
+    @Test
+    @CardUsed({VortexElemental.class, DourPortMage.class, GrizzlyBears.class, Forest.class})
+    @DisplayName("The creatures leave together, so a tucked Dour Port-Mage sees the other blocker leave")
+    void creaturesLeaveTogether() {
+        addCreatureReady(player1, new VortexElemental());
+        addCreatureReady(player2, new DourPortMage());
+        addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Forest(), new Forest()));
+
+        declareAttackersAndPrepareBlockers(player1, List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 }

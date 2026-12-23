@@ -194,6 +194,27 @@ class InputCompletionServiceTest {
         assertThat(happened).containsExactly("Words of Wind's draw replacement", "draw", "Divination");
     }
 
+    @Test
+    @DisplayName("Cards waiting to be ordered for a library's bottom are ordered before the resolution goes on, whatever is on the stack")
+    void queuedBottomOrderDoesNotWaitForAnEmptyStack() {
+        var warpWorldService = mock(com.github.laxika.magicalvibes.service.WarpWorldService.class);
+        ReflectionTestUtils.setField(service, "warpWorldService", warpWorldService);
+        gameData.stack.add(new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), playerId, "Divination",
+                new java.util.ArrayList<>()));
+        gameData.pendingLibraryBottomReorders.add(new com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest(
+                playerId, List.of(new Card(), new Card())));
+        doAnswer(invocation -> {
+            gameData.interaction.beginInteraction(new PendingInteraction.LibraryReorder(playerId,
+                    gameData.pendingLibraryBottomReorders.pollFirst().cards(), true, playerId, "Order"));
+            return null;
+        }).when(warpWorldService).beginNextPendingLibraryBottomReorder(gameData);
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        verify(warpWorldService).beginNextPendingLibraryBottomReorder(gameData);
+        verifyNoInteractions(playerInputService, turnProgressionService, effectResolutionService);
+    }
+
     @Mock private PlayerInputService playerInputService;
     @Mock private TurnProgressionService turnProgressionService;
     @Mock private StateBasedActionService stateBasedActionService;

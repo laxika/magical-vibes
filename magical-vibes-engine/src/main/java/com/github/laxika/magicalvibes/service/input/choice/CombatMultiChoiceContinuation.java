@@ -4,16 +4,18 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
-import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -22,12 +24,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Attacking and blocking creatures chosen around combat:
@@ -121,22 +122,22 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
 
     private void returnToHand(GameData gameData, UUID playerId, List<UUID> permanentIds) {
         String playerName = gameData.playerIdToName.get(playerId);
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent == null) {
-                continue;
+        List<Permanent> returning = permanentIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull).toList();
+        permanentRemovalService.removeTogether(gameData, returning, () -> {
+            for (Permanent permanent : returning) {
+                permanentRemovalService.removePermanentToHand(gameData, permanent);
+                gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ", permanent.getCard(),
+                        " to hand."));
             }
-            permanentRemovalService.removePermanentToHand(gameData, permanent);
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " returns ", permanent.getCard(),
-                    " to hand."));
-        }
+        });
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     /**
      * Adds this owner's answer to the earlier ones and asks the next owner; once none is left, puts every chosen
-     * creature on top of its owner's library and the rest on the bottom (several of one owner's on the bottom are
-     * ordered by that owner afterwards).
+     * creature on top of its owner's library and the rest on the bottom, all as one event (several of one owner's on
+     * the bottom are then ordered by that owner).
      */
     private Epilogue putAttackingCreaturesOnLibrary(GameData gameData, List<UUID> topCreatureIds,
                                                     MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary context) {
@@ -154,32 +155,49 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
             return Epilogue.NONE;
         }
 
-        for (UUID creatureId : topIds.reversed()) {
-            Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-            if (creature != null && permanentRemovalService.removePermanentToLibraryTop(gameData, creature)) {
-                gameLogService.append(gameData,
-                        GameLog.cardThen(creature.getCard(), " is put on top of its owner's library."));
-            }
-        }
-        Map<UUID, List<Card>> bottomCardsByOwner = new LinkedHashMap<>();
-        for (UUID creatureId : bottomIds) {
-            Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-            UUID ownerId = creature == null ? null : putAttackingCreaturesOnLibraryHandler.ownerId(gameData, creature);
-            if (creature != null && permanentRemovalService.removePermanentToLibraryBottom(gameData, creature)) {
-                bottomCardsByOwner.computeIfAbsent(ownerId, ignored -> new ArrayList<>()).add(creature.getCard());
-                gameLogService.append(gameData,
-                        GameLog.cardThen(creature.getCard(), " is put on the bottom of its owner's library."));
-            }
-        }
-        for (var ownerEntry : bottomCardsByOwner.entrySet()) {
-            if (ownerEntry.getValue().size() < 2) continue;
-            Set<UUID> cardIds = ownerEntry.getValue().stream().map(Card::getId).collect(Collectors.toSet());
-            gameData.playerDecks.get(ownerEntry.getKey()).removeIf(card -> cardIds.contains(card.getId()));
-            gameData.pendingLibraryBottomReorders.add(
-                    new LibraryBottomReorderRequest(ownerEntry.getKey(), List.copyOf(ownerEntry.getValue())));
-        }
+        List<Permanent> toTop = topIds.reversed().stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull).toList();
+        List<Permanent> toBottom = bottomIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id)).filter(Objects::nonNull).toList();
+        List<Card> bottomCards = toBottom.stream()
+                .flatMap(creature -> creature.cardsLeavingBattlefield().stream()).toList();
+        permanentRemovalService.removeTogether(gameData, Stream.concat(toTop.stream(), toBottom.stream()).toList(),
+                () -> {
+                    for (Permanent creature : toTop) {
+                        if (permanentRemovalService.removePermanentToLibraryTop(gameData, creature)) {
+                            gameLogService.append(gameData,
+                                    GameLog.cardThen(creature.getCard(), " is put on top of its owner's library."));
+                        }
+                    }
+                    for (Permanent creature : toBottom) {
+                        if (permanentRemovalService.removePermanentToLibraryBottom(gameData, creature)) {
+                            gameLogService.append(gameData, GameLog.cardThen(creature.getCard(),
+                                    " is put on the bottom of its owner's library."));
+                        }
+                    }
+                });
+        queueBottomOrders(gameData, bottomCards);
         permanentRemovalService.removeOrphanedAuras(gameData);
         return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+    }
+
+    /**
+     * Has each owner of two or more of {@code cards} that reached the bottom of their library arrange them there
+     * (CR 401.4), in APNAP order. One that went elsewhere (a token, a card exiled instead) isn't among them. The cards
+     * stay in the library meanwhile, and the epilogue asks before the resolution goes on, whatever is on the stack.
+     */
+    private void queueBottomOrders(GameData gameData, List<Card> cards) {
+        for (UUID ownerId : SubjectResolutionService.apnapOrder(gameData)) {
+            List<Card> library = gameData.playerDecks.getOrDefault(ownerId, List.of());
+            List<Card> arrived = cards.stream()
+                    .filter(card -> library.stream().anyMatch(inLibrary -> inLibrary.getId().equals(card.getId())))
+                    .toList();
+            if (arrived.size() > 1) {
+                gameData.pendingInteractions.addLast(new PendingInteraction.LibraryReorder(ownerId, arrived, true,
+                        ownerId, "Put these cards on the bottom of your library in any order (first chosen will be "
+                        + "closest to the top).", 0, null, false, false, Zone.LIBRARY, null));
+            }
+        }
     }
 
     private void restrictAttackersNextTurn(GameData gameData, List<UUID> permanentIds,

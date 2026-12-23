@@ -253,6 +253,12 @@ public class InputCompletionService {
             interactionHandlerRegistry.begin(gameData, queuedMergedOrder);
             return;
         }
+        // Cards waiting to be ordered for the bottom of a library are out of it until then, so they are ordered as part
+        // of the resolution, whatever is on the stack (CR 401.4). Warp World orders its own once its Auras are placed.
+        if (!gameData.pendingLibraryBottomReorders.isEmpty() && gameData.warpWorldOperation.sourceName == null) {
+            warpWorldService.beginNextPendingLibraryBottomReorder(gameData);
+            if (gameData.interaction.isAwaitingInput()) return;
+        }
         var queuedManaChoice = gameData.pendingInteractions.stream()
                 .filter(pending -> pending instanceof PendingInteraction.ColorChoice choice
                         && !(choice.context() instanceof ChoiceContext.RegenerationShieldChoice))

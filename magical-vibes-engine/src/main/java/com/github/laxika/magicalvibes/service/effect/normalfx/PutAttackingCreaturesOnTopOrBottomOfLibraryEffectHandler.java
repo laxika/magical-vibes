@@ -9,9 +9,11 @@ import com.github.laxika.magicalvibes.model.effect.PutAttackingCreaturesOnTopOrB
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,6 +40,10 @@ public class PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler implements
                 attackingCreatureIds.add(permanent.getId());
             }
         });
+        // Owners choose in APNAP order (CR 101.4).
+        List<UUID> apnap = SubjectResolutionService.apnapOrder(gameData);
+        attackingCreatureIds.sort(Comparator.comparingInt(creatureId ->
+                apnap.indexOf(ownerId(gameData, gameQueryService.findPermanentById(gameData, creatureId)))));
 
         beginNextChoice(gameData, entry.getCard().getName(), attackingCreatureIds, List.of(), List.of());
     }
