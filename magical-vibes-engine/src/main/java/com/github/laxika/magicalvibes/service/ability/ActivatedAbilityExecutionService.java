@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.ability;
 
-import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -115,7 +114,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
@@ -380,10 +378,6 @@ public class ActivatedAbilityExecutionService {
         boolean artifactSource = activatedPermanentControllerId != null
                 && gameQueryService.isArtifact(gameData, permanent);
 
-        // Read before the costs are paid: a source that leaves paying one takes its text changes with it (CR 400.7).
-        List<TextReplacement> textReplacements = TextChangeTransformer.inOrder(
-                gameData.textReplacements(permanent.getId()), TextChangeTransformer.globalColorWordReplacements(gameData));
-
         UUID effectiveTargetId = targetId;
         if (effectiveTargetId == null && (targetIds == null || targetIds.isEmpty()) && targetZone == null) {
             boolean capturesAttachedPermanent = (permanent.getCard().isAura()
@@ -542,7 +536,7 @@ public class ActivatedAbilityExecutionService {
         log.info("Game {} - {} activates {}'s ability", gameData.id, player.getUsername(), permanent.getCard().getName());
 
         List<CardEffect> snapshotEffects = snapshotEffects(gameData, abilityEffects, permanent, ability,
-                activatedPermanentControllerId, textReplacements);
+                activatedPermanentControllerId);
         snapshotEffects = snapshotActivationCountConditions(gameData, permanent, snapshotEffects);
         if (chosenCostPermanentIds != null && !chosenCostPermanentIds.isEmpty()) {
             // "That land" (Benthic Explorers): the land this activation's cost untapped.
@@ -702,8 +696,7 @@ public class ActivatedAbilityExecutionService {
                         costResults.discardedCard(), exiledCostCardSnapshot, costResults.exiledCardIds(),
                         // The source of the damage of an ability an Equipment grants is that Equipment when a cost
                         // sacrificed or unattached it ("The source of the damage is Blazing Torch").
-                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment(),
-                        textReplacements));
+                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment()));
         if (!costResults.milledCards().isEmpty()) {
             abilityEntry.setCardsMilledAsActivationCost(costResults.milledCards());
         }
@@ -824,11 +817,9 @@ public class ActivatedAbilityExecutionService {
 
     private List<CardEffect> snapshotEffects(GameData gameData, List<CardEffect> abilityEffects,
                                              Permanent permanent, ActivatedAbility ability,
-                                             UUID activatedPermanentControllerId,
-                                             List<TextReplacement> textReplacements) {
+                                             UUID activatedPermanentControllerId) {
         List<CardEffect> snapshotEffects = new ArrayList<>();
-        for (CardEffect printedEffect : abilityEffects) {
-            CardEffect effect = TextChangeTransformer.transform(printedEffect, textReplacements);
+        for (CardEffect effect : abilityEffects) {
             if (effect instanceof CostEffect) {
                 continue;
             }

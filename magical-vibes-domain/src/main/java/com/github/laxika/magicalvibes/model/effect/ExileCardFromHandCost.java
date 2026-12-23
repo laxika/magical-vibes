@@ -24,7 +24,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * @param genericReductionPerCard with {@link Form#ANY_NUMBER}, the generic mana each exiled card takes off the
  *                                spell's cost
  */
-public record ExileCardFromHandCost(CardPredicate predicate, String label, int count, boolean imprintOnSource,
+public record ExileCardFromHandCost(CardPredicate predicate, @RulesTextLabel String label, int count, boolean imprintOnSource,
                                     Form form, int genericReductionPerCard) implements HandCardCost {
 
     /** How many matching hand cards the cost exiles. */

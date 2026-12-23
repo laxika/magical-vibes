@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                       spell's resolution {@code xValue}
  * @param randomSelection when true, the cards are selected at random instead of by the caster
  */
-public record DiscardXCardsCost(CardPredicate predicate, String label, boolean trackManaValue,
+public record DiscardXCardsCost(CardPredicate predicate, @RulesTextLabel String label, boolean trackManaValue,
                                 boolean randomSelection)
         implements HandCardCost {
 

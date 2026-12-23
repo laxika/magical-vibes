@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                         effects can inspect it at resolution via the {@code ImprintedCardMatches}
  *                         condition ("If the discarded card was a Zombie card" — Necromancer's Stockpile)
  */
-public record DiscardCardTypeCost(CardPredicate predicate, String label, boolean manaValueEqualsX, int count,
+public record DiscardCardTypeCost(CardPredicate predicate, @RulesTextLabel String label, boolean manaValueEqualsX, int count,
                                   boolean sameName, boolean trackManaValue, boolean imprintOnSource)
         implements HandCardCost {
 

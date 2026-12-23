@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.service.ability;
 
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
-import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -264,7 +262,6 @@ public class AbilityStackEntryFactory {
      * @param exiledCardIds          the cards its graveyard-exile cost exiled that its effects read
      * @param damageSourceCard       the card that is the source of its damage when it isn't the permanent (the
      *                               sacrificed or unattached Equipment), or {@code null}
-     * @param textReplacements       the text changes the ability was activated with, which its effects already show
      */
     record PermanentActivation(Permanent permanent, UUID controllerId, UUID sourceControllerId,
                                ActivatedAbility ability, List<CardEffect> effects, int xValue, UUID targetId,
@@ -272,8 +269,7 @@ public class AbilityStackEntryFactory {
                                boolean nonTargeting, List<UUID> chosenCostPermanentIds,
                                Permanent sacrificedSourceSnapshot, List<UUID> sacrificedAttachedEquipmentIds,
                                List<UUID> sacrificedCardIds, Card discardedCardSnapshot,
-                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, Card damageSourceCard,
-                               List<TextReplacement> textReplacements) {
+                               Card exiledCostCardSnapshot, List<UUID> exiledCardIds, Card damageSourceCard) {
     }
 
     /**
@@ -295,11 +291,8 @@ public class AbilityStackEntryFactory {
         }
         List<UUID> targetIds = activation.targetIds() != null ? activation.targetIds() : List.of();
         // The ability keeps the text it was activated with, whatever happens to its source (CR 602.2a, 113.7a).
-        TargetFilter targetFilter = TextChangeTransformer.transformTargetFilter(
-                ability.getTargetFilter(), activation.textReplacements());
-        List<TargetFilter> slotFilters = ability.getMultiTargetFilters().stream()
-                .map(filter -> TextChangeTransformer.transformTargetFilter(filter, activation.textReplacements()))
-                .toList();
+        TargetFilter targetFilter = ability.getTargetFilter();
+        List<TargetFilter> slotFilters = ability.getMultiTargetFilters();
         boolean mixedBattlefieldAndGraveyardTargets = targetZone == null && targetId == null && !targetIds.isEmpty()
                 && slotFilters.stream().anyMatch(GraveyardCardPredicateTargetFilter.class::isInstance);
         // Graveyard-card targets are target card ids, for the graveyard handlers to find and fizzle one by one.

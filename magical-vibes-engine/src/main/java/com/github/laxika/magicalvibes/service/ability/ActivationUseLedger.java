@@ -222,7 +222,7 @@ public class ActivationUseLedger {
 
     private static int indexOfIdentity(List<ActivatedAbility> abilities, ActivatedAbility ability) {
         for (int i = 0; i < abilities.size(); i++) {
-            if (abilities.get(i) == ability) {
+            if (abilities.get(i).asPrinted() == ability.asPrinted()) {
                 return i;
             }
         }

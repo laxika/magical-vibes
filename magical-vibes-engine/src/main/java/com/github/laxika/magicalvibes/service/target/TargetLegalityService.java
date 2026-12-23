@@ -1331,9 +1331,7 @@ public class TargetLegalityService {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
                 predicateEvaluationService.validateTargetFilter(
-                        TextChangeTransformer.transformTargetFilter(ability.getTargetFilter(),
-                                abilitySourceTextReplacements(gameData,
-                                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()))),
+                        ability.getTargetFilter(),
                         target,
                         abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue)
                                 .withTriggeringPlayerId(triggeringPlayerId));
@@ -4733,20 +4731,6 @@ public class TargetLegalityService {
                 .anyMatch(GainControlOfTargetEffect::opponentChoosesTarget)
                 && !entry.getOpponentChosenTargetPlayerId().equals(
                 gameQueryService.findPermanentController(gameData, targetId));
-    }
-
-    /**
-     * The text changes an activated ability's target restriction is read through: those made to its
-     * source permanent (Spectral Shift on Vedalken Shackles), then any global color-word change.
-     */
-    private List<TextReplacement> abilitySourceTextReplacements(GameData gameData, UUID sourcePermanentId) {
-        List<TextReplacement> global = TextChangeTransformer.globalColorWordReplacements(gameData);
-        Permanent source = sourcePermanentId == null ? null
-                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (source == null || gameData.textReplacements(source.getId()).isEmpty()) {
-            return global;
-        }
-        return TextChangeTransformer.inOrder(gameData.textReplacements(source.getId()), global);
     }
 
     /**

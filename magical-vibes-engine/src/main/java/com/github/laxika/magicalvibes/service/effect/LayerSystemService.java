@@ -3194,7 +3194,7 @@ public class LayerSystemService {
                     applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances, deferredGrants);
                 });
         applyDeferredGrants(gameData, Long.MAX_VALUE, slots, slotsById, board, instances, deferredGrants);
-        applyLoyaltyAbilitySharing(slots, board);
+        applyLoyaltyAbilitySharing(gameData, slots, board);
     }
 
     /**
@@ -3283,7 +3283,7 @@ public class LayerSystemService {
      * effects, so it is applied after every other grant, from a snapshot of each source's abilities
      * taken before any sharing so that two sharing sources do not feed each other.
      */
-    private void applyLoyaltyAbilitySharing(List<PermanentSlot> slots, LayeredBoardState board) {
+    private void applyLoyaltyAbilitySharing(GameData gameData, List<PermanentSlot> slots, LayeredBoardState board) {
         Map<PermanentSlot, List<ActivatedAbility>> shared = new java.util.LinkedHashMap<>();
         for (PermanentSlot source : slots) {
             CharacteristicState sourceState = board.states().get(source.permanent().getId());
@@ -3294,7 +3294,7 @@ public class LayerSystemService {
                 continue;
             }
             List<ActivatedAbility> abilities = new ArrayList<>();
-            for (ActivatedAbility ability : source.permanent().getCard().getActivatedAbilities(Zone.BATTLEFIELD)) {
+            for (ActivatedAbility ability : TextChangeTransformer.readActivatedAbilities(gameData, source.permanent())) {
                 if (ability.getLoyaltyCost() != null || ability.isVariableLoyaltyCost()) {
                     abilities.add(ability);
                 }

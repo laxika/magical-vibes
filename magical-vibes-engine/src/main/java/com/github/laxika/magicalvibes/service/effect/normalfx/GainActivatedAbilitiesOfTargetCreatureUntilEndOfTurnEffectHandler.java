@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfTargetCreatureUntilEndOfTurnEffect;
@@ -45,7 +45,7 @@ public class GainActivatedAbilitiesOfTargetCreatureUntilEndOfTurnEffectHandler i
         if (staticBonus.losesAllAbilities() || target.isFaceDown()) {
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         } else {
-            abilities.addAll(target.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
+            abilities.addAll(TextChangeTransformer.readActivatedAbilities(gameData, target));
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         }
         abilities.addAll(gameQueryService.missingIntrinsicManaAbilities(gameData, target, abilities));

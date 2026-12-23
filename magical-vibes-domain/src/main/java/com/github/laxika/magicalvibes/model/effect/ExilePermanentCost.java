@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param trackWithSource when true, cards exiled for this cost are tracked with the ability's source
  * @param trackExiledCard when true, the exact exiled card is snapshotted for a later effect
  */
-public record ExilePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
+public record ExilePermanentCost(PermanentPredicate filter, @RulesTextLabel String description, boolean excludeSource,
                                  boolean trackExiledManaValue, boolean trackWithSource,
                                  boolean trackExiledCard) implements CostEffect {
 

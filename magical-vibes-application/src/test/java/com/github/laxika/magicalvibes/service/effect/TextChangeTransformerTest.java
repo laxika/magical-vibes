@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.trigger.PlayerRelation;
+import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
@@ -8,6 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.SpecializeEffect;
 import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -233,12 +238,12 @@ class TextChangeTransformerTest {
         SpellFilter filter = SpellFilter.ANY.withSpell(new CardColorPredicate(CardColor.BLACK)).withNthThisTurn(2);
         TextReplacement blueToRed = new TextReplacement("blue", "red", false, 0L);
 
-        assertThat(TextChangeTransformer.transformSpellFilter(filter, List.of(BLACK_TO_BLUE), List.of(blueToRed)))
+        assertThat(readSpellFilter(filter, List.of(BLACK_TO_BLUE), List.of(blueToRed)))
                 .isEqualTo(SpellFilter.ANY.withSpell(new CardColorPredicate(CardColor.RED)).withNthThisTurn(2));
         // A timestamped own change made after the global rewrite applies after it (CR 613.7).
         TextReplacement laterRedToGreen = new TextReplacement("red", "green", false, 2L);
         TextReplacement globalBlackToRed = new TextReplacement("black", "red", false, 1L);
-        assertThat(TextChangeTransformer.transformSpellFilter(filter, List.of(laterRedToGreen),
+        assertThat(readSpellFilter(filter, List.of(laterRedToGreen),
                 List.of(globalBlackToRed)))
                 .isEqualTo(SpellFilter.ANY.withSpell(new CardColorPredicate(CardColor.GREEN)).withNthThisTurn(2));
     }
@@ -248,10 +253,19 @@ class TextChangeTransformerTest {
     void untouchedSpellFilterKeepsIdentity() {
         SpellFilter red = SpellFilter.ANY.withSpell(new CardColorPredicate(CardColor.RED));
 
-        assertThat(TextChangeTransformer.transformSpellFilter(red, List.of(BLACK_TO_BLUE, MOUNTAIN_TO_ISLAND),
+        assertThat(readSpellFilter(red, List.of(BLACK_TO_BLUE, MOUNTAIN_TO_ISLAND),
                 List.of())).isSameAs(red);
-        assertThat(TextChangeTransformer.transformSpellFilter(SpellFilter.ANY, List.of(BLACK_TO_BLUE), List.of()))
+        assertThat(readSpellFilter(SpellFilter.ANY, List.of(BLACK_TO_BLUE), List.of()))
                 .isSameAs(SpellFilter.ANY);
+    }
+
+    /** {@code filter} as a cast trigger with it reads after the replacements. */
+    private static SpellFilter readSpellFilter(SpellFilter filter, List<TextReplacement> own,
+                                               List<TextReplacement> global) {
+        TriggeredAbility ability = new TriggeredAbility(
+                new SpellTrigger(SpellTrigger.SpellEvent.CAST, PlayerRelation.YOU, filter), new GainLifeEffect(1));
+        TriggeredAbility read = TextChangeTransformer.transformTriggeredAbility(ability, own, global);
+        return ((SpellTrigger) read.conditions().getFirst().trigger()).filter();
     }
 
     @Test
@@ -455,5 +469,39 @@ class TextChangeTransformerTest {
 
         assertThat(rewritten).isNotSameAs(boundSecond);
         assertThat(card.getEffectTargetIndex(rewritten)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An activated ability's cost, target and restriction are rewritten, and it is traced to the printed one")
+    void activatedAbilityIsRewritten() {
+        PermanentHasSubtypePredicate mountain = new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN);
+        PermanentHasSubtypePredicate island = new PermanentHasSubtypePredicate(CardSubtype.ISLAND);
+        ActivatedAbility printed = new ActivatedAbility(true, null,
+                List.of(new SacrificePermanentCost(mountain, "Sacrifice a Mountain"), new GainLifeEffect(1)),
+                "{T}, Sacrifice a Mountain: You gain 1 life.",
+                new PermanentPredicateTargetFilter(mountain, "Target must be a Mountain"))
+                .withRequiredControlledPermanents(mountain, 1, "Mountain");
+
+        ActivatedAbility read = TextChangeTransformer.transformActivatedAbilities(
+                List.of(printed), List.of(MOUNTAIN_TO_ISLAND)).getFirst();
+
+        assertThat(read.getEffects()).containsExactly(
+                new SacrificePermanentCost(island, "Sacrifice a Island"), new GainLifeEffect(1));
+        assertThat(((PermanentPredicateTargetFilter) read.getTargetFilter()).predicate()).isEqualTo(island);
+        assertThat(read.getRequiredControlledPermanentPredicate()).isEqualTo(island);
+        assertThat(read.getRequiredControlledPermanentDescription()).isEqualTo("Island");
+        assertThat(read.isRequiresTap()).isTrue();
+        assertThat(read.asPrinted()).isSameAs(printed);
+        assertThat(printed.asPrinted()).isSameAs(printed);
+    }
+
+    @Test
+    @DisplayName("An activated ability without the replaced word is returned as the same instance")
+    void activatedAbilityWithoutTheWordIsUnchanged() {
+        ActivatedAbility printed = new ActivatedAbility(true, null, List.of(new GainLifeEffect(1)),
+                "{T}: You gain 1 life.");
+
+        assertThat(TextChangeTransformer.transformActivatedAbilities(List.of(printed), List.of(MOUNTAIN_TO_ISLAND)))
+                .containsExactly(printed);
     }
 }

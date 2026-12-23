@@ -33,7 +33,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * @param anyNumber                   whether any number of matching permanents the payer controls are returned instead
  *                                    of {@code count} (which is then 1); a spell's additional cost only
  */
-public record ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
+public record ReturnPermanentToHandCost(PermanentPredicate filter, @RulesTextLabel String description, boolean anyController,
                                         int count, boolean tracksReturnedPermanent, boolean anyNumber)
         implements CostEffect {
 

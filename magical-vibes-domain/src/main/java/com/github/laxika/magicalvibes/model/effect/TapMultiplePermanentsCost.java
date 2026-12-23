@@ -33,7 +33,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *                      fires the source's "whenever ... becomes stationed" abilities
  */
 public record TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate filter, boolean excludeSource,
-                                        boolean tracksChosenPermanents, String description, boolean station)
+                                        boolean tracksChosenPermanents, @RulesTextLabel String description,
+                                        boolean station)
         implements CostEffect {
 
     public TapMultiplePermanentsCost(DynamicAmount count, PermanentPredicate filter, boolean excludeSource,

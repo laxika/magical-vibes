@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -86,12 +86,12 @@ public class GainActivatedAbilitiesOfOwnCreaturesSelfEffectHandler implements St
                 && gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         } else if (staticBonus.losesAllNonManaAbilities()) {
-            abilities.addAll(permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
+            abilities.addAll(TextChangeTransformer.readActivatedAbilities(gameData, permanent).stream()
                     .filter(ActivatedAbility::isManaAbility)
                     .toList());
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         } else {
-            abilities.addAll(permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
+            abilities.addAll(TextChangeTransformer.readActivatedAbilities(gameData, permanent));
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         }
         abilities.addAll(gameQueryService.missingIntrinsicManaAbilities(gameData, permanent, abilities));

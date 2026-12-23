@@ -9327,35 +9327,6 @@ trigger resolved".
 
 ---
 
-## 473. Changing the text of a permanent whose activation cost names a creature type, such as Goblin Sledder, doesn't change what the cost requires
-
-**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
-
-Goblin Sledder (ONS 209) says "Sacrifice a Goblin: Target creature gets +1/+1 until end of turn." Artificial Evolution
-(ONS 67) says "Change the text of target spell or permanent by replacing all instances of one creature type with
-another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature
-type word used as a creature type (CR 612.2). The activation cost is everything before the colon (CR 602.1a), so it is
-part of that text. If Goblin is changed to Elf on Goblin Sledder, its cost must be "Sacrifice an Elf", which Elvish
-Warrior or the Sledder itself, now an Elf, can pay.
-
-The engine still asks for a Goblin. The cost is a SacrificePermanentCost with a PermanentHasSubtypePredicate(GOBLIN),
-and SacrificePermanentCostHandler finds its candidates with that printed filter. In the activation code only
-ActivatedAbilityExecutionService.snapshotEffects passes the ability's effects through TextChangeTransformer.transform.
-It runs for the effects put on the stack and skips every CostEffect. The private TextChangeTransformer.apply(CardEffect,
-Substitution) also has no case for SacrificePermanentCost and would return it unchanged. With only Elves on the
-battlefield, the changed Sledder's ability therefore can't be activated at all. Other costs that name a creature type,
-land type or color are not rewritten either.
-
-The likely fix is to read the activated ability through its source's text changes once, before its costs are checked,
-offered and paid, and to add cases to TextChangeTransformer.apply for SacrificePermanentCost and the other cost records
-that hold a permanent or card predicate. The cost's description text, used in the prompts, should follow the changed
-word as well.
-
-The failing test is in ArtificialEvolutionTest: "Goblin Sledder changed from Goblin to Elf has an Elf sacrificed for its
-cost". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 474. Arvinox, the Mind Flail and many Theros Gods lose every card type except enchantment, not just creature, while their "isn't a creature" ability applies
 
 **Found:** 2026-12-22, card review of SLD 340 (Arvinox, the Mind Flail).

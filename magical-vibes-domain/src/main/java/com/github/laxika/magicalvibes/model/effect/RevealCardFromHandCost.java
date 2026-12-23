@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * Additional cast cost that reveals a matching card from the caster's hand without moving it.
  * The revealed card's mana value or power can optionally be snapshotted into the spell's X value.
  */
-public record RevealCardFromHandCost(CardPredicate predicate, String label, boolean trackManaValue,
+public record RevealCardFromHandCost(CardPredicate predicate, @RulesTextLabel String label, boolean trackManaValue,
                                      boolean trackPower, boolean optional) implements CostEffect {
 
     public RevealCardFromHandCost(CardPredicate predicate, String label) {

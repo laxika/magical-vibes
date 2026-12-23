@@ -46,7 +46,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param requireAtLeastOne        with {@link Form#X}, whether the announced X must be at least one ("X can't be 0",
  *                                 "one or more artifacts")
  */
-public record SacrificePermanentCost(PermanentPredicate filter, String description, boolean excludeSource,
+public record SacrificePermanentCost(PermanentPredicate filter, @RulesTextLabel String description, boolean excludeSource,
                                      boolean trackSacrificedPower,
                                      boolean trackSacrificedManaValue,
                                      boolean trackSacrificedToughness,

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.m.MagicalHack;
 import com.github.laxika.magicalvibes.cards.a.ArcticFoxes;
 import com.github.laxika.magicalvibes.cards.d.DireWolves;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -309,5 +312,31 @@ class WitheringWispsTest extends BaseCardTest {
 
     private void addSnowSwamp(Player player) {
         harness.addToBattlefield(player, new SnowCoveredSwamp());
+    }
+
+    @Test
+    @DisplayName("Changing Swamp to Island caps the activations by snow Islands and keeps counting the earlier ones")
+    @CardUsed(MagicalHack.class)
+    void textChangeAppliesToTheActivationCap() {
+        Permanent wisps = harness.addToBattlefieldAndReturn(player1, new WitheringWisps());
+        addSnowSwamp(player1);
+        harness.addToBattlefield(player1, new SnowCoveredIsland());
+        harness.addToBattlefield(player1, new SnowCoveredIsland());
+        harness.addToBattlefield(player2, new DireWolves());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new MagicalHack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, wisps.getId());
+        harness.handleListChoice(player1, "SWAMP");
+        harness.handleListChoice(player1, "ISLAND");
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

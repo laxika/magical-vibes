@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -13,9 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.NotRulesText;
 import com.github.laxika.magicalvibes.model.effect.RulesTextLabel;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
-import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.SpellFilter;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.lang.reflect.Constructor;
@@ -156,17 +156,6 @@ public final class TextChangeTransformer {
     }
 
     /**
-     * Applies an object's own text replacements and any global color-word change, in the order
-     * {@link #transform(CardEffect, List, List)} applies them, to the spell a cast trigger's filter asks for ("whenever
-     * you cast a blue spell"), returning the same instance when no replacement changes it.
-     */
-    public static SpellFilter transformSpellFilter(SpellFilter filter, List<TextReplacement> own,
-                                                   List<TextReplacement> global) {
-        CardPredicate spell = applyAll(filter.spell(), inOrder(own, global));
-        return spell == filter.spell() ? filter : filter.withSpell(spell);
-    }
-
-    /**
      * {@code ability}, a triggered ability of a permanent, read through the permanent's own text replacements and any
      * global color-word change ({@link #transform(CardEffect, List, List)}'s order): what its trigger conditions watch
      * ("whenever a Beast enters", "when you control no Islands", CR 612.1), its options' conditions, its effects and its
@@ -198,6 +187,26 @@ public final class TextChangeTransformer {
                 globalColorWordReplacements(gameData));
         return replacements.isEmpty() ? abilities
                 : abilities.stream().map(ability -> applyAll(ability, replacements)).toList();
+    }
+
+    /**
+     * {@code abilities}, activated abilities of the same object's own text, as they read after {@code replacements}:
+     * their costs, targets and restrictions as well as their effects (CR 602.1a, 612.1).
+     */
+    public static List<ActivatedAbility> transformActivatedAbilities(List<ActivatedAbility> abilities,
+                                                                     List<TextReplacement> replacements) {
+        return abilities.isEmpty() || replacements.isEmpty() ? abilities : applyAll(abilities, replacements);
+    }
+
+    /**
+     * The activated abilities {@code permanent}'s own card gives it on the battlefield, as its text now reads: with the
+     * text changes made to it and any global color-word change, in the printed order. An ability granted to it isn't part
+     * of its text, so those changes never apply to it (CR 612.3).
+     */
+    public static List<ActivatedAbility> readActivatedAbilities(GameData gameData, Permanent permanent) {
+        List<ActivatedAbility> printed = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
+        return printed.isEmpty() ? printed : transformActivatedAbilities(printed,
+                inOrder(gameData.textReplacements(permanent.getId()), globalColorWordReplacements(gameData)));
     }
 
     /**
@@ -304,7 +313,9 @@ public final class TextChangeTransformer {
      * {@code value} with the words of {@code substitution} changed wherever it holds them: an effect, and every amount,
      * condition, filter, subject and wrapped effect inside it, is a record, so its color, subtype and landwalk keyword
      * components are read through the change and the record made again when one differs. Collections are read element by
-     * element. Any other object (a card, a function, an activated ability) is returned as it is.
+     * element. An activated ability (one
+     * of the object's own, or one its text quotes) is read part by part ({@link ActivatedAbility#withChangedText}). Any
+     * other object (a card, a function) is returned as it is.
      */
     @SuppressWarnings("unchecked")
     private static <T> T apply(T value, Substitution substitution) {
@@ -317,6 +328,8 @@ public final class TextChangeTransformer {
             case Set<?> set -> applyToElements(set, substitution);
             case Map<?, ?> map -> applyToEntries(map, substitution);
             case Record record -> applyToComponents(record, substitution);
+            case ActivatedAbility ability -> ability.withChangedText(part -> part instanceof String text
+                    ? replaceWords(text, substitution) : apply(part, substitution));
             default -> value;
         };
     }

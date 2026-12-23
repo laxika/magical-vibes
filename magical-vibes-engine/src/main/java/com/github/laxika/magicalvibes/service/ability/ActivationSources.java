@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
@@ -143,7 +144,7 @@ public class ActivationSources {
 
     /**
      * Returns the complete list of activated abilities currently available on a permanent: its own
-     * printed abilities (unless it has lost all abilities, and minus any it has lost individually
+     * printed abilities, as its text now reads (unless it has lost all abilities, and minus any it has lost individually
      * via "loses this ability"), abilities granted by static effects,
      * and temporary/until-next-turn abilities. The list order defines the {@code abilityIndex}
      * used by {@code activateAbility}. Printed abilities that function only in another zone (CR 113.6b:
@@ -153,7 +154,7 @@ public class ActivationSources {
      */
     public List<ActivatedAbility> battlefieldAbilities(GameData gameData, Permanent permanent) {
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
-        List<ActivatedAbility> printed = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
+        List<ActivatedAbility> printed = TextChangeTransformer.readActivatedAbilities(gameData, permanent);
         List<ActivatedAbility> abilities;
         if (staticBonus.losesAllAbilities()
                 || gameQueryService.hasLostAllAbilities(gameData, permanent)
@@ -299,7 +300,11 @@ public class ActivationSources {
                 .findFirst()
                 .map(spell -> new ResolvedSource(source, spell.getCard(), null, spell, spell.getControllerId(),
                         spell.getOwnerId(), ActivationUseKey.ofCard(gameData, spell.getCard().getId(), Zone.STACK),
-                        spell.getCard().getActivatedAbilities(Zone.STACK)));
+                        TextChangeTransformer.transformActivatedAbilities(
+                                spell.getCard().getActivatedAbilities(Zone.STACK),
+                                TextChangeTransformer.inOrder(gameData.spellTextReplacements.getOrDefault(
+                                                spell.getCard().getId(), List.of()),
+                                        TextChangeTransformer.globalColorWordReplacements(gameData)))));
     }
 
     private static Optional<ResolvedSource> findLibraryCard(GameData gameData, ActivationSource.InLibrary source) {

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -353,7 +354,7 @@ public class GameActionAvailabilityService {
                 continue;
             }
             boolean own = ownBattlefield.contains(perm);
-            List<ActivatedAbility> abilities = perm.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
+            List<ActivatedAbility> abilities = TextChangeTransformer.readActivatedAbilities(gameData, perm);
             ActivationSources.ResolvedSource source = null;
             List<Integer> payable = new ArrayList<>();
             VirtualManaPool poolWithoutSource = null;

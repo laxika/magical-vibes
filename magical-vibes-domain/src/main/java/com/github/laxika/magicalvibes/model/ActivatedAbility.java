@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import lombok.AccessLevel;
+import java.util.function.UnaryOperator;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -265,6 +267,10 @@ public non-sealed class ActivatedAbility implements Ability {
      * cycling, the graveyard for unearth, the stack for Lightning Storm, exile for a card in exile.
      */
     private AbilityZones zones = AbilityZones.BATTLEFIELD;
+    /** The ability this one is with its text changed, or {@code null} for an ability no text change made. */
+    @Getter(AccessLevel.NONE)
+    private ActivatedAbility printedForm;
+
     public ActivatedAbility(boolean requiresTap, String manaCost, List<CardEffect> effects, String description) {
         this(requiresTap, manaCost, effects, description, null, null, null, null, List.of(), 1, 1, false, null, null, 0);
     }
@@ -381,10 +387,67 @@ public non-sealed class ActivatedAbility implements Ability {
         return copyWith(grantSourcePermanentId, maxActivationsPerTurn, List.copyOf(replacementEffects));
     }
 
+    /**
+     * This ability with its text changed (CR 612.1): {@code words} reads each part that may hold a color word, a land
+     * type or a creature type (its costs and effects, targets, activation restrictions and amounts, and the strings that
+     * repeat them to the players) and returns it with the word changed, or the same instance. The same ability when
+     * nothing changes, else a copy whose {@link #asPrinted()} is the ability it was made from.
+     */
+    @SuppressWarnings("unchecked")
+    public ActivatedAbility withChangedText(UnaryOperator<Object> words) {
+        List<CardEffect> newEffects = (List<CardEffect>) words.apply(effects);
+        TargetFilter newTargetFilter = (TargetFilter) words.apply(targetFilter);
+        List<TargetFilter> newMultiTargetFilters = (List<TargetFilter>) words.apply(multiTargetFilters);
+        CardSubtype newControlledSubtype = (CardSubtype) words.apply(requiredControlledSubtype);
+        ActivatedAbility copy = copyWith(grantSourcePermanentId, maxActivationsPerTurn, newEffects, newTargetFilter,
+                newMultiTargetFilters, newControlledSubtype);
+        copy.requiredControlledPermanentPredicate = (PermanentPredicate) words.apply(requiredControlledPermanentPredicate);
+        copy.requiredControlledPermanentDescription = (String) words.apply(requiredControlledPermanentDescription);
+        copy.opponentChosenTargetFilter = (TargetFilter) words.apply(opponentChosenTargetFilter);
+        copy.requiredGraveyardCardPredicate = (CardPredicate) words.apply(requiredGraveyardCardPredicate);
+        copy.requiredGraveyardCardDescription = (String) words.apply(requiredGraveyardCardDescription);
+        copy.activationCondition = (Condition) words.apply(activationCondition);
+        copy.activationConditionDescription = (String) words.apply(activationConditionDescription);
+        copy.maxActivationsPerTurnAmount = (DynamicAmount) words.apply(maxActivationsPerTurnAmount);
+        copy.maxActivationsPerTurnDescription = (String) words.apply(maxActivationsPerTurnDescription);
+        copy.dynamicMaxTargets = (DynamicAmount) words.apply(dynamicMaxTargets);
+        copy.maximumXValue = (DynamicAmount) words.apply(maximumXValue);
+        copy.xValueFromCardsInHandColor = (CardColor) words.apply(xValueFromCardsInHandColor);
+        copy.ninjutsuAttackerPredicate = (PermanentPredicate) words.apply(ninjutsuAttackerPredicate);
+        if (newEffects == effects && newTargetFilter == targetFilter && newMultiTargetFilters == multiTargetFilters
+                && newControlledSubtype == requiredControlledSubtype
+                && copy.requiredControlledPermanentPredicate == requiredControlledPermanentPredicate
+                && copy.opponentChosenTargetFilter == opponentChosenTargetFilter
+                && copy.requiredGraveyardCardPredicate == requiredGraveyardCardPredicate
+                && copy.activationCondition == activationCondition
+                && copy.maxActivationsPerTurnAmount == maxActivationsPerTurnAmount
+                && copy.dynamicMaxTargets == dynamicMaxTargets && copy.maximumXValue == maximumXValue
+                && copy.xValueFromCardsInHandColor == xValueFromCardsInHandColor
+                && copy.ninjutsuAttackerPredicate == ninjutsuAttackerPredicate) {
+            return this;
+        }
+        copy.printedForm = asPrinted();
+        return copy;
+    }
+
+    /** This ability as it was before every text change ({@link #withChangedText}): the one its card lists. */
+    public ActivatedAbility asPrinted() {
+        return printedForm != null ? printedForm : this;
+    }
+
     private ActivatedAbility copyWith(UUID sourcePermanentId, Integer maxActivations, List<CardEffect> replacementEffects) {
-        ActivatedAbility copy = new ActivatedAbility(requiresTap, manaCost, replacementEffects, description, targetFilter, loyaltyCost,
-                maxActivations, timingRestriction, multiTargetFilters, minTargets, maxTargets,
-                variableLoyaltyCost, sourcePermanentId, requiredControlledSubtype, requiredControlledSubtypeCount);
+        return copyWith(sourcePermanentId, maxActivations, replacementEffects, targetFilter, multiTargetFilters,
+                requiredControlledSubtype);
+    }
+
+    private ActivatedAbility copyWith(UUID sourcePermanentId, Integer maxActivations,
+                                      List<CardEffect> replacementEffects, TargetFilter replacementTargetFilter,
+                                      List<TargetFilter> replacementMultiTargetFilters,
+                                      CardSubtype replacementControlledSubtype) {
+        ActivatedAbility copy = new ActivatedAbility(requiresTap, manaCost, replacementEffects, description,
+                replacementTargetFilter, loyaltyCost, maxActivations, timingRestriction, replacementMultiTargetFilters,
+                minTargets, maxTargets, variableLoyaltyCost, sourcePermanentId, replacementControlledSubtype,
+                requiredControlledSubtypeCount);
         copy.minCardsInHandToActivate = this.minCardsInHandToActivate;
         copy.maxCardsInHandToActivate = this.maxCardsInHandToActivate;
         copy.activatableByAnyPlayer = this.activatableByAnyPlayer;

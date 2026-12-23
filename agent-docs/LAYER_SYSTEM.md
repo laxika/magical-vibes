@@ -355,36 +355,35 @@ effect plus the `original`, which keys `managedL4Effects`/`l4Contributions`/`man
 (b) `seedLegacyColorAndAbilityState` seeds the object's own printed protection with its
 replacements applied, plus protection tied to that object's chosen-as-enters color; (c)
 `applyTextChangesToPrintedSubtypes` applies replacements to the
-object's own printed basic land types at seed time — a Mind Bent Forest IS an Island, recorded
-in `landTypeOverrides` so the tap funnel produces the new mana color (CR 305.6); a later L4
-setter simply overwrites the entry; (d) both handler loops in
+object's own printed basic land types and creature types at seed time — a Mind Bent Forest IS an Island. Its mana
+comes from the types the state has (CR 305.6), so a dual land keeps the type that wasn't changed; no
+`landTypeOverrides` entry is made (that is for effects that set the type, CR 305.7); a spell on the stack reads its
+changed type line through `TextChangeTransformer.typeLineSubtypes`; (d) both handler loops in
 `GameQueryService.assembleStaticBonus` pass the transformed view to the legacy handlers (managed
 suppression still checks the original), so unmanaged outputs (7c boosts behind text-changed
 filters, self CDAs counting a text-changed land word) follow the rewritten text too;
-(e) the trigger pipeline (`EventAbilitySupport`, `ZoneChangeRequests`, and the step, attack and block listers through
-`TriggerIndex.textChangedPermanentAbilities`) transforms each battlefield triggered ability with the permanent's own and
-global replacements before matching, and `dispatchSpellWatch` a cast trigger's `SpellFilter`
-(`TextChangeTransformer.transformSpellFilter`, on `Triggers.youCastSpell().withFilter(...)`'s
-`CardColorPredicate`/`CardSubtypePredicate`, recursing through card AllOf/AnyOf/Not), so it
-follows the rewritten words (Glamerdye on Riverfall Mimic); (f)
+(e) the trigger pipeline (`TriggerIndex`'s listers, `EventAbilitySupport`, `SpellTriggers`, `EtbTriggerService`) reads each
+of the permanent's own triggered abilities through `TextChangeTransformer.readTriggeredAbility` before matching: its
+trigger conditions, options, effects and targets. A counter trigger keeps a changeable word ("a Human", "non-Hydra") in
+its `qualifier`, not in the filter that is part of `watchKey()`. An ability another object's effect granted isn't part
+of the permanent's text and isn't rewritten (CR 612.3), but a granting effect's own quoted ability is; (f)
 `TargetLegalityService`'s resolution-time target checks read a spell's target restrictions (on permanents, spells and
 cards) through its own `GameData.spellTextReplacements` (then the global change), so a text change
 made to a spell on the stack can make its target illegal (Glamerdye on Soul Reap). Those
 replacements, and `spellColorOverrides`, end when the spell is cast or leaves the stack without resolving
 (`GameData.endSpellChanges`, CR 400.7), and are carried onto the permanent a permanent spell becomes (CR 400.7a). A copy
 of the spell doesn't have them (`CopySupport`, CR 707.2). An activated ability keeps the text it was activated with
-(CR 602.2a, 113.7a): `ActivatedAbilityExecutionService` reads the source's changes before the costs are paid, and its
-stack entry stores the rewritten effects and target filters.
+(CR 602.2a, 113.7a): `ActivationSources` lists a permanent's own abilities as its text reads
+(`TextChangeTransformer.readActivatedAbilities`): costs, targets, restrictions and effects, so the activation and its
+stack entry use the rewritten ability throughout. `ActivatedAbility.asPrinted()` is the ability its uses this turn and
+"loses this ability" are recorded against.
 (g) `GameQueryService`'s card readers (`cardHasType`, `cardHasSupertype`, `cardHasSubtype`/`getCardSubtypes`,
 `getEffectiveCardColors`, `computeGrantedSubtypesForOwnedCreatureCard`) read a grant with a `cards` reach through its
 source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour.
 (h) `GameQueryService.getActiveStaticEffects` returns the active statics already rewritten, and a reader of a card's raw
-static effects (`BlockLegalityService`) passes them through `GameQueryService.asTextChanged`.
-Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gaps**: readers
-of `getCard().getStaticEffects()` that don't ask `asTextChanged` (`AttackLegalityService`), color/land-type words inside
-trigger conditions other than a cast trigger's spell filter and a state trigger's permanent filters
-(`TextChangeTransformer.transformTriggeredAbility`), the abilities an activation-watching
-abilities list reads (`SpellTriggers.activated` reads `permanentAbilities`), and an activated ability's costs.
+static effects (`BlockLegalityService`, `AttackLegalityService`, `CombatHelper`, the casting services) passes them through `GameQueryService.asTextChanged`.
+Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gap**: a reader
+of `getCard().getStaticEffects()` that doesn't ask `asTextChanged` sees the printed words.
 Text changes applied to a spell on the stack rewrite that stack entry's resolving effects immediately.
 A rewritten effect is a new instance; `TextChangedEffects` links it to the printed one, through which the card's target
 groups, its simultaneous steps and the entry's per-effect targets find it.

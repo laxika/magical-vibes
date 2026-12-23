@@ -4411,7 +4411,7 @@ public class GameData {
      * are not lost.
      */
     public boolean hasLostActivatedAbility(UUID permanentId, ActivatedAbility ability) {
-        return lostActivatedAbilities(permanentId).stream().anyMatch(lost -> lost == ability);
+        return lostActivatedAbilities(permanentId).stream().anyMatch(lost -> lost == ability.asPrinted());
     }
 
     /** The printed activated abilities effects made the permanent {@code permanentId} lose, oldest first. */
