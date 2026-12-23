@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.c.Cat;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
@@ -114,5 +116,25 @@ class TheCheetahPlanetTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({TheCheetahPlanet.class, FirdochCore.class, FugitiveWizard.class})
+    @DisplayName("A Cat that isn't a creature gains provoke, which it keeps when it becomes a creature that turn")
+    void chaosGivesNoncreatureCatProvoke() {
+        Permanent core = addCreatureReady(player1, new FirdochCore());
+        Permanent blocker = addCreatureReady(player2, new FugitiveWizard());
+
+        harness.inMutationScope(() -> planar.chaos(gd));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(core), 1, null, null);
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        declareAttackers(player1, List.of(0));
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(blocker.getId());
     }
 }

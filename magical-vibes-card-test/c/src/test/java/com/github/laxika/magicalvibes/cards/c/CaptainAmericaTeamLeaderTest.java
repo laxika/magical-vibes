@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BoroughBackup;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -173,5 +174,19 @@ class CaptainAmericaTeamLeaderTest extends BaseCardTest {
         assertThat(luke.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, luke, Keyword.VIGILANCE)).isFalse();
         assertThat(gqs.hasKeyword(gd, luke, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @CardUsed({CaptainAmericaTeamLeader.class, FirdochCore.class})
+    @DisplayName("A noncreature Hero entering gets the counter and the keywords")
+    void noncreatureHeroEnteringTriggers() {
+        Permanent captain = harness.addToBattlefieldAndReturn(player1, new CaptainAmericaTeamLeader());
+
+        Permanent core = harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        resolveAllTriggers();
+
+        assertThat(captain.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(core.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, core, Keyword.HASTE)).isTrue();
     }
 }

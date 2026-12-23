@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -122,5 +124,17 @@ class KylerSigardianEmissaryTest extends BaseCardTest {
 
         Permanent kyler = findPermanent(player1, "Kyler, Sigardian Emissary");
         assertThat(kyler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({KylerSigardianEmissary.class, FirdochCore.class})
+    @DisplayName("A noncreature Human entering puts a +1/+1 counter on Kyler")
+    void noncreatureHumanEnteringTriggers() {
+        Permanent kyler = addCreatureReady(player1, new KylerSigardianEmissary());
+
+        harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        resolveAllTriggers();
+
+        assertThat(kyler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.TestCards;
+import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.c.CaptainAmericaSuperSoldier;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MODOK;
@@ -121,5 +124,16 @@ class ValentinaAllegraDeFontaineTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ValentinaAllegraDeFontaine.class, FountainOfYouth.class})
+    @DisplayName("Another Villain you control that isn't a creature is a Hero too")
+    void makesNoncreatureVillainAHero() {
+        addCreatureReady(player1, new ValentinaAllegraDeFontaine());
+        Permanent villain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
+        TestCards.mutableCard(villain).setSubtypes(List.of(CardSubtype.VILLAIN));
+
+        assertThat(gqs.hasEffectiveSubtype(gd, villain, CardSubtype.HERO)).isTrue();
     }
 }

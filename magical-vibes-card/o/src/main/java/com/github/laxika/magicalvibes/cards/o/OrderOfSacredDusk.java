@@ -25,7 +25,7 @@ public class OrderOfSacredDusk extends Card {
                 new TriggeredAbility(Triggers.creatureYouControlAttacks(),
                         TriggerOptions.DEFAULT.withEventCondition(new AttacksAlone()),
                         BoostEffect.target(1, 1)),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.otherPermanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VAMPIRE)));
     }
 }

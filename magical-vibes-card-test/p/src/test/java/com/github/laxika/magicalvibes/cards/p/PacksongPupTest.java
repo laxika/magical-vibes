@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.h.HowlpackWolf;
 import com.github.laxika.magicalvibes.cards.c.ChildOfThePack;
 import com.github.laxika.magicalvibes.cards.s.SavagePackmate;
@@ -136,5 +137,18 @@ class PacksongPupTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    @Test
+    @CardUsed({PacksongPup.class, FirdochCore.class})
+    @DisplayName("Another Wolf that isn't a creature satisfies the combat condition")
+    void noncreatureWolfPutsCounterOnPup() {
+        Permanent pup = addCreatureReady(player1, new PacksongPup());
+        harness.addToBattlefield(player1, new FirdochCore());
+
+        advanceToCombat(player1);
+        harness.passBothPriorities();
+
+        assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

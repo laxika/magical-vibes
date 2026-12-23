@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -31,7 +30,7 @@ public class WickTheWhorledMind extends Card {
         var snail = new PermanentHasSubtypePredicate(CardSubtype.SNAIL);
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(Triggers.CREATURE, rat)),
+                        rat,
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new ConditionalReplacementEffect(
                         new ControlsPermanent(snail),

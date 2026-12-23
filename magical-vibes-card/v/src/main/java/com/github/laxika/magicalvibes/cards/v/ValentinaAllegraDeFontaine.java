@@ -19,7 +19,7 @@ public class ValentinaAllegraDeFontaine extends Card {
     public ValentinaAllegraDeFontaine() {
         addStaticEffect(new GrantSubtypeEffect(
                 CardSubtype.HERO,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.otherPermanentsYouControl(),
                 false,
                 new PermanentHasSubtypePredicate(CardSubtype.VILLAIN)));
 

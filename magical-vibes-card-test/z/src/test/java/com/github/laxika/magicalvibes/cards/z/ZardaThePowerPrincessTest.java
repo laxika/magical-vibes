@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AIMBot;
 import com.github.laxika.magicalvibes.cards.x.X23DeadlyWeapon;
@@ -145,5 +146,19 @@ class ZardaThePowerPrincessTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, hero)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, hero)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({ZardaThePowerPrincess.class, FirdochCore.class, GrizzlyBears.class})
+    @DisplayName("Another Hero you control that isn't a creature has exalted")
+    void noncreatureHeroHasExalted() {
+        addCreatureReady(player1, new ZardaThePowerPrincess());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new FirdochCore());
+
+        declareAttackers(player1, List.of(1));
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
     }
 }

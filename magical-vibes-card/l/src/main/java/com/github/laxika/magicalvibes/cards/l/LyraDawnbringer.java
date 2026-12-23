@@ -17,7 +17,7 @@ import java.util.Set;
 public class LyraDawnbringer extends Card {
 
     public LyraDawnbringer() {
-        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.LIFELINK), Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.LIFELINK), Subjects.otherPermanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ANGEL))));
     }
 }

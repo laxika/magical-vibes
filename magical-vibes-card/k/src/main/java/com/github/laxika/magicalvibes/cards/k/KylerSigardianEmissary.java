@@ -28,7 +28,7 @@ public class KylerSigardianEmissary extends Card {
 
     public KylerSigardianEmissary() {
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(Triggers.CREATURE, OTHER_HUMAN)),
+                        OTHER_HUMAN,
                         ObjectRelation.ANOTHER_YOU_CONTROL),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
         addStaticEffect(new DynamicStaticBoostEffect(

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BaronyVampire;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -150,5 +151,19 @@ class OrderOfSacredDuskTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(startingLife + 6);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(defendingLife - 6);
         assertThat(gqs.getEffectivePower(gd, order)).isEqualTo(6);
+    }
+
+    @Test
+    @CardUsed({OrderOfSacredDusk.class, FirdochCore.class, GrizzlyBears.class})
+    @DisplayName("Another Vampire you control that isn't a creature has exalted")
+    void noncreatureVampireHasExalted() {
+        addCreatureReady(player1, new OrderOfSacredDusk());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new FirdochCore());
+
+        declareAttackers(player1, List.of(1));
+        resolveAllTriggers();
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
     }
 }

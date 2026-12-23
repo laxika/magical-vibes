@@ -61,6 +61,6 @@ public class TheCheetahPlanet extends Card {
                                                         new PermanentControlledByDefendingPlayerPredicate())),
                                         "Have target creature defending player controls untap and block this Cat if able?")),
                                 Subjects.source())),
-                        Subjects.narrowed(Subjects.allCreatures(), new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.CAT)))));
+                        Subjects.narrowed(Subjects.allPermanents(), new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.CAT)))));
     }
 }

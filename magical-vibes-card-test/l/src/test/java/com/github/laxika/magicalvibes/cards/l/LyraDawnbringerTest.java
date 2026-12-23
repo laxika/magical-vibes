@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -190,4 +191,14 @@ class LyraDawnbringerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Lyra Dawnbringer");
     }
 
+    @Test
+    @CardUsed({LyraDawnbringer.class, FirdochCore.class})
+    @DisplayName("Another Angel you control that isn't a creature has lifelink")
+    void grantsLifelinkToNoncreatureAngel() {
+        harness.addToBattlefield(player1, new LyraDawnbringer());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.LIFELINK)).isTrue();
+    }
 }

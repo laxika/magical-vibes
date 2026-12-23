@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.m.MuckRats;
 import com.github.laxika.magicalvibes.cards.p.PersistentMarshstalker;
@@ -194,5 +195,17 @@ class WickTheWhorledMindTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.SNAIL))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({WickTheWhorledMind.class, FirdochCore.class})
+    @DisplayName("A noncreature Rat entering triggers Wick, and as a noncreature Snail it can get the counter")
+    void noncreatureRatEnteringTriggers() {
+        harness.addToBattlefield(player1, new WickTheWhorledMind());
+
+        Permanent core = harness.enterBattlefieldAndReturn(player1, new FirdochCore());
+        resolveAllTriggers();
+
+        assertThat(core.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

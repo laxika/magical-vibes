@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import java.util.List;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.b.BlackCat;
 import com.github.laxika.magicalvibes.cards.m.MidnightGuard;
 import com.github.laxika.magicalvibes.cards.t.ThrabenHeretic;
@@ -273,4 +275,18 @@ class RavenousDemonTest extends BaseCardTest {
         return permanent;
     }
 
+    @Test
+    @CardUsed({RavenousDemon.class, FirdochCore.class})
+    @DisplayName("Archdemon of Greed's controller can sacrifice a Human that isn't a creature")
+    void archdemonAcceptsNoncreatureHuman() {
+        Permanent archdemon = addTransformedArchdemon(player1);
+        harness.addToBattlefield(player1, new FirdochCore());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Firdoch Core");
+        harness.assertLife(player1, 20);
+        assertThat(archdemon.isTapped()).isFalse();
+    }
 }
