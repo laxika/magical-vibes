@@ -43,6 +43,7 @@ public class TurnFaceUpXValueChoiceInteractionHandler
         }
 
         gameData.interaction.clearAwaitingInput();
-        gameService.completeTurnFaceUpXChoice(gameData, player, interaction.permanentId(), chosenValue);
+        gameService.completeTurnFaceUpXChoice(gameData, player, interaction.permanentId(), chosenValue,
+                interaction.payMorphCost());
     }
 }

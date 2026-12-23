@@ -375,15 +375,18 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     /**
      * Chooses X while paying a face-up cost for a disguised permanent. The prompt and the card name are
      * {@link GameText}: the permanent is still face down, so it is named only to a player who may look at it
-     * (CR 708.5, 708.6).
+     * (CR 708.5, 708.6). {@code payMorphCost} is the payment method picked before X, which the payment then uses
+     * without asking again: the morph or disguise cost, or the mana cost of a manifested or cloaked card (CR 701.40c,
+     * 701.58c); {@code null} when none was picked.
      */
     record TurnFaceUpXValueChoice(UUID playerId, UUID permanentId, String manaCost, int maxValue,
-                                  GameText prompt, GameText cardName) implements PendingInteraction {
+                                  GameText prompt, GameText cardName, Boolean payMorphCost)
+            implements PendingInteraction {
 
-        /** A choice whose text names no face-down object. */
+        /** A choice whose text names no face-down object, with no payment method picked. */
         public TurnFaceUpXValueChoice(UUID playerId, UUID permanentId, String manaCost, int maxValue,
                                       String prompt, String cardName) {
-            this(playerId, permanentId, manaCost, maxValue, plainText(prompt), plainText(cardName));
+            this(playerId, permanentId, manaCost, maxValue, plainText(prompt), plainText(cardName), null);
         }
 
         @Override

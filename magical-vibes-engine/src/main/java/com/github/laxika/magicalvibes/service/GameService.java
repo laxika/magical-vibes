@@ -880,8 +880,12 @@ public class GameService {
         });
     }
 
-    /** Completes a face-up payment after the player has chosen X for a disguise cost. */
-    public void completeTurnFaceUpXChoice(GameData gameData, Player player, UUID permanentId, int xValue) {
+    /**
+     * Completes a face-up payment after the player has chosen X; {@code payMorphCost} is the payment method they picked
+     * before, or {@code null} when they picked none.
+     */
+    public void completeTurnFaceUpXChoice(GameData gameData, Player player, UUID permanentId, int xValue,
+                                          Boolean payMorphCost) {
         act(gameData, player, NO_GUARDS, actor -> {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null) {
@@ -892,7 +896,7 @@ public class GameService {
                 throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
             turnFaceUpInternal(gameData, actor, battlefield.indexOf(permanent), null,
-                    List.of(), xValue);
+                    List.of(), xValue, payMorphCost);
             stateBasedActionService.performStateBasedActions(gameData);
         });
     }
@@ -1070,6 +1074,8 @@ public class GameService {
             if (pool == null) {
                 pool = new ManaPool();
             }
+            // The X choice keeps the payment method, which isn't asked again once X is chosen.
+            Boolean pickedPayment = manifestedOrCloaked ? payMorphCost : Boolean.TRUE;
             ManaPaidFor.SpecialAction turnFaceUp = ManaPaidFor.turnFaceUp(permanent,
                     faceUpCost(permanent, !manifestedOrCloaked));
             ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, turnFaceUp);
@@ -1086,7 +1092,7 @@ public class GameService {
                 if (maxX <= 0 && !cost.canPay(pool, context, 0)) {
                     throw new IllegalStateException("Not enough mana to turn the permanent face up");
                 }
-                beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX);
+                beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX, pickedPayment);
                 return;
             }
             int effectiveXValue = xValue != null ? xValue : 0;
@@ -1097,7 +1103,7 @@ public class GameService {
                         potentialPool, turnFaceUp);
                 if (cost.canPay(potentialPool, potentialContext, effectiveXValue)) {
                     beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
-                            cost.calculateMaxX(potentialPool, potentialContext, 0));
+                            cost.calculateMaxX(potentialPool, potentialContext, 0), pickedPayment);
                     return;
                 }
                 throw new IllegalStateException("Not enough mana to turn the permanent face up");
@@ -1277,12 +1283,12 @@ public class GameService {
     }
 
     private void beginTurnFaceUpXChoice(GameData gameData, Player player, Permanent permanent,
-                                        String morphCost, int maxX) {
+                                        String morphCost, int maxX, Boolean payMorphCost) {
         GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
         GameText prompt = GameText.builder().text("Choose a value for X to turn ").ref(name)
                 .text(" face up (" + morphCost + ").").build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.TurnFaceUpXValueChoice(
-                player.getId(), permanent.getId(), morphCost, maxX, prompt, GameText.of(name)));
+                player.getId(), permanent.getId(), morphCost, maxX, prompt, GameText.of(name), payMorphCost));
     }
 
     private String morphRevealLabel(RevealCardsFromHandCastingCost cost) {
