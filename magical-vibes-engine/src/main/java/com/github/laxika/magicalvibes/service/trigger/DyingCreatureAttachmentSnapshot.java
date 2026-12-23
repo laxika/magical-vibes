@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantedPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEquippedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,16 +40,17 @@ public record DyingCreatureAttachmentSnapshot(List<UUID> auraCardIds, List<UUID>
         return new DepartedAttachments(auraCardIds, equipmentPermanentIds, auraControllerIds);
     }
 
-    public static DyingCreatureAttachmentSnapshot capture(GameData gameData, UUID dyingPermanentId) {
+    public static DyingCreatureAttachmentSnapshot capture(GameData gameData, GameQueryService gameQueryService,
+                                                          UUID dyingPermanentId) {
         List<UUID> auraCardIds = new ArrayList<>();
         List<UUID> equipmentPermanentIds = new ArrayList<>();
         Map<UUID, UUID> auraControllerIds = new HashMap<>();
 
         gameData.forEachPermanent((playerId, permanent) -> addIfAttached(
-                permanent, playerId, dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds));
+                gameData, gameQueryService, permanent, playerId, dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds));
 
         gameData.simultaneousDyingPermanents.forEach((permanentId, permanent) -> {
-            addIfAttached(permanent, gameData.simultaneousDyingPermanentControllers.get(permanentId),
+            addIfAttached(gameData, gameQueryService, permanent, gameData.simultaneousDyingPermanentControllers.get(permanentId),
                     dyingPermanentId, auraCardIds, equipmentPermanentIds, auraControllerIds);
         });
 
@@ -83,7 +86,8 @@ public record DyingCreatureAttachmentSnapshot(List<UUID> auraCardIds, List<UUID>
         return false;
     }
 
-    private static void addIfAttached(Permanent permanent, UUID controllerId, UUID dyingPermanentId,
+    private static void addIfAttached(GameData gameData, GameQueryService gameQueryService, Permanent permanent,
+                                      UUID controllerId, UUID dyingPermanentId,
                                       List<UUID> auraCardIds, List<UUID> equipmentPermanentIds,
                                       Map<UUID, UUID> auraControllerIds) {
         if (!dyingPermanentId.equals(permanent.getAttachedTo())) {
@@ -97,8 +101,7 @@ public record DyingCreatureAttachmentSnapshot(List<UUID> auraCardIds, List<UUID>
             if (controllerId != null) {
                 auraControllerIds.put(permanent.getCard().getId(), controllerId);
             }
-        } else if (permanent.getCard().getSubtypes().contains(
-                com.github.laxika.magicalvibes.model.CardSubtype.EQUIPMENT)) {
+        } else if (gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT)) {
             if (!equipmentPermanentIds.contains(permanent.getId())) {
                 equipmentPermanentIds.add(permanent.getId());
             }

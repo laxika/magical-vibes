@@ -8612,7 +8612,7 @@ public class GameQueryService {
             for (Permanent equipment : battlefield) {
                 if (equipment.isAttached()
                         && target.getId().equals(equipment.getAttachedTo())
-                        && permanentHasSubtype(equipment, CardSubtype.EQUIPMENT)) {
+                        && hasEffectiveSubtype(gameData, equipment, CardSubtype.EQUIPMENT)) {
                     powerBonus += equipment.getCounterCount(CounterType.HONE);
                 }
             }
@@ -12735,7 +12735,7 @@ public class GameQueryService {
             return false;
         }
 
-        if (hasAttachedPermanent(gameData, permanent, CardSubtype.EQUIPMENT, false)) {
+        if (hasAttachedPermanent(gameData, permanent, CardSubtype.EQUIPMENT)) {
             return true;
         }
 
@@ -12752,19 +12752,16 @@ public class GameQueryService {
         return hasAttachedAuraControlledBy(gameData, permanent, controllerId);
     }
 
-    private boolean hasAttachedPermanent(GameData gameData, Permanent host,
-                                         CardSubtype subtype, boolean aura) {
-        return gameData.anyPermanentMatches(permanent -> attachedPermanentMatches(permanent, host, subtype, aura))
-                || gameData.simultaneousDyingPermanents.values().stream()
-                .anyMatch(permanent -> attachedPermanentMatches(permanent, host, subtype, aura));
-    }
-
-    private boolean attachedPermanentMatches(Permanent attached, Permanent host,
-                                              CardSubtype subtype, boolean aura) {
-        return attached.isAttached()
+    /**
+     * Whether a permanent that has {@code subtype} after continuous effects, or had it as it last existed when it left
+     * in the current simultaneous death batch, is attached to {@code host}.
+     */
+    private boolean hasAttachedPermanent(GameData gameData, Permanent host, CardSubtype subtype) {
+        Predicate<Permanent> matches = attached -> attached.isAttached()
                 && host.getId().equals(attached.getAttachedTo())
-                && (aura ? attached.getCard().isAura()
-                : attached.getCard().getSubtypes().contains(subtype));
+                && hasEffectiveSubtype(gameData, attached, subtype);
+        return gameData.anyPermanentMatches(matches)
+                || gameData.simultaneousDyingPermanents.values().stream().anyMatch(matches);
     }
 
     private boolean hasAttachedAuraControlledBy(GameData gameData, Permanent host, UUID controllerId) {

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.b.BrawlersPlate;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SteelclawLance;
@@ -118,5 +121,21 @@ class OutfittedJousterTest extends BaseCardTest {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> jouster.getId().equals(permanent.getAttachedTo()))
                 .count();
+    }
+
+    @Test
+    @CardUsed({OutfittedJouster.class, Shock.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Prevents damage and sacrifices an artifact that Bludgeon Brawl made an Equipment")
+    void preventsDamageWithEquipmentByEffect() {
+        Permanent jouster = harness.addToBattlefieldAndReturn(player1, new OutfittedJouster());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(jouster.getId());
+
+        castShock(jouster);
+        resolveEquipmentSacrifice("Mind Stone");
+
+        assertThat(jouster.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Mind Stone");
     }
 }

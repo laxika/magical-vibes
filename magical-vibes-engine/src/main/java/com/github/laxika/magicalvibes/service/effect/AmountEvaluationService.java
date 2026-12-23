@@ -4153,9 +4153,10 @@ public class AmountEvaluationService {
         final int[] count = {0};
         gameData.forEachPermanent((playerId, permanent) -> {
             if (permanent.isAttached() && permanent.getAttachedTo().equals(sourceId)) {
-                boolean isAura = permanent.getCard().getSubtypes().contains(CardSubtype.AURA);
-                boolean isEquipment = permanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT);
-                if ((amount.countAuras() && isAura) || (amount.countEquipment() && isEquipment)) {
+                if ((amount.countAuras()
+                        && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.AURA))
+                        || (amount.countEquipment()
+                        && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT))) {
                     count[0]++;
                 }
             }

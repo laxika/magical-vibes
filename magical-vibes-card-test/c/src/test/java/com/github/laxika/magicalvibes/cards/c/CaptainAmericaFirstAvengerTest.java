@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.f.FlowstoneCrusher;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
@@ -193,5 +195,23 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    @Test
+    @CardUsed({CaptainAmericaFirstAvenger.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Throw can unattach an artifact that Bludgeon Brawl made an Equipment")
+    void throwUnattachesEquipmentByEffect() {
+        Permanent captain = addCreatureReady(player1, new CaptainAmericaFirstAvenger());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(captain.getId());
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(player2.getId(), 2));
+        harness.passBothPriorities();
+
+        assertThat(stone.getAttachedTo()).isNull();
+        harness.assertLife(player2, 18);
     }
 }

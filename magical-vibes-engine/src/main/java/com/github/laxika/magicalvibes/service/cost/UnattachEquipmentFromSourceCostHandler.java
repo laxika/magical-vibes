@@ -64,7 +64,7 @@ public class UnattachEquipmentFromSourceCostHandler
 
     private boolean attachedEquipment(CostContext context, Permanent permanent) {
         return context.sourcePermanentId().equals(permanent.getAttachedTo())
-                && GameQueryService.permanentHasSubtype(permanent, CardSubtype.EQUIPMENT)
+                && gameQueryService.hasEffectiveSubtype(context.gameData(), permanent, CardSubtype.EQUIPMENT)
                 && !gameQueryService.cantBeChosen(context.gameData(), permanent);
     }
 

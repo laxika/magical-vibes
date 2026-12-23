@@ -2240,7 +2240,7 @@ public class PermanentRemovalService {
      * (Corrosive Ooze) reads them once the creature is gone.
      */
     private void rememberAttachmentsOfDepartingPermanent(GameData gameData, Permanent target) {
-        DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, target.getId())
+        DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, gameQueryService, target.getId())
                 .toDepartedAttachments();
         if (attachments.auraCardIds().isEmpty() && attachments.equipmentPermanentIds().isEmpty()) {
             return;
@@ -2442,12 +2442,12 @@ public class PermanentRemovalService {
     }
 
     /** The ids of the Auras and Equipment attached to the permanent {@code permanentId}. */
-    private static List<UUID> attachedAurasAndEquipment(GameData gameData, UUID permanentId) {
+    private List<UUID> attachedAurasAndEquipment(GameData gameData, UUID permanentId) {
         List<UUID> attachmentIds = new ArrayList<>();
         gameData.forEachPermanent((attachmentController, attachment) -> {
             if (permanentId.equals(attachment.getAttachedTo())
-                    && (attachment.getCard().getSubtypes().contains(CardSubtype.AURA)
-                    || attachment.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT))) {
+                    && (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.AURA)
+                    || gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.EQUIPMENT))) {
                 attachmentIds.add(attachment.getId());
             }
         });
@@ -2595,7 +2595,7 @@ public class PermanentRemovalService {
         gameData.rulesEvents.departed(lastKnown, target.getOriginalCard(), cardIds,
                 resolvePermanentOwner(gameData, target, controllerId), controllerId, destination,
                 List.copyOf(grantedZoneChangeAbilities), deathTriggersSuppressed,
-                DyingCreatureAttachmentSnapshot.capture(gameData, target.getId()).toDepartedAttachments(),
+                DyingCreatureAttachmentSnapshot.capture(gameData, gameQueryService, target.getId()).toDepartedAttachments(),
                 hauntingCardIds(gameData, target.getId()));
     }
 

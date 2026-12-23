@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.m.Murder;
@@ -197,5 +200,24 @@ class CassHandOfVengeanceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, target.getId());
+    }
+
+    @Test
+    @CardUsed({CassHandOfVengeance.class, GrizzlyBears.class, Murder.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("A creature equipped by an artifact that Bludgeon Brawl made an Equipment triggers Cass, who attaches the artifact to the target")
+    void reattachesEquipmentByEffect() {
+        addCreatureReady(player1, new CassHandOfVengeance());
+        Permanent dying = addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(dying.getId());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+
+        destroyWithMurder(dying);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(stone.getId()));
+
+        assertThat(stone.getAttachedTo()).isEqualTo(target.getId());
     }
 }

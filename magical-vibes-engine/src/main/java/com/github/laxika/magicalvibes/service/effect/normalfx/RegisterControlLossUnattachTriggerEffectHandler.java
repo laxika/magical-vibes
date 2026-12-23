@@ -41,7 +41,7 @@ public class RegisterControlLossUnattachTriggerEffectHandler implements NormalEf
         var registration = (RegisterControlLossUnattachTriggerEffect) effect;
         for (UUID targetId : entry.targetsForEffect(effect)) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null || !target.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+            if (target == null || !gameQueryService.hasEffectiveSubtype(gameData, target, CardSubtype.EQUIPMENT)) {
                 continue;
             }
             boolean thisTurn = registration.thisTurn();

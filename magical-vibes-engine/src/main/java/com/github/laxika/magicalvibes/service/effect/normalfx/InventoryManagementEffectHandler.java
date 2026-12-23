@@ -127,7 +127,7 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
         List<UUID> ids = new ArrayList<>();
         for (Permanent attachment : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
             if ((attachment.getCard().isAura()
-                    || GameQueryService.permanentHasSubtype(attachment, CardSubtype.EQUIPMENT))
+                    || gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.EQUIPMENT))
                     && !controlledCreatureIdsForAttachment(gameData, controllerId, attachment).isEmpty()) {
                 ids.add(attachment.getId());
             }
@@ -154,8 +154,7 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
         if (attachment.getCard().isAura()) {
             return auraAttachmentService.canEnchant(gameData, attachment.getCard(), controllerId, creature);
         }
-        return GameQueryService.permanentHasSubtype(attachment, CardSubtype.EQUIPMENT)
-                && equipSupport.canAttachEquipment(gameData, attachment, creature);
+        return equipSupport.canAttachEquipment(gameData, attachment, creature);
     }
 
     private void attachIfLegal(GameData gameData, Permanent attachment, Permanent creature,

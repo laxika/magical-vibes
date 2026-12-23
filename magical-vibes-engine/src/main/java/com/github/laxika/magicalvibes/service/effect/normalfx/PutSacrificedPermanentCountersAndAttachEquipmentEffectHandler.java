@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -76,7 +75,6 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
         Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentId);
         if (target != null && equipment != null
                 && context.equipmentPermanentIds().contains(equipmentId)
-                && equipment.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
                 && equipSupport.canAttachEquipment(gameData, equipment, target)) {
             attach(gameData, equipmentId, target);
         }
@@ -87,7 +85,6 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
         for (UUID equipmentId : entry.getSacrificedAttachedEquipmentIds()) {
             Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentId);
             if (equipment != null
-                    && equipment.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
                     && equipSupport.canAttachEquipment(gameData, equipment, target)
                     && !gameQueryService.cantBeChosen(gameData, equipment)) {
                 legalIds.add(equipmentId);

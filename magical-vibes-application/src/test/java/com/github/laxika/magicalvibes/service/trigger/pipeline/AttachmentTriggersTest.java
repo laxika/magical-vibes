@@ -31,6 +31,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -107,6 +108,49 @@ class AttachmentTriggersTest {
             attachmentTriggers.auraEnteredAttached(gameData, attached);
 
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("An Equipment that became attached")
+    class EquipmentBecameAttached {
+
+        @Test
+        @DisplayName("Is reported when it is an Equipment only through an effect")
+        void equipmentByEffectBecomesAttached() {
+            Permanent artifact = attachedArtifact(List.of());
+            when(gameQueryService.hasEffectiveSubtype(gameData, artifact, CardSubtype.EQUIPMENT)).thenReturn(true);
+            when(gameQueryService.findPermanentController(gameData, artifact.getId())).thenReturn(controllerId);
+            when(gameQueryService.getActiveStaticEffects(gameData, artifact))
+                    .thenReturn(List.copyOf(artifact.getCard().getStaticEffects()));
+
+            attachmentTriggers.equipmentBecameAttached(gameData, artifact, null);
+
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gameData), any());
+        }
+
+        @Test
+        @DisplayName("Is not reported when an effect took its Equipment subtype")
+        void formerEquipmentIsNotReported() {
+            Permanent artifact = attachedArtifact(List.of(CardSubtype.EQUIPMENT));
+
+            attachmentTriggers.equipmentBecameAttached(gameData, artifact, null);
+
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        private Permanent attachedArtifact(List<CardSubtype> subtypes) {
+            Permanent host = new Permanent(creature());
+            Card card = new Card();
+            card.setName("Headdress");
+            card.setType(CardType.ARTIFACT);
+            card.setSubtypes(subtypes);
+            card.addStaticEffect(new AsThisBecomesAttachedEffect(COPY));
+            Permanent artifact = new Permanent(card);
+            artifact.setAttachedTo(host.getId());
+            lenient().when(gameQueryService.findPermanentById(gameData, host.getId())).thenReturn(host);
+            lenient().when(gameQueryService.isCreature(gameData, host)).thenReturn(true);
+            return artifact;
         }
     }
 

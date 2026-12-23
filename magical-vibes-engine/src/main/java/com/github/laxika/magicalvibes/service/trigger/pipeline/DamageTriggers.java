@@ -1861,8 +1861,8 @@ public class DamageTriggers {
         }
 
         gameData.forEachPermanent((watcherControllerId, watcher) -> {
-            if (!watcher.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
-                    || !isEquippedBy(gameData, watcher, sourcePermanentId)) {
+            if (!isEquippedBy(gameData, watcher, sourcePermanentId)
+                    || !gameQueryService.hasEffectiveSubtype(gameData, watcher, CardSubtype.EQUIPMENT)) {
                 return;
             }
             // Each ability's event condition ("during your turn", The Aetherspark; CR 603.2) and intervening "if"
@@ -1923,8 +1923,8 @@ public class DamageTriggers {
         var ctx = new SourceDealsCombatDamage(
                 sourceCard, sourceControllerId, sourcePermanentId, totalDamage, damageToPlayers);
         gameData.forEachPermanent((watcherControllerId, watcher) -> {
-            if (!watcher.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
-                    || !isEquippedBy(gameData, watcher, sourcePermanentId)) {
+            if (!isEquippedBy(gameData, watcher, sourcePermanentId)
+                    || !gameQueryService.hasEffectiveSubtype(gameData, watcher, CardSubtype.EQUIPMENT)) {
                 return;
             }
             putEquipmentCombatDamageAbilities(gameData, watcher, watcherControllerId,

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
 import com.github.laxika.magicalvibes.cards.d.DaybreakCoronet;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
@@ -241,5 +243,26 @@ class StanggEchoWarriorTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, choice.options().stream()
                 .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
+    }
+
+    @Test
+    @CardUsed({StanggEchoWarrior.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Copies an attached artifact that Bludgeon Brawl made an Equipment and attaches the copy to the Twin")
+    void copiesEquipmentByEffect() {
+        Permanent stangg = addCreatureReady(player1, new StanggEchoWarrior());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(stangg.getId());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+
+            Permanent twin = findPermanent(player1, "Stangg Twin");
+            assertThat(findPermanents(player1, "Mind Stone")).hasSize(2)
+                    .filteredOn(permanent -> permanent.getCard().isToken())
+                    .singleElement()
+                    .satisfies(copy -> assertThat(copy.getAttachedTo()).isEqualTo(twin.getId()));
+        });
     }
 }

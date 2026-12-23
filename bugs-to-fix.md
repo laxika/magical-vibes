@@ -2016,30 +2016,6 @@ would enter from exile". It was not run during the review; the defect was confir
 
 ---
 
-## 255. A creature equipped by an artifact that became an Equipment through an effect, such as Bludgeon Brawl's, is not treated as modified
-
-**Found:** 2026-12-22, card review of NEO 133 (Ambitious Assault).
-
-Ambitious Assault (NEO 133) says "If you control a modified creature, draw a card." A permanent is modified if it has
-one or more counters on it, if it is equipped, or if it is enchanted by an Aura controlled by its controller (CR 700.9).
-The creature an Equipment is attached to is the equipped creature (CR 301.5a), and effects that change an object's
-subtypes apply in layer 4 (CR 613.1d), so an artifact that Bludgeon Brawl makes an Equipment, or a Blood token that
-Arterial Alchemy makes one, modifies the creature it is attached to.
-
-GameQueryService.isModified looks for Equipment through hasAttachedPermanent and attachedPermanentMatches, which test
-attached.getCard().getSubtypes().contains(subtype). That reads only the subtypes on the card and misses a granted
-Equipment subtype, so the creature is not modified and Ambitious Assault draws nothing. GameQueryService.isEquipped, in
-the same class, uses hasEffectiveSubtype and does recognize such an Equipment. Every card that uses
-PermanentIsModifiedPredicate is affected, for example Akki Ember-Keeper, Kodama of the West Tree and Thundering Raiju.
-
-The likely fix is to have isModified judge attached permanents on the battlefield by their effective subtype, as
-isEquipped does, while still using last known information for the permanents in simultaneousDyingPermanents.
-
-The failing test is AmbitiousAssaultTest, "Draws if your creature is equipped by an artifact that Bludgeon Brawl made an
-Equipment".
-
----
-
 ## 258. Aminatou, the Fateshifter's -6 moves permanents to their new controllers one after another, so a watcher that moves first misses the other control changes
 
 **Found:** 2026-12-22, card review of SLD 1421 (Aminatou, the Fateshifter).
@@ -2325,32 +2301,6 @@ not reused with an old order.
 
 The failing test is AngerTest, "Anger put into the graveyard after a creature lost all abilities gives that creature
 haste". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 309. Animal Friend doesn't count an attached artifact that became an Equipment through an effect, such as Bludgeon Brawl's
-
-**Found:** 2026-12-22, card review of PIP 72 (Animal Friend).
-
-Animal Friend (PIP 72) gives the enchanted creature "Whenever this creature attacks, create a 1/1 green Squirrel
-creature token. Put a +1/+1 counter on that token for each Aura and Equipment attached to this creature other than
-Animal Friend." Effects that change an object's subtypes apply in layer 4 (CR 613.1d), so a noncreature artifact that
-Bludgeon Brawl makes an Equipment must be counted while it is attached to the creature.
-
-CreateTokenWithAttachedCountCountersEffectHandler.countAttachedAurasAndEquipment tests permanent.getCard().getSubtypes()
-for Aura or Equipment. That reads only the subtypes on the card and misses a granted Equipment subtype, so the Squirrel
-gets no counter for the artifact. PermanentRemovalService.attachedAurasAndEquipment, which records the attachments for
-when the attacking creature has left the battlefield (CR 608.2h), makes the same check.
-
-AmountEvaluationService.countAttachmentsOnSource reads the card's subtypes in the same way for the AttachmentsOnSource
-amount, so cards that use it, such as Champion of the Flame and Goblin Gaveleer, should be checked with the same fix.
-This is separate from the entry about modified creatures, which is in GameQueryService.isModified.
-
-The likely fix is to use GameQueryService.hasEffectiveSubtype in these places, as GameQueryService.isEquipped already
-does, judging the attachments before the creature is removed in the last known information case.
-
-The failing test is AnimalFriendTest, "Counts an attached artifact that Bludgeon Brawl made an Equipment". It has not
-been run yet.
 
 ---
 
@@ -3455,31 +3405,6 @@ check of the untap step.
 
 The failing test is in ArlinnThePacksHopeTest: "Arlinn transforms on phasing in if it became day while phased out". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 440. Armed and Armored and Beatrix, Loyal General can't attach an artifact that became an Equipment through an effect, such as Bludgeon Brawl's
-
-**Found:** 2026-12-22, card review of NEC 80 (Armed and Armored).
-
-Armed and Armored (NEC 80, KHM 379) says "Choose a Dwarf you control. Attach any number of Equipment you control to it."
-Effects that change an object's subtype apply in layer 4 (CR 613.1d), so a noncreature artifact that Bludgeon Brawl
-makes an Equipment, or a Blood token that Arterial Alchemy makes one, is an Equipment its controller may attach this
-way.
-
-The engine never offers such an artifact.
-AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler.controlledEquipmentIds first tests
-GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT), a static method that reads only the subtypes on
-the card (or the last known ones) and misses a granted Equipment subtype. If the player controls no printed Equipment,
-no choice is made at all and nothing is attached. Beatrix, Loyal General uses the same handler and is affected in the
-same way.
-
-The likely fix is to remove that test. EquipSupport.canAttachEquipment, called right after it, already requires the
-Equipment subtype through GameQueryService.hasEffectiveSubtype, which includes granted subtypes.
-EquipSupport.attachEquipment makes the same check, so the attachment itself needs no change.
-
-The failing test is ArmedAndArmoredTest, "Can attach an artifact that Bludgeon Brawl made an Equipment". It was not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -4895,31 +4820,6 @@ check in a different method.
 
 The failing test is in AvenTrailblazerTest: "Counts the Forest type of creatures that an effect has made Forest lands".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 572. Awaken the Sleeper and other effects that destroy all Equipment attached to a creature leave an artifact that became an Equipment through an effect, such as Bludgeon Brawl's
-
-**Found:** 2026-12-23, card review of ONE 119 (Awaken the Sleeper).
-
-Awaken the Sleeper (ONE 119) says "If it's equipped, you may destroy all Equipment attached to that creature." Effects
-that change an object's subtype apply in layer 4 (CR 613.1d), so a noncreature artifact that Bludgeon Brawl makes an
-Equipment is an Equipment, and the creature it is attached to is the equipped creature (CR 301.5a). Accepting the choice
-must destroy that artifact.
-
-The engine offers the choice, because PermanentIsEquippedPredicate goes through GameQueryService.isEquipped, which uses
-hasEffectiveSubtype. Accepting it then destroys nothing. DestroyAttachmentsOnTargetCreatureEffectHandler.resolve decides
-whether an attached permanent is an Equipment with p.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT), which
-reads only the subtypes on the card and misses a granted Equipment subtype. The same handler serves Turn to Slag, Strip
-Bare, Corrosive Ooze and the other cards that use DestroyAttachmentsOnTargetCreatureEffect, so they miss such an
-Equipment as well while it is attached. This is separate from the entries about modified creatures, Animal Friend and
-Armed and Armored, which have the same kind of printed-subtype check in other classes.
-
-The likely fix is to inject GameQueryService into the handler and test attached permanents with
-hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT), and the same for the Aura subtype.
-
-The failing test is AwakenTheSleeperTest, "Destroys an attached artifact that Bludgeon Brawl made an Equipment". It was
-not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -215,5 +217,22 @@ class InventoryManagementTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(owner, card);
         equipment.setAttachedTo(host.getId());
         return equipment;
+    }
+
+    @Test
+    @CardUsed({InventoryManagement.class, GrizzlyBears.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Offers and attaches an artifact that Bludgeon Brawl made an Equipment")
+    void attachesEquipmentByEffect() {
+        Permanent creature = addCreature(player1);
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+
+        castInventoryManagement();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(stone.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(stone.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
+
+        assertThat(stone.getAttachedTo()).isEqualTo(creature.getId());
     }
 }

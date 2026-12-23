@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.e.EchoCirclet;
@@ -244,5 +246,24 @@ class KembasLegionTest extends BaseCardTest {
         // Creature dies in combat so blocking flag persists on the permanent object
         assertThat(legionPerm.isBlocking()).isTrue();
         assertThat(legionPerm.getBlockingTargets()).containsExactlyInAnyOrder(0, 1, 2);
+    }
+
+    @Test
+    @CardUsed({KembasLegion.class, GrizzlyBears.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("An artifact that Bludgeon Brawl made an Equipment lets Kemba's Legion block an additional creature")
+    void equipmentByEffectAddsABlock() {
+        Permanent legion = harness.addToBattlefieldAndReturn(player2, new KembasLegion());
+        Permanent stone = harness.addToBattlefieldAndReturn(player2, new MindStone());
+        stone.setAttachedTo(legion.getId());
+        harness.addToBattlefield(player2, new BludgeonBrawl());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        first.setAttacking(true);
+        second.setAttacking(true);
+        prepareDeclareBlockers();
+
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(0, 1)));
+
+        assertThat(legion.getBlockingTargetIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
     }
 }

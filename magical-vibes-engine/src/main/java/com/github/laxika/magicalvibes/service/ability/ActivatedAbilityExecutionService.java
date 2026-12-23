@@ -1576,7 +1576,7 @@ public class ActivatedAbilityExecutionService {
         List<UUID> equipmentIds = new ArrayList<>();
         gameData.forEachPermanent((playerId, permanent) -> {
             if (hostId.equals(permanent.getAttachedTo())
-                    && permanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+                    && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT)) {
                 equipmentIds.add(permanent.getId());
             }
         });

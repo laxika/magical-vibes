@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.b.BronzeCudgels;
@@ -255,5 +258,24 @@ class AkkiEmberKeeperTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(caster, 0, targetId);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({AkkiEmberKeeper.class, GrizzlyBears.class, AkromasVengeance.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("A creature equipped by an artifact that Bludgeon Brawl made an Equipment was modified when both die together")
+    void equippedByEffectAndDyingTogetherWasModified() {
+        harness.addToBattlefield(player1, new AkkiEmberKeeper());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(bears.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.castFromHand(player2, new AkromasVengeance(), "{4}{W}{W}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Mind Stone");
+        assertThat(findPermanents(player1, "Spirit")).hasSize(1);
     }
 }

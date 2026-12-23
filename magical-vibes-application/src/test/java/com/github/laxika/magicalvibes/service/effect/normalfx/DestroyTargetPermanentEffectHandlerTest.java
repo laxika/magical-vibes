@@ -270,6 +270,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
                 when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player2Id);
+                when(gameQueryService.hasEffectiveSubtype(gd, equipment, CardSubtype.EQUIPMENT)).thenReturn(true);
                 when(permanentRemovalService.departToGraveyard(eq(gd), eq(bears), any(), any()))
                         .thenAnswer(invocation -> gd.playerBattlefields.get(player2Id).remove(bears));
 

@@ -195,7 +195,7 @@ public class AttachmentTriggers {
     public void equipmentBecameAttached(GameData gameData, Permanent equipment, UUID oldAttachedTo) {
         if (equipment == null || equipment.getAttachedTo() == null
                 || equipment.getAttachedTo().equals(oldAttachedTo)
-                || !equipment.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+                || !gameQueryService.hasEffectiveSubtype(gameData, equipment, CardSubtype.EQUIPMENT)) {
             return;
         }
 

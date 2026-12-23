@@ -865,7 +865,8 @@ public class DepartureService {
         List<TriggeredAbility> grantedAbilities =
                 grantedTriggeredAbilitySupport.grantedZoneChangeAbilities(gameData, permanent);
         // What was attached to it as it left, for "all Equipment that were attached to it" (CR 608.2h).
-        DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, permanent.getId())
+        DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, gameQueryService,
+                        permanent.getId())
                 .toDepartedAttachments();
         boolean creature = gameQueryService.isCreature(gameData, permanent);
         return new DepartureSnapshot(lastKnown, departing.controllerId(), creature, Map.of(

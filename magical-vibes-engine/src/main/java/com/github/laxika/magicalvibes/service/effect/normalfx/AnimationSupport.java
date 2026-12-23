@@ -692,18 +692,18 @@ public class AnimationSupport {
 
         Card frontCard = self.getCard();
         String frontName = frontCard.getName();
-        if (self.isAttached() && !backFace.getSubtypes().contains(CardSubtype.EQUIPMENT)) {
-            unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, self, self.getAttachedTo());
-            self.setAttachedTo(null);
-            durationClock.sourceUnattached(gameData, self.getId());
-            gameLogService.append(gameData, GameLog.cardThen(frontCard, " becomes unattached."));
-            log.info("Game {} - {} unattached (transformed into non-Equipment)", gameData.id, frontName);
-        }
-
         self.setCard(backFace);
         self.setTransformed(true);
         gameLogService.append(gameData, GameLog.cardTextCard(frontCard, " transforms into ", backFace, "."));
         log.info("Game {} - {} transforms into {}", gameData.id, frontName, backFace.getName());
+
+        if (self.isAttached() && !gameQueryService.hasEffectiveSubtype(gameData, self, CardSubtype.EQUIPMENT)) {
+            unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, self, self.getAttachedTo());
+            self.setAttachedTo(null);
+            durationClock.sourceUnattached(gameData, self.getId());
+            gameLogService.append(gameData, GameLog.cardThen(backFace, " becomes unattached."));
+            log.info("Game {} - {} unattached (transformed into non-Equipment)", gameData.id, backFace.getName());
+        }
 
         transformed(gameData, self, backFace, true);
         return true;

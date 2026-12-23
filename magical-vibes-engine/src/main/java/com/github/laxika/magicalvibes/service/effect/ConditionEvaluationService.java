@@ -3573,7 +3573,7 @@ public class ConditionEvaluationService {
             for (Permanent permanent : battlefield) {
                 if (permanent.isAttached()
                         && equippedCreatureId.equals(permanent.getAttachedTo())
-                        && permanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+                        && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT)) {
                     count++;
                     if (count >= minimum) return true;
                 }
@@ -3598,8 +3598,8 @@ public class ConditionEvaluationService {
             List<Permanent> bf = gameData.playerBattlefields.get(playerId);
             if (bf == null) continue;
             for (Permanent perm : bf) {
-                if (perm.getCard().getSubtypes().contains(CardSubtype.AURA)
-                        && sourcePermanentId.equals(perm.getAttachedTo())) {
+                if (sourcePermanentId.equals(perm.getAttachedTo())
+                        && gameQueryService.hasEffectiveSubtype(gameData, perm, CardSubtype.AURA)) {
                     count++;
                 }
             }

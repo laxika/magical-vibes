@@ -62,6 +62,9 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
     void setUp() {
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
+        lenient().when(gameQueryService.hasEffectiveSubtype(any(), any(), any()))
+                .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().getSubtypes()
+                        .contains(invocation.<CardSubtype>getArgument(2)));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -74,7 +77,7 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
         gd.playerIdToName.put(player2Id, "Player2");
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        handler = new DestroyAttachmentsOnTargetCreatureEffectHandler(destructionSupport);
+        handler = new DestroyAttachmentsOnTargetCreatureEffectHandler(destructionSupport, gameQueryService);
 
         lenient().when(permanentRemovalService.departToGraveyard(any(), any(), any(), any())).thenReturn(true);
         org.springframework.test.util.ReflectionTestUtils.setField(destructionSupport, "departureService",
@@ -144,6 +147,21 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             verify(permanentRemovalService).departToGraveyard(eq(gd), eq(scimitar), eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
             verify(gameLogService).append(gd, GameLog.isDestroyed(scimitar.getCard()));
+        }
+
+        @Test
+        @DisplayName("Destroys an attached artifact that is an Equipment only through an effect")
+        void destroysAttachedEquipmentByEffect() {
+            Permanent angel = addCreature(player2Id, "Serra Angel");
+            Permanent relic = addPermanent(player2Id, createArtifactCard("Darksteel Relic", "{0}"));
+            relic.setAttachedTo(angel.getId());
+            lenient().when(gameQueryService.hasEffectiveSubtype(gd, relic, CardSubtype.EQUIPMENT)).thenReturn(true);
+
+            StackEntry entry = sorceryEntry(createCard("Turn to Slag"), player1Id, angel.getId());
+
+            handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(false, true));
+
+            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(relic), eq(DepartureIntent.destroy(relic.getId(), false)), any());
         }
 
         @Test

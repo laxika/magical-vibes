@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WizardsStaff;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -92,5 +95,20 @@ class DwalinWeaponmasterTest extends BaseCardTest {
         assertThat(dwalin.getCounterCount(CounterType.HONE)).isZero();
         assertThat(gqs.getEffectivePower(gd, dwalin)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, dwalin)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({DwalinWeaponmaster.class, GrizzlyBears.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("A hone counter on an artifact that Bludgeon Brawl made an Equipment boosts the equipped creature")
+    void honeCounterOnEquipmentByEffect() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(bears.getId());
+        int before = gqs.getEffectivePower(gd, bears);
+
+        stone.setCounterCount(CounterType.HONE, 2);
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(before + 2);
     }
 }

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -131,7 +130,6 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
         for (UUID equipmentPermanentId : equipmentPermanentIds) {
             Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentPermanentId);
             if (equipment != null
-                    && GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT)
                     && equipSupport.canAttachEquipment(gameData, equipment, target)) {
                 ids.add(equipmentPermanentId);
             }
@@ -173,7 +171,6 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
     private void attachEquipment(GameData gameData, UUID equipmentPermanentId, Permanent target) {
         Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentPermanentId);
         if (equipment == null
-                || !GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT)
                 || !equipSupport.attachEquipment(gameData, equipment, target)) {
             return;
         }

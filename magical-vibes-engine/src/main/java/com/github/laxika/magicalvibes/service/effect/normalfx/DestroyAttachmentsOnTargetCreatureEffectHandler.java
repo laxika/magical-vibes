@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyAttachmentsOnTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class DestroyAttachmentsOnTargetCreatureEffectHandler implements NormalEffectHandlerBean, AsksDeathReplacementsFirst {
 
     private final DestructionSupport destructionSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,9 +47,9 @@ public class DestroyAttachmentsOnTargetCreatureEffectHandler implements NormalEf
         List<Permanent> attachmentsToDestroy = new ArrayList<>();
         gameData.forEachPermanent((playerId, p) -> {
             boolean attached = targetId.equals(p.getAttachedTo());
-            boolean isAura = attached ? p.getCard().getSubtypes().contains(CardSubtype.AURA)
+            boolean isAura = attached ? gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.AURA)
                     : departed.auraCardIds().contains(p.getCard().getId());
-            boolean isEquipment = attached ? p.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
+            boolean isEquipment = attached ? gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT)
                     : departed.equipmentPermanentIds().contains(p.getId());
             if ((e.auras() && isAura) || (e.equipment() && isEquipment)) {
                 attachmentsToDestroy.add(p);

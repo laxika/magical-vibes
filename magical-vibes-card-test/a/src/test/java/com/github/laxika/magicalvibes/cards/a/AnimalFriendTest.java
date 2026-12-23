@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
 import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
@@ -207,5 +209,34 @@ class AnimalFriendTest extends BaseCardTest {
         Permanent attachment = harness.addToBattlefieldAndReturn(controller, card);
         attachment.setAttachedTo(creature.getId());
         return attachment;
+    }
+
+    @Test
+    @CardUsed({AnimalFriend.class, SolemnSimulacrum.class, Murder.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Counts an artifact that Bludgeon Brawl made an Equipment after the attacking creature has left the battlefield")
+    void countsEquipmentByEffectOfDepartedCreature() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent creature = addCreatureReady(player1, new SolemnSimulacrum());
+        attach(player1, new AnimalFriend(), creature);
+        attach(player1, new MindStone(), creature);
+        harness.setHand(player2, List.of(new Murder()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature))));
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Solemn Simulacrum");
+        for (int i = 0; i < 5 && findPermanents(player1, "Squirrel").isEmpty(); i++) {
+            if (gd.interaction.isAwaitingInput()) {
+                harness.handleMayAbilityChosen(player1, false);
+            } else {
+                harness.passBothPriorities();
+            }
+        }
+
+        assertThat(findPermanent(player1, "Squirrel")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

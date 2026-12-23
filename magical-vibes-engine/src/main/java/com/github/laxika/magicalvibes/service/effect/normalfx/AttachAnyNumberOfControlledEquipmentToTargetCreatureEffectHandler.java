@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -73,8 +72,7 @@ public class AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler
     private List<UUID> controlledEquipmentIds(GameData gameData, UUID controllerId, Permanent creature) {
         List<UUID> legalEquipmentIds = new ArrayList<>();
         for (Permanent equipment : gameData.playerBattlefields.getOrDefault(controllerId, List.of())) {
-            if (GameQueryService.permanentHasSubtype(equipment, CardSubtype.EQUIPMENT)
-                    && equipSupport.canAttachEquipment(gameData, equipment, creature)
+            if (equipSupport.canAttachEquipment(gameData, equipment, creature)
                     && !gameQueryService.cantBeChosen(gameData, equipment)) {
                 legalEquipmentIds.add(equipment.getId());
             }

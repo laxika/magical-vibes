@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -176,5 +178,21 @@ class ChampionOfTheFlameTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player, new HolyStrength());
         perm.setSummoningSick(false);
         return perm;
+    }
+
+    @Test
+    @CardUsed({ChampionOfTheFlame.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Counts an attached artifact that Bludgeon Brawl made an Equipment")
+    void countsEquipmentByEffect() {
+        Permanent champion = addChampionReady(player1);
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(champion.getId());
+        assertThat(gqs.getEffectiveToughness(gd, champion)).isEqualTo(1);
+
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+
+        // +2/+2 from its own ability, +2/+0 from the Equipment with mana value 2
+        assertThat(gqs.getEffectivePower(gd, champion)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, champion)).isEqualTo(3);
     }
 }

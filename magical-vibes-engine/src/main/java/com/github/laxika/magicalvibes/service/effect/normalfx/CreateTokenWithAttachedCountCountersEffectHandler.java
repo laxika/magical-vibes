@@ -70,8 +70,8 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
         gameData.forEachPermanent((controllerId, permanent) -> {
             if (sourceId.equals(permanent.getAttachedTo())
                     && !permanent.getId().equals(excludedId)
-                    && (permanent.getCard().getSubtypes().contains(CardSubtype.AURA)
-                    || permanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT))) {
+                    && (gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.AURA)
+                    || gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT))) {
                 count[0]++;
             }
         });

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.s.SpatialContortion;
 import com.github.laxika.magicalvibes.cards.s.StriderHarness;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -189,5 +191,25 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
+    }
+
+    @Test
+    @CardUsed({KazuulsTollCollector.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Attaches an artifact that Bludgeon Brawl made an Equipment, but not one that stopped being an Equipment")
+    void attachesOnlyWhatIsAnEquipmentAsItResolves() {
+        Permanent collector = addReadyCollector(player1);
+        Permanent brawl = harness.addToBattlefieldAndReturn(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        prepareSorcerySpeedActivation(player1);
+
+        harness.activateAbility(player1, 0, null, stone.getId());
+        harness.passBothPriorities();
+        assertThat(stone.getAttachedTo()).isEqualTo(collector.getId());
+
+        harness.activateAbility(player1, 0, null, other.getId());
+        gd.playerBattlefields.get(player1.getId()).remove(brawl);
+        harness.passBothPriorities();
+        assertThat(other.getAttachedTo()).isNull();
     }
 }

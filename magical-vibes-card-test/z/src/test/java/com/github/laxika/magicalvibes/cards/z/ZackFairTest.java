@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -190,5 +192,22 @@ class ZackFairTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isFalse();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ZackFair.class, GrizzlyBears.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("Attaches an artifact that Bludgeon Brawl made an Equipment and that was attached to Zack Fair")
+    void attachesEquipmentByEffect() {
+        Permanent zack = addCreatureReady(player1, new ZackFair());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(zack.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(stone.getAttachedTo()).isEqualTo(target.getId());
     }
 }

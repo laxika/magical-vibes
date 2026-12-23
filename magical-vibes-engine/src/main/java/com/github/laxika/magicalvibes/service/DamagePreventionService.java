@@ -1001,7 +1001,7 @@ public class DamagePreventionService {
 
     private boolean hasAttachedEquipment(GameData gameData, Permanent creature) {
         return gameData.anyPermanentMatches(permanent -> creature.getId().equals(permanent.getAttachedTo())
-                && GameQueryService.permanentHasSubtype(permanent, CardSubtype.EQUIPMENT));
+                && gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT));
     }
 
     private boolean hasControlledPermanentRedirectShield(GameData gameData, UUID controllerId, UUID permanentId,

@@ -1083,8 +1083,8 @@ public class CombatBlockService {
                     // Equipment counts while attached to the creature, whichever player controls it.
                     for (List<Permanent> controlledPermanents : gameData.playerBattlefields.values()) {
                         for (Permanent eq : controlledPermanents) {
-                            if (eq.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)
-                                    && creature.getId().equals(eq.getAttachedTo())) {
+                            if (creature.getId().equals(eq.getAttachedTo())
+                                    && gameQueryService.hasEffectiveSubtype(gameData, eq, CardSubtype.EQUIPMENT)) {
                                 additionalBlocks++;
                             }
                         }

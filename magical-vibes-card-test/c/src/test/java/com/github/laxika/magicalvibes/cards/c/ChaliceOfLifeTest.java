@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -233,5 +235,22 @@ class ChaliceOfLifeTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent perm) {
         return gd.playerBattlefields.get(player.getId()).indexOf(perm);
+    }
+
+    @Test
+    @CardUsed({ChaliceOfLife.class, BludgeonBrawl.class, GrizzlyBears.class})
+    @DisplayName("Stays attached when it transforms into another artifact that Bludgeon Brawl makes an Equipment")
+    void staysAttachedAsEquipmentByEffect() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent chalice = harness.addToBattlefieldAndReturn(player1, new ChaliceOfLife());
+        chalice.setAttachedTo(creature.getId());
+        harness.setLife(player1, 40);
+
+        harness.activateAbility(player1, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(chalice.isTransformed()).isTrue();
+        assertThat(chalice.getAttachedTo()).isEqualTo(creature.getId());
     }
 }

@@ -58,7 +58,7 @@ public class CreateTokenCopiesOfAttachedAurasAndEquipmentEffectHandler implement
                     : liveSource == null && source.getId().equals(permanent.getLastAttachedTo());
             if (attachedToSource
                     && (permanent.getCard().isAura()
-                    || permanent.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT))) {
+                    || gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.EQUIPMENT))) {
                 attached.add(permanent);
             }
         });
@@ -96,7 +96,7 @@ public class CreateTokenCopiesOfAttachedAurasAndEquipmentEffectHandler implement
                 if (hostId.equals(copy.getAttachedTo())) {
                     logAttachment(gameData, copy, host);
                 }
-            } else if (copy.getCard().getSubtypes().contains(CardSubtype.EQUIPMENT)) {
+            } else if (gameQueryService.hasEffectiveSubtype(gameData, copy, CardSubtype.EQUIPMENT)) {
                 if (equipSupport.attachEquipment(gameData, copy, host)) {
                     logAttachment(gameData, copy, host);
                 }

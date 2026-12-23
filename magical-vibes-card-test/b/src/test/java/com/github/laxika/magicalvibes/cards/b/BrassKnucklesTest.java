@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -107,5 +108,21 @@ class BrassKnucklesTest extends BaseCardTest {
         otherEquipment.setAttachedTo(null);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DOUBLE_STRIKE)).isFalse();
+    }
+
+    @Test
+    @CardUsed({BrassKnuckles.class, BrokersVeteran.class, BludgeonBrawl.class, MindStone.class})
+    @DisplayName("An artifact that Bludgeon Brawl made an Equipment is the second Equipment attached to the creature")
+    void countsEquipmentByEffect() {
+        Permanent creature = addCreatureReady(player1, new BrokersVeteran());
+        Permanent knuckles = harness.addToBattlefieldAndReturn(player1, new BrassKnuckles());
+        knuckles.setAttachedTo(creature.getId());
+        Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
+        stone.setAttachedTo(creature.getId());
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.DOUBLE_STRIKE)).isFalse();
+
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.DOUBLE_STRIKE)).isTrue();
     }
 }

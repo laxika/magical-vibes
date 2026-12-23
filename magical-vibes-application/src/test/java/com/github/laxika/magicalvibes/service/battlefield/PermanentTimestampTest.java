@@ -148,8 +148,7 @@ class PermanentTimestampTest {
         @DisplayName("An attachment gets a fresh timestamp when it becomes attached")
         void attachRestampsTimestamp() {
             AttachTargetToSourcePermanentEffectHandler handler =
-                    new AttachTargetToSourcePermanentEffectHandler(gameQueryService, gameLogService, equipSupport,
-                            durationClock);
+                    new AttachTargetToSourcePermanentEffectHandler(gameQueryService, gameLogService, equipSupport);
             Permanent equipment = createEquipment("Darksteel Axe");
             Permanent creature = createCreature("Grizzly Bears");
             battlefieldEntryService.putPermanentOntoBattlefield(gd, player1Id, equipment);
