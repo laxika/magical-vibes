@@ -340,4 +340,20 @@ class EtbTriggerServiceTest {
         assertThat(EtbTriggerService.awaitsEntersTappedAnswer(gameData, land)).isTrue();
         assertThat(EtbTriggerService.awaitsEntersTappedAnswer(gameData, other)).isFalse();
     }
+
+    @Test
+    @DisplayName("A land that lost its abilities as it entered asks for no creature type")
+    void landWithoutAbilitiesAsksForNoCreatureType() {
+        Card card = new Card();
+        card.setName("Territory");
+        card.setType(CardType.LAND);
+        card.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect());
+        Permanent land = new Permanent(card);
+        gameData.playerBattlefields.get(controllerId).add(land);
+        when(gameQueryService.hasLostPrintedAbilities(gameData, land)).thenReturn(true);
+
+        service.processLandETBEffects(gameData, controllerId, card);
+
+        org.mockito.Mockito.verifyNoInteractions(playerInputService);
+    }
 }

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
-import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
@@ -127,11 +126,17 @@ public class EtbTriggerService {
         if (enteringPermanent == null || awaitsEntersTappedAnswer(gameData, enteringPermanent)) {
             return;
         }
+        // The choices below are "as this land enters" ones, which a land that lost its printed abilities as it
+        // entered doesn't have (CR 614.12: a nonbasic land entering under Blood Moon).
+        if (!card.getStaticEffects().isEmpty() && gameQueryService.hasLostPrintedAbilities(gameData, enteringPermanent)) {
+            processCreatureETBEffects(gameData, controllerId, card, null, false);
+            return;
+        }
         ChooseIndependentModesOnEnterEffect independentModeChoice = card.getStaticEffects().stream()
                 .filter(ChooseIndependentModesOnEnterEffect.class::isInstance)
                 .map(ChooseIndependentModesOnEnterEffect.class::cast)
                 .findFirst().orElse(null);
-        if (enteringPermanent != null && independentModeChoice != null
+        if (independentModeChoice != null
                 && enteringPermanent.getAsEntersModes().size() < independentModeChoice.modeGroups().size()) {
             playerInputService.beginChooseIndependentModesOnEnterChoice(gameData, controllerId, card,
                     enteringPermanent.getId(), independentModeChoice.modeGroups(),
@@ -142,7 +147,7 @@ public class EtbTriggerService {
                 .filter(ChooseModeOnEnterEffect.class::isInstance)
                 .map(ChooseModeOnEnterEffect.class::cast)
                 .findFirst().orElse(null);
-        if (enteringPermanent != null && modeChoice != null) {
+        if (modeChoice != null) {
             if (modeChoice.eachPlayer()) {
                 if (playerInputService.beginChooseModeOnEnterChoiceForEachPlayer(
                         gameData, card, enteringPermanent.getId(), modeChoice.modes())) {
@@ -164,7 +169,7 @@ public class EtbTriggerService {
                 .map(e -> (ChooseColorEffect) e)
                 .findFirst()
                 .orElse(null);
-        if (enteringPermanent != null && colorChoice != null && !colorChoice.choiceComplete(enteringPermanent)) {
+        if (colorChoice != null && !colorChoice.choiceComplete(enteringPermanent)) {
             playerInputService.beginColorChoice(gameData, controllerId, enteringPermanent.getId(), null, colorChoice);
             return;
         }
@@ -174,7 +179,7 @@ public class EtbTriggerService {
                 .map(SubtypeChoiceOnEnterEffect.class::cast)
                 .findFirst()
                 .orElse(null);
-        if (enteringPermanent != null && subtypeChoice != null
+        if (subtypeChoice != null
                 && (subtypeChoice.writesToBuddyList()
                 ? !enteringPermanent.isBuddyListChoiceMade()
                 : enteringPermanent.getChosenSubtype() == null)) {
@@ -187,7 +192,7 @@ public class EtbTriggerService {
                 .map(ChooseBasicLandTypeOnEnterEffect.class::cast)
                 .findFirst()
                 .orElse(null);
-        if (enteringPermanent != null && enteringPermanent.getChosenSubtype() == null
+        if (enteringPermanent.getChosenSubtype() == null
                 && basicLandTypeChoice != null) {
             playerInputService.beginBasicLandTypeChoice(gameData, controllerId, enteringPermanent.getId(),
                     false, basicLandTypeChoice.choicesRequired() > 1, basicLandTypeChoice.allowedTypes());
@@ -201,7 +206,7 @@ public class EtbTriggerService {
                 .map(DraftCardFromSpellbookToExileEffect.class::cast)
                 .findFirst().orElse(null);
         // A permanent that already drafted as it entered has a card exiled with it: draft once per entry.
-        if (enteringPermanent != null && spellbookDraftEffect != null
+        if (spellbookDraftEffect != null
                 && gameData.getCardsExiledByPermanent(enteringPermanent.getId()).isEmpty()
                 && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),
                 spellbookDraftEffect, PendingInteraction.SpellbookDraftToExileChoice.AsEnters.LAND)) {
@@ -586,9 +591,7 @@ public class EtbTriggerService {
         }
         return gameData.pendingMayAbilities.stream()
                 .filter(ability -> land.getId().equals(ability.sourcePermanentId()))
-                .filter(ability -> ability.effects().stream().anyMatch(effect ->
-                        effect instanceof MayPayLifeOrEntersTappedEffect
-                                || effect instanceof RevealSubtypeOrEntersTappedEffect))
+                .filter(ability -> ability.effects().stream().anyMatch(EntersTappedUnlessEffect.class::isInstance))
                 .findFirst().orElse(null);
     }
 

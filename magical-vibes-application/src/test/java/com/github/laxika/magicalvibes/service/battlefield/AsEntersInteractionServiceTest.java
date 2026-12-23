@@ -90,6 +90,27 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("A creature that lost its abilities as it entered makes no as-enters choice, only its entry triggers run")
+    void lostAbilitiesSkipTheAsEntersChoices() {
+        Card card = creature("Humbled Creature");
+        card.addStaticEffect(new ChooseManaValueParityOnEnterEffect());
+        var choice = new ChoosePermanentOnEnterEffect(Subjects.allCreatures(), "a creature");
+        card.addStaticEffect(choice);
+        Permanent entering = new Permanent(card);
+        gameData.playerBattlefields.get(controllerId).add(entering);
+        when(gameQueryService.hasLostPrintedAbilities(gameData, entering)).thenReturn(true);
+
+        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false, 0, true);
+
+        verifyNoInteractions(playerInputService);
+        assertThat(entering.isKicked()).isTrue();
+        verify(etbTriggerService).processCreatureETBEffects(gameData, controllerId, card, null, false, 0, 0, true,
+                List.of(), List.of(), List.of());
+        assertThat(service.beginPermanentChoiceAsEnters(gameData, controllerId, card, entering, null, false,
+                0, 0, false, List.of(), List.of(), List.of())).isFalse();
+    }
+
+    @Test
     @DisplayName("Choosing another creature starts before the entry triggers")
     void chooseAnotherCreatureStartsEntryChoiceBeforeEtbTriggers() {
         Card card = creature("Bodyguard");

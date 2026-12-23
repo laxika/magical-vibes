@@ -644,11 +644,7 @@ public class StackResolutionService {
         Card enteredCard = perm.getCard();
         resolvedPermanentSpellEntrySupport.logEntry(gameData, perm, controllerId);
 
-        NumberChoiceEffect numberChoice = enteredCard.getStaticEffects().stream()
-                .filter(NumberChoiceEffect.class::isInstance)
-                .map(NumberChoiceEffect.class::cast)
-                .findFirst()
-                .orElse(null);
+        NumberChoiceEffect numberChoice = asEntersChoice(gameData, perm, NumberChoiceEffect.class);
         if (numberChoice != null && !numberChoice.chooseRandomly()) {
             playerInputService.beginNumberChoice(gameData, controllerId, perm.getId(),
                     numberChoice.minNumber(), numberChoice.maxNumber(), entryAfterChoice(enteredCard, entry));
@@ -873,19 +869,14 @@ public class StackResolutionService {
                 }
 
                 // Check if aura has "as enters" basic land type choice (e.g. Convincing Mirage)
-                if (maybeBeginBasicLandTypeChoice(gameData, controllerId, characteristics, null)) {
+                if (maybeBeginBasicLandTypeChoice(gameData, controllerId, perm, null)) {
                     gameData.interaction.setPendingAuraResolutionEntry(entry);
                 }
 
                 // Check if aura has "as enters, choose a color" (e.g. Prismatic Ward)
-                ChooseColorEffect auraColorChoice = characteristics.getStaticEffects().stream()
-                        .filter(e -> e instanceof ChooseColorEffect)
-                        .map(e -> (ChooseColorEffect) e)
-                        .findFirst().orElse(null);
+                ChooseColorEffect auraColorChoice = asEntersChoice(gameData, perm, ChooseColorEffect.class);
                 if (auraColorChoice != null) {
-                    List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-                    Permanent justEntered = bf.get(bf.size() - 1);
-                    playerInputService.beginColorChoice(gameData, controllerId, justEntered.getId(), null,
+                    playerInputService.beginColorChoice(gameData, controllerId, perm.getId(), null,
                             auraColorChoice);
                 }
 
@@ -928,43 +919,26 @@ public class StackResolutionService {
             }
 
             // Check if enchantment has "as enters" color choice
-            ChooseColorEffect enchantmentColorChoice = enteredCard.getStaticEffects().stream()
-                    .filter(e -> e instanceof ChooseColorEffect)
-                    .map(e -> (ChooseColorEffect) e)
-                    .findFirst().orElse(null);
+            ChooseColorEffect enchantmentColorChoice = asEntersChoice(gameData, enchPerm, ChooseColorEffect.class);
             if (enchantmentColorChoice != null) {
-                List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-                Permanent justEntered = bf.get(bf.size() - 1);
-                playerInputService.beginColorChoice(gameData, controllerId, justEntered.getId(), null,
+                playerInputService.beginColorChoice(gameData, controllerId, enchPerm.getId(), null,
                         enchantmentColorChoice);
             }
 
             // Check if enchantment has "as enters" basic land type choice (e.g. Illusionary Terrain)
-            maybeBeginBasicLandTypeChoice(gameData, controllerId, card, entryAfterChoice(enteredCard, entry));
+            maybeBeginBasicLandTypeChoice(gameData, controllerId, enchPerm, entryAfterChoice(enteredCard, entry));
 
             // Check if enchantment has "as enters" creature type choice (e.g. Xenograft)
-            SubtypeChoiceOnEnterEffect subtypeChoice = enteredCard.getStaticEffects().stream()
-                    .filter(SubtypeChoiceOnEnterEffect.class::isInstance)
-                    .map(SubtypeChoiceOnEnterEffect.class::cast)
-                    .findFirst()
-                    .orElse(null);
-            if (subtypeChoice != null) {
-                List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-                Permanent justEntered = bf.get(bf.size() - 1);
-                if (justEntered.getChosenSubtype() == null) {
-                    playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(),
-                            subtypeChoice);
-                }
+            SubtypeChoiceOnEnterEffect subtypeChoice =
+                    asEntersChoice(gameData, enchPerm, SubtypeChoiceOnEnterEffect.class);
+            if (subtypeChoice != null && enchPerm.getChosenSubtype() == null) {
+                playerInputService.beginSubtypeChoice(gameData, controllerId, enchPerm.getId(), subtypeChoice);
             }
 
             // Check if enchantment has "as enters, choose odd or even" (Ashling's Prerogative)
-            boolean needsParityChoice = enteredCard.getStaticEffects().stream()
-                    .anyMatch(e -> e instanceof ChooseManaValueParityOnEnterEffect);
-            if (needsParityChoice) {
-                List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-                Permanent justEntered = bf.get(bf.size() - 1);
+            if (asEntersChoice(gameData, enchPerm, ChooseManaValueParityOnEnterEffect.class) != null) {
                 playerInputService.beginManaValueParityChoice(gameData, controllerId,
-                        new ChoiceContext.ManaValueParityChoice(justEntered.getId(), enteredCard, entry.getTargetId(),
+                        new ChoiceContext.ManaValueParityChoice(enchPerm.getId(), enteredCard, entry.getTargetId(),
                                 true, entry.getXValue(), entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
                                 entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds()));
             }
@@ -1048,50 +1022,28 @@ public class StackResolutionService {
         log.info("Game {} - {} resolves, enters battlefield for {}", gameData.id, enteredCard.getName(), playerName);
 
         // Check if artifact has "as enters" color choice.
-        ChooseColorEffect artifactColorChoice = enteredCard.getStaticEffects().stream()
-                .filter(e -> e instanceof ChooseColorEffect)
-                .map(e -> (ChooseColorEffect) e)
-                .findFirst().orElse(null);
+        ChooseColorEffect artifactColorChoice = asEntersChoice(gameData, perm, ChooseColorEffect.class);
         if (artifactColorChoice != null) {
-            List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-            Permanent justEntered = bf.get(bf.size() - 1);
-            playerInputService.beginColorChoice(gameData, controllerId, justEntered.getId(), null,
+            playerInputService.beginColorChoice(gameData, controllerId, perm.getId(), null,
                     artifactColorChoice);
         }
 
         // Check if artifact has "as enters" creature type choice (e.g. Pillar of Origins)
-        SubtypeChoiceOnEnterEffect subtypeChoice = enteredCard.getStaticEffects().stream()
-                .filter(SubtypeChoiceOnEnterEffect.class::isInstance)
-                .map(SubtypeChoiceOnEnterEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (subtypeChoice != null && !gameData.interaction.isAwaitingInput()) {
-            List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-            Permanent justEntered = bf.get(bf.size() - 1);
-            if (justEntered.getChosenSubtype() == null) {
-                playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(), subtypeChoice);
-            }
+        SubtypeChoiceOnEnterEffect subtypeChoice = asEntersChoice(gameData, perm, SubtypeChoiceOnEnterEffect.class);
+        if (subtypeChoice != null && !gameData.interaction.isAwaitingInput() && perm.getChosenSubtype() == null) {
+            playerInputService.beginSubtypeChoice(gameData, controllerId, perm.getId(), subtypeChoice);
         }
 
         // Check if artifact creature has "as this creature enters, it becomes your choice of ..."
         // shape choice (Primal Clay)
-        boolean needsPrimalClayFormChoice = enteredCard.getStaticEffects().stream()
-                .anyMatch(e -> e instanceof ChoosePrimalClayFormOnEnterEffect);
-        if (needsPrimalClayFormChoice) {
-            List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-            Permanent justEntered = bf.get(bf.size() - 1);
-            playerInputService.beginPrimalClayFormChoice(gameData, controllerId, justEntered.getId());
+        if (asEntersChoice(gameData, perm, ChoosePrimalClayFormOnEnterEffect.class) != null) {
+            playerInputService.beginPrimalClayFormChoice(gameData, controllerId, perm.getId());
         }
 
         // Check if artifact has "as this enters, choose a number between X and Y" (Shapeshifter)
-        NumberChoiceEffect numberChoice = enteredCard.getStaticEffects().stream()
-                .filter(e -> e instanceof NumberChoiceEffect)
-                .map(e -> (NumberChoiceEffect) e)
-                .findFirst().orElse(null);
+        NumberChoiceEffect numberChoice = asEntersChoice(gameData, perm, NumberChoiceEffect.class);
         if (numberChoice != null && !numberChoice.chooseRandomly()) {
-            List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-            Permanent justEntered = bf.get(bf.size() - 1);
-            playerInputService.beginNumberChoice(gameData, controllerId, justEntered.getId(),
+            playerInputService.beginNumberChoice(gameData, controllerId, perm.getId(),
                     numberChoice.minNumber(), numberChoice.maxNumber(), entryAfterChoice(enteredCard, entry));
         }
 
@@ -1786,20 +1738,26 @@ public class StackResolutionService {
                 entry.getConvokeCreatureIds());
     }
 
-    private boolean maybeBeginBasicLandTypeChoice(GameData gameData, UUID controllerId, Card characteristics,
+    /**
+     * The "as this enters, choose ..." effect of type {@code type} {@code entered} has, or {@code null} when it has
+     * none or lost its printed abilities as it entered (CR 614.12: an artifact creature under Humility).
+     */
+    private <T> T asEntersChoice(GameData gameData, Permanent entered, Class<T> type) {
+        T choice = entered.getCard().getStaticEffects().stream()
+                .filter(type::isInstance).map(type::cast)
+                .findFirst().orElse(null);
+        return choice == null || gameQueryService.hasLostPrintedAbilities(gameData, entered) ? null : choice;
+    }
+
+    private boolean maybeBeginBasicLandTypeChoice(GameData gameData, UUID controllerId, Permanent entered,
                                                   ChoiceContext.EntryAfterChoice afterChoice) {
-        ChooseBasicLandTypeOnEnterEffect choose = characteristics.getStaticEffects().stream()
-                .filter(e -> e instanceof ChooseBasicLandTypeOnEnterEffect)
-                .map(e -> (ChooseBasicLandTypeOnEnterEffect) e)
-                .findFirst()
-                .orElse(null);
+        ChooseBasicLandTypeOnEnterEffect choose =
+                asEntersChoice(gameData, entered, ChooseBasicLandTypeOnEnterEffect.class);
         if (choose == null) {
             return false;
         }
-        List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
-        Permanent justEntered = bf.get(bf.size() - 1);
         playerInputService.beginBasicLandTypeChoice(
-                gameData, controllerId, justEntered.getId(), false, choose.choicesRequired() > 1,
+                gameData, controllerId, entered.getId(), false, choose.choicesRequired() > 1,
                 choose.allowedTypes(), afterChoice);
         return true;
     }

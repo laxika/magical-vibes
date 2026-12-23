@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * "As it enters, you may reveal a [subtype] card; if you don't, it enters tapped."
- * (Lorwyn dual lands, e.g. Ancient Amphitheater). Declining taps the just-entered permanent.
+ * (Lorwyn dual lands, e.g. Ancient Amphitheater). Declining has the just-entered permanent enter tapped.
  */
 @Slf4j
 @Component
@@ -75,10 +75,10 @@ public class RevealSubtypeOrEntersTappedHandler implements MayEffectHandlerBean 
                 boolean staysUntapped = source != null && revealOrTapped.entersUntappedIf() != null
                         && conditionEvaluationService.isMet(gameData, revealOrTapped.entersUntappedIf(),
                         ConditionContext.forPermanent(source, ability.controllerId()));
-                if (source != null && !staysUntapped) {
-                    source.tap();
+                if (!staysUntapped && battlefieldEntryService.enterAfterDeclining(gameData, ability)) {
+                    return;
                 }
-                String outcome = staysUntapped ? " enters untapped." : " enters tapped.";
+                String outcome = source != null && !source.isTapped() ? " enters untapped." : " enters tapped.";
                 gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines — ", ability.sourceCard(), outcome));
                 log.info("Game {} - {} declines to reveal; {}{}", gameData.id,
                         player.getUsername(), ability.sourceCard().getName(), outcome);

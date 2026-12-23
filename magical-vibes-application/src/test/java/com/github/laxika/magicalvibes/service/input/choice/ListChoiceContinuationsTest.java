@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -307,10 +310,39 @@ class ListChoiceContinuationsTest {
             when(request.permanent()).thenReturn(permanent);
         }
 
+        private final GameQueryService queryService = mock(GameQueryService.class);
+        private final BattlefieldEntryService battlefieldEntryService = mock(BattlefieldEntryService.class);
+
+        private EntryReplacementResultContinuation resultContinuation() {
+            return new EntryReplacementResultContinuation(libraryChoiceHandlerService, queryService,
+                    battlefieldEntryService, mock(GameLogService.class));
+        }
+
+        @Test
+        @DisplayName("After declining to keep a land untapped, the answer taps it or doesn't and its entry goes on")
+        void declinedEntersTapped() {
+            Card card = new Card();
+            card.setName("Shock Land");
+            Permanent land = new Permanent(card);
+            PendingMayAbility declined = new PendingMayAbility(card, alice.getId(), List.of(),
+                    GameText.plain("Pay 2 life?"), null, null, land.getId());
+            when(queryService.findPermanentById(gameData, land.getId())).thenReturn(land);
+            var choice = new ChoiceContext.DeclinedEntersTappedChoice(declined);
+            List<String> options = List.of("Tapped", "Untapped");
+
+            assertThat(resultContinuation().apply(gameData, alice, choice, answer(choice, options, "Untapped")))
+                    .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+            assertThat(land.isTapped()).isFalse();
+            resultContinuation().apply(gameData, alice, choice, answer(choice, options, "Tapped"));
+
+            assertThat(land.isTapped()).isTrue();
+            verify(battlefieldEntryService, org.mockito.Mockito.times(2)).processAnsweredLandEntry(gameData, declined);
+        }
+
         @Test
         @DisplayName("A tapped-entry answer is set on the held permanent and its entry goes on")
         void tappedEntryState() {
-            var continuation = new EntryReplacementResultContinuation(libraryChoiceHandlerService);
+            var continuation = resultContinuation();
             var choice = new ChoiceContext.TappedEntryStateChoice(request);
 
             Epilogue ending = continuation.apply(gameData, alice, choice,
@@ -324,7 +356,7 @@ class ListChoiceContinuationsTest {
         @Test
         @DisplayName("An enter-as-a-copy answer picks the source at the answer's position")
         void enterAsCopyOrder() {
-            var continuation = new EntryReplacementResultContinuation(libraryChoiceHandlerService);
+            var continuation = resultContinuation();
             UUID first = UUID.randomUUID();
             UUID second = UUID.randomUUID();
             var choice = new ChoiceContext.EnterAsCopyOrderChoice(request, List.of(first, second));

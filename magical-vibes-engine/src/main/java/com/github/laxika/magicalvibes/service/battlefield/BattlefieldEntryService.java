@@ -336,6 +336,11 @@ public class BattlefieldEntryService {
         triggerService.processLandETBEffects(gameData, controllerId, card);
     }
 
+    /** {@link BattlefieldPlacementService#enterAfterDeclining}. */
+    public boolean enterAfterDeclining(GameData gameData, PendingMayAbility declined) {
+        return placementService.enterAfterDeclining(gameData, declined);
+    }
+
     /** Goes on with a land's entry after its "or it enters tapped" question ({@link EtbTriggerService}). */
     public void processAnsweredLandEntry(GameData gameData, PendingMayAbility answered) {
         triggerService.processAnsweredLandEntry(gameData, answered);

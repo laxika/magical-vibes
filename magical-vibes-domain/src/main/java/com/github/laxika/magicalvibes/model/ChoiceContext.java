@@ -408,7 +408,7 @@ public sealed interface ChoiceContext {
      */
     record EntryCounterReplacementOrder(BattlefieldEntryRequest request, UUID controllerId,
                                         Map<CounterType, Integer> countersBeforeEntry,
-                                        com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect revealEffect,
+                                        com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect entersTappedUnless,
                                         com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect revealWithCountersEffect,
                                         List<EntryCounterPlacement> placements, int count,
                                         List<CounterReplacement> remaining) implements ChoiceContext {
@@ -570,6 +570,12 @@ public sealed interface ChoiceContext {
             request = request.deepCopy();
         }
     }
+
+    /**
+     * Whether a permanent whose controller declined its "you may ... If you don't, it enters tapped" ({@code
+     * declined}) enters tapped, or untapped by an effect applied after that one (CR 616.1).
+     */
+    record DeclinedEntersTappedChoice(PendingMayAbility declined) implements ChoiceContext {}
 
     /**
      * Orders several "enters as a copy of ..." replacement effects (CR 616.1). {@code sourceIds} lines up

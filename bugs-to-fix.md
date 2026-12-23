@@ -2601,32 +2601,6 @@ party".
 
 ---
 
-## 224. A creature that chooses a color as it enters still makes the choice when an effect such as Humility has removed its abilities
-
-**Found:** 2026-12-22, card review of INV 297 (Alloy Golem).
-
-Alloy Golem (INV 297) says "As this creature enters, choose a color. This creature is the chosen color." The choice is a
-replacement effect (CR 614.1c). CR 614.12 says to determine which such effects apply by checking the characteristics of
-the permanent as it would exist on the battlefield, including continuous effects that already exist and would apply to
-it. With Humility on the battlefield the Golem would have no abilities there, so no color is chosen and it stays
-colorless.
-
-The engine asks for the color anyway. StackResolutionService.resolveArtifactSpell looks for a ChooseColorEffect among
-the entered card's getStaticEffects() and calls PlayerInputService.beginColorChoice without checking whether the
-permanent has lost its printed abilities. The color is then stored on the permanent, and because color effects apply in
-layer 5, before abilities are removed in layer 6 (CR 613.1e, 613.1f), the Golem really becomes that color.
-AsEntersInteractionService.handleCreatureEnteredBattlefield has the same unguarded lookup, which covers nonartifact
-creatures and copies such as a Clone.
-
-The likely fix is to skip the color choice in both places when GameQueryService.hasLostPrintedAbilities is true for the
-permanent that just entered, as EtbTriggerService.processCreatureETBEffects already does for its mode and creature type
-choices. The entry must then go on to its enters triggers without the choice. The neighboring as-enters choices in the
-same two methods read the static effects in the same way and should be checked at the same time.
-
-The failing test is in AlloyGolemTest: "Enters colorless without a color choice while Humility removes its abilities".
-
----
-
 ## 225. A static "creatures blocking or blocked by this creature" grant keeps applying after the attacker in that pair is removed from combat.
 
 **Found:** 2026-12-22, card review of GTC 141 (Alms Beast).
@@ -2765,57 +2739,6 @@ layered state.
 
 The failing test is AlphaStatusTest, "A changeling that became only a Goblin no longer shares a type with a Bird
 Soldier". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 235. A land that loses its abilities to a static effect such as Alpine Moon's still asks its controller to pay life or enter tapped
-
-**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
-
-Steam Vents (GRN 257) says "As this land enters, you may pay 2 life. If you don't, it enters tapped." CR 614.12 says to
-determine which replacement effects apply to an entering permanent by checking its characteristics as it would exist on
-the battlefield, including continuous effects that already exist and would apply to it. An official ruling for Alpine
-Moon (M19 128) says that an affected land loses an ability that makes it enter tapped, or that applies as it enters,
-before that ability applies. A Steam Vents named by an opponent's Alpine Moon must therefore enter untapped with no
-payment offered.
-
-BattlefieldPlacementService.applyMayPayLifeOrEntersTapped checks only GameData.losesAllAbilitiesByEffect, which covers
-floating effects created by a resolution and not the static abilities of other permanents. The controller is therefore
-asked to pay 2 life, and the land becomes tapped if they decline or can't pay. The sibling methods applySelfEnterTapped
-and applyConditionalEnterTapped use GameQueryService.hasLostPrintedAbilitiesAsEntering and are correct. The reveal lands
-have the same incomplete check in findActiveConditionalRevealEffect, findDirectRevealSubtypeOrEntersTappedEffect and
-applyRevealSubtypeOrEntersTapped.
-
-The likely fix is to skip these replacements when hasLostPrintedAbilitiesAsEntering is true before the land is placed,
-or when GameQueryService.hasLostPrintedAbilities is true in the methods that run after it is on the battlefield.
-
-The failing test, added from reading the code and not run, is AlpineMoonTest, "A matching Steam Vents enters untapped
-without asking its controller to pay life".
-
----
-
-## 236. A land that loses its abilities as it enters still makes its "as this land enters, choose" choice
-
-**Found:** 2026-12-22, card review of M19 128 (Alpine Moon).
-
-Unclaimed Territory (XLN 258) says "As this land enters, choose a creature type." This is a replacement effect (CR
-614.1c), and CR 614.12 says to determine which such effects apply by checking the permanent as it would exist on the
-battlefield, including continuous effects that already exist and would apply to it. An official ruling for Alpine Moon
-(M19 128) says that an affected land loses abilities that apply "as" it enters before they apply. An Unclaimed Territory
-named by an opponent's Alpine Moon must therefore enter with no choice made.
-
-EtbTriggerService.processLandETBEffects looks for mode, color, creature type, basic land type and spellbook draft
-choices in the card's getStaticEffects() and never checks whether the land has lost its printed abilities. The
-controller is asked for a creature type and the answer is stored on the permanent, where it would become usable if
-Alpine Moon left the battlefield. Entry 224 describes the similar missing check for creatures in StackResolutionService
-and AsEntersInteractionService, but this land method is separate code and that fix would not cover it.
-
-The likely fix is to skip all of these choices in processLandETBEffects when GameQueryService.hasLostPrintedAbilities is
-true for the entering permanent, and go straight on to its enters triggers. EtbTriggerService.processCreatureETBEffects
-already does this for its creature type choice.
-
-The failing test, added from reading the code and not run, is AlpineMoonTest, "A matching Unclaimed Territory enters
-without a creature type choice".
 
 ---
 
@@ -3190,36 +3113,6 @@ cards at once would also work.
 
 The failing test is AncestralKnowledgeTest, "The chosen cards are exiled at the same time, triggering a "one or more
 cards" ability once". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 282. Declining a land's "you may reveal" or "you may pay life" entry choice taps it even when its controller has an effect that makes lands enter untapped
-
-**Found:** 2026-12-22, card review of LRW 266 (Ancient Amphitheater).
-
-Ancient Amphitheater (LRW 266) says "As this land enters, you may reveal a Giant card from your hand. If you don't, this
-land enters tapped." This is a replacement effect (CR 614.1c), and so is Spelunking's (LCI 213) "Lands you control enter
-untapped" (CR 614.1d). When both apply, the land's controller chooses which to apply first (CR 616.1, 616.1e).
-Spelunking's official ruling of 2023-11-10 says the same for a land with an ability that says it enters tapped: its
-controller can choose to have it enter tapped or untapped. A player who controls Spelunking and declines to reveal must
-therefore still be able to have the land enter untapped.
-
-The engine always leaves the land tapped. BattlefieldPlacementService applies the enters-untapped effects in
-applyEnterUntappedEffects and offers the TappedEntryStateChoice before the land is placed, but only if the land is
-already tapped at that point. With a Giant card in hand it isn't, because the reveal question is asked only after the
-land is on the battlefield, in applyRevealSubtypeOrEntersTapped. When the player declines,
-RevealSubtypeOrEntersTappedHandler.handle calls source.tap() without looking at any enters-untapped effect. With no
-Giant card in hand the land is tapped earlier and the choice is offered correctly, so holding a Giant gives a worse
-result. MayPayLifeOrEntersTappedHandler.handle taps the land in the same way when the payment is declined, so lands such
-as Steam Vents are affected too. The other cards that use ControlledPermanentsEnterUntappedEffect, such as Archelos,
-Lagoon Mystic and The Wandering Minstrel, are ignored for the same reason.
-
-The likely fix is to ask the reveal and payment questions before the land is placed, as CR 614.12a requires, so that the
-answer goes into the existing tapped-entry processing. A smaller fix is for both handlers to check for an applicable
-enters-untapped effect when the player declines and to offer the tapped or untapped choice before tapping the land.
-
-The failing test is AncientAmphitheaterTest, "After declining to reveal, Spelunking's controller can still have the land
-enter untapped". It has not been run; the defect was confirmed by reading the code.
 
 ---
 

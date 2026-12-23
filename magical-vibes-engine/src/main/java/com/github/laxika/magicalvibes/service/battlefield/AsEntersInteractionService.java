@@ -118,7 +118,7 @@ public class AsEntersInteractionService {
                                              int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
                                              List<String> repeatedAdditionalCosts, List<UUID> convokeCreatureIds) {
         ChoosePlayerOnEnterEffect choice = AsEntersPlayerChoiceSupport.find(enteringPermanent);
-        if (choice == null) {
+        if (choice == null || gameQueryService.hasLostPrintedAbilities(gameData, enteringPermanent)) {
             return false;
         }
         if (!AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, enteringPermanent)) {
@@ -162,7 +162,7 @@ public class AsEntersInteractionService {
                 .filter(ChoosePermanentOnEnterEffect.class::isInstance)
                 .map(ChoosePermanentOnEnterEffect.class::cast)
                 .findFirst().orElse(null);
-        if (permanentChoice == null) {
+        if (permanentChoice == null || gameQueryService.hasLostPrintedAbilities(gameData, enteringPermanent)) {
             return false;
         }
         List<UUID> validIds = subjectResolutionService
@@ -248,6 +248,17 @@ public class AsEntersInteractionService {
             return;
         }
 
+        // The static effects below are "as this enters" choices and actions, which a permanent that lost its printed
+        // abilities as it entered doesn't have (CR 614.12: a creature entering under Humility).
+        if (!card.getStaticEffects().isEmpty() && gameQueryService.hasLostPrintedAbilities(gameData, enteringPermanent)) {
+            if (kicked) {
+                enteringPermanent.setKicked(true);
+            }
+            etbTriggerService.processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand,
+                    etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
+            return;
+        }
+
         boolean exchangesTextOnEntry = card.getStaticEffects().stream()
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect.class::isInstance);
         if (exchangesTextOnEntry && enteringPermanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT) == null) {
@@ -266,7 +277,7 @@ public class AsEntersInteractionService {
 
         boolean turnsOtherCreaturesFaceDown = card.getStaticEffects().stream()
                 .anyMatch(TurnOtherNontokenCreaturesFaceDownOnEnterEffect.class::isInstance);
-        if (turnsOtherCreaturesFaceDown && !gameQueryService.hasLostAllAbilities(gameData, enteringPermanent)) {
+        if (turnsOtherCreaturesFaceDown) {
             Permanent justEntered = enteringPermanent;
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent permanent : battlefield) {
@@ -538,8 +549,7 @@ public class AsEntersInteractionService {
                 .filter(NumberChoiceEffect.class::isInstance)
                 .map(NumberChoiceEffect.class::cast)
                 .findFirst().orElse(null);
-        if (numberChoice != null && !numberChoice.chooseRandomly() && !gameData.interaction.isAwaitingInput()
-                && !gameQueryService.hasLostAllAbilities(gameData, enteringPermanent)) {
+        if (numberChoice != null && !numberChoice.chooseRandomly() && !gameData.interaction.isAwaitingInput()) {
             playerInputService.beginNumberChoice(gameData, controllerId, enteringPermanent.getId(),
                     numberChoice.minNumber(), numberChoice.maxNumber(),
                     new ChoiceContext.EntryAfterChoice(card, targetId, wasCastFromHand, etbMode, xValue, kicked,

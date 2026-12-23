@@ -201,11 +201,24 @@ class PrimalClayTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The chosen shape is a copiable value, so an earlier Humility still makes it a 1/1 with no abilities")
-    void earlierHumilityOverridesTheChosenShape() {
+    @DisplayName("Entering while Humility removes its abilities, it's a 1/1 without a shape choice")
+    void humilityLeavesNoShapeToChoose() {
         harness.addToBattlefield(player2, new Humility());
+        harness.castFromHand(player1, new PrimalClay(), "{4}");
+        harness.passBothPriorities();
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        Permanent clay = findPermanent(player1, "Primal Clay");
+        assertThat(gqs.getEffectivePower(gd, clay)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, clay)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, clay, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Humility arriving after the choice makes the chosen shape a 1/1 with no abilities")
+    void laterHumilityOverridesTheChosenShape() {
         Permanent clay = castAndReturn("TWO_TWO_FLYING");
+        harness.addToBattlefield(player2, new Humility());
 
         assertThat(gqs.getEffectivePower(gd, clay)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, clay)).isEqualTo(1);

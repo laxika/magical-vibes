@@ -60,15 +60,16 @@ public class MayPayLifeOrEntersTappedHandler implements MayEffectHandlerBean {
             log.info("Game {} - {} pays {} life for {}", gameData.id, player.getUsername(),
                     effect.lifeCost(), ability.sourceCard().getName());
         } else {
+            if (battlefieldEntryService.enterAfterDeclining(gameData, ability)) {
+                return;
+            }
             Permanent source = ability.sourcePermanentId() == null
                     ? null : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-            if (source != null) {
-                source.tap();
-            }
+            String outcome = source != null && !source.isTapped() ? " enters untapped." : " enters tapped.";
             gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " declines — ", ability.sourceCard(), " enters tapped."));
-            log.info("Game {} - {} declines to pay life; {} enters tapped", gameData.id,
-                    player.getUsername(), ability.sourceCard().getName());
+                    player.getUsername() + " declines — ", ability.sourceCard(), outcome));
+            log.info("Game {} - {} declines to pay life; {}{}", gameData.id,
+                    player.getUsername(), ability.sourceCard().getName(), outcome);
         }
 
         battlefieldEntryService.processAnsweredLandEntry(gameData, ability);

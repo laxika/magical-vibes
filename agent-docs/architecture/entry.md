@@ -72,7 +72,7 @@ Owner: `BattlefieldEntryService`, `BattlefieldEntryBatchSupport.processEntries`,
 Why: some thirty handlers placed a card and forgot landfall, constellation or its own enters ability.
 
 ### A paused entry carries its whole request (CR 614.12a)
-An entry cost (Lotus Vale, Mox Diamond, land casualty) keeps the `BattlefieldEntryRequest` and ends through `completeEntryCost`/`completeLandCasualty`; a "choose a number / basic land type / odd or even" asked first keeps `ChoiceContext.EntryAfterChoice`; a returned card waiting for a choice joins its return step as it enters (`StackEntry.awaitReturnedEntry`). An "or it enters tapped" land's entry abilities wait for the answer (`processAnsweredLandEntry`).
+An entry cost (Lotus Vale, Mox Diamond, land casualty) keeps the `BattlefieldEntryRequest` and ends through `completeEntryCost`/`completeLandCasualty`; a "choose a number / basic land type / odd or even" asked first keeps `ChoiceContext.EntryAfterChoice`; a returned card waiting for a choice joins its return step as it enters (`StackEntry.awaitReturnedEntry`). An "or it enters tapped" land (`EntersTappedUnlessEffect`) is asked once it is placed and its entry abilities wait for the answer (`processAnsweredLandEntry`); declining with an "enters untapped" effect in play asks which applies last (`enterAfterDeclining`, CR 616.1).
 Owner: `BattlefieldPlacementService`, `EnterChoiceContinuation.continueEntry`, `EtbTriggerService`.
 Why: each rebuilt the entry from the permanent alone and lost its zone, kicker, targets or triggers.
 
@@ -90,6 +90,11 @@ Why: the copy choice is made as the card enters, before the rest moves.
 Riot, unleash, amplify, as-enters discards, a card name (or two) or card type, a creature-type choice that shapes its entry counters, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped", "you may return [permanents]. If you do, it enters with [counters]", "enters (or escapes) with your choice of [counters]" and tribute (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
+
+### A permanent entering without its abilities makes no as-enters choice (CR 614.12)
+Before placement an own as-enters effect is read only when `hasLostPrintedAbilitiesAsEntering` is false for the player it enters under (Humility, Alpine Moon); after it, when `hasLostPrintedAbilities` is. That covers its copy choice, names, types, colors, payments and reveals. Find the effect first, then ask: the check runs a layered pass.
+Owner: `BattlefieldPlacementService.entersWithPrintedAbilities`, `CloneService`, `PreEntryChoiceSupport`, `StackResolutionService.asEntersChoice`, `AsEntersInteractionService`, `EtbTriggerService.processLandETBEffects`.
+Why: a Clone under Humility was offered its copy and a land under Alpine Moon its life payment.
 
 ### A permanent spell's after-entry steps run as its permanent enters (CR 614.12a)
 What a resolving permanent spell hands its permanent (non-owner control, suspend haste, dash, escape links, sneak attack, warp, behold, evoke/prowl/madness/spectacle) runs inside placement for the request's `sourceStackEntry`; a paused entry resumes through `finishResumedEntry` (log, entry abilities, gift and sacrificed card on the triggers), never its own `place` + `handleCreatureEnteredBattlefield`.

@@ -759,6 +759,21 @@ class StackResolutionServiceTest {
         }
 
         @Test
+        @DisplayName("An enchantment that lost its abilities as it entered asks for no color")
+        void lostAbilitiesAskForNoColor() {
+            Card card = createEnchantment("Teferi's Moat");
+            card.addStaticEffect(new ChooseColorOnEnterEffect());
+            gd.stack.addLast(new StackEntry(StackEntryType.ENCHANTMENT_SPELL, card, PLAYER1_ID, card.getName(),
+                    List.of()));
+            when(gameQueryService.hasLostPrintedAbilities(eq(gd), any())).thenReturn(true);
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService, never()).beginColorChoice(any(), any(), any(), any(),
+                    any(ChooseColorEffect.class));
+        }
+
+        @Test
         @DisplayName("Does nothing more with an enchantment whose entry waits for a choice")
         void entryWaitingForAChoiceStopsResolution() {
             Card card = createEnchantment("Nevermore");

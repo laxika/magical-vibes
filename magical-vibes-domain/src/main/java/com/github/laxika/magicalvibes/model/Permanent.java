@@ -72,6 +72,11 @@ public class Permanent {
     /** Null until the controller has chosen the cards to reveal for Amplify. */
     @Setter private Integer amplifyRevealedCards;
     @Setter private Boolean chosenTappedEntryState;
+    /**
+     * Whether an effect has this permanent enter untapped as well as its own "if you don't, it enters tapped", so its
+     * controller may apply it after declining (CR 616.1). Read only by that answer.
+     */
+    @Setter private boolean mayEnterUntappedAfterDeclining;
     /** The enter-as-a-copy source the controller chose to apply last for this entry; null until chosen. */
     @Setter private UUID chosenEnterAsCopySourceId;
     /** Chosen slot among controlled creatures for the current battlefield entry or control change. */
@@ -601,6 +606,7 @@ public class Permanent {
         this.entryCostResolved = source.entryCostResolved;
         this.amplifyRevealedCards = source.amplifyRevealedCards;
         this.chosenTappedEntryState = source.chosenTappedEntryState;
+        this.mayEnterUntappedAfterDeclining = source.mayEnterUntappedAfterDeclining;
         this.chosenEnterAsCopySourceId = source.chosenEnterAsCopySourceId;
         this.chosenCreaturePosition = source.chosenCreaturePosition;
         this.creaturePositionPending = source.creaturePositionPending;

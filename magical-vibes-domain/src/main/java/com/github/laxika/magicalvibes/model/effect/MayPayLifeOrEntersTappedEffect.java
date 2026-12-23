@@ -6,5 +6,5 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>Placed in the static slot and handled during battlefield entry. The controller is prompted
  * after the permanent has been placed so declining can tap the actual permanent.
  */
-public record MayPayLifeOrEntersTappedEffect(int lifeCost) implements ReplacementEffect {
+public record MayPayLifeOrEntersTappedEffect(int lifeCost) implements EntersTappedUnlessEffect {
 }

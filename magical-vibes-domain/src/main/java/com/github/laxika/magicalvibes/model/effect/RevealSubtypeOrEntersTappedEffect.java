@@ -26,7 +26,7 @@ import java.util.Set;
  *                         {@code null} when only a reveal keeps it untapped
  */
 public record RevealSubtypeOrEntersTappedEffect(Set<CardSubtype> subtypes, Condition entersUntappedIf)
-        implements CardEffect {
+        implements EntersTappedUnlessEffect {
 
     public RevealSubtypeOrEntersTappedEffect {
         subtypes = Set.copyOf(subtypes);

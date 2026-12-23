@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
@@ -1255,5 +1261,109 @@ class BattlefieldPlacementServiceTest {
         putPermanentOntoBattlefield(service, gd, player1Id, entering, Set.of(), List.of(cage));
 
         assertThat(gd.playerBattlefields.get(player1Id)).containsExactlyInAnyOrder(cage, entering);
+    }
+
+    private Permanent land(CardEffect effect) {
+        Card card = new Card();
+        card.setName("Entry question land");
+        card.setType(CardType.LAND);
+        card.addStaticEffect(effect);
+        return new Permanent(card);
+    }
+
+    @Test
+    @DisplayName("Asks for the life payment that keeps a land untapped once the land is placed")
+    void asksForTheLifePayment() {
+        gd.playerLifeTotals.put(player1Id, 20);
+        when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
+        Permanent land = land(new MayPayLifeOrEntersTappedEffect(2));
+
+        putPermanentOntoBattlefield(service, gd, player1Id, land);
+
+        assertThat(land.isTapped()).isFalse();
+        assertThat(gd.pendingMayAbilities).singleElement()
+                .satisfies(question -> assertThat(question.sourcePermanentId()).isEqualTo(land.getId()));
+    }
+
+    @Test
+    @DisplayName("A land whose controller can't pay the life enters tapped unasked")
+    void entersTappedWhenLifeCantBePaid() {
+        gd.playerLifeTotals.put(player1Id, 1);
+        lenient().when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
+        Permanent land = land(new MayPayLifeOrEntersTappedEffect(2));
+
+        putPermanentOntoBattlefield(service, gd, player1Id, land);
+
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A land that loses its abilities as it enters asks for no reveal or life and enters untapped")
+    void lostAbilitiesAskForNothing() {
+        gd.playerLifeTotals.put(player1Id, 20);
+        when(gameQueryService.hasLostPrintedAbilitiesAsEntering(eq(gd), any(), any())).thenReturn(true);
+        Permanent payLand = land(new MayPayLifeOrEntersTappedEffect(2));
+        Permanent revealLand = land(new RevealSubtypeOrEntersTappedEffect(CardSubtype.GIANT));
+
+        putPermanentOntoBattlefield(service, gd, player1Id, payLand);
+        putPermanentOntoBattlefield(service, gd, player1Id, revealLand);
+
+        assertThat(payLand.isTapped()).isFalse();
+        assertThat(revealLand.isTapped()).isFalse();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Without its abilities a permanent remembers no opponent and chooses no random number")
+    void lostAbilitiesMakeNoUnaskedChoice() {
+        UUID opponentId = UUID.randomUUID();
+        gd.playerIds.addAll(List.of(player1Id, opponentId));
+        gd.orderedPlayerIds.add(opponentId);
+        when(gameQueryService.hasLostPrintedAbilitiesAsEntering(eq(gd), any(), any())).thenReturn(true);
+        Card card = new Card();
+        card.setName("Choices");
+        card.addStaticEffect(com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect.opponent());
+        card.addStaticEffect(new ChooseRandomNumberOnEnterEffect(2, 4));
+        Permanent entering = new Permanent(card);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.getChosenPlayerIds()).isEmpty();
+        assertThat(entering.getChosenNumber()).isEqualTo(new Permanent(card).getChosenNumber());
+    }
+
+    @Test
+    @DisplayName("Declining taps the land, or asks which effect applies last when another has it enter untapped")
+    void decliningTapsOrAsks() {
+        var registry = org.mockito.Mockito.mock(
+                com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry.class);
+        ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
+        Permanent land = land(new MayPayLifeOrEntersTappedEffect(2));
+        when(gameQueryService.findPermanentById(gd, land.getId())).thenReturn(land);
+        PendingMayAbility declined = new PendingMayAbility(land.getCard(), player1Id,
+                land.getCard().getStaticEffects(), GameText.plain("Pay 2 life?"), null, null, land.getId());
+
+        land.setMayEnterUntappedAfterDeclining(true);
+        assertThat(service.enterAfterDeclining(gd, declined)).isTrue();
+        assertThat(land.isTapped()).isFalse();
+        verify(registry).begin(eq(gd), org.mockito.ArgumentMatchers.<PendingInteraction.ColorChoice>argThat(choice ->
+                choice.context().equals(new ChoiceContext.DeclinedEntersTappedChoice(declined))));
+
+        land.setMayEnterUntappedAfterDeclining(false);
+        assertThat(service.enterAfterDeclining(gd, declined)).isFalse();
+        assertThat(land.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A land already chosen to enter untapped stays untapped when its controller declines")
+    void decliningKeepsAChosenUntappedEntry() {
+        Permanent land = land(new MayPayLifeOrEntersTappedEffect(2));
+        land.setChosenTappedEntryState(false);
+        when(gameQueryService.findPermanentById(gd, land.getId())).thenReturn(land);
+
+        assertThat(service.enterAfterDeclining(gd, new PendingMayAbility(land.getCard(), player1Id,
+                land.getCard().getStaticEffects(), GameText.plain("Pay 2 life?"), null, null, land.getId()))).isFalse();
+        assertThat(land.isTapped()).isFalse();
     }
 }
