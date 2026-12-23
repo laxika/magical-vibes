@@ -26,6 +26,6 @@ public class VaultguardTrooper extends Card {
                         new ControlsPermanentCount(2, new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTappedPredicate())))),
-                new MayEffect(SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(2))), "Discard your hand and draw two cards?"));
+                new MayEffect(SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new Fixed(2))), "Discard your hand and draw two cards?"));
     }
 }

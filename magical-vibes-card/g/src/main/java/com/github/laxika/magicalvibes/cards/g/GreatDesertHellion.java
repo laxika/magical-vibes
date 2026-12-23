@@ -35,7 +35,7 @@ public class GreatDesertHellion extends Card {
         // When this creature leaves the battlefield, you may discard your hand. If you do, draw
         // cards equal to its intensity.
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new SourceIntensity())),
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new SourceIntensity())),
                 "Discard your hand and draw cards equal to Great Desert Hellion's intensity?"));
     }
 }

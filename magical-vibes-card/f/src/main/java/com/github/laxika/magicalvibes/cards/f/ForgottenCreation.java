@@ -19,7 +19,7 @@ public class ForgottenCreation extends Card {
 
     public ForgottenCreation() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))),
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))),
                 "Discard your hand and draw that many cards?"));
     }
 }

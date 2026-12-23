@@ -14,7 +14,7 @@ public class BywayBarterer extends Card {
     public BywayBarterer() {
         addTrigger(Triggers.youCastSpell().expend(4),
                 new MayEffect(
-                        SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(2)),
+                        SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(2)),
                         "Discard your hand to draw two cards?"));
     }
 }

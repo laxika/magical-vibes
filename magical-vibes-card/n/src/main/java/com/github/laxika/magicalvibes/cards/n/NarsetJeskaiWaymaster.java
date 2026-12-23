@@ -16,7 +16,7 @@ public class NarsetJeskaiWaymaster extends Card {
 
     public NarsetJeskaiWaymaster() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new SpellsCastThisTurn(CountScope.CONTROLLER))),
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new SpellsCastThisTurn(CountScope.CONTROLLER))),
                 "Discard your hand?"));
     }
 }

@@ -21,7 +21,7 @@ public class Jackdaw extends Card {
 
     public Jackdaw() {
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new PermanentCount(
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new PermanentCount(
                         new PermanentIsArtifactPredicate(), CountScope.CONTROLLER))),
                 "Discard your hand and draw a card for each artifact you control?"));
 

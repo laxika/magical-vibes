@@ -14,7 +14,7 @@ public class AstonishingSpiderMan extends Card {
 
     public AstonishingSpiderMan() {
         addTrigger(Triggers.attacks(), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new CardsDiscardedOrCycledThisTurn())),
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new CardsDiscardedOrCycledThisTurn())),
                 "Discard your hand and draw a card for each card you've discarded this turn?"));
     }
 }

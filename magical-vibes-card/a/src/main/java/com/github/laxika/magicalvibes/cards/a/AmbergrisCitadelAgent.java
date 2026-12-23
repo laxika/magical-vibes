@@ -80,7 +80,8 @@ public class AmbergrisCitadelAgent extends Card {
             case BLUE -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount));
             case BLACK, GREEN -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount),
                     new QueueReflexiveAbilityEffect(specializedAttackRider(color)));
-            default -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount),
+            // "If you do, ..." makes the discard and the draw a cost (CR 118.12).
+            default -> SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(drawCount),
                     specializedAttackRider(color));
         };
         return new MayEffect(discardAndDraw,

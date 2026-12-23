@@ -19,7 +19,7 @@ public class PhyrexianDragonEngine extends Card {
         addTrigger(Triggers.entersFrom(Zone.GRAVEYARD, null, ObjectRelation.THIS), TriggerOptions.DEFAULT.withEventCondition(
                 new EnteredFromZone(Zone.GRAVEYARD, true)),
                 new MayEffect(
-                        SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(3)),
+                        SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(3)),
                         "Discard your hand?"));
 
         addUnearth("{3}{R}{R}");

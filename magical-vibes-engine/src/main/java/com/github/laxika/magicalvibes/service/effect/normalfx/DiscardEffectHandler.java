@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -60,10 +61,11 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        // "[A player] may discard a card. If they do, ..." (CR 118.12): the discard a later "if they do / can't" reads
-        // is a cost paid as this resolves, not an effect, so Library of Leng's replacement doesn't apply to it (its
+        // "[A player] may discard a card. If they do, ..." (CR 118.12): the discard a later "if they do / can't" reads,
+        // and the one of "you may discard a card. If you don't, ...", "... unless you discard a card" (CR 118.12a), is
+        // a cost paid as this resolves, not an effect, so Library of Leng's replacement doesn't apply to it (its
         // ruling). A discard asked with a prompt keeps the mark until its chosen discards end.
-        boolean paidAsCost = readByLaterIfTheyDo(entry);
+        boolean paidAsCost = readByLaterIfTheyDo(entry) || isChosenOverElse(entry, effect);
         if (paidAsCost) {
             gameData.discardPaidAsCost = true;
         }
@@ -92,6 +94,17 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether {@code discard} is what the player chose to do in the "you may" with an "if you don't" that
+     * {@code entry} is resolving.
+     */
+    private static boolean isChosenOverElse(StackEntry entry, CardEffect discard) {
+        int resolving = entry.getResolvingEffectIndex();
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        return resolving >= 0 && resolving < effects.size() && effects.get(resolving) instanceof MayEffect may
+                && may.elseEffect() != null && may.wrapped() == discard;
     }
 
     private static boolean readsWhetherDiscarded(Condition condition) {
@@ -245,6 +258,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             int count = Math.min(playerAmount, choosable.size());
             if (count <= 0) continue;
             state.currentPlayerId = playerId;
+            gameData.discardCausedByOpponent = !playerId.equals(controllerId);
             gameData.rerunCurrentEffectAfterInteraction = true;
             playerInputService.beginDiscardChoice(gameData, playerId, choosable,
                     "Choose cards to discard.", count, DiscardFollowUp.NONE);
@@ -258,7 +272,6 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
     /** The indices of the cards in {@code playerId}'s hand that match the discard's card filter. */
     private List<Integer> matchingIndices(GameData gameData, StackEntry entry, DiscardEffect e, UUID playerId) {
-            gameData.discardCausedByOpponent = !playerId.equals(controllerId);
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         List<Integer> indices = new ArrayList<>();

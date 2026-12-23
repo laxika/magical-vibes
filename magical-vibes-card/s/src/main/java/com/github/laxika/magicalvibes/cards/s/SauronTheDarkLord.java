@@ -46,7 +46,7 @@ public class SauronTheDarkLord extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.ARMY)));
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(army), new RingTemptsYouEffect());
 
-        CardEffect discardAndDraw = SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new Fixed(4)));
+        CardEffect discardAndDraw = SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(new Fixed(4)));
         addTrigger(Triggers.ringTemptsYou(),
                 new MayEffect(discardAndDraw, "Discard your hand and draw four cards?"));
     }

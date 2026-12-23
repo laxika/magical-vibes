@@ -21,7 +21,7 @@ public class SmellerbeeRebelFighter extends Card {
     public SmellerbeeRebelFighter() {
         addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl()));
         addTrigger(Triggers.attacks(), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(
+                SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(
                         new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER))),
                 "Discard your hand?"));
     }

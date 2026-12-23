@@ -6725,35 +6725,6 @@ It has not been run yet.
 
 ---
 
-## 512. Library of Leng wrongly replaces the discard of "you may discard your hand. If you do", so Astonishing Spider-Man draws the discarded hand back
-
-**Found:** 2026-12-22, card review of MSC 740 (Astonishing Spider-Man).
-
-Astonishing Spider-Man (MSC 740) says "Whenever Astonishing Spider-Man attacks, you may discard your hand. If you do,
-draw a card for each card you've discarded this turn." CR 118.12 says that in "[A player] may [do something]. If [that
-player] [does], [effect]" the action is a cost, paid when the ability resolves. Library of Leng only applies if an
-effect causes you to discard, and its 2004-10-04 ruling says it can't be used when you discard a card as a cost, because
-costs aren't effects. The discarded hand must therefore go to the graveyard.
-
-The engine puts the hand on top of the library instead, and the draw that follows picks the same cards up again.
-DiscardEffectHandler.resolve marks a discard read by a later "if they do" with GameData.discardPaidAsCost, but
-DiscardHandEffectHandler.resolve and discardHand never set that mark.
-GraveyardService.findDiscardToLibraryReplacementSource therefore still finds Library of Leng, and
-GraveyardService.discardCardFor moves each card to the top of the library. The card class also gives the handler nothing
-to recognise: it is a MayEffect around a sequence of DiscardHandEffect and DrawCardEffect, with no condition reading the
-discard. Narset, Jeskai Waymaster (TDM 209) has the same wording and the same structure, and other "you may discard your
-hand. If you do" cards built this way share the problem.
-
-The likely fix is to set discardPaidAsCost while DiscardHandEffectHandler discards a hand as the optional action of an
-"if you do", and to clear it afterwards. The cards need a way to say so, for example a ConditionalEffect on
-HappenedThisWay.discarded() or a flag on the effect. A plain condition on the number of cards discarded would be wrong,
-because a player with an empty hand may still choose to discard it and draw for cards discarded earlier in the turn.
-
-The failing test is in AstonishingSpiderManTest: "Library of Leng doesn't replace the hand discard, as "you may discard
-your hand. If you do" is a cost". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 516. Targeting an opponent's activated or triggered ability on the stack isn't treated as committing a crime
 
 **Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
@@ -7406,37 +7377,6 @@ recomputeControls for both permanents, which reports every change before any per
 No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
 card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
 first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
-
----
-
-## 555. Library of Leng wrongly replaces the discard of "sacrifice it unless you discard" on cards built from a MayEffect with an else branch, such as Avatar of Discord
-
-**Found:** 2026-12-22, card review of DIS 140 (Avatar of Discord).
-
-Avatar of Discord (DIS 140) says "When this creature enters, sacrifice it unless you discard two cards." CR 118.12a says
-"[Do something] unless [a player does something else]" means the same as "[A player may do something else]. If [that
-player doesn't], [do something]", and CR 118.12 says that such an action is a cost, paid when the ability resolves.
-Library of Leng only applies if an effect causes you to discard, and its 2004-10-04 ruling says it can't be used when
-you discard a card as a cost, because costs aren't effects. Both discarded cards must therefore go to the graveyard.
-
-The engine instead asks for each card whether to put it on top of the library. The card is a MayEffect around a
-DiscardEffect with SacrificeSelfEffect as its elseEffect. When the choice is accepted, EffectResolutionService resolves
-the wrapped DiscardEffect directly. DiscardEffectHandler.resolve sets GameData.discardPaidAsCost only if
-readByLaterIfTheyDo finds a later ConditionalEffect that reads whether the discard happened, and here there is no later
-step. The mark stays false, so GraveyardService.findDiscardToLibraryReplacementSource finds Library of Leng and
-CardChoiceHandlerService offers its replacement.
-
-Hidden Horror, Mercenary Knight, Balduvian Horde, Pillaging Horde, Razormane Masticore and Mishra's War Machine have the
-same structure and are affected in the same way. Entry 512 has the same symptom for "you may discard your hand. If you
-do", but its cause is in DiscardHandEffectHandler, which never sets the mark, so its fix wouldn't cover these cards.
-
-The likely fix is to build these cards with UnlessPaysEffect.unlessYouPay and a discard cost, here new
-DiscardCardTypeCost(null, null, 2) with SacrificeSelfEffect. ResolutionCostPaymentService already sets discardPaidAsCost
-for such a payment. Alternatively, the engine could set the mark when an accepted MayEffect that has an elseEffect leads
-with a DiscardEffect.
-
-The failing test is in AvatarOfDiscordTest: "Library of Leng doesn't replace the discards, as "unless you discard two
-cards" is a cost". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
