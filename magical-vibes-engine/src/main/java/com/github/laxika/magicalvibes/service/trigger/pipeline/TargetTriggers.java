@@ -1619,10 +1619,9 @@ public class TargetTriggers {
         }
         UUID selectedTarget = legalTargets.get(
                 java.util.concurrent.ThreadLocalRandom.current().nextInt(legalTargets.size()));
-        if (selectedTarget.equals(currentTarget)) {
+        if (!targetRedirectionSupport.changeOnlyTarget(gameData, entry, currentTarget, selectedTarget)) {
             return;
         }
-        entry.replaceTargetReferences(currentTarget, selectedTarget);
         gameLogService.append(gameData, GameLog.cardTextCard(
                 randomizer[0].getCard(), " chooses the target of ", entry.getCard(), " at random."));
     }

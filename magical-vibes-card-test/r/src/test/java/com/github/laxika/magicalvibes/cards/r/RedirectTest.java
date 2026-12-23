@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaAxe;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -22,7 +23,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Redirect.class, Boomerang.class, CounselOfTheSoratami.class, GrizzlyBears.class, LavaAxe.class, ConeOfFlame.class})
+@CardUsed({Redirect.class, Boomerang.class, CounselOfTheSoratami.class, GrizzlyBears.class, LavaAxe.class, ConeOfFlame.class,
+        RaiseDead.class})
 class RedirectTest extends BaseCardTest {
 
     @Test
@@ -347,5 +349,49 @@ class RedirectTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can choose the new object a targeted card became by leaving the graveyard and coming back (CR 400.7)")
+    void canChooseTheReturnedCard() {
+        Card dead = new GrizzlyBears();
+        castRaiseDeadAndRedirect(dead, true);
+
+        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactly(dead.getId());
+        harness.handlePermanentChosen(player2, dead.getId());
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Offers no new target while the targeted card is the only one and never left the graveyard")
+    void doesNotOfferTheUnchangedCard() {
+        castRaiseDeadAndRedirect(new GrizzlyBears(), false);
+
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player2, true);
+        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+    }
+
+    private void castRaiseDeadAndRedirect(Card dead, boolean leavesAndReturns) {
+        RaiseDead raiseDead = new RaiseDead();
+        harness.setGraveyard(player1, List.of(dead));
+        harness.setHand(player1, List.of(raiseDead));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.setHand(player2, List.of(new Redirect()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castSorcery(player1, 0, dead.getId());
+        if (leavesAndReturns) {
+            gd.markGraveyardExit(dead.getId());
+            gd.markGraveyardEntry(dead);
+        }
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, raiseDead.getId());
+        harness.passBothPriorities();
     }
 }

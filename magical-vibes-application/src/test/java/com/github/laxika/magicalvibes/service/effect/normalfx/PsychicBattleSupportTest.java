@@ -130,6 +130,27 @@ class PsychicBattleSupportTest {
         assertThat(entry.isSameExiledObject(returned, 3L)).isFalse();
     }
 
+    @Test
+    @DisplayName("A target card that left its zone and came back is offered as another target (CR 400.7)")
+    void offersTheReturnedTargetCard() {
+        Card card = new Card();
+        card.setName("Returned");
+        card.setType(CardType.CREATURE);
+        gd.playerGraveyards.put(player1Id, Collections.synchronizedList(new ArrayList<>(List.of(card))));
+        UUID other = addPermanent();
+        StackEntry entry = groupSpell(List.of(card.getId(), other));
+        entry.setTargetCardIds(List.of(card.getId()));
+        legality(List.of(Set.of(card.getId()), Set.of(other)), targets -> true);
+
+        assertThat(sut.collectLegalAlternatives(gd, entry, 0)).isEmpty();
+        when(targetLegalityService.isReturnedToItsZone(gd, entry, card.getId())).thenReturn(true);
+
+        assertThat(sut.collectLegalAlternatives(gd, entry, 0)).containsExactly(card.getId());
+        assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of())).isEmpty();
+        when(targetLegalityService.isReturnedToItsZone(gd, entry, other)).thenReturn(true);
+        assertThat(sut.collectAllChangeAlternatives(gd, entry, List.of())).containsExactly(card.getId());
+    }
+
     @Nested
     @DisplayName("collectLegalAlternatives for a target-group spell")
     class GroupAlternatives {

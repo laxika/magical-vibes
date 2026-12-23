@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -95,7 +96,8 @@ public class PsychicBattleSupport {
     }
 
     /**
-     * The targets the entry's only target may be: its current target when it is still legal, and each legal new one.
+     * The targets the entry's only target may be: its current target when it is still legal, and each legal new one. A
+     * target card that left its zone and came back is a legal new one (CR 400.7).
      */
     public List<UUID> legalTargetsIncludingCurrent(GameData gameData, StackEntry entry) {
         List<UUID> current = targetIds(entry);
@@ -103,7 +105,8 @@ public class PsychicBattleSupport {
             return List.of();
         }
         List<UUID> legal = new ArrayList<>(collectLegalAlternatives(gameData, entry, 0));
-        if (targetLegalityService.isLegalNewTarget(gameData, entry, 0, current.getFirst())) {
+        if (!legal.contains(current.getFirst())
+                && targetLegalityService.isLegalNewTarget(gameData, entry, 0, current.getFirst())) {
             legal.addFirst(current.getFirst());
         }
         return legal;
@@ -125,7 +128,8 @@ public class PsychicBattleSupport {
         Set<UUID> candidates = collectCandidates(gameData, entry);
         List<UUID> valid = gameQueryService.withQueryScope(gameData, () -> {
             GroupRetarget groupRetarget = new GroupRetarget(
-                    targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates, true);
+                    targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates,
+                    returnedTargets(gameData, entry, start), true);
             return candidates.stream().filter(candidate -> groupRetarget.offers(index, candidate)).toList();
         });
         return gameQueryService.choosablePermanentIds(gameData, valid);
@@ -204,6 +208,18 @@ public class PsychicBattleSupport {
         return null;
     }
 
+    /**
+     * Changes every target of {@code entry} that is {@code oldTargetId} to {@code newTargetId}, as the object it is now.
+     */
+    static void replaceTargets(GameData gameData, StackEntry entry, UUID oldTargetId, UUID newTargetId) {
+        for (StackEntry.TargetSlot slot : entry.targetSlots()) {
+            if (oldTargetId.equals(entry.targetAt(slot))) {
+                entry.replaceTargetAt(slot, newTargetId);
+            }
+        }
+        gameData.recordCardStays(entry);
+    }
+
     public void replaceTarget(GameData gameData, StackEntry entry, int targetIndex, UUID targetId) {
         entry.replaceTargetAt(entry.targetSlots().get(targetIndex), targetId);
         gameData.recordCardStays(entry);
@@ -254,8 +270,10 @@ public class PsychicBattleSupport {
                 continue;
             }
             boolean mustChange = mustChangeTarget(gameData, entry, index, start);
+            // A returned card's id can name only one choice: the new object, not the illegal target it was.
+            boolean canKeep = !mustChange && !alternatives.contains(current.get(index));
             List<UUID> choices = new ArrayList<>();
-            if (!mustChange) {
+            if (canKeep) {
                 choices.add(current.get(index));
             }
             choices.addAll(alternatives);
@@ -269,7 +287,7 @@ public class PsychicBattleSupport {
                             .ref(FaceDownVisibility.ref(gameData, entry))
                             .text(mustChange
                                     ? " (the current target can't stay alongside the new ones)."
-                                    : " (choose the current target to leave it unchanged).").build());
+                                    : canKeep ? " (choose the current target to leave it unchanged)." : ".").build());
             return true;
         }
         return false;
@@ -333,7 +351,22 @@ public class PsychicBattleSupport {
     private GroupRetarget groupRetarget(GameData gameData, StackEntry entry, List<UUID> current,
                                         List<UUID> startTargets, Set<UUID> candidates) {
         List<UUID> start = startTargets != null && startTargets.size() == current.size() ? startTargets : current;
-        return new GroupRetarget(targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates, false);
+        return new GroupRetarget(targetLegalityService.newTargetLegality(gameData, entry), current, start, candidates,
+                returnedTargets(gameData, entry, start), false);
+    }
+
+    /** Those of {@code targets} that are cards that left the zone they were targeted in and came back. */
+    private Set<UUID> returnedTargets(GameData gameData, StackEntry entry, List<UUID> targets) {
+        return targets.stream().filter(target -> isReturnedTarget(gameData, entry, target))
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Whether {@code targetId}, one of the entry's targets, is a card that left the graveyard or exile it was targeted in
+     * and came back: a new object that is another target to choose, under the same id (CR 400.7).
+     */
+    public boolean isReturnedTarget(GameData gameData, StackEntry entry, UUID targetId) {
+        return targetLegalityService.isReturnedToItsZone(gameData, entry, targetId);
     }
 
     /**
@@ -351,6 +384,9 @@ public class PsychicBattleSupport {
      * <p>With {@code changeAll} ("change the targets", CR 115.7a) no later position may keep its target: every target
      * changes to another legal one, or none does.</p>
      *
+     * <p>A {@code returned} target is a card that left its zone and came back. Its id then also names a new object, which
+     * is offered as another target in the old one's place.</p>
+     *
      * <p>Distinctness alone is a matching of later positions to their options, decided exactly. A list the matching
      * finds that still breaks another constraint is searched further, pruning each pair as it is filled, bounded by
      * {@link #MAX_CONSTRAINT_SEARCH_LISTS}; a search that runs out withholds the new target.</p>
@@ -361,28 +397,39 @@ public class PsychicBattleSupport {
         private final List<UUID> current;
         private final List<UUID> start;
         private final Set<UUID> candidates;
+        private final Set<UUID> returned;
         private final boolean changeAll;
         private final List<List<UUID>> options;
+        /** The position being given the new object of its returned target, or -1. */
+        private int renewed = -1;
 
         private GroupRetarget(MultiSpellTargetLegality legality, List<UUID> current, List<UUID> start,
-                              Set<UUID> candidates, boolean changeAll) {
+                              Set<UUID> candidates, Set<UUID> returned, boolean changeAll) {
             this.legality = legality;
             this.current = List.copyOf(current);
             this.start = List.copyOf(start);
             this.candidates = candidates;
+            this.returned = returned;
             this.changeAll = changeAll;
             this.options = new ArrayList<>(java.util.Collections.nCopies(current.size(), null));
         }
 
         /** Whether {@code candidate} can replace the target at {@code index}. */
         boolean offers(int index, UUID candidate) {
-            if (candidate.equals(current.get(index)) || candidate.equals(start.get(index))
-                    || !legality.allowsAt(index, candidate)) {
+            if (!isAnotherTarget(index, candidate) || !legality.allowsAt(index, candidate)) {
                 return false;
             }
             List<UUID> targets = new ArrayList<>(current);
             targets.set(index, candidate);
-            return hasCompletion(targets, index + 1);
+            renewed = candidate.equals(start.get(index)) ? index : -1;
+            boolean offered = hasCompletion(targets, index + 1);
+            renewed = -1;
+            return offered;
+        }
+
+        private boolean isAnotherTarget(int index, UUID candidate) {
+            return returned.contains(candidate)
+                    || !candidate.equals(current.get(index)) && !candidate.equals(start.get(index));
         }
 
         /**
@@ -422,7 +469,9 @@ public class PsychicBattleSupport {
         private Set<Integer> changedPositions(List<UUID> targets) {
             Set<Integer> changed = new java.util.HashSet<>();
             for (int index = 0; index < targets.size(); index++) {
-                if (!targets.get(index).equals(start.get(index))) {
+                if (!targets.get(index).equals(start.get(index)) || index == renewed
+                        || changeAll && returned.contains(targets.get(index))
+                        && legality.allowsAt(index, targets.get(index))) {
                     changed.add(index);
                 }
             }
@@ -548,7 +597,7 @@ public class PsychicBattleSupport {
                 found.add(current.get(index));
             }
             for (UUID candidate : candidates) {
-                if (!candidate.equals(current.get(index)) && !candidate.equals(start.get(index))
+                if (!found.contains(candidate) && isAnotherTarget(index, candidate)
                         && legality.allowsAt(index, candidate)) {
                     found.add(candidate);
                 }

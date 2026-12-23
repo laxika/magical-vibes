@@ -51,11 +51,9 @@ public class ReselectTargetAtRandomEffectHandler implements NormalEffectHandlerB
                 ? targetEntry.getTargetId()
                 : targetEntry.getTargetIds().getFirst();
         UUID selectedTarget = legalTargets.get(ThreadLocalRandom.current().nextInt(legalTargets.size()));
-        if (selectedTarget.equals(currentTarget)) {
+        if (!targetRedirectionSupport.changeOnlyTarget(gameData, targetEntry, currentTarget, selectedTarget)) {
             return;
         }
-
-        targetEntry.replaceTargetReferences(currentTarget, selectedTarget);
         gameLogService.append(gameData,
                 GameLog.cardTextCard(entry.getCard(), " reselects the target of ", targetEntry.getCard(), " at random."));
 

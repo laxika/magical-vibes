@@ -2619,10 +2619,16 @@ public class TargetLegalityService {
      * targets ({@link StackEntry#targetSlots}), apart from its other targets (CR 115.7, 707.10c). It is judged from the
      * stack entry, not the card: by the effects of the chosen modes, that target's own restriction, and the X, kicker,
      * gift and other choices the spell was cast with. A spell that has no target yet is judged as having one to choose.
+     * A card that left its zone and came back is judged as the new object it is (CR 400.7).
      */
     public boolean isLegalNewTarget(GameData gameData, StackEntry entry, int position, UUID candidateId) {
         if (candidateId == null || entry.isIdentifiedBy(candidateId)) {
             return false;
+        }
+        if (isReturnedToItsZone(gameData, entry, candidateId)) {
+            StackEntry judged = new StackEntry(entry);
+            judged.forgetCardStays(candidateId);
+            return isLegalNewTarget(gameData, judged, position, candidateId);
         }
         List<StackEntry.TargetSlot> slots = entry.targetSlots();
         StackEntry.TargetSlot slot = position < slots.size() ? slots.get(position)
@@ -4829,7 +4835,7 @@ public class TargetLegalityService {
      * it left that zone and came back, or was put there since, a new object (CR 400.7) and an illegal target
      * (CR 608.2b).
      */
-    private boolean isReturnedToItsZone(GameData gameData, StackEntry entry, UUID targetId) {
+    public boolean isReturnedToItsZone(GameData gameData, StackEntry entry, UUID targetId) {
         if (gameQueryService.findCardInGraveyardById(gameData, targetId) != null) {
             return !entry.isTargetCardSameGraveyardObject(targetId, gameData.graveyardEntryVersion(targetId));
         }

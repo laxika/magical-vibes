@@ -32,11 +32,26 @@ public class TargetRedirectionSupport {
         return collectValidTargets(gameData, targetSpell, true);
     }
 
+    /**
+     * Makes {@code newTargetId} the target of {@code entry}, whose only target is {@code currentTargetId}.
+     *
+     * @return whether the target changed: a card that left its zone and came back is another target (CR 400.7)
+     */
+    public boolean changeOnlyTarget(GameData gameData, StackEntry entry, UUID currentTargetId, UUID newTargetId) {
+        if (newTargetId.equals(currentTargetId)
+                && !targetLegalityService.isReturnedToItsZone(gameData, entry, newTargetId)) {
+            return false;
+        }
+        PsychicBattleSupport.replaceTargets(gameData, entry, currentTargetId, newTargetId);
+        return true;
+    }
+
     private List<UUID> collectValidTargets(GameData gameData, StackEntry targetSpell, boolean includeCurrentTarget) {
         UUID currentTargetId = targetSpell.getTargetId();
         List<UUID> validTargets = new ArrayList<>();
         for (UUID candidate : PsychicBattleSupport.collectCandidates(gameData, targetSpell)) {
-            if (!includeCurrentTarget && candidate.equals(currentTargetId)) {
+            if (!includeCurrentTarget && candidate.equals(currentTargetId)
+                    && !targetLegalityService.isReturnedToItsZone(gameData, targetSpell, candidate)) {
                 continue;
             }
             if (isValidNewTargetForSpell(gameData, targetSpell, candidate)) {

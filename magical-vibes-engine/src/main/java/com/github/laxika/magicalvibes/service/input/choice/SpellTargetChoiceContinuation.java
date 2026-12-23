@@ -163,7 +163,8 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         if (retarget.chooseEachTarget() && retarget.targetIndex() != null) {
             List<UUID> currentTargets = psychicBattleSupport.targetIds(targetSpell);
             if (retarget.targetIndex() < currentTargets.size()
-                    && currentTargets.get(retarget.targetIndex()).equals(permanentId)) {
+                    && currentTargets.get(retarget.targetIndex()).equals(permanentId)
+                    && !psychicBattleSupport.isReturnedTarget(gameData, targetSpell, permanentId)) {
                 return psychicBattleSupport.beginEachTargetChoice(gameData, targetSpell, retarget.chooserId(),
                         retarget.targetIndex() + 1, retarget.startTargets())
                         ? Epilogue.PUBLISH_STATE : Epilogue.MAY_THEN_AUTO_PASS;

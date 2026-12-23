@@ -2597,6 +2597,12 @@ public class StackEntry {
         return recorded == null || recorded == currentVersion;
     }
 
+    /** Forgets the stays recorded for a card, so that the card counts as the object it is now. */
+    public void forgetCardStays(UUID cardId) {
+        targetCardGraveyardVersions.remove(cardId);
+        cardExileVersions.remove(cardId);
+    }
+
     /** Takes over the stays recorded for the cards {@code source} targets and its costs exiled, for a copy of it. */
     public void copyCardStaysFrom(StackEntry source) {
         targetCardGraveyardVersions.putAll(source.targetCardGraveyardVersions);
@@ -2970,8 +2976,7 @@ public class StackEntry {
      */
     public void replaceTargetAt(TargetSlot slot, UUID newTargetId) {
         UUID previous = targetAt(slot);
-        targetCardGraveyardVersions.remove(newTargetId);
-        cardExileVersions.remove(newTargetId);
+        forgetCardStays(newTargetId);
         switch (slot.store()) {
             case PRIMARY -> {
                 targetId = newTargetId;
