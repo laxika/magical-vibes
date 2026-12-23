@@ -7355,20 +7355,30 @@ public class GameQueryService {
     }
 
     /**
-     * Basic land types for Domain (CR 702.42) evaluated from inside the layered pass. Uses the
-     * layered {@link #effectiveBasicLandTypes} â€” so CR 305.7 overrides (Blood Moon, Urborg,
-     * Prismatic Omen) count â€” except for a land whose own static bonus is currently being
-     * assembled, where the printed types are the only recursion-free answer.
+     * The basic land types of {@code permanent} for domain (CR 207.2c), none if it isn't a land, read safely inside the
+     * layered pass or a static-bonus assembly: from the layer 4 state (CR 613.1d), so a permanent that an effect made
+     * a land counts and a land type set or added by an effect counts as it is now. The card's printed types answer
+     * only for a permanent the running pass has no state for.
      */
     public Set<CardSubtype> basicLandTypesForStaticEvaluation(GameData gameData, Permanent permanent) {
-        if (ASSEMBLY_IN_PROGRESS.get().contains(permanent.getId())) {
-            Set<CardSubtype> printed = EnumSet.noneOf(CardSubtype.class);
-            for (CardSubtype subtype : permanent.getCard().getSubtypes()) {
-                if (BASIC_LAND_SUBTYPES.contains(subtype)) printed.add(subtype);
-            }
-            return printed;
+        CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
+        Set<CardSubtype> types = EnumSet.noneOf(CardSubtype.class);
+        if (!isLandForStaticEvaluation(permanent)) {
+            return types;
         }
-        return effectiveBasicLandTypes(gameData, permanent);
+        for (CardSubtype subtype : state != null ? state.getSubtypes() : permanent.getCard().getSubtypes()) {
+            if (BASIC_LAND_SUBTYPES.contains(subtype)) types.add(subtype);
+        }
+        return types;
+    }
+
+    /**
+     * Whether {@code permanent} is a land, read safely inside the layered pass or a static-bonus assembly: from the
+     * layer 4 state (CR 613.1d), or from the printed card types for a permanent the running pass has no state for.
+     */
+    public boolean isLandForStaticEvaluation(Permanent permanent) {
+        CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
+        return state != null ? state.hasCardType(CardType.LAND) : permanent.getCard().hasType(CardType.LAND);
     }
 
     /**

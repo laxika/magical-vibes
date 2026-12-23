@@ -3374,12 +3374,10 @@ public class ConditionEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
         if (battlefield == null) return false;
         for (Permanent permanent : battlefield) {
-            if (GameQueryService.isStaticEvaluationActive()
-                    ? permanent.getCard().hasType(CardType.LAND)
-                    : gameQueryService.isLand(gameData, permanent)) {
-                basicLandTypes.addAll(GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.basicLandTypesForStaticEvaluation(gameData, permanent)
-                        : gameQueryService.effectiveBasicLandTypes(gameData, permanent));
+            if (GameQueryService.isStaticEvaluationActive()) {
+                basicLandTypes.addAll(gameQueryService.basicLandTypesForStaticEvaluation(gameData, permanent));
+            } else if (gameQueryService.isLand(gameData, permanent)) {
+                basicLandTypes.addAll(gameQueryService.effectiveBasicLandTypes(gameData, permanent));
             }
         }
         return basicLandTypes.size() >= threshold;

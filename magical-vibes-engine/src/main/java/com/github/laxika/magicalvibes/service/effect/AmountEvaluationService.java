@@ -2495,8 +2495,7 @@ public class AmountEvaluationService {
     /**
      * Domain (an ability word, CR 207.2c): the number of distinct basic land types among lands
      * the controller controls. CR 305.7 land-type overrides (Blood Moon, Urborg, Prismatic Omen)
-     * count in both branches; static evaluation reads them through the recursion-safe accessor,
-     * which falls back to printed types only for a land whose own static bonus is being assembled.
+     * count in both branches; static evaluation reads them, and which permanents are lands, from the layer 4 states.
      */
     private int countBasicLandTypesAmongControlledLands(
             GameData gameData, BasicLandTypesAmongControlledLands amount, AmountContext ctx) {
@@ -2506,13 +2505,11 @@ public class AmountEvaluationService {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                boolean isLand = GameQueryService.isStaticEvaluationActive()
-                        ? permanent.getCard().hasType(CardType.LAND)
-                        : gameQueryService.isLand(gameData, permanent);
-                if (!isLand) continue;
-                found.addAll(GameQueryService.isStaticEvaluationActive()
-                        ? gameQueryService.basicLandTypesForStaticEvaluation(gameData, permanent)
-                        : gameQueryService.effectiveBasicLandTypes(gameData, permanent));
+                if (GameQueryService.isStaticEvaluationActive()) {
+                    found.addAll(gameQueryService.basicLandTypesForStaticEvaluation(gameData, permanent));
+                } else if (gameQueryService.isLand(gameData, permanent)) {
+                    found.addAll(gameQueryService.effectiveBasicLandTypes(gameData, permanent));
+                }
             }
         }
         return found.size();
@@ -2701,7 +2698,7 @@ public class AmountEvaluationService {
         if (battlefield == null) return 0;
         return (int) battlefield.stream()
                 .filter(permanent -> GameQueryService.isStaticEvaluationActive()
-                        ? !permanent.getCard().hasType(CardType.LAND)
+                        ? !gameQueryService.isLandForStaticEvaluation(permanent)
                         : !gameQueryService.isLand(gameData, permanent))
                 .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                 .distinct()
