@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.cards.c.CaptainSisay;
 import com.github.laxika.magicalvibes.cards.e.EmpressGalina;
 import com.github.laxika.magicalvibes.cards.k.KavuAggressor;
+import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BarrinsSpite.class, BenalishLancer.class, CaptainSisay.class, EmpressGalina.class,
-        KavuAggressor.class, AlexiosDeimosOfKosmos.class})
+        KavuAggressor.class, AlexiosDeimosOfKosmos.class, RangersGuile.class})
 class BarrinsSpiteTest extends BaseCardTest {
 
     private void castBarrinsSpite(Permanent first, Permanent second) {
@@ -109,6 +110,31 @@ class BarrinsSpiteTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player2, "Kavu Aggressor");
         harness.assertNotInHand(player2, "Kavu Aggressor");
+        harness.assertNotInHand(player2, "Benalish Lancer");
+    }
+
+    @Test
+    @DisplayName("A target that gained hexproof stays on the battlefield and the still legal one is sacrificed")
+    void illegalTargetStillOnBattlefieldIsNeitherSacrificedNorReturned() {
+        Permanent kavu = addCreatureReady(player2, new KavuAggressor());
+        Permanent lancer = addCreatureReady(player2, new BenalishLancer());
+
+        harness.setHand(player1, List.of(new BarrinsSpite()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.setHand(player2, List.of(new RangersGuile()));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.castSorcery(player1, 0, List.of(kavu.getId(), lancer.getId()));
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, kavu.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player1, "Barrin's Spite");
+        harness.assertOnBattlefield(player2, "Kavu Aggressor");
+        harness.assertNotInHand(player2, "Kavu Aggressor");
+        harness.assertInGraveyard(player2, "Benalish Lancer");
         harness.assertNotInHand(player2, "Benalish Lancer");
     }
 
