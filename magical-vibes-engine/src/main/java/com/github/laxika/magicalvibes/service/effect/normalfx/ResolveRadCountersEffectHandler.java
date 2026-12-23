@@ -36,7 +36,7 @@ public class ResolveRadCountersEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
-        List<Card> milledCards = graveyardService.resolveMillPlayerIncludingExiled(gameData, playerId, radCounters);
+        List<Card> milledCards = graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, playerId, radCounters);
         int nonlandCards = (int) milledCards.stream()
                 .filter(card -> !card.hasType(CardType.LAND))
                 .count();
@@ -47,7 +47,7 @@ public class ResolveRadCountersEffectHandler implements NormalEffectHandlerBean 
         if (gameQueryService.radiationLifeLossBecomesLifeGain(gameData, playerId)) {
             lifeSupport.applyGainLife(gameData, playerId, nonlandCards, "rad counters");
         } else {
-            // CR 728.1: the loss follows the mill. As a step of its own, a Lich's Duel Mastery sacrifice replacing it
+            // CR 729.1: the loss follows the mill. As a step of its own, a Lich's Duel Mastery sacrifice replacing it
             // asks its CR 616.1 questions without milling again.
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
                     List.of(new PlayersLoseLifeEffect(Map.of(playerId, nonlandCards))));

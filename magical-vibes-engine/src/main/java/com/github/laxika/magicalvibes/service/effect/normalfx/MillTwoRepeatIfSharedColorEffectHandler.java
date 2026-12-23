@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MillTwoRepeatIfSharedColorEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +28,7 @@ public class MillTwoRepeatIfSharedColorEffectHandler implements NormalEffectHand
 
     private final GraveyardService graveyardService;
     private final GameQueryService gameQueryService;
+    private final GameOutcomeService gameOutcomeService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,10 +42,15 @@ public class MillTwoRepeatIfSharedColorEffectHandler implements NormalEffectHand
             return;
         }
 
+        MillRepetition repetition = new MillRepetition();
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         while (deck != null && !deck.isEmpty()) {
             List<Card> milled = graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, targetPlayerId, 2);
             if (!shareAColor(gameData, milled)) {
+                return;
+            }
+            if (repetition.neverStops(gameData, targetPlayerId, milled)) {
+                gameOutcomeService.declareDraw(gameData);
                 return;
             }
         }

@@ -147,21 +147,21 @@ public class GraveyardService {
      * returned list; everyone else ignores it.
      */
     public List<Card> resolveMillPlayer(GameData gameData, UUID targetPlayerId, int count) {
-        return resolveMillPlayer(gameData, targetPlayerId, count, false, false, null);
+        return resolveMillPlayer(gameData, targetPlayerId, count, false, null);
     }
 
     /**
      * Mills {@code count} cards from each listed player's library as a single simultaneous event
      * ("each player mills a card"): one rules event batch, so "one or more nonland cards are milled" triggers fire
      * once for the combined number of nonland cards milled by all of the players. Returns the cards milled, as
-     * {@link #resolveMillPlayerIncludingExiled} finds them.
+     * {@link #resolveMillPlayerAndReturnAllMilledCards} returns them.
      */
     public List<Card> resolveMillPlayersSimultaneously(GameData gameData, List<UUID> playerIds, int count) {
         List<Card> milled = new ArrayList<>();
         gameData.rulesEvents.beginBatch();
         try {
             for (UUID playerId : playerIds) {
-                milled.addAll(resolveMillPlayer(gameData, playerId, count, true, false, null));
+                milled.addAll(resolveMillPlayer(gameData, playerId, count, true, null));
             }
         } finally {
             gameData.rulesEvents.endBatch();
@@ -169,18 +169,9 @@ public class GraveyardService {
         return milled;
     }
 
-    /**
-     * Mills cards and returns those still available in either the graveyard or exile afterward.
-     * This is used by effects whose follow-up can act on cards diverted from the graveyard by a
-     * replacement effect.
-     */
-    public List<Card> resolveMillPlayerIncludingExiled(GameData gameData, UUID targetPlayerId, int count) {
-        return resolveMillPlayer(gameData, targetPlayerId, count, true, false, null);
-    }
-
     /** Returns every card in the mill event, including cards moved elsewhere by replacement effects. */
     public List<Card> resolveMillPlayerAndReturnAllMilledCards(GameData gameData, UUID targetPlayerId, int count) {
-        return resolveMillPlayer(gameData, targetPlayerId, count, true, true, null);
+        return resolveMillPlayer(gameData, targetPlayerId, count, true, null);
     }
 
     /**
@@ -193,11 +184,11 @@ public class GraveyardService {
      * chosen ({@link #completeMillAfterReplacementOrder}) and reports no cards to its caller.
      */
     private List<Card> resolveMillPlayer(GameData gameData, UUID targetPlayerId, int count,
-                                         boolean includeCardsDivertedToExile, boolean includeAllMilledCards,
+                                         boolean includeAllMilledCards,
                                          int[] simultaneousNonlandCardsMilled) {
         MillEvent event = new MillEvent(targetPlayerId, count, Set.of(), -1);
         if (replacementOrderService == null || damageJournalService == null) {
-            return millCards(gameData, targetPlayerId, count, includeCardsDivertedToExile, includeAllMilledCards,
+            return millCards(gameData, targetPlayerId, count, includeAllMilledCards,
                     simultaneousNonlandCardsMilled).cards();
         }
         return switch (damageJournalService.nextMill(gameData)) {
@@ -210,19 +201,19 @@ public class GraveyardService {
             case DamageJournalService.MillStep.Hold hold -> List.of();
             case DamageJournalService.MillStep.FinishReady ready -> {
                 MillResult result = millCards(gameData, targetPlayerId, ready.event().amount(),
-                        includeCardsDivertedToExile, includeAllMilledCards, simultaneousNonlandCardsMilled);
+                        includeAllMilledCards, simultaneousNonlandCardsMilled);
                 damageJournalService.milled(gameData, ready.slot(), result.cards(), result.nonlandCards());
                 yield result.cards();
             }
             case DamageJournalService.MillStep.Track track -> runMill(gameData, event.withJournalSlot(track.slot()),
-                    includeCardsDivertedToExile, includeAllMilledCards, simultaneousNonlandCardsMilled);
+                    includeAllMilledCards, simultaneousNonlandCardsMilled);
             case DamageJournalService.MillStep.Untracked untracked -> runMill(gameData, event,
-                    includeCardsDivertedToExile, includeAllMilledCards, simultaneousNonlandCardsMilled);
+                    includeAllMilledCards, simultaneousNonlandCardsMilled);
         };
     }
 
-    private List<Card> runMill(GameData gameData, MillEvent event, boolean includeCardsDivertedToExile,
-                               boolean includeAllMilledCards, int[] simultaneousNonlandCardsMilled) {
+    private List<Card> runMill(GameData gameData, MillEvent event, boolean includeAllMilledCards,
+                               int[] simultaneousNonlandCardsMilled) {
         if (!(replacementOrderService.run(gameData, event)
                 instanceof ReplacementOrderService.Outcome.Completed<MillEvent> completed)) {
             if (event.journalSlot() >= 0) {
@@ -231,7 +222,7 @@ public class GraveyardService {
             return List.of();
         }
         MillResult result = millCards(gameData, event.playerId(), completed.event().amount(),
-                includeCardsDivertedToExile, includeAllMilledCards, simultaneousNonlandCardsMilled);
+                includeAllMilledCards, simultaneousNonlandCardsMilled);
         if (event.journalSlot() >= 0) {
             damageJournalService.milled(gameData, event.journalSlot(), result.cards(), result.nonlandCards());
         }
@@ -246,13 +237,13 @@ public class GraveyardService {
         if (damageJournalService.millReady(gameData, event)) {
             return;
         }
-        millCards(gameData, event.playerId(), event.amount(), false, false, null);
+        millCards(gameData, event.playerId(), event.amount(), false, null);
     }
 
     private record MillResult(List<Card> cards, int nonlandCards) {}
 
     private MillResult millCards(GameData gameData, UUID targetPlayerId, int cardsToMillBeforeLimit,
-                                 boolean includeCardsDivertedToExile, boolean includeAllMilledCards,
+                                 boolean includeAllMilledCards,
                                  int[] simultaneousNonlandCardsMilled) {
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
         int cardsToMill = Math.max(0, Math.min(cardsToMillBeforeLimit, deck.size()));
@@ -304,16 +295,7 @@ public class GraveyardService {
             simultaneousNonlandCardsMilled[0] += nonlandCardsEntered;
         }
 
-        if (includeAllMilledCards) {
-            return new MillResult(milledCards, nonlandCardsEntered);
-        }
-        if (!includeCardsDivertedToExile) {
-            return new MillResult(cardsEnteredGraveyard, nonlandCardsEntered);
-        }
-        return new MillResult(milledCards.stream()
-                .filter(card -> cardsEnteredGraveyard.contains(card)
-                        || gameData.findExiledCard(card.getId()) != null)
-                .toList(), nonlandCardsEntered);
+        return new MillResult(includeAllMilledCards ? milledCards : cardsEnteredGraveyard, nonlandCardsEntered);
     }
 
     /**

@@ -57,11 +57,11 @@ public class MillEffectHandler implements NormalEffectHandlerBean {
         List<Card> milled = new ArrayList<>();
         if (millingPlayerIsAmountTarget(mill.player())) {
             for (UUID playerId : players) {
-                milled.addAll(graveyardService.resolveMillPlayerIncludingExiled(gameData, playerId,
+                milled.addAll(graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, playerId,
                         evaluateCount(gameData, entry, mill, source, playerId)));
             }
         } else if (players.size() == 1) {
-            milled.addAll(graveyardService.resolveMillPlayerIncludingExiled(gameData, players.getFirst(),
+            milled.addAll(graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, players.getFirst(),
                     evaluateCount(gameData, entry, mill, source, null)));
         } else if (!players.isEmpty()) {
             milled.addAll(graveyardService.resolveMillPlayersSimultaneously(gameData, players,
@@ -71,8 +71,9 @@ public class MillEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The step's result: the cards milled, found in the public zone they went to (CR 701.17c), and their owners (a card
-     * with no recorded owner: the player whose graveyard it is in).
+     * The step's result: every card milled, wherever it went, so "if a card was milled this way" sees one a replacement
+     * put into the library; and their owners (a card with no recorded owner: the player whose graveyard it is in). An
+     * effect that acts on the milled cards or reads their mana value finds only those in a public zone (CR 701.17c).
      */
     private void recordMilled(GameData gameData, StackEntry entry, List<Card> milled) {
         List<UUID> owners = new ArrayList<>();

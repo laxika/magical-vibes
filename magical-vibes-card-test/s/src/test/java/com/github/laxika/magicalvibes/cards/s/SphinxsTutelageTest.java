@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -21,7 +25,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SphinxsTutelage.class, GrizzlyBears.class, Island.class, LlanowarElves.class,
-        Ornithopter.class, Shock.class, OrbsOfWarding.class, RestInPeace.class})
+        Ornithopter.class, Shock.class, OrbsOfWarding.class, RestInPeace.class,
+        WheelOfSunAndMoon.class, Forest.class})
 class SphinxsTutelageTest extends BaseCardTest {
 
     @Test
@@ -250,5 +255,42 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities(); // advances from UPKEEP to DRAW
+    }
+
+    @Test
+    @DisplayName("Two milled cards that Wheel of Sun and Moon put on the bottom of the library repeat the mill")
+    void repeatsWhenMilledCardsGoToTheLibrary() {
+        harness.addToBattlefield(player1, new SphinxsTutelage());
+        enchantWithWheel(player2);
+        harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new GrizzlyBears(), new Island(), new Island(),
+                new Forest()));
+
+        advanceToDraw(player1);
+        chooseTarget(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Forest", "Grizzly Bears", "Grizzly Bears", "Island", "Island");
+    }
+
+    @Test
+    @DisplayName("A mill that repeats forever because the same cards come back to the library is a draw")
+    void endlessRepeatIsADraw() {
+        harness.addToBattlefield(player1, new SphinxsTutelage());
+        enchantWithWheel(player2);
+        harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new GrizzlyBears()));
+
+        advanceToDraw(player1);
+        chooseTarget(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+    }
+
+    private void enchantWithWheel(Player player) {
+        Permanent wheel = harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon());
+        wheel.setAttachedTo(player.getId());
     }
 }

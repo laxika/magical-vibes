@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
@@ -21,7 +23,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GristTheHungerTide.class, GrizzlyBears.class, AntQueen.class, RestInPeace.class})
+@CardUsed({GristTheHungerTide.class, GrizzlyBears.class, AntQueen.class, RestInPeace.class,
+        WheelOfSunAndMoon.class})
 class GristTheHungerTideTest extends BaseCardTest {
 
     @Test
@@ -274,5 +277,18 @@ class GristTheHungerTideTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player.getId());
         harness.handleListChoice(player, choice.options().stream()
                 .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("+1 that mills the same Insect card forever under Wheel of Sun and Moon is a draw")
+    void plusOneMillingTheSameInsectForeverIsADraw() {
+        addReadyGrist(player1, 3);
+        harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
+        harness.setLibrary(player1, List.of(new AntQueen()));
+
+        harness.activateAbility(player1, 0, 0, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.cards.b.BottleGnomes;
 import com.github.laxika.magicalvibes.cards.k.KnightOfDawn;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
@@ -23,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Grindstone.class, BottleGnomes.class, KnightOfDawn.class, LightningElemental.class,
         SeleniaDarkAngel.class, TrainedArmodon.class, LeylineOfTheVoid.class, TheWaterCrystal.class,
-        MycosynthLattice.class, PaintersServant.class, Progenitus.class})
+        MycosynthLattice.class, PaintersServant.class, Progenitus.class,
+        WheelOfSunAndMoon.class, Forest.class})
 class GrindstoneTest extends BaseCardTest {
 
     @Test
@@ -235,5 +239,33 @@ class GrindstoneTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.exiledCards).hasSize(4);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A mill that repeats forever because the same cards come back to the library is a draw")
+    void endlessRepeatIsADraw() {
+        activateAgainstWheel(List.of(new KnightOfDawn(), new KnightOfDawn()));
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+    }
+
+    @Test
+    @DisplayName("A repeat over cards put on the bottom of the library stops at two cards that share no color")
+    void repeatOverBottomedCardsStopsAtCardsSharingNoColor() {
+        activateAgainstWheel(List.of(new KnightOfDawn(), new KnightOfDawn(), new Forest(), new Forest()));
+
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Knight of Dawn", "Knight of Dawn", "Forest", "Forest");
+    }
+
+    private void activateAgainstWheel(List<Card> library) {
+        harness.addToBattlefield(player1, new Grindstone());
+        harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon()).setAttachedTo(player2.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.setLibrary(player2, library);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
     }
 }

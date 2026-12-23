@@ -449,7 +449,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
 
     /**
      * "The total mana value of cards milled this way", "the milled card's mana value", "the total mana value of those
-     * cards" after a mill step: of every card it milled.
+     * cards" after a mill step: of every card it milled that is in a public zone (CR 701.17c).
      */
     public static AmountThisWay milledManaValue() {
         return new AmountThisWay(StepKind.MILL, Stat.MANA_VALUE);
@@ -457,8 +457,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
 
     /**
      * "For each creature card milled this way" (Necron Monolith, Gorging Vulture): how many cards matching
-     * {@code filter} the most recent mill step milled, each judged as it is in the public zone it went to, a card a
-     * replacement exiled instead included (CR 701.17c).
+     * {@code filter} the most recent mill step milled, each judged as it is where it went, a card a replacement
+     * put into exile or a library instead included.
      */
     public static AmountThisWay milledCards(CardPredicate filter) {
         return new AmountThisWay(StepKind.MILL, Stat.AMOUNT, null, false, false, false,

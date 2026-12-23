@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -402,5 +403,24 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
         return aura;
+    }
+
+    @Test
+    @DisplayName("Nonland cards milled for rad counters cost life and counters when they go to the library")
+    void radCountersCountNonlandCardsPutIntoTheLibrary() {
+        placeWheelOnPlayer(player1, player2);
+        gd.playerRadCounters.put(player2.getId(), 2);
+        harness.setLibrary(player2, List.of(new Forest(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.forceActivePlayer(player2);
+        gd.turnNumber = 2;
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.clearPriorityPassed();
+
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
+        assertThat(gd.playerRadCounters.getOrDefault(player2.getId(), 0)).isZero();
+        harness.assertLife(player2, 18);
     }
 }

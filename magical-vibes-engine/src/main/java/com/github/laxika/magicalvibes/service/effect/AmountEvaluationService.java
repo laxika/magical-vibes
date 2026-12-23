@@ -1197,6 +1197,11 @@ public class AmountEvaluationService {
         };
     }
 
+    private static boolean isInALibrary(GameData gameData, UUID cardId) {
+        return gameData.playerDecks.values().stream()
+                .anyMatch(library -> library.stream().anyMatch(card -> card.getId().equals(cardId)));
+    }
+
     /**
      * {@link AmountThisWay}: the step's amount, or the total of a last-known stat over what the most recent sacrifice,
      * destroy or exile step removed (CR 608.2h); a negative power counts in the total, which is at least 0 unless the
@@ -1205,9 +1210,9 @@ public class AmountEvaluationService {
      * permanent as it last existed on the battlefield and by the controller it had as it left. One that includes what a
      * destroy step didn't destroy reads every departure of that step, a permanent still on the battlefield as it is
      * now; it reads nothing unless the departures are that step's (the permanents among them that were destroyed are
-     * its outcome's). A count of exiled cards matching a card filter judges each card as it is now; a mill step's mana value
-     * and filtered count read the cards it recorded, found in the public zone they went to (CR 701.17c), and its
-     * {@code IN_GRAVEYARD} count only those of them now in a graveyard. A step counted per player (a
+     * its outcome's). A count of exiled cards matching a card filter judges each card as it is now; a mill step's
+     * filtered count judges every card milled, wherever it went, its mana value reads those in a public zone (CR 701.17c),
+     * and its {@code IN_GRAVEYARD} count only those now in a graveyard. A step counted per player (a
      * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has; a
      * discard step's power, toughness and mana value total the discarded cards as each is now, wherever it went. A choice step's times chosen is
      * how many of its choices were of the permanent the amount is evaluated against. A choice, search or put-into-library
@@ -1232,7 +1237,8 @@ public class AmountEvaluationService {
             for (UUID id : results.outcome(thisWay.kind()).objectIds()) {
                 Card card = inGraveyard ? gameQueryService.findCardInGraveyardById(gameData, id)
                         : gameQueryService.findCardById(gameData, id);
-                if (card == null || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(
+                if (card == null || objectStat && thisWay.kind() == StepKind.MILL && isInALibrary(gameData, id)
+                        || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(
                         card, thisWay.cardFilter(), sourceCardId, gameData, gameData.ownerOf(card))) {
                     continue;
                 }

@@ -7,32 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 32. A card milled into the library by a replacement effect is not seen by "if a card was milled this way"
-
-**Found:** 2026-12-22, card review of INR 52 (Aberrant Researcher // Perfected Form).
-
-Aberrant Researcher (INR 52) says "mill a card. If an instant or sorcery card was milled this way, transform this
-creature." Its official ruling of 2016-04-08 says that if a replacement effect causes the top card of the library to go
-to a zone other than the graveyard, Aberrant Researcher still transforms if that card was an instant or sorcery card.
-With Wheel of Sun and Moon enchanting its controller, the milled card is revealed and put on the bottom of the library,
-and the creature should still transform.
-
-The engine doesn't transform it. MillEffectHandler.resolve mills through
-GraveyardService.resolveMillPlayerIncludingExiled, and GraveyardService.millCards then keeps only cards that entered the
-graveyard or are found in exile. A card put on the bottom of the library is dropped, so the MILL step recorded by
-MillEffectHandler.recordMilled is empty and HappenedThisWay.toACard(StepKind.MILL, ...) fails in
-ConditionEvaluationService.isMet. Other cards that ask whether a card of some kind was milled this way through the same
-step are affected in the same way.
-
-CR 701.17c limits an effect to finding a milled card in a public zone, so effects that move or cast the milled card
-should keep the present filter. The likely fix is to have the MILL step also record every card in the mill event,
-including those a replacement moved to a hidden zone, and have only the "was milled this way" condition read that full
-list. GraveyardService.resolveMillPlayerAndReturnAllMilledCards already returns such a list for other effects.
-
-Failing test: AberrantResearcherTest, "Transforms when the milled instant is put on the bottom of the library instead".
-
----
-
 ## 42. A permanent that entered this turn and then became a copy of a power-up creature doesn't get the power-up discount
 
 **Found:** 2026-12-22, card review of MSH 198 (Abomination, Terrifying Titan).

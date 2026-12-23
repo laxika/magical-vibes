@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SilverbackShaman;
@@ -14,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GorgingVulture.class, Forest.class, SilverbackShaman.class, LeylineOfTheVoid.class})
+@CardUsed({GorgingVulture.class, Forest.class, SilverbackShaman.class, LeylineOfTheVoid.class,
+        WheelOfSunAndMoon.class})
 class GorgingVultureTest extends BaseCardTest {
 
     @Test
@@ -113,5 +118,40 @@ class GorgingVultureTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
+    }
+
+    @Test
+    @DisplayName("Creature cards milled to the bottom of the library by Wheel of Sun and Moon count")
+    void countsCreatureCardsPutOnTheBottomOfTheLibrary() {
+        enchantWithWheel(player1);
+        harness.setLibrary(player1, List.of(new SilverbackShaman(), new SilverbackShaman(), new SilverbackShaman(),
+                new SilverbackShaman(), new Forest()));
+        harness.setLife(player1, 20);
+
+        castAndResolve();
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(5);
+        harness.assertLife(player1, 24);
+    }
+
+    @Test
+    @DisplayName("Creature cards count when their owner orders the milled cards on the bottom of the library")
+    void countsCreatureCardsOrderedOnTheBottomOfTheLibrary() {
+        enchantWithWheel(player1);
+        harness.setLibrary(player1, List.of(new SilverbackShaman(), new Forest(), new Forest(),
+                new SilverbackShaman(), new Forest()));
+        harness.setLife(player1, 20);
+
+        castAndResolve();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2, 3)));
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(5);
+        harness.assertLife(player1, 22);
+    }
+
+    private void enchantWithWheel(Player player) {
+        Permanent wheel = harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon());
+        wheel.setAttachedTo(player.getId());
     }
 }

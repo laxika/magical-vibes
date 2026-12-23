@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DarkthicketWolf;
@@ -22,7 +24,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Mindshrieker.class, Forest.class, DarkthicketWolf.class, AbbeyGriffin.class, DevilsPlay.class, Geistflame.class, BruvacTheGrandiloquent.class})
+@CardUsed({Mindshrieker.class, Forest.class, DarkthicketWolf.class, AbbeyGriffin.class, DevilsPlay.class, Geistflame.class, BruvacTheGrandiloquent.class,
+        WheelOfSunAndMoon.class})
 class MindshriekerTest extends BaseCardTest {
 
     @Test
@@ -242,5 +245,22 @@ class MindshriekerTest extends BaseCardTest {
 
     private void addActivationMana(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 2);
+    }
+
+    @Test
+    @DisplayName("A milled card that Wheel of Sun and Moon put into the library has no mana value to boost by")
+    void cardPutIntoTheLibraryGivesNoBoost() {
+        Permanent mindshrieker = addMindshrieker(player1);
+        addActivationMana(player1);
+        Permanent wheel = harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon());
+        wheel.setAttachedTo(player2.getId());
+        harness.setLibrary(player2, List.of(new AbbeyGriffin(), new Forest()));
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
+                .containsExactly("Forest", "Abbey Griffin");
+        assertThat(PermanentGrants.powerBoostOf(gd, mindshrieker)).isZero();
     }
 }

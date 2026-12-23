@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenMillControllerAndRepeatIfMilledEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler impleme
     private final PermanentControlSupport permanentControlSupport;
     private final PermanentCounterSupport permanentCounterSupport;
     private final GraveyardService graveyardService;
+    private final GameOutcomeService gameOutcomeService;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
 
@@ -41,6 +43,7 @@ public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler impleme
         // ordered, the repetitions before that one done.
         PermanentControlSupport.resumedTokenCreator(gameData);
 
+        MillRepetition repetition = new MillRepetition();
         while (true) {
             List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                     gameData, controllerId, e.tokenEffect(), entry.getCard().getSetCode());
@@ -54,6 +57,10 @@ public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler impleme
             boolean repeat = milled.stream().anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
                     card, e.repeatPredicate(), entry.getCard().getId(), gameData, controllerId));
             if (!repeat) {
+                return;
+            }
+            if (repetition.neverStops(gameData, controllerId, milled)) {
+                gameOutcomeService.declareDraw(gameData);
                 return;
             }
 
