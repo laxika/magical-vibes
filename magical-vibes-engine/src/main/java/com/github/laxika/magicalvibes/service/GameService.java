@@ -1050,8 +1050,9 @@ public class GameService {
             if (castingCostService != null) {
                 morphCostModifier += castingCostService.getTurnFaceUpCostModifier(
                         gameData, player.getId(), permanent.getCard(), permanent.getId());
-                if (!manifestedOrCloaked && !permanent.isFaceDownWard()) {
-                    // Disguise is a separate keyword from morph, so "morph costs" effects leave it alone.
+                if (faceUpCost(permanent, !manifestedOrCloaked) == ManaPaidFor.FaceUpCost.MORPH) {
+                    // Disguise is a separate keyword from morph, so "morph costs" effects leave it alone, however the
+                    // permanent became face down (CR 701.40d, 701.58d).
                     morphCostModifier += castingCostService.getMorphCostModifier(
                             gameData, player.getId(), permanent.getCard());
                 }
@@ -1133,13 +1134,13 @@ public class GameService {
     }
 
     private boolean discardMorphCarriesCostIncrease(GameData gameData, UUID playerId, Permanent permanent) {
-        if (castingCostService == null || permanent.isManifested() || permanent.isCloaked()
-                || permanent.isFaceDownWard()) {
+        if (castingCostService == null) {
             return false;
         }
+        int morphCostModifier = faceUpCost(permanent, true) == ManaPaidFor.FaceUpCost.MORPH
+                ? castingCostService.getMorphCostModifier(gameData, playerId, permanent.getCard()) : 0;
         return castingCostService.getTurnFaceUpCostModifier(
-                gameData, playerId, permanent.getCard(), permanent.getId())
-                + castingCostService.getMorphCostModifier(gameData, playerId, permanent.getCard()) > 0;
+                gameData, playerId, permanent.getCard(), permanent.getId()) + morphCostModifier > 0;
     }
 
     private boolean canPayTurnFaceUpManaCost(GameData gameData, UUID playerId, Permanent permanent,
@@ -1156,7 +1157,7 @@ public class GameService {
         if (castingCostService != null) {
             modifier += castingCostService.getTurnFaceUpCostModifier(
                     gameData, playerId, permanent.getCard(), permanent.getId());
-            if (morphPayment) {
+            if (faceUpCost(permanent, morphPayment) == ManaPaidFor.FaceUpCost.MORPH) {
                 modifier += castingCostService.getMorphCostModifier(gameData, playerId, permanent.getCard());
             }
         }

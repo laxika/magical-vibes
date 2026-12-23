@@ -9420,33 +9420,6 @@ keep another on its previous creature". It was added from reading the code and h
 
 ---
 
-## 455. A morph cost increase such as Exiled Doomsayer's is charged on the disguise cost of a manifested or cloaked card
-
-**Found:** 2026-12-22, card review of ACR 47 (Arno Dorian).
-
-Arno Dorian has disguise {B}{R}. A card with disguise that is manifested or cloaked may be turned face up with the
-disguise procedure, by paying its disguise cost (CR 701.40d, 701.58d, 702.168d). Exiled Doomsayer says "All morph costs
-cost {2} more." A disguise cost isn't a morph cost, so a manifested Arno Dorian can still be turned face up for {B}{R}
-while Exiled Doomsayer is on the battlefield.
-
-The engine asks for {2}{B}{R}. GameService.turnFaceUpInternal leaves out CastingCostService.getMorphCostModifier only
-when permanent.isFaceDownWard() is true, and that flag is set only for a permanent that was cast face down with
-disguise. A manifested or cloaked permanent doesn't have it, so its disguise cost is treated as a morph cost.
-GameService.canPayTurnFaceUpManaCost, which decides whether the disguise cost can be paid, adds the morph modifier with
-no disguise check at all. With exactly {B}{R} available it reports the disguise cost as unpayable, the engine falls back
-to the card's mana cost, and the action is refused. Every card with disguise is affected when it is manifested or
-cloaked.
-
-The likely fix is to decide by the cost being paid instead of by how the permanent became face down.
-GameService.faceUpCost already returns DISGUISE when the card has the disguise keyword, so both methods could add the
-morph modifier only when that cost is MORPH. GameService.discardMorphCarriesCostIncrease uses the same flag and should
-be checked at the same time.
-
-The failing test is ArnoDorianTest, "Exiled Doomsayer's morph cost increase doesn't apply to a manifested Arno's
-disguise cost". It has not been run; the failure is expected from reading the code.
-
----
-
 ## 456. A creature put onto the battlefield attacking from hand doesn't trigger "enters attacking" abilities when its controller has a choice of what it attacks
 
 **Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).

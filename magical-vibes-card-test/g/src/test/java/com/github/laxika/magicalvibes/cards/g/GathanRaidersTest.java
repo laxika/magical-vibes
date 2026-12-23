@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.e.ExiledDoomsayer;
+import com.github.laxika.magicalvibes.cards.s.SoulSummons;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GathanRaiders.class})
+@CardUsed({GathanRaiders.class, ExiledDoomsayer.class, SoulSummons.class})
 class GathanRaidersTest extends BaseCardTest {
 
     @Test
@@ -129,5 +132,27 @@ class GathanRaidersTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gqs.getEffectivePower(gd, raiders)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, raiders)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Manifested, it pays Exiled Doomsayer's increase with the discard when turned face up for its morph cost")
+    void manifestedPaysMorphCostIncreaseWithTheDiscard() {
+        harness.addToBattlefield(player2, new ExiledDoomsayer());
+        harness.setHand(player1, List.of(new SoulSummons()));
+        harness.setLibrary(player1, List.of(new GathanRaiders()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castSorcery(player1, 0, 0);
+        resolveAllTriggers();
+        Permanent raiders = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(raiders.isManifested()).isTrue();
+        GathanRaiders discarded = new GathanRaiders();
+        harness.setHand(player1, List.of(discarded));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.turnFaceUp(player1, 0, 0);
+
+        assertThat(raiders.isFaceDown()).isFalse();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }
