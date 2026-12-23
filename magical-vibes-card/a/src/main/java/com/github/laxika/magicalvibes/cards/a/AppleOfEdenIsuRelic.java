@@ -37,7 +37,7 @@ public class AppleOfEdenIsuRelic extends Card {
                 List.of(
                         new PayLifeCost(4),
                         new SacrificeSelfCost(),
-                        new ExileTargetPlayerHandEffect(true).exiledFaceDown(),
+                        new ExileTargetPlayerHandEffect(true).lookedAtAndExiledFaceDown(),
                         RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
                                 new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE))),
                         AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).withAnyManaType(),

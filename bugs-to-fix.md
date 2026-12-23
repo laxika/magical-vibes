@@ -7109,29 +7109,6 @@ doesn't trigger". It was not run during the review; the defect was confirmed by 
 
 ---
 
-## 352. Apple of Eden, Isu Relic never lets its controller look at the cards it exiles face down
-
-**Found:** 2026-12-22, card review of ACR 70 (Apple of Eden, Isu Relic).
-
-Apple of Eden's ability reads "Look at target opponent's hand and exile those cards face down." CR 406.3 says that a
-player instructed to look at a card and then exile it face down may continue to look at that card until it leaves the
-exile zone. The controller must therefore be able to look at every exiled card for as long as it stays exiled.
-
-The engine exiles the hand with ExileTargetPlayerHandEffectHandler.exileHand, which calls ExileService.exileCardFaceDown
-and never calls GameData.grantExileLookPermission. AllowPlayCardsFromExileEffectHandler.resolve grants the play
-permission without a look either. FaceDownVisibility.exileViewers then finds no viewer: Apple was sacrificed as a cost,
-so no source permanent is on the battlefield, and grantsImplicitLook would refuse a hand exiled face down anyway. The
-game view lists only cards that FaceDownVisibility.mayLookAtExiledCard allows, plus the cards that can be played right
-now with the available mana. A card the controller can't pay for yet is therefore hidden from them.
-
-The likely fix is a "look at" option on ExileTargetPlayerHandEffect that makes the handler grant the ability's
-controller a look permission on each card exiled face down, and to use it in AppleOfEdenIsuRelic. Suppress uses the same
-effect without an instruction to look, so it must keep granting nothing.
-
-The failing test is AppleOfEdenIsuRelicTest, "Apple's controller may look at the cards exiled face down".
-
----
-
 ## 353. A copied Apple of Eden, Isu Relic ability makes the owner draw two cards for each card played instead of one
 
 **Found:** 2026-12-22, card review of ACR 70 (Apple of Eden, Isu Relic).

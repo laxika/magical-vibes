@@ -14,18 +14,24 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>The step records its {@code StepKind.EXILE} ("that many", "those cards").
  *
  * @param faceDown whether the cards are exiled face down (CR 406.3)
+ * @param lookedAt whether the controller looks at the hands first ("look at target opponent's hand and exile those cards
+ *                 face down"), so may look at each card for as long as it stays exiled (CR 406.3); only face down
  */
-public record ExileTargetPlayerHandEffect(PlayerSubject players, boolean trackWithSource, boolean faceDown)
+public record ExileTargetPlayerHandEffect(PlayerSubject players, boolean trackWithSource, boolean faceDown,
+                                          boolean lookedAt)
         implements CardEffect {
 
     public ExileTargetPlayerHandEffect {
         if (players == null) {
             throw new IllegalArgumentException("ExileTargetPlayerHandEffect requires a player subject");
         }
+        if (lookedAt && !faceDown) {
+            throw new IllegalArgumentException("Only cards exiled face down need to be looked at first");
+        }
     }
 
     public ExileTargetPlayerHandEffect(boolean trackWithSource) {
-        this(Subjects.targetPlayer(), trackWithSource, false);
+        this(Subjects.targetPlayer(), trackWithSource, false, false);
     }
 
     public ExileTargetPlayerHandEffect() {
@@ -34,17 +40,25 @@ public record ExileTargetPlayerHandEffect(PlayerSubject players, boolean trackWi
 
     /** "Exile all cards from [players'] hands", untracked ("all hands": {@code eachPlayer()}). */
     public static ExileTargetPlayerHandEffect handsOf(PlayerSubject players) {
-        return new ExileTargetPlayerHandEffect(players, false, false);
+        return new ExileTargetPlayerHandEffect(players, false, false, false);
     }
 
     /** "Exile all cards from [players'] hands", tracked with the source permanent ("exiled with this creature"). */
     public static ExileTargetPlayerHandEffect handsOfWithSource(PlayerSubject players) {
-        return new ExileTargetPlayerHandEffect(players, true, false);
+        return new ExileTargetPlayerHandEffect(players, true, false, false);
     }
 
     /** These hands exiled face down. */
     public ExileTargetPlayerHandEffect exiledFaceDown() {
-        return new ExileTargetPlayerHandEffect(players, trackWithSource, true);
+        return new ExileTargetPlayerHandEffect(players, trackWithSource, true, lookedAt);
+    }
+
+    /**
+     * "Look at [players'] hands and exile those cards face down": the controller may look at each of them for as long as
+     * it stays exiled (CR 406.3).
+     */
+    public ExileTargetPlayerHandEffect lookedAtAndExiledFaceDown() {
+        return new ExileTargetPlayerHandEffect(players, trackWithSource, true, true);
     }
 
     @Override

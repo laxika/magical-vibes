@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link ExileTargetPlayerHandEffect}: every card in the hand of each player its subject names (APNAP order)
  * is exiled. There is no player choice and no play permission; exiling from hand is not a discard, so no discard
- * triggers fire. Mirrors the graveyard-exile log strings, one line per player.
+ * triggers fire. A controller who looked at the hands first may keep looking at the cards exiled face down (CR 406.3).
+ * Mirrors the graveyard-exile log strings, one line per player.
  */
 @Slf4j
 @Component
@@ -46,12 +47,13 @@ public class ExileTargetPlayerHandEffectHandler implements NormalEffectHandlerBe
                 : null;
         entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
         for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, exileEffect.players())) {
-            exileHand(gameData, entry, playerId, sourcePermanentId, exileEffect.faceDown());
+            exileHand(gameData, entry, playerId, sourcePermanentId, exileEffect);
         }
     }
 
     private void exileHand(GameData gameData, StackEntry entry, UUID playerId, UUID sourcePermanentId,
-                           boolean faceDown) {
+                           ExileTargetPlayerHandEffect effect) {
+        boolean faceDown = effect.faceDown();
         String playerName = gameData.playerIdToName.get(playerId);
         List<Card> hand = gameData.playerHands.get(playerId);
         if (hand == null || hand.isEmpty()) {
@@ -67,6 +69,9 @@ public class ExileTargetPlayerHandEffectHandler implements NormalEffectHandlerBe
             UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : playerId;
             if (faceDown) {
                 exileService.exileCardFaceDown(gameData, ownerId, card, sourcePermanentId);
+                if (effect.lookedAt()) {
+                    gameData.grantExileLookPermission(card.getId(), entry.getControllerId());
+                }
             } else if (sourcePermanentId == null) {
                 exileService.exileCard(gameData, ownerId, card);
             } else {
