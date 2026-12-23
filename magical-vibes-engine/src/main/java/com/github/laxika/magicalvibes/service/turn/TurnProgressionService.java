@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -1204,6 +1205,7 @@ public class TurnProgressionService {
 
     public void resolveAutoPass(GameData gameData) {
         if (gameData.waitingForSubgame) return;
+        if (finishParkedCombatDamage(gameData)) return;
         // Process pending may abilities before auto-passing (e.g. attack-triggered "you may" effects)
         // Only when the stack is empty — otherwise stack items (e.g. Time Stop) must resolve first
         if (gameData.stack.isEmpty() && !gameData.pendingMayAbilities.isEmpty()
@@ -1212,6 +1214,30 @@ public class TurnProgressionService {
             return;
         }
         autoPassService.resolveAutoPass(gameData, this::advanceStep);
+    }
+
+    /**
+     * Deals the combat damage a step waited with for a choice (the order of replacement effects, the damage a shield
+     * prevents) once the last such choice is answered. Combat damage is dealt before any player gets priority (CR
+     * 510.2, 510.3), so it is dealt before a player is asked whether to pass.
+     *
+     * @return whether the step's damage was dealt and the game went on from there
+     */
+    private boolean finishParkedCombatDamage(GameData gameData) {
+        CombatDamageState parked = gameData.pendingCombatDamageState;
+        if (gameData.currentStep != TurnStep.COMBAT_DAMAGE || parked == null
+                || !parked.awaitingOptionalDamageChoices || parked.pendingOptionalDamageChoices > 0
+                || parked.parkedForProliferateLinks || gameData.interaction.isAwaitingInput()
+                || gameData.status == GameStatus.FINISHED) {
+            return false;
+        }
+        gameData.resetPriorityToActivePlayer();
+        CombatResult result = combatService.resolveCombatDamage(gameData);
+        if (result == CombatResult.DONE && !gameData.interaction.isAwaitingInput()) {
+            return false;
+        }
+        handleCombatResult(result, gameData);
+        return true;
     }
 
     public void applyCleanupResets(GameData gameData) {

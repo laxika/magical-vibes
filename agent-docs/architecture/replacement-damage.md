@@ -72,7 +72,7 @@ Owner: `CombatDamageService` (combatants), `DamageSupport` (`turnMaskedSourceFac
 Why: the replacement applies to every damage event the creature is part of.
 
 ### Combat damage is one event per recipient (CR 510.2)
-Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, run in APNAP order of choosers; a prompt parks the step. Prevention, lifelink and "deals combat damage to a player" abilities use each source's recorded player (`CombatDamageState.combatDamagePlayerRecipients`), not the defending player.
+Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, run in APNAP order of choosers; a prompt parks the step (`GameData.pendingCombatDamageState`), and `TurnProgressionService.resolveAutoPass` deals its damage once the last choice is answered, before any player gets priority (CR 510.3). Prevention, lifelink and "deals combat damage to a player" abilities use each source's recorded player (`CombatDamageState.combatDamagePlayerRecipients`), not the defending player.
 Owner: `CombatDamageService` (`processCollectedCombatDamage`).
 Why: a step's combat damage is dealt at once; a myriad copy may damage another opponent.
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -1101,6 +1102,41 @@ class TurnProgressionServiceTest {
 
             verify(playerInputService).processNextMayAbility(gd);
             verify(autoPassService, never()).resolveAutoPass(any(), any());
+        }
+
+        @Test
+        @DisplayName("Deals combat damage that waited for a choice before any player may get priority")
+        void finishesParkedCombatDamageFirst() {
+            gd.currentStep = TurnStep.COMBAT_DAMAGE;
+            gd.pendingCombatDamageState = parkedCombatDamage(0);
+            when(combatService.resolveCombatDamage(gd)).thenAnswer(call -> {
+                verify(autoPassService, never()).resolveAutoPass(any(), any());
+                gd.pendingCombatDamageState = null;
+                return CombatResult.AUTO_PASS_ONLY;
+            });
+
+            turnProgressionService.resolveAutoPass(gd);
+
+            verify(combatService).resolveCombatDamage(gd);
+            verify(autoPassService).resolveAutoPass(eq(gd), any());
+        }
+
+        @Test
+        @DisplayName("Leaves combat damage waiting while one of its choices is unanswered")
+        void leavesParkedCombatDamageWaitingForItsChoices() {
+            gd.currentStep = TurnStep.COMBAT_DAMAGE;
+            gd.pendingCombatDamageState = parkedCombatDamage(1);
+
+            turnProgressionService.resolveAutoPass(gd);
+
+            verify(combatService, never()).resolveCombatDamage(any());
+        }
+
+        private CombatDamageState parkedCombatDamage(int unansweredChoices) {
+            CombatDamageState state = new CombatDamageState();
+            state.awaitingOptionalDamageChoices = true;
+            state.pendingOptionalDamageChoices = unansweredChoices;
+            return state;
         }
 
         @Test

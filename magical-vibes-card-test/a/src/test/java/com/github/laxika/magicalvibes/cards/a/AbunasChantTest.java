@@ -207,7 +207,11 @@ class AbunasChantTest extends BaseCardTest {
                     "Prevent 3 damage from Ajani's Sunstriker and 2 from Spark Elemental",
                     "Prevent 2 damage from Ajani's Sunstriker and 3 from Spark Elemental");
             harness.handleListChoice(player1, choice.options().getLast());
-            harness.passBothPriorities();
+
+            // Nobody passed priority: the damage is dealt before the active player gets it (CR 510.2, 510.3).
+            assertThat(gd.pendingCombatDamageState).isNull();
+            assertThat(attacker.getMarkedDamage()).isEqualTo(1);
+            harness.assertLife(player2, 21);
         });
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
