@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import java.util.Collection;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -108,11 +109,11 @@ public class TargetTriggers {
         StackEntry targeting = event.targeting();
         switch (event.kind()) {
             case BECAME_TARGET_OF_SPELL -> gameQueryService.withQueryScope(gameData, () -> {
-                collectBecomesTargetOfSpellTriggers(gameData, targeting);
+                collectBecomesTargetOfSpellTriggers(gameData, targeting, event.unchanged());
                 return null;
             });
             case BECAME_TARGET_OF_ABILITY -> gameQueryService.withQueryScope(gameData, () -> {
-                collectBecomesTargetOfAbilityTriggers(gameData, targeting);
+                collectBecomesTargetOfAbilityTriggers(gameData, targeting, event.unchanged());
                 return null;
             });
             case TARGETS_CHOSEN -> collectTargetChoiceTriggers(gameData, targeting);
@@ -158,13 +159,15 @@ public class TargetTriggers {
      * board hashes. What the collectors write — triggered abilities on the stack, log lines, queued
      * choices and may abilities — is not read by the layered board or the static-bonus assembly.
      */
-    private void collectBecomesTargetOfSpellTriggers(GameData gameData, StackEntry spellEntry) {
+    private void collectBecomesTargetOfSpellTriggers(GameData gameData, StackEntry spellEntry, Set<UUID> unchanged) {
         if (spellEntry.getTargetZone() == Zone.STACK) {
             if (spellEntry.getTargetId() != null) {
-                StackEntry targetedEntry = findStackEntryByCardId(gameData, spellEntry.getTargetId());
+                StackEntry targetedEntry = unchanged.contains(spellEntry.getTargetId()) ? null
+                        : findStackEntryByCardId(gameData, spellEntry.getTargetId());
                 collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, spellEntry);
             } else {
                 for (UUID targetId : new java.util.LinkedHashSet<>(spellEntry.getTargetIds())) {
+                    if (unchanged.contains(targetId)) continue;
                     StackEntry targetedEntry = findStackEntryByCardId(gameData, targetId);
                     collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, spellEntry);
                 }
@@ -179,6 +182,7 @@ public class TargetTriggers {
         if (spellEntry.getTargetIds() != null) {
             targetIds.addAll(spellEntry.getTargetIds());
         }
+        targetIds.removeAll(unchanged);
 
         Set<UUID> targetedPlayers = new HashSet<>();
         Set<UUID> targetsWithAllyTrigger = new HashSet<>();
@@ -291,13 +295,15 @@ public class TargetTriggers {
      * The ability counterpart of {@link #collectBecomesTargetOfSpellTriggers}, run under one query
      * scope for the same reason.
      */
-    private void collectBecomesTargetOfAbilityTriggers(GameData gameData, StackEntry abilityEntry) {
+    private void collectBecomesTargetOfAbilityTriggers(GameData gameData, StackEntry abilityEntry, Set<UUID> unchanged) {
         if (abilityEntry.getTargetZone() == Zone.STACK && !abilityEntry.isNonTargeting()) {
             if (abilityEntry.getTargetId() != null) {
-                StackEntry targetedEntry = findStackEntryByCardId(gameData, abilityEntry.getTargetId());
+                StackEntry targetedEntry = unchanged.contains(abilityEntry.getTargetId()) ? null
+                        : findStackEntryByCardId(gameData, abilityEntry.getTargetId());
                 collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, abilityEntry);
             } else {
                 for (UUID targetId : new java.util.LinkedHashSet<>(abilityEntry.getTargetIds())) {
+                    if (unchanged.contains(targetId)) continue;
                     StackEntry targetedEntry = findStackEntryByCardId(gameData, targetId);
                     collectAllyCreatureOrCreatureSpellBecomesTargetOfOpponentTriggers(gameData, targetedEntry, abilityEntry);
                 }
@@ -319,6 +325,8 @@ public class TargetTriggers {
                 if (!targetIds.contains(permanentId)) targetIds.add(permanentId);
             }
         }
+
+        targetIds.removeAll(unchanged);
 
         collectAllyCreatureBecomesTargetOfActivatedAbilityTriggers(gameData, abilityEntry, targetIds);
 
@@ -1539,7 +1547,11 @@ public class TargetTriggers {
      * becomes-the-target abilities trigger on; then the choices of the abilities that went to the stack door begin.
      */
     public void checkBecomesTargetOfSpellTriggers(GameData gameData, StackEntry spellEntry) {
-        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_SPELL, spellEntry);
+        becameTargetOfSpell(gameData, spellEntry, Set.of());
+    }
+
+    private void becameTargetOfSpell(GameData gameData, StackEntry spellEntry, Set<UUID> unchanged) {
+        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_SPELL, spellEntry, unchanged);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
 
         if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)
@@ -1568,7 +1580,24 @@ public class TargetTriggers {
      */
     public void checkBecomesTargetOfAbilityTriggers(GameData gameData, StackEntry abilityEntry) {
         if (abilityEntry == null) return;
-        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_ABILITY, abilityEntry);
+        becameTargetOfAbility(gameData, abilityEntry, Set.of());
+    }
+
+    /**
+     * An effect changed the targets of {@code targeting}, a spell or ability on the stack, or chose new ones: those not
+     * among {@code previousTargetIds}, the targets it had before, become its targets. A target it already had doesn't
+     * become its target again.
+     */
+    public void checkChangedTargetTriggers(GameData gameData, StackEntry targeting, Collection<UUID> previousTargetIds) {
+        if (StackEntryType.ABILITIES.contains(targeting.getEntryType())) {
+            becameTargetOfAbility(gameData, targeting, Set.copyOf(previousTargetIds));
+        } else {
+            becameTargetOfSpell(gameData, targeting, Set.copyOf(previousTargetIds));
+        }
+    }
+
+    private void becameTargetOfAbility(GameData gameData, StackEntry abilityEntry, Set<UUID> unchanged) {
+        TargetEvent event = new TargetEvent(TargetEvent.Kind.BECAME_TARGET_OF_ABILITY, abilityEntry, unchanged);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
 
         triggeredAbilityQueueService.beginStackDoorChoices(gameData);

@@ -138,12 +138,10 @@ public class RedHerringExchangeEffectHandler implements NormalEffectHandlerBean 
             entriesThatChangedTarget.add(gameData.pendingEffectResolutionEntry);
         }
         for (StackEntry targetingEntry : entriesThatChangedTarget) {
-            if (targetingEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                    || targetingEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-                targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, targetingEntry);
-            } else {
-                targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, targetingEntry);
-            }
+            targetTriggers.checkChangedTargetTriggers(gameData, targetingEntry, targetingEntry.targetSlots().stream()
+                    .map(targetingEntry::targetAt)
+                    .filter(targetId -> !handCard.getId().equals(targetId))
+                    .toList());
             if (gameData.interaction.isAwaitingInput()) {
                 return;
             }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReselectTargetAtRandomEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -57,11 +56,6 @@ public class ReselectTargetAtRandomEffectHandler implements NormalEffectHandlerB
         gameLogService.append(gameData,
                 GameLog.cardTextCard(entry.getCard(), " reselects the target of ", targetEntry.getCard(), " at random."));
 
-        if (targetEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || targetEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, targetEntry);
-        } else {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, targetEntry);
-        }
+        targetTriggers.checkChangedTargetTriggers(gameData, targetEntry, List.of(currentTarget));
     }
 }

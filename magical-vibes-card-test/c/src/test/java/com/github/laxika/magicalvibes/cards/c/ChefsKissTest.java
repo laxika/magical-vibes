@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.p.PhantasmalBear;
 import com.github.laxika.magicalvibes.cards.b.BlacksmithsSkill;
 import com.github.laxika.magicalvibes.cards.d.Disembowel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -219,5 +220,28 @@ class ChefsKissTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack).allSatisfy(entry -> assertThat(entry.getDeclaredTargetIds())
                 .containsExactly(bears.getId(), forest.getId()));
+    }
+
+    @Test
+    @CardUsed(PhantasmalBear.class)
+    @DisplayName("A creature chosen as the new target of the spell and of its copy becomes the target of both")
+    void newTargetBecomesTheTargetOfSpellAndCopy() {
+        harness.addToBattlefield(player2, new IvoryMask());
+        harness.addToBattlefield(player2, new PhantasmalBear());
+        Shock shock = new Shock();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.passPriority(player2);
+
+        harness.setHand(player1, List.of(new ChefsKiss()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, shock.getId());
+
+        assertThat(gd.stack.stream().filter(entry -> entry.getCard() instanceof PhantasmalBear)).hasSize(2);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Phantasmal Bear");
     }
 }

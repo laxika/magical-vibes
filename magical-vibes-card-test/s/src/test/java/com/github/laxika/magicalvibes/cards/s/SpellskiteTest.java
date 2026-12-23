@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
+import com.github.laxika.magicalvibes.cards.b.BattleMammoth;
 import com.github.laxika.magicalvibes.cards.a.ArvadTheCursed;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.c.ConeOfFlame;
@@ -312,5 +314,52 @@ class SpellskiteTest extends BaseCardTest {
 
     private StackEntry spellOnStack(Card card) {
         return gd.stack.stream().filter(entry -> entry.isIdentifiedBy(card.getId())).findFirst().orElseThrow();
+    }
+
+    @Test
+    @CardUsed(BattleMammoth.class)
+    @DisplayName("Spellskite becomes the target of the spell whose target it changes to itself")
+    void becomesTheTargetOfTheRedirectedSpell() {
+        Permanent spellskite = harness.addToBattlefieldAndReturn(player1, new Spellskite());
+        harness.addToBattlefield(player1, new BattleMammoth());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Boomerang boomerang = new Boomerang();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(boomerang));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player2, 0, bears.getId());
+        assertThat(battleMammothTriggers()).isZero();
+        redirectTopSpell();
+
+        assertThat(spellOnStack(boomerang).getTargetId()).isEqualTo(spellskite.getId());
+        assertThat(battleMammothTriggers()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({BattleMammoth.class, SeedsOfStrength.class})
+    @DisplayName("Spellskite doesn't become the target again when it already was one of the spell's targets")
+    void doesNotBecomeTheTargetAgain() {
+        Permanent spellskite = harness.addToBattlefieldAndReturn(player1, new Spellskite());
+        harness.addToBattlefield(player1, new BattleMammoth());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        SeedsOfStrength seeds = new SeedsOfStrength();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(seeds));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castInstant(player2, 0, List.of(spellskite.getId(), spellskite.getId(), bears.getId()));
+        assertThat(battleMammothTriggers()).isEqualTo(1);
+        harness.passPriority(player2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, null, seeds.getId());
+        harness.passBothPriorities();
+
+        assertThat(spellOnStack(seeds).targetSlots().stream().map(spellOnStack(seeds)::targetAt))
+                .containsOnly(spellskite.getId());
+        assertThat(battleMammothTriggers()).isEqualTo(1);
+    }
+
+    private long battleMammothTriggers() {
+        return gd.stack.stream().filter(entry -> entry.getCard() instanceof BattleMammoth).count();
     }
 }

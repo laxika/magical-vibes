@@ -135,7 +135,7 @@ or wording you are changing and read that section.
 | `AttackEvent` / `BlockEvent` | `CombatAttackService.finishAttackerDeclaration` / `CombatBlockService` | `AttackTriggers` / `BlockTriggers` |
 | `DamageDealtEvent` / `CombatDamageStepEvent` (`DEALT`, `AFTER_STATE_BASED_ACTIONS`) | damage paths / combat damage step | `DamageTriggers` / `CombatDamageTriggers` |
 | `SpellEvent` (cast, copied, countered, card advantage, land played, activated, mana ability resolved) | `SpellEvents.cast` / `activated`, resolution and counter paths | `SpellTriggers` |
-| `TargetEvent` | `TargetTriggers.checkBecomesTargetOf{Spell,Ability}Triggers`, `checkTargetChoiceTriggers` | `TargetTriggers` |
+| `TargetEvent` | `TargetTriggers.checkBecomesTargetOf{Spell,Ability}Triggers`, `checkChangedTargetTriggers` (an effect changed the targets: only the new ones become targets), `checkTargetChoiceTriggers` | `TargetTriggers` |
 | `CounterChangeEvent` | `PermanentCounterSupport`, keyword handlers | `CounterTriggers` |
 | `TapEvent` | `TapUntapSupport`, tap costs, mana paths, untap step | `TapTriggers` |
 | `LifeEvent` | `LifeSupport` | `LifeTriggers` |

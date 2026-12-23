@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.b.BattleMammoth;
 import com.github.laxika.magicalvibes.cards.c.CitanulWoodreaders;
 import com.github.laxika.magicalvibes.cards.c.CradleToGrave;
 import com.github.laxika.magicalvibes.cards.d.DeadReckoning;
@@ -227,5 +228,27 @@ class MuckDrubbTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         return drubb;
+    }
+
+    @Test
+    @CardUsed(BattleMammoth.class)
+    @DisplayName("Muck Drubb becomes the target of the spell once when it changes its repeated target to itself")
+    void becomesTheTargetOfTheRedirectedSpellOnce() {
+        harness.addToBattlefield(player1, new BattleMammoth());
+        Permanent woodreaders = addCreatureReady(player2, new CitanulWoodreaders());
+        SeedsOfStrength seeds = new SeedsOfStrength();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(seeds));
+        harness.addMana(player2, ManaColor.GREEN, 1);
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castInstant(player2, 0, List.of(woodreaders.getId(), woodreaders.getId(), woodreaders.getId()));
+        harness.passPriority(player2);
+
+        harness.castFromHand(player1, new MuckDrubb(), "{3}{B}{B}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, seeds.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack.stream().filter(entry -> entry.getCard() instanceof BattleMammoth)).hasSize(1);
     }
 }

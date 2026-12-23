@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import java.util.Set;
+import java.util.UUID;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.Objects;
@@ -11,8 +13,10 @@ import java.util.Objects;
  *
  * @param kind      what the event is
  * @param targeting the spell or ability on the stack whose targets were chosen
+ * @param unchanged the targets it already had when an effect changed its targets or chose new ones: they are its
+ *                  targets still, but don't become its targets again
  */
-public record TargetEvent(Kind kind, StackEntry targeting) implements RulesEvent {
+public record TargetEvent(Kind kind, StackEntry targeting, Set<UUID> unchanged) implements RulesEvent {
 
     /** What a target event is. */
     public enum Kind {
@@ -27,10 +31,16 @@ public record TargetEvent(Kind kind, StackEntry targeting) implements RulesEvent
     public TargetEvent {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(targeting, "targeting");
+        unchanged = Set.copyOf(unchanged);
+    }
+
+    /** All the targets of {@code targeting} were chosen. */
+    public TargetEvent(Kind kind, StackEntry targeting) {
+        this(kind, targeting, Set.of());
     }
 
     @Override
     public TargetEvent deepCopy() {
-        return new TargetEvent(kind, new StackEntry(targeting));
+        return new TargetEvent(kind, new StackEntry(targeting), unchanged);
     }
 }

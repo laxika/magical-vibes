@@ -160,6 +160,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
             log.info("Game {} - Target spell no longer on stack for retarget", gameData.id);
             return Epilogue.MAY_THEN_AUTO_PASS;
         }
+        List<UUID> previousTargets = psychicBattleSupport.targetIds(targetSpell);
         if (retarget.chooseEachTarget() && retarget.targetIndex() != null) {
             List<UUID> currentTargets = psychicBattleSupport.targetIds(targetSpell);
             if (retarget.targetIndex() < currentTargets.size()
@@ -219,7 +220,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         // Check becomes-target triggers for the new target (e.g. Livewire Lash). A spell or ability copy
         // still choosing its targets makes them targets only when CopySupport.commitDecidedStagedCopies
         // puts it onto the stack with all of them decided (CR 707.10c).
-        fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell);
+        fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell, previousTargets);
         if (gameData.interaction.isAwaitingInput()) {
             return Epilogue.NONE;
         }
@@ -241,6 +242,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
             return Epilogue.MAY_THEN_AUTO_PASS;
         }
 
+        List<UUID> previousTargets = psychicBattleSupport.targetIds(targetSpell);
         psychicBattleSupport.replaceTarget(gameData, targetSpell, retarget.targetIndex(), permanentId);
         gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, targetSpell))
                 .text(" now targets ").text(getTargetDisplayName(gameData, permanentId)).text(".").build());
@@ -249,7 +251,7 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                 gameData, retarget.sourceCard(), retarget.controllerId(),
                 retarget.spellCardId(), retarget.targetIndex() + 1, retarget.startTargets());
 
-        fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell);
+        fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell, previousTargets);
         if (gameData.interaction.isAwaitingInput()) {
             return Epilogue.NONE;
         }
@@ -260,15 +262,10 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         return Epilogue.MAY_THEN_AUTO_PASS;
     }
 
-    private void fireBecomesTargetTriggersUnlessStaged(GameData gameData, StackEntry retargeted) {
-        if (CopySupport.isStagedCopy(gameData, retargeted)) {
-            return;
-        }
-        if (retargeted.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || retargeted.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, retargeted);
-        } else {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, retargeted);
+    private void fireBecomesTargetTriggersUnlessStaged(GameData gameData, StackEntry retargeted,
+                                                       List<UUID> previousTargets) {
+        if (!CopySupport.isStagedCopy(gameData, retargeted)) {
+            targetTriggers.checkChangedTargetTriggers(gameData, retargeted, previousTargets);
         }
     }
 

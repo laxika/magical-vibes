@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -36,6 +37,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
     private final GameLogService gameLogService;
     private final TargetLegalityService targetLegalityService;
     private final PsychicBattleSupport psychicBattleSupport;
+    private final TargetTriggers targetTriggers;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -67,6 +69,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
         copyEntry.setNonTargeting(targetSpell.isNonTargeting());
         copySupport.addCopyToStack(gameData, copyEntry);
 
+        List<UUID> previousTargetIds = psychicBattleSupport.targetIds(targetSpell);
         reselectTargetsAtRandom(gameData, targetSpell, controllerId);
         reselectTargetsAtRandom(gameData, copyEntry, controllerId);
 
@@ -76,6 +79,10 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
                 .card(targetSpell.getCard())
                 .text(".")
                 .build());
+
+        // The copy is put onto the stack with its targets; none of them was its target before.
+        targetTriggers.checkChangedTargetTriggers(gameData, targetSpell, previousTargetIds);
+        targetTriggers.checkChangedTargetTriggers(gameData, copyEntry, List.of());
     }
 
     private StackEntry findTargetSpell(GameData gameData, UUID targetId, StackEntryPredicate predicate,

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -21,6 +22,7 @@ public class ChangeAllTargetsOfTargetSpellToSourceEffectHandler implements Norma
 
     private final GameQueryService gameQueryService;
     private final PsychicBattleSupport psychicBattleSupport;
+    private final TargetTriggers targetTriggers;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -54,5 +56,6 @@ public class ChangeAllTargetsOfTargetSpellToSourceEffectHandler implements Norma
         }
         positions.forEach(position ->
                 psychicBattleSupport.replaceTarget(gameData, targetSpell, position, sourcePermanent.getId()));
+        targetTriggers.checkChangedTargetTriggers(gameData, targetSpell, targetIds);
     }
 }

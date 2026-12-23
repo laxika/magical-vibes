@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -54,6 +55,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
     @Mock private TargetLegalityService targetLegalityService;
+    @Mock private TargetTriggers targetTriggers;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @InjectMocks private PsychicBattleSupport psychicBattleSupport;
     private GameData gd;
@@ -91,7 +93,8 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 call -> ((java.util.function.Supplier<?>) call.getArgument(1)).get());
         changeTargetToSourceHandler = new ChangeTargetOfTargetSpellToSourceEffectHandler(
                 gameQueryService, gameLogService, psychicBattleSupport, playerInputService,
-                new SubjectResolutionService(gameQueryService, predicateEvaluationService, targetLegalityService));
+                new SubjectResolutionService(gameQueryService, predicateEvaluationService, targetLegalityService),
+                targetTriggers);
 
     }
 
@@ -226,6 +229,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
 
                 assertThat(targetSpell.getTargetId()).isEqualTo(sourcePermanent.getId());
                 assertThat(captureLogMessage()).contains("target is changed to");
+                verify(targetTriggers).checkChangedTargetTriggers(gd, targetSpell, List.of(originalTarget.getId()));
             }
 
             @Test
