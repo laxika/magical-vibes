@@ -119,6 +119,7 @@ class GeyserLeaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -158,9 +159,11 @@ class GeyserLeaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 8);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 1);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 1);
 

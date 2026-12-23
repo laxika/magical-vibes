@@ -99,6 +99,7 @@ class GiantKoiTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(koi.isTapped()).isFalse();
         assertThat(gqs.hasCantBeBlocked(gd, koi)).isFalse();
         harness.passBothPriorities();

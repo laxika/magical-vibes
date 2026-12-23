@@ -125,7 +125,9 @@ class AangSwiftSaviorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 16);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -178,6 +180,7 @@ class AangSwiftSaviorTest extends BaseCardTest {
         Permanent aang = addCreatureReady(player1, new AangSwiftSavior());
         harness.addMana(player1, ManaColor.COLORLESS, 8);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         Permanent untappedBeforeResolution = addCreatureReady(player1, new OtterPenguin());
         Permanent tappedBeforeResolution = addCreatureReady(player1, new OtterPenguin());

@@ -118,6 +118,7 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         Permanent katara = harness.addToBattlefieldAndReturn(player1, new KataraWaterTribesHope());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.activateAbility(player1, 0, 5, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, katara)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, katara)).isEqualTo(5);
@@ -134,6 +135,7 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new KataraWaterTribesHope());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, 4, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         Permanent beforeResolution = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.passBothPriorities();
@@ -152,12 +154,14 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         katara.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.activateAbility(player1, 0, 5, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, katara)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, katara)).isEqualTo(7);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, katara)).isEqualTo(3);
@@ -176,9 +180,11 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, 4, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of(katara.getId()));
         harness.passBothPriorities();
 
-        assertThat(katara.isTapped() || token.isTapped()).isTrue();
+        assertThat(katara.isTapped()).isTrue();
+        assertThat(token.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, katara)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, katara)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(4);
@@ -207,6 +213,7 @@ class KataraWaterTribesHopeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 2, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.stack).hasSize(2);
     }

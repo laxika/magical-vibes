@@ -1091,6 +1091,11 @@ public class GameSimulator {
                     }
                 }
             }
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
+                    && cost.fewest() != null ->
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player),
+                            new InteractionAnswer.PermanentsChosen(cost.fewest()));
             // Everything else answers mechanically from the record's legal options
             // (first index / first permanent / up-to-max cards / minimum number / accept).
             default -> resolveWithOptions(gd, player, awaiting.legalOptions());

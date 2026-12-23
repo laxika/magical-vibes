@@ -78,6 +78,7 @@ class WaterbenderAscensionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, attacker.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         attacker.setAttacking(true);
         prepareDeclareBlockers();

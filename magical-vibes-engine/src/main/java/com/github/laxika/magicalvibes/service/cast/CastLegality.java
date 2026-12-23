@@ -1835,7 +1835,7 @@ public class CastLegality {
             return true;
         }
         long untappedEligible = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !permanent.isTapped())
+                .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
@@ -2077,7 +2077,7 @@ public class CastLegality {
         int amount = waterbend.effectiveAmount(0);
         int eligibleCount = (int) gameData.playerBattlefields
                 .getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !permanent.isTapped())
+                .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))

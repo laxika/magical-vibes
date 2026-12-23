@@ -93,36 +93,6 @@ instead of exile".
 
 ---
 
-## 25. Activating a waterbend ability taps the first artifacts and creatures on the battlefield instead of letting the player choose
-
-**Found:** 2026-12-22, card review of TLA 5 (Aang's Iceberg).
-
-Aang's Iceberg has "Waterbend {3}: Sacrifice this enchantment. If you do, scry 2." CR 701.67a says that for each generic
-mana in a waterbend cost, the player may tap an untapped artifact or creature they control rather than pay that mana. So
-the player decides how many permanents to tap and which ones.
-
-AbilityActivationService.payWaterbendCost makes both decisions itself. It asks minimumWaterbendTaps for the fewest taps
-that leave an amount the mana pool can pay, then taps that many permanents from the front of the list of untapped
-artifacts and creatures, in battlefield order. No prompt opens and the activation request has no field for the choice;
-ActivationCosts.paidByRoute skips the cost, so no objects are chosen for it. With four untapped creatures and no mana,
-the first three are always tapped, even if the player wanted to keep one of them as a blocker. With floating mana, the
-player can't tap creatures to save that mana. Every activated waterbend ability is affected, for example those of Giant
-Koi and Aang, Swift Savior. Casting a spell with a waterbend cost does let the player name the permanents.
-
-The list payWaterbendCost taps from also differs from the one minimumWaterbendTaps counts: it leaves out the
-isTapRestrictedUnlessAttacking check. A creature affected by Ood Sphere's "can't become tapped unless it is attacking"
-effect can therefore be tapped for the cost if it comes first on the battlefield.
-
-The likely fix is to choose the taps as other tap costs do, before anything is paid: take the candidates from
-PermanentTapPaymentSupport.candidates, which already applies the tap restriction and the "can't be chosen" check, and
-ask the player which to tap whenever there is a real choice, with the remaining mana checked against the pool.
-refactors-to-do.md entry 99 proposes a WaterbendCostHandler that would be the natural place for this.
-
-The failing test is AangsIcebergTest, "Waterbend lets its player choose which creatures to tap when more are untapped
-than needed". It has not been run yet.
-
----
-
 ## 26. Creature types missing from CardSubtype, such as Sloth, are dropped from cards and can't be chosen
 
 **Found:** 2026-12-22, card review of TLE 212 (Aardvark Sloth).

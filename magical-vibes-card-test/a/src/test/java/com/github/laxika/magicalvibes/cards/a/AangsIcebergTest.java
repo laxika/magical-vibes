@@ -199,4 +199,49 @@ class AangsIcebergTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(creatures).noneMatch(Permanent::isTapped);
     }
+
+    @Test
+    @DisplayName("Waterbend can tap creatures to save floating mana, and no more of them than its generic mana")
+    void waterbendTapsCreaturesInsteadOfSpendingMana() {
+        Permanent iceberg = harness.addToBattlefieldAndReturn(player1, new AangsIceberg());
+        List<Permanent> creatures = List.of(
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                creatures.stream().map(Permanent::getId).toList())).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+
+        harness.handleMultiplePermanentsChosen(player1,
+                List.of(creatures.get(1).getId(), creatures.get(3).getId()));
+
+        assertThat(creatures).extracting(Permanent::isTapped).containsExactly(false, true, false, true);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(iceberg);
+    }
+
+    @Test
+    @DisplayName("A creature that can't become tapped unless it is attacking isn't tapped for waterbend")
+    void waterbendNeverTapsTapRestrictedCreature() {
+        harness.addToBattlefield(player1, new AangsIceberg());
+        Permanent restricted = harness.addToBattlefieldAndReturn(player1, new OtterPenguin());
+        restricted.addTapRestriction(java.util.UUID.randomUUID());
+        List<Permanent> creatures = List.of(
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()),
+                harness.addToBattlefieldAndReturn(player1, new OtterPenguin()));
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(restricted.isTapped()).isFalse();
+        assertThat(creatures).allMatch(Permanent::isTapped);
+    }
 }

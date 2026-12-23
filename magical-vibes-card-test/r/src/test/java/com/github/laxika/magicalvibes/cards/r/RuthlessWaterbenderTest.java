@@ -106,8 +106,10 @@ class RuthlessWaterbenderTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.activateAbility(player1, 0, null, null);
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.passBothPriorities();
             harness.activateAbility(player1, 0, null, null);
+            harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.passBothPriorities();
         });
 

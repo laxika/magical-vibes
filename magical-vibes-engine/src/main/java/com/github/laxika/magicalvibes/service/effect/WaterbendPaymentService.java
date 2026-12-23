@@ -101,6 +101,9 @@ public class WaterbendPaymentService {
         if (permanent.isTapped()) {
             throw new IllegalStateException("Cannot tap an already tapped permanent for the waterbend cost");
         }
+        if (permanent.isTapRestrictedUnlessAttacking()) {
+            throw new IllegalStateException("That permanent can't become tapped unless it is attacking");
+        }
         if (!gameQueryService.isArtifact(gameData, permanent) && !gameQueryService.isCreature(gameData, permanent)) {
             throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
         }
@@ -112,7 +115,7 @@ public class WaterbendPaymentService {
 
     private List<Permanent> eligiblePermanents(GameData gameData, UUID playerId) {
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !permanent.isTapped())
+                .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))

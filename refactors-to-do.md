@@ -790,14 +790,13 @@ FQCN and the touched frontend specs. Don't commit.
 **Problem.** Every other non-mana cost of a spell, an activated ability or a resolution is judged and paid by its
 `CostHandler`, and an activation pays them in one pass (`ActivationCosts.pay`). `WaterbendCost` ("tap any number of
 untapped artifacts and creatures you control; each pays for {1}") has none: `AbilityActivationService` checks and pays
-it itself (`minimumWaterbendTaps`, `canPayWaterbendMana`, `payWaterbendCost`), choosing the fewest taps that leave a
-generic part the pool can pay after the creature-mana taps, and `ActivationCosts` skips it (`paidByRoute`). Casts pay it
+it itself (`chooseWaterbendTaps`, `requireWaterbendTaps`, `canPayWaterbendMana`, `payWaterbendCost`), asking its player
+which permanents to tap where there is a choice, and `ActivationCosts` skips it (`paidByRoute`). Casts pay it
 in `SpellCastingService` (`paysWaterbend`, `applyWaterbendCost`, `validateExileWaterbendTaps`,
 `tapExileWaterbendPermanents`) and resolutions in `ResolutionCostPaymentService.payWaterbend`, each its own way.
 `PayMulticoloredSourceManaCost`'s "total of two mana" check also stays in the ability's mana affordability.
 
-**Why it matters.** Four payers of one cost drift, as the other costs did before their handlers: the ability route
-picks the taps automatically, while a cast names them; a fix to one (summoning-sick creatures, "can't be tapped") has
+**Why it matters.** Four payers of one cost drift, as the other costs did before their handlers; a fix to one (summoning-sick creatures, "can't be tapped") has
 to be made four times.
 
 **Proposed direction.** A `WaterbendCostHandler` whose objects are the chosen artifacts and creatures and whose

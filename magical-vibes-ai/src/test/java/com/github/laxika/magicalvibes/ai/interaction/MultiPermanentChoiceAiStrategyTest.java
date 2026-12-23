@@ -135,6 +135,18 @@ class MultiPermanentChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Waterbend's taps: chooses the fewest that pay the cost with the mana in the pool")
+    void tapsFewestForWaterbend() throws Exception {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, List.of(first, second), 2,
+                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(aiPlayerId, List.of(first)),
+                "Choose what to tap."), context());
+
+        assertChosen(List.of(first));
+    }
+
+    @Test
     @DisplayName("A choice of creatures with different powers answers with no two of one power")
     void choosesOnePerDifferentPower() throws Exception {
         Permanent first = creature("First", 3);

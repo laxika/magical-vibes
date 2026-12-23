@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.List;
@@ -73,9 +72,16 @@ public sealed interface MultiPermanentChoiceContext {
 
     /**
      * The permanents {@code playerId} chooses together to pay a cost of the activation {@code GameData.pendingActivation}
-     * holds (other artifacts to exile, any number of permanents to sacrifice); the activation is made again with them.
+     * holds (other artifacts to exile, any number of permanents to sacrifice, the artifacts and creatures tapped for
+     * waterbend); the activation is made again with them. {@code fewest} is an answer with as few permanents as pay a
+     * waterbend cost, {@code null} for any other cost.
      */
-    record ActivatedAbilityCostPermanents(UUID playerId) implements MultiPermanentChoiceContext {}
+    record ActivatedAbilityCostPermanents(UUID playerId, List<UUID> fewest) implements MultiPermanentChoiceContext {
+
+        public ActivatedAbilityCostPermanents(UUID playerId) {
+            this(playerId, null);
+        }
+    }
 
     /** A Saga chapter's targets for its counters; {@code triggerRecord} is the entry the stack door parked. */
     record SagaChapterCounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,

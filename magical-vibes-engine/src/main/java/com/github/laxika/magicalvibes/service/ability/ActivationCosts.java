@@ -389,8 +389,8 @@ public class ActivationCosts {
 
     /**
      * Whether its route pays {@code cost} as part of the ability's mana payment, with objects it names itself: the
-     * creatures a {@link TapCreaturesForManaCost} taps (named among the request's targets) and waterbend's taps, chosen
-     * as the fewest that leave mana the pool can pay. No object is chosen for it here and {@link #pay} skips it.
+     * creatures a {@link TapCreaturesForManaCost} taps (named among the request's targets) and waterbend's taps, which
+     * depend on the mana the pool can pay. No object is chosen for it here and {@link #pay} skips it.
      */
     static boolean paidByRoute(CostEffect cost) {
         return cost instanceof TapCreaturesForManaCost || cost instanceof WaterbendCost;
@@ -399,10 +399,11 @@ public class ActivationCosts {
     /**
      * Whether a permanent's ability takes the objects of {@code cost} from its request: a cost naming cards of a hand,
      * a graveyard, exile or the stack, permanents chosen one at a time or together, the permanent or suspended card a
-     * time counter comes off, or the side of forage it pays.
+     * time counter comes off, the side of forage it pays, or the artifacts and creatures tapped for waterbend.
      */
     static boolean takesChosenObjects(CostEffect cost) {
         return cost instanceof ForageCost
+                || cost instanceof WaterbendCost
                 || cost instanceof ExileCardsFromGraveyardCost
                 || cost instanceof CollectEvidenceCost
                 || cost instanceof PutCardsFromGraveyardOnBottomOfLibraryCost
@@ -1166,10 +1167,19 @@ public class ActivationCosts {
     /** Asks for the permanents the cost {@code key} takes at once, up to {@code maximum} of {@code candidates}. */
     private CostObjects askForPermanents(CostContext context, ActivationRequest request, CostKey key,
                                          List<UUID> candidates, int maximum, String prompt) {
+        return askForPermanents(context, request, key, candidates, maximum, null, prompt);
+    }
+
+    /**
+     * As {@link #askForPermanents(CostContext, ActivationRequest, CostKey, List, int, String)}, {@code fewest} being an
+     * answer with as few permanents as pay the cost.
+     */
+    CostObjects askForPermanents(CostContext context, ActivationRequest request, CostKey key, List<UUID> candidates,
+                                 int maximum, List<UUID> fewest, String prompt) {
         GameData gameData = context.gameData();
         gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
         playerInputService.beginMultiPermanentChoice(gameData, context.payerId(), candidates, maximum,
-                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(context.payerId()),
+                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(context.payerId(), fewest),
                 sourcePrompt(context, prompt));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         return null;

@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -129,6 +131,7 @@ class NorthPolePatrolTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(patrol.isTapped()).isTrue();
         assertThat(payment.isTapped()).isFalse();
         assertThat(target.isTapped()).isFalse();

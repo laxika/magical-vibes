@@ -162,6 +162,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         Permanent submersible = harness.addToBattlefieldAndReturn(player1, new InvasionSubmersible());
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -186,6 +187,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(submersible.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -197,6 +199,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new InvasionSubmersible());
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new InvasionSubmersible()));
         harness.addMana(player1, ManaColor.BLUE, 3);
@@ -217,6 +220,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(returned), null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, returned)).isTrue();
@@ -237,6 +241,7 @@ class InvasionSubmersibleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
         assertThat(submersible.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

@@ -82,6 +82,9 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             if (chosen.isEmpty() && validPermanentIds != null && !validPermanentIds.isEmpty()) {
                 chosen = List.of(validPermanentIds.getFirst());
             }
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents cost
+                && cost.fewest() != null) {
+            chosen = cost.fewest();
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
             chosen = creaturesReachingPower(validPermanentIds, ctx, power.totalPower());
