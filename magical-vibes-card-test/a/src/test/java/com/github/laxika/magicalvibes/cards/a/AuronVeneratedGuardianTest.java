@@ -37,7 +37,9 @@ class AuronVeneratedGuardianTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(auron.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        // No target is asked for: combat has gone on to the blocks of the defending player's creature.
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.BlockerDeclaration.class);
         harness.assertOnBattlefield(player2, "Hill Giant");
     }
 
@@ -52,7 +54,9 @@ class AuronVeneratedGuardianTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(auron.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        // No target is asked for: combat has gone on to the blocks of the defending player's creature.
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.BlockerDeclaration.class);
         harness.assertOnBattlefield(player2, "Llanowar Elves");
     }
 

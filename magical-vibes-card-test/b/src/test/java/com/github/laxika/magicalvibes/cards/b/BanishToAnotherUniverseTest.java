@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.SusanForeman;
 import com.github.laxika.magicalvibes.cards.t.TheMoment;
 import com.github.laxika.magicalvibes.cards.t.TheWarGames;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -232,9 +233,9 @@ class BanishToAnotherUniverseTest extends BaseCardTest {
     @Test
     @DisplayName("A permanent an opponent controls but does not own is exiled and returns under its owner's control")
     void stolenPermanentReturnsUnderOwnersControl() {
-        UUID stolenId = harness.addToBattlefieldAndReturn(player2, new SolRing()).getId();
-        gd.stolenCreatures.put(stolenId, player1.getId());
-        castAndResolve(stolenId);
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new SolRing());
+        setOwnerAndController(stolen, player1, player2);
+        castAndResolve(stolen.getId());
 
         harness.assertNotOnBattlefield(player2, "Sol Ring");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
