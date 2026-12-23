@@ -320,30 +320,6 @@ planeswalker card". It was not run during the review; the defect was confirmed b
 
 ---
 
-## 171. Akiri, Fearless Voyager doesn't tap or protect a permanent that stops being a creature as the Equipment is unattached.
-
-**Found:** 2026-12-22, card review of ZNR 220 (Akiri, Fearless Voyager).
-
-Akiri, Fearless Voyager (ZNR 220) says "{W}: You may unattach an Equipment from a creature you control. If you do, tap
-that creature and it gains indestructible until end of turn." The only condition on the second sentence is that the
-Equipment was unattached. The permanent has to be a creature you control as the Equipment is unattached from it; after
-that, "that creature" and "it" name that same permanent, whatever its characteristics have become. CR 608.2c says to
-follow the instructions in the order written and apply the rules of English to the text.
-
-Luxior, Giada's Gift (SNC 240) makes the equipped planeswalker a creature that isn't a planeswalker. When Akiri's
-ability unattaches Luxior from it, the permanent is a noncreature planeswalker again at once, but it should still become
-tapped and gain indestructible until end of turn. The engine unattaches Luxior and then does nothing more.
-ChooseEquipmentToUnattachEffectHandler.completeChoice looks the permanent up again after calling unattach and returns
-early if it is no longer a creature or is no longer controlled by the ability's controller.
-
-The likely fix is to keep the creature and controller checks made before the unattachment, and afterwards require only
-that the permanent is still on the battlefield before tapping it and granting the keyword.
-
-The failing test is AkiriFearlessVoyagerTest, "Akiri taps and protects a permanent that stops being a creature as the
-Equipment is unattached".
-
----
-
 ## 178. Al Bhed Salvagers triggers twice for its own death when it is an artifact as it dies
 
 **Found:** 2026-12-22, card review of FIN 88 (Al Bhed Salvagers).

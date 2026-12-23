@@ -93,10 +93,9 @@ public class ChooseEquipmentToUnattachEffectHandler implements NormalEffectHandl
         unattachHandler.unattach(gameData, resolvingEntry, equipment);
 
         Permanent remainingCreature = gameQueryService.findPermanentById(gameData, creatureId);
-        if (remainingCreature == null
-                || !gameQueryService.isCreature(gameData, remainingCreature)
-                || !Objects.equals(resolvingEntry.getControllerId(),
-                gameQueryService.findPermanentController(gameData, creatureId))) {
+        // "That creature" is the same permanent, even if it stopped being a creature you control as the Equipment
+        // became unattached (CR 608.2c).
+        if (remainingCreature == null) {
             return;
         }
 
