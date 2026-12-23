@@ -18344,3 +18344,34 @@ BogardanHellkite does for its "any number of targets", and to correct the filter
 DealDamageEffect.toEachTarget without a target filter, needs no change to its own target declaration.
 
 The failing test is BatrocTheLeaperTest, "Batroc can deal damage to a battle". It was added without being run.
+
+---
+
+## 671. A block created by an effect or by a creature entering the battlefield blocking does not spread to the rest of the attacking band
+
+**Found:** 2026-12-23, card review of 5ED 353 (Battering Ram).
+
+If an attacking creature becomes blocked by a creature, each other creature in the same band becomes blocked by that
+same blocking creature (CR 702.22h). If one member of a band would become blocked due to an effect, the entire band
+becomes blocked (CR 702.22i). Battering Ram (5ED 353) says "Whenever this creature becomes blocked by a Wall, destroy
+that Wall at end of combat." If the Ram attacks in a band with Giant Spider and Balduvian Warlord makes a Wall block
+that Giant Spider, the Wall must also block the Ram, and the Ram's ability must trigger.
+
+The engine makes the Wall block only the chosen attacker. CombatBlockService applies the band rule only to declared
+blocks, through applyBandSharedBlocking and addBandMatesOfBlockedAttackers. CombatBlockService.applyBlockFromEffect,
+used by Balduvian Warlord, False Orders and other effects that create or swap blocks, records and emits a block for the
+single attacker it is given and never reads its band id. CombatBlockService.markTokenAsBlocking does the same for
+creatures that enter the battlefield blocking. CombatBlockService.makeAttackingCreatureBlockedWithoutBlockers likewise
+marks only the one attacker as blocked when an effect makes it blocked without a blocker. The other band members
+therefore stay unblocked if nothing else blocks them, deal their combat damage to the defending player, and miss their
+"becomes blocked" abilities.
+
+The likely fix is for all three methods to extend the block to every other attacking creature with the same band id. The
+first two should add the blocker to each member it isn't already blocking and emit the block for each, with the newly
+blocked state judged separately for each member. The third should mark each member that isn't blocked yet and fire its
+"becomes blocked" triggers. The added blocks must bypass block legality, as applyBandSharedBlocking already does for
+declared blocks. Effects that swap blocks must not add the same pair twice.
+
+The failing test is BatteringRamTest, "An effect that makes a Wall block another member of Battering Ram's band also
+makes it block the Ram". It has not been run yet; the defect was found by reading the code. The entering-blocking and
+blocked-without-a-blocker cases have no test yet.
