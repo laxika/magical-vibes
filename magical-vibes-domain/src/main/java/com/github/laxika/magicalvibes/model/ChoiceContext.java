@@ -306,6 +306,35 @@ public sealed interface ChoiceContext {
         }
     }
 
+    /** {@code count} counters of {@code type} that {@code placerId} is to put on {@code permanentId}. */
+    record PlannedCounters(UUID permanentId, CounterType type, int count, UUID placerId) {}
+
+    /**
+     * Holds counters that several placements put at once (proliferate, CR 701.34a), none of them put yet, while the
+     * controller of a permanent orders the counter replacements of one placement (CR 616.1): the one at {@code index},
+     * whose count has the replacements already chosen and {@code remaining} still to come. The placements before it have
+     * their final counts. {@code then} puts them all and goes on.
+     */
+    record PlannedCountersOrder(List<PlannedCounters> placements, int index, List<CounterReplacement> remaining,
+                                AfterPlannedCounters then) implements ChoiceContext {
+        public PlannedCountersOrder {
+            placements = List.copyOf(placements);
+            remaining = List.copyOf(remaining);
+        }
+    }
+
+    /** What goes on once the counters of a {@link PlannedCountersOrder} have their final counts. */
+    sealed interface AfterPlannedCounters {
+
+        /** {@code playerId} proliferates {@code chosenIds}, then {@code remainingProliferates} more times. */
+        record Proliferate(UUID playerId, List<UUID> chosenIds, int remainingProliferates)
+                implements AfterPlannedCounters {
+            public Proliferate {
+                chosenIds = List.copyOf(chosenIds);
+            }
+        }
+    }
+
     /**
      * One placement of a batch of counters: {@code count} counters {@code placerId} put on {@code permanentId}, which
      * {@code controllerId} controlled and which was a planeswalker ({@code planeswalker}) as they were put.

@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -11,12 +11,12 @@ import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.extern.slf4j.Slf4j;
@@ -24,18 +24,19 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * The permanents and players a player proliferates (CR 701.34a): each chosen permanent gets another counter of each
- * kind it already has, each chosen player another of each kind of theirs. A "proliferate, then proliferate again" asks
- * the next proliferate, state-based actions waiting until the last is done (CR 704.3), and ends with that prompt. A
- * proliferate made before combat damage is checked for lethality (Proliferatelink) carries on the parked combat damage
- * step itself; any other last proliferate ends keeping the priority passes after state-based actions.
+ * kind it already has, each chosen player another of each kind of theirs, all put by the proliferating player once the
+ * controllers of the permanents have ordered the replacements of their counters (CR 616.1). A "proliferate, then
+ * proliferate again" asks the next proliferate, state-based actions waiting until the last is done (CR 704.3), and ends
+ * with that prompt. A proliferate made before combat damage is checked for lethality (Proliferatelink) carries on the
+ * parked combat damage step itself; any other last proliferate ends keeping the priority passes after state-based
+ * actions.
  */
 @Slf4j
 @Component
@@ -44,19 +45,23 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final PlannedCounterReplacementSupport plannedCounterReplacementSupport;
     private final LifeSupport lifeSupport;
     private final PlayerInputService playerInputService;
     private final TurnProgressionService turnProgressionService;
     private final ObjectProvider<CombatDamageService> combatDamageService;
 
     public ProliferateContinuation(GameQueryService gameQueryService, GameLogService gameLogService,
-                                   PermanentCounterSupport permanentCounterSupport, LifeSupport lifeSupport,
+                                   PermanentCounterSupport permanentCounterSupport,
+                                   PlannedCounterReplacementSupport plannedCounterReplacementSupport,
+                                   LifeSupport lifeSupport,
                                    PlayerInputService playerInputService,
                                    TurnProgressionService turnProgressionService,
                                    ObjectProvider<CombatDamageService> combatDamageService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.permanentCounterSupport = permanentCounterSupport;
+        this.plannedCounterReplacementSupport = plannedCounterReplacementSupport;
         this.lifeSupport = lifeSupport;
         this.playerInputService = playerInputService;
         this.turnProgressionService = turnProgressionService;
@@ -78,10 +83,26 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
             String logEntry = gameData.playerIdToName.get(playerId)
                     + " chooses not to proliferate any permanents or players.";
             gameLogService.append(gameData, GameLog.text(logEntry));
-        } else {
-            proliferate(gameData, playerId, permanentIds);
+            return goOn(gameData, playerId, remainingProliferates);
         }
 
+        ChoiceContext.AfterPlannedCounters.Proliferate proliferate =
+                new ChoiceContext.AfterPlannedCounters.Proliferate(playerId, permanentIds, remainingProliferates);
+        Optional<List<ChoiceContext.PlannedCounters>> counters = plannedCounterReplacementSupport.applyReplacements(
+                gameData, countersToPut(gameData, playerId, permanentIds), proliferate);
+        return counters.isEmpty() ? Epilogue.PUBLISH_STATE
+                : putCountersAndGoOn(gameData, proliferate, counters.get());
+    }
+
+    /** Puts {@code counters}, the chosen permanents' with their replacements applied, and goes on proliferating. */
+    Epilogue putCountersAndGoOn(GameData gameData, ChoiceContext.AfterPlannedCounters.Proliferate proliferate,
+                                List<ChoiceContext.PlannedCounters> counters) {
+        proliferate(gameData, proliferate.playerId(), proliferate.chosenIds(), counters);
+        return goOn(gameData, proliferate.playerId(), proliferate.remainingProliferates());
+    }
+
+    /** Asks the next of the {@code remainingProliferates}, or ends the last one. */
+    private Epilogue goOn(GameData gameData, UUID playerId, int remainingProliferates) {
         if (remainingProliferates > 0 && askNextProliferate(gameData, playerId, remainingProliferates)) {
             return Epilogue.NONE;
         }
@@ -96,24 +117,46 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
         return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
     }
 
-    private void proliferate(GameData gameData, UUID playerId, List<UUID> permanentIds) {
+    /** One more counter of each kind each chosen permanent has, put by {@code playerId}, before replacements. */
+    private List<ChoiceContext.PlannedCounters> countersToPut(GameData gameData, UUID playerId,
+                                                              List<UUID> chosenIds) {
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
+        for (UUID chosenId : chosenIds) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, chosenId);
+            if (permanent != null) {
+                permanent.getCounters().forEach((type, count) -> {
+                    if (count > 0) {
+                        counters.add(new ChoiceContext.PlannedCounters(chosenId, type, 1, playerId));
+                    }
+                });
+            }
+        }
+        return counters;
+    }
+
+    private void proliferate(GameData gameData, UUID playerId, List<UUID> chosenIds,
+                             List<ChoiceContext.PlannedCounters> counters) {
+        // Proliferatelink proliferates outside any resolving ability, so there is no entry to record it on.
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        permanentCounterSupport.putPlannedCounters(gameData, counters).forEach((permanentId, count) -> {
+            if (entry != null) {
+                UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
+                entry.addToStep(StepKind.PUT_COUNTERS, new StepOutcome(count, List.of(permanentId),
+                        controllerId == null ? List.of() : List.of(controllerId)));
+            }
+        });
         List<Card> proliferatedCards = new ArrayList<>();
         List<String> proliferatedPlayers = new ArrayList<>();
-        Map<UUID, Integer> loyaltyCountersPlacedByController = new HashMap<>();
-        for (UUID permId : permanentIds) {
+        for (UUID permId : chosenIds) {
             Permanent perm = gameQueryService.findPermanentById(gameData, permId);
             if (perm != null) {
-                if (!gameQueryService.cantHaveCounters(gameData, perm)) {
-                    proliferatePermanent(gameData, gameData.pendingEffectResolutionEntry,
-                            playerId, perm, loyaltyCountersPlacedByController);
-                }
                 proliferatedCards.add(perm.getCard());
             } else if (gameData.playerIds.contains(permId)) {
                 int playerCountersBefore = playerCounterTotal(gameData, permId);
                 proliferatePlayer(gameData, playerId, permId, proliferatedPlayers);
                 int playerCountersPut = playerCounterTotal(gameData, permId) - playerCountersBefore;
-                if (playerCountersPut > 0 && gameData.pendingEffectResolutionEntry != null) {
-                    gameData.pendingEffectResolutionEntry.addToStep(StepKind.PUT_COUNTERS,
+                if (playerCountersPut > 0 && entry != null) {
+                    entry.addToStep(StepKind.PUT_COUNTERS,
                             new StepOutcome(playerCountersPut, List.of(), List.of(permId)));
                 }
             }
@@ -135,9 +178,6 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
                     + String.join(", ", proliferatedPlayers) + "."));
             log.info("Game {} - Proliferated {} players", gameData.id, proliferatedPlayers.size());
         }
-        loyaltyCountersPlacedByController.forEach((controllerId, count) ->
-                permanentCounterSupport.fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(
-                        gameData, controllerId, count));
     }
 
     /**
@@ -199,55 +239,5 @@ public class ProliferateContinuation implements MultiPermanentChoiceContinuation
             total += gameData.playerCounterCount(playerId, kind);
         }
         return total;
-    }
-
-    private void proliferatePermanent(GameData gameData, StackEntry entry, UUID playerId, Permanent permanent,
-                                      Map<UUID, Integer> loyaltyCountersPlacedByController) {
-        int totalPlaced = 0;
-        for (var counter : new ArrayList<>(permanent.getCounters().entrySet())) {
-            CounterType counterType = counter.getKey();
-            if (counter.getValue() <= 0
-                    || (counterType == CounterType.PLUS_ONE_PLUS_ONE
-                    && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent))
-                    || (counterType == CounterType.MINUS_ONE_MINUS_ONE
-                    && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent))) {
-                continue;
-            }
-            int previousCount = permanent.getCounterCount(counterType);
-            int placed = gameQueryService.replaceCounters(gameData, permanent, counterType, 1);
-            if (placed <= 0) {
-                continue;
-            }
-            permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) + placed);
-            permanentCounterSupport.notifySelfCountersPlaced(
-                    gameData, null, permanent, counterType, previousCount, placed);
-            totalPlaced += placed;
-            if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, permanent, playerId);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, permanent, placed, playerId);
-            } else if (counterType == CounterType.MINUS_ONE_MINUS_ONE) {
-                permanentCounterSupport.fireMinusOneMinusOneCounterPutOnCreatureTriggers(
-                        gameData, permanent, placed, playerId);
-            } else if (counterType == CounterType.LOYALTY
-                    && gameQueryService.isPlaneswalker(gameData, permanent)) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                if (controllerId != null) {
-                    loyaltyCountersPlacedByController.merge(controllerId, placed, Integer::sum);
-                }
-                permanentCounterSupport.fireYouPutLoyaltyCountersTriggers(gameData, permanent, playerId, placed);
-            }
-        }
-        if (totalPlaced > 0) {
-            // Proliferatelink proliferates outside any resolving ability, so there is no entry to record it on.
-            if (entry != null) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                entry.addToStep(StepKind.PUT_COUNTERS, new StepOutcome(totalPlaced, List.of(permanent.getId()),
-                        controllerId == null ? List.of() : List.of(controllerId)));
-            }
-            gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                    playerId, totalPlaced));
-        }
     }
 }

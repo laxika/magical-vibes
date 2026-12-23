@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import static org.mockito.ArgumentMatchers.argThat;
+import java.util.Optional;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -290,13 +293,17 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         private CombatDamageService combatDamageService;
         private TurnProgressionService turnProgressionService;
         private ProliferateContinuation continuation;
+        private PermanentCounterSupport permanentCounterSupport;
+        private PlannedCounterReplacementSupport plannedCounterReplacementSupport;
 
         @BeforeEach
         void setUp() {
             combatDamageService = mock(CombatDamageService.class);
             turnProgressionService = mock(TurnProgressionService.class);
-            continuation = new ProliferateContinuation(gameQueryService, gameLogService,
-                    mock(PermanentCounterSupport.class), mock(LifeSupport.class), playerInputService,
+            permanentCounterSupport = mock(PermanentCounterSupport.class);
+            plannedCounterReplacementSupport = mock(PlannedCounterReplacementSupport.class);
+            continuation = new ProliferateContinuation(gameQueryService, gameLogService, permanentCounterSupport,
+                    plannedCounterReplacementSupport, mock(LifeSupport.class), playerInputService,
                     turnProgressionService, provider(combatDamageService));
         }
 
@@ -311,16 +318,37 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A permanent chosen gets another counter of each kind it has")
-        void chosenPermanentGetsACounter() {
-            Permanent golem = permanent("Golem", alice.getId());
+        @DisplayName("The proliferating player puts another counter of each kind a chosen permanent has, all at once")
+        void chosenPermanentGetsACounterOfEachKind() {
+            Permanent golem = permanent("Golem", bob.getId());
             golem.setCounterCount(CounterType.CHARGE, 2);
-            when(gameQueryService.replaceCounters(gameData, golem, CounterType.CHARGE, 1)).thenReturn(1);
+            golem.setCounterCount(CounterType.OIL, 1);
+            List<ChoiceContext.PlannedCounters> planned = List.of(
+                    new ChoiceContext.PlannedCounters(golem.getId(), CounterType.CHARGE, 1, alice.getId()),
+                    new ChoiceContext.PlannedCounters(golem.getId(), CounterType.OIL, 1, alice.getId()));
+            when(plannedCounterReplacementSupport.applyReplacements(eq(gameData), argThat(asked ->
+                    new java.util.HashSet<>(asked).equals(new java.util.HashSet<>(planned))), any()))
+                    .thenReturn(Optional.of(planned));
 
             continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
                     List.of(golem.getId()));
 
-            assertThat(golem.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
+            verify(permanentCounterSupport).putPlannedCounters(gameData, planned);
+        }
+
+        @Test
+        @DisplayName("No counter is put while a permanent's controller orders the counter replacements")
+        void waitsForReplacementOrder() {
+            Permanent golem = permanent("Golem", bob.getId());
+            golem.setCounterCount(CounterType.CHARGE, 1);
+            when(plannedCounterReplacementSupport.applyReplacements(eq(gameData), any(), any()))
+                    .thenReturn(Optional.empty());
+
+            Epilogue epilogue = continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
+                    List.of(golem.getId()));
+
+            verifyNoInteractions(permanentCounterSupport);
+            assertThat(epilogue).isEqualTo(Epilogue.PUBLISH_STATE);
         }
 
         @Test

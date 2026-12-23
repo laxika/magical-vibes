@@ -310,6 +310,41 @@ public class PermanentCounterSupport {
         }
     }
 
+    /**
+     * Puts {@code placements}, whose replacements have applied, on their permanents all at once: the counters are on
+     * before any event about them is raised, those a player puts on one permanent are one placement whatever their
+     * kinds, and the "one or more" events about several permanents are raised once
+     * ({@link #firePlacementBatchEvents}). Returns how many counters each permanent got.
+     */
+    public Map<UUID, Integer> putPlannedCounters(GameData gameData, List<ChoiceContext.PlannedCounters> placements) {
+        Map<UUID, Integer> putOn = new LinkedHashMap<>();
+        Map<UUID, Map<UUID, Map<CounterType, Integer>>> byPermanentAndPlacer = new LinkedHashMap<>();
+        Map<CounterType, List<ChoiceContext.CounterPlacement>> batches = new EnumMap<>(CounterType.class);
+        for (ChoiceContext.PlannedCounters placement : placements) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, placement.permanentId());
+            if (permanent == null || placement.count() <= 0) {
+                continue;
+            }
+            CounterType type = placement.type();
+            permanent.setCounterCount(type, SaturatingMath.add(permanent.getCounterCount(type), placement.count()));
+            // CR 613.7c: each counter receives a timestamp as it's put on an object.
+            permanent.setCounterTimestamp(type, gameData.nextTimestamp());
+            putOn.merge(permanent.getId(), placement.count(), SaturatingMath::add);
+            byPermanentAndPlacer.computeIfAbsent(permanent.getId(), ignored -> new LinkedHashMap<>())
+                    .computeIfAbsent(placement.placerId(), ignored -> new EnumMap<>(CounterType.class))
+                    .merge(type, placement.count(), SaturatingMath::add);
+            batches.computeIfAbsent(type, ignored -> new ArrayList<>()).add(new ChoiceContext.CounterPlacement(
+                    permanent.getId(), placement.placerId(),
+                    gameQueryService.findPermanentController(gameData, permanent.getId()),
+                    gameQueryService.isPlaneswalker(gameData, permanent), placement.count()));
+        }
+        byPermanentAndPlacer.forEach((permanentId, byPlacer) -> byPlacer.forEach((placerId, counters) ->
+                emitCountersPut(gameData, gameQueryService.findPermanentById(gameData, permanentId), counters,
+                        placerId, true, List.of())));
+        batches.forEach((type, batch) -> firePlacementBatchEvents(gameData, type, batch));
+        return putOn;
+    }
+
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
                                         CounterType counterType, int count, boolean modularAbility,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied,
