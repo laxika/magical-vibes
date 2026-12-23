@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -974,7 +975,7 @@ public class MayCastHandlerService {
 
     /**
      * Handles the miracle "you may cast this for its miracle cost" choice (CR 702.94a).
-     * Pays {@link PendingMayAbility#manaCost()} then casts from hand, ignoring type timing.
+     * Casts it from hand for the cost the choice carries, ignoring type timing.
      */
     public void handleMayCastForMiracleCost(GameData gameData, Player player, boolean accepted,
                                             PendingMayAbility ability) {
@@ -1022,30 +1023,23 @@ public class MayCastHandlerService {
             return;
         }
 
-        String costStr = ability.manaCost();
-        if (costStr == null) {
-            log.warn("Game {} - miracle cast of {} has no cost on pending ability", gameData.id, cardToCast.getName());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        int xReduction = ability.effects().stream().filter(MayCastForMiracleCostEffect.class::isInstance)
-                .map(MayCastForMiracleCostEffect.class::cast).mapToInt(MayCastForMiracleCostEffect::xReduction)
-                .findFirst().orElse(0);
-        castMiracleThroughSession(gameData, player, cardToCast, costStr, xReduction);
+        MiracleCost cost = ability.effects().stream().filter(MayCastForMiracleCostEffect.class::isInstance)
+                .map(MayCastForMiracleCostEffect.class::cast).map(MayCastForMiracleCostEffect::cost)
+                .findFirst().orElseThrow();
+        castMiracleThroughSession(gameData, player, cardToCast, cost);
     }
 
     /**
-     * Casts {@code card}, in {@code player}'s hand, for its miracle cost {@code costStr} through the cast session: its
+     * Casts {@code card}, in {@code player}'s hand, for its miracle cost {@code cost} through the cast session: its
      * own alternative cost, paid rather than its mana cost (CR 702.94a, 118.9), as the miracle trigger resolves
      * (CR 608.2g); not cast, it stays in the hand. A miracle cost with {X} has its X announced with it (CR 107.3b,
      * 601.2b); a split card is cast as a half, each judged alone (CR 709.3a). A card with no face whose additional costs
      * can be paid isn't cast and stays in the hand (CR 601.2h). A granted miracle cost "equal to its mana cost reduced
-     * by {N}" whose generic mana is less than N reduces its {X} by the rest, {@code xReduction}, once X is announced
-     * (CR 601.2f).
+     * by {N}" whose generic mana is less than N reduces its {X} by the rest once X is announced (CR 601.2f), and
+     * costs what the half being cast costs for a split card.
      */
-    private void castMiracleThroughSession(GameData gameData, Player player, Card card, String costStr,
-                                           int xReduction) {
+    private void castMiracleThroughSession(GameData gameData, Player player, Card card,
+                                           MiracleCost cost) {
         java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(asTheFaceWithItsOwnCost(card), card,
                 characteristics -> additionalSpellCostService.satisfiable(gameData, player.getId(), characteristics));
         if (faces.isEmpty()) {
@@ -1059,7 +1053,8 @@ public class MayCastHandlerService {
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
                                 player.getId(), null), faces)
-                        .forOwnAlternativeCost(costStr).withPriceXReduction(xReduction), false);
+                        .forOwnAlternativeCost(cost.manaCost()).withPriceXReduction(cost.xReduction())
+                        .withHalfPrices(cost.halfCosts()), false);
     }
 
     /**

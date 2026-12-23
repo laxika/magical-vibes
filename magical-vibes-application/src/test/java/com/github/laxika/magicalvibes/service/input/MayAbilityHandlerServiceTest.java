@@ -137,7 +137,8 @@ class MayAbilityHandlerServiceTest {
         void miracleOfferCastsItsCardFromHand() {
             Card card = new Card();
             PendingMayAbility offer = new PendingMayAbility(card, PLAYER1_ID,
-                    List.of(new MayCastForMiracleCostEffect()), GameText.plain("Cast it for its miracle cost?"));
+                    List.of(new MayCastForMiracleCostEffect(
+                            new com.github.laxika.magicalvibes.model.MiracleCost("{1}{U}"))), GameText.plain("Cast it for its miracle cost?"));
 
             assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer))
                     .isEqualTo(new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.HAND));

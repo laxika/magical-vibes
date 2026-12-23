@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -2465,41 +2466,21 @@ public class GameQueryService {
     }
 
     /**
-     * Returns the miracle cost granted to {@code card} by a permanent the drawing player controls,
-     * or empty if no grant applies. Native miracle is intentionally not consulted here.
+     * The costs of the miracle abilities that permanents {@code playerId} controls give {@code card}, each distinct one
+     * once: every instance of an ability functions on its own (CR 113.2c). The card's own miracle isn't among them.
      */
-    public Optional<String> findGrantedMiracleCost(GameData gameData, UUID playerId, Card card) {
-        List<Permanent> bf = gameData.playerBattlefields.get(playerId);
-        if (bf == null || card == null || card.isToken()) {
-            return Optional.empty();
+    public List<MiracleCost> grantedMiracleCosts(GameData gameData, UUID playerId, Card card) {
+        if (card == null || card.isToken()) {
+            return List.of();
         }
-        for (Permanent perm : bf) {
-            if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) {
-                continue;
-            }
-            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
-                if (effect instanceof MiracleGrantingEffect grant
-                        && predicateEvaluationService.matchesCardPredicate(
-                                card, grant.miracleGrantFilter(), null, gameData, playerId)) {
-                    return Optional.ofNullable(grant.miracleCostFor(gameData, card));
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    /** Returns the unused generic reduction that a granted miracle cost applies to chosen X. */
-    public int findGrantedMiracleXReduction(GameData gameData, UUID playerId, Card card) {
-        if (card == null || card.isToken()) return 0;
-        for (ActiveStaticEffect<MiracleGrantingEffect> active
-                : activeStaticEffects(gameData, playerId, MiracleGrantingEffect.class)) {
-            MiracleGrantingEffect grant = active.effect();
-            if (predicateEvaluationService.matchesCardPredicate(
-                    card, grant.miracleGrantFilter(), null, gameData, playerId)) {
-                return grant.miracleXReductionFor(gameData, card);
-            }
-        }
-        return 0;
+        return activeStaticEffects(gameData, playerId, MiracleGrantingEffect.class).stream()
+                .map(ActiveStaticEffect::effect)
+                .filter(grant -> predicateEvaluationService.matchesCardPredicate(
+                        card, grant.miracleGrantFilter(), null, gameData, playerId))
+                .map(grant -> grant.miracleCostFor(gameData, card))
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     // --- Player queries ---
@@ -3644,11 +3625,6 @@ public class GameQueryService {
      * perpetually became or incorporated. A copy effect gives the permanent the copied mana cost (CR 707.2); a
      * perpetual change to its own card applies on top of it, as the layered pass seeds its other perpetual changes.
      * With no game, the printed mana values.
-        if (card.getRoomDoorManaCosts().size() == 2) {
-            // Only its unlocked doors give a Room a mana cost (CR 709.5).
-            ManaCost manaCost = gameData.manaCostOf(permanent);
-            return manaCost == null ? 0 : manaCost.getManaValue();
-        }
      */
     public int getPermanentManaValue(GameData gameData, Permanent permanent) {
         if (permanent.isFaceDown()) {
@@ -3668,6 +3644,11 @@ public class GameQueryService {
             return gameData.manaValueOf(original);
         }
         Card card = permanent.getCard();
+        if (card.getRoomDoorManaCosts().size() == 2) {
+            // Only its unlocked doors give a Room a mana cost (CR 709.5).
+            ManaCost manaCost = gameData.manaCostOf(permanent);
+            return manaCost == null ? 0 : manaCost.getManaValue();
+        }
         return gameData.manaValueOf(card, original != null ? original.getId() : card.getId());
     }
 

@@ -252,7 +252,8 @@ public class CastSessionService {
                     return;
                 }
                 if (request != null) {
-                    castAgain(gameData, cast.withRequest(request));
+                    castAgain(gameData, (chosen.size() == 1 ? cast.withHalfChosen(chosen.getFirst()) : cast)
+                            .withRequest(request));
                 }
             }
             case COST_WAY -> castAgain(gameData, cast.withRequest(CastAnnouncer.withCostWay(cast.request(),

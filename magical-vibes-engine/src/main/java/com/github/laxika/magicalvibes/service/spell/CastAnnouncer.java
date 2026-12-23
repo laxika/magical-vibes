@@ -397,7 +397,11 @@ public class CastAnnouncer {
         }
         Map<String, Integer> allModes = allModesAnswer(gameData, playerId, physicalCard.getId(), face, castModal,
                 question, request.kicked());
-        if (allModes.isEmpty() && question.offered().size() == 1 && !question.mayStop()
+        // A price that depends on the half cast is set by the answer (CastSource.withHalfChosen).
+        CastSource castSource = gameData.castSourceOf(playerId);
+        boolean priceDependsOnHalf = castSource != null && castSource.resolution() != null
+                && !castSource.resolution().halfPrices().isEmpty();
+        if (allModes.isEmpty() && question.offered().size() == 1 && !question.mayStop() && !priceDependsOnHalf
                 && question.maximumChoices() == 1) {
             return withModes(request, castModal, List.copyOf(question.offered().values()));
         }
@@ -655,7 +659,8 @@ public class CastAnnouncer {
         Zone zone = source == null ? Zone.HAND : source.zone();
         return characteristics != null && faceMayBeCast(gameData, playerId, characteristics, zone)
                 && (resolution == null
-                || resolutionHalfPayable(gameData, playerId, characteristics, zone, resolution));
+                || resolutionHalfPayable(gameData, playerId, characteristics, zone,
+                modeIndex < 2 ? resolution.withHalfChosen(modeIndex) : resolution));
     }
 
     /**

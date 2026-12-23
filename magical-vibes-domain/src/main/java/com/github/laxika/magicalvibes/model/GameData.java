@@ -2494,6 +2494,13 @@ public class GameData {
                     foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
+        /** This replay, its spell cast as the half {@code half} of a split card ({@link CastSource#withHalfChosen}). */
+        public SpellCastReplay withHalfChosen(int half) {
+            return castSource == null ? this : new SpellCastReplay(player, request, castCardId,
+                    opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId, castSource.withHalfChosen(half),
+                    alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
+        }
+
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
             return new SpellCastReplay(player, request, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
@@ -11450,13 +11457,6 @@ public class GameData {
         return base == null ? incorporated : base.increasedBy(incorporated);
     }
 
-    /**
-     * The mana value of {@code card} (CR 202.3), from {@link #manaCostOf}; a split card with no perpetual mana cost
-     * keeps its combined mana value, with what it incorporated added.
-     */
-    public int manaValueOf(Card card) {
-        return manaValueOf(card, card.getId());
-    }
     /** Whether {@code card}'s mana cost perpetually became another one, which its printed halves' then aren't. */
     public boolean hasPerpetualManaCost(Card card) {
         return perpetualManaCostOf(card, card.getId()) != null;
@@ -11506,6 +11506,13 @@ public class GameData {
         return base == null ? incorporated : base.increasedBy(incorporated);
     }
 
+    /**
+     * The mana value of {@code card} (CR 202.3), from {@link #manaCostOf}; a split card with no perpetual mana cost
+     * keeps its combined mana value, with what it incorporated added.
+     */
+    public int manaValueOf(Card card) {
+        return manaValueOf(card, card.getId());
+    }
 
     /** {@link #manaValueOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
     public int manaValueOf(Card values, UUID cardId) {

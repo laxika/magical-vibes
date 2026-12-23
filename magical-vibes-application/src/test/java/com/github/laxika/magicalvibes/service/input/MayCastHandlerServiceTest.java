@@ -1022,6 +1022,13 @@ class MayCastHandlerServiceTest {
             return card;
         }
 
+        private PendingMayAbility miracleChoice(Card card, String cost) {
+            return new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect(
+                            new com.github.laxika.magicalvibes.model.MiracleCost(cost))),
+                    GameText.plain("miracle"), null, cost);
+        }
+
         private com.github.laxika.magicalvibes.model.VirtualManaPool poolWith(int white, int colorless) {
             var pool = new com.github.laxika.magicalvibes.model.VirtualManaPool();
             pool.add(com.github.laxika.magicalvibes.model.ManaColor.WHITE, white);
@@ -1037,7 +1044,7 @@ class MayCastHandlerServiceTest {
             gd.playerHands.get(PLAYER1_ID).add(card);
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
-                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{1}{U}"));
+                    miracleChoice(card, "{1}{U}"));
 
             verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{1}{U}".equals(cast.replacementManaCost()) && cast.ownAlternativeCost()
@@ -1053,7 +1060,7 @@ class MayCastHandlerServiceTest {
             Card card = entreat();
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
-                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
+                    miracleChoice(card, "{X}{W}{W}"));
 
             verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{X}{W}{W}".equals(cast.replacementManaCost()) && cast.ownAlternativeCost()),

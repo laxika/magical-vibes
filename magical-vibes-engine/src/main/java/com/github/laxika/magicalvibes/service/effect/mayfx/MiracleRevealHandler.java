@@ -59,13 +59,13 @@ public class MiracleRevealHandler implements MayEffectHandlerBean {
         MiracleRevealEffect reveal = ability.effects().stream()
                 .filter(MiracleRevealEffect.class::isInstance)
                 .map(MiracleRevealEffect.class::cast)
-                .findFirst().orElse(new MiracleRevealEffect());
+                .findFirst().orElseThrow();
         // "When you reveal this card this way, you may cast it ..." is the miracle card's own triggered ability, linked to
         // its static ability (CR 702.94a): the door puts it on the stack.
         long handStay = gameData.handEntryVersions.getOrDefault(card.getId(), 0L);
         triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
                 new TriggeredAbility(Triggers.youRevealCardThisWay(),
-                        new MiracleMayCastEffect(reveal.miracleCost(), reveal.xReduction())),
+                        new MiracleMayCastEffect(reveal.cost())),
                 card, null, player.getId(), card.getName() + "'s miracle",
                 ConditionContext.forCard(card, player.getId()), entry -> {
                     entry.setNonTargeting(true);

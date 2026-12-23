@@ -53,6 +53,13 @@ class GameDataManaCostTest {
         assertThat(gd.manaCostOf(permanent).getManaValue()).isEqualTo(8);
     }
 
+    @Test
+    @DisplayName("A miracle cost reduced from a split card's mana cost is each half's own")
+    void reducedMiracleCostIsEachHalfsOwn() {
+        assertThat(MiracleCost.reducedManaCostOf(gd, splitCard(), 4).halfCosts())
+                .containsExactly("{B}", "{B}{B}");
+    }
+
     private static Card splitCard() {
         Card card = new Card();
         card.setName("Left // Right");

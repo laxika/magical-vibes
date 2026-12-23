@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -13,15 +14,6 @@ public interface MiracleGrantingEffect extends CardEffect {
 
     CardPredicate miracleGrantFilter();
 
-    default String miracleCost() {
-        return null;
-    }
-
-    /** Returns the cost to snapshot for this particular card. */
-    default String miracleCostFor(GameData gameData, Card card) {
-        return miracleCost();
-    }
-    default int miracleXReductionFor(GameData gameData, Card card) {
-        return 0;
-    }
+    /** The miracle cost to snapshot for this particular card, or {@code null} when it has none. */
+    MiracleCost miracleCostFor(GameData gameData, Card card);
 }

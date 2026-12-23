@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.MiracleCast;
+import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -41,29 +41,19 @@ public class MiracleMayCastEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        String cost = ((MiracleMayCastEffect) effect).miracleCost();
-        if (cost == null) {
-            cost = card.getCastingOption(MiracleCast.class)
-                    .map(MiracleCast::manaCostString)
-                    .orElse(null);
-        }
-        if (cost == null) {
-            log.warn("Game {} - {} has no miracle cost", gameData.id, card.getName());
-            return;
-        }
-
+        MiracleCost cost = ((MiracleMayCastEffect) effect).cost();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 card,
                 controllerId,
-                List.of(new MayCastForMiracleCostEffect(((MiracleMayCastEffect) effect).xReduction())),
+                List.of(new MayCastForMiracleCostEffect(cost)),
                 GameText.builder()
                         .text("Cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
-                        .text(" for its miracle cost (" + cost + ")?")
+                        .text(" for its miracle cost (" + cost.description() + ")?")
                         .build(),
                 null,
-                cost
+                cost.halfCosts().isEmpty() ? cost.manaCost() : null
         ));
-        log.info("Game {} - offering miracle cast of {} for {}", gameData.id, card.getName(), cost);
+        log.info("Game {} - offering miracle cast of {} for {}", gameData.id, card.getName(), cost.description());
     }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -21,6 +22,11 @@ public sealed interface CastSource {
     /** How the cast is made while an effect resolves ({@link ResolutionCast}), or {@code null} for a player's own cast. */
     default ResolutionCast resolution() {
         return null;
+    }
+
+    /** This source once the caster chose to cast the half {@code half} of a split card, whose price it then pays. */
+    default CastSource withHalfChosen(int half) {
+        return this;
     }
 
     /**
@@ -46,23 +52,26 @@ public sealed interface CastSource {
      * {@code anyManaType}: mana may be spent on it as though it were mana of any type (CR 609.4b).
      * {@code priceXReduction}: the generic mana its {@code price}'s {X} is reduced by once X is announced, as far as X
      * goes (a granted miracle cost "equal to its mana cost reduced by {4}" whose generic mana is less than that, Aminatou,
-     * Veil Piercer; CR 601.2f); 0 for none.
+     * Veil Piercer; CR 601.2f); 0 for none. {@code halfPrices}: the price for each half of a split card, when it depends
+     * on the half being cast (that same miracle cost of a Room); empty once the half is chosen, or for one price.
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
                           Set<SpellFace> faces, String price, boolean ownAlternativeCost,
                           boolean exiledInsteadOfGraveyard, boolean castForMadness,
                           boolean paysLifeEqualToManaValue, int priceLife, boolean mustCast,
-                          int priceMinimumX, boolean anyManaType, int priceXReduction) {
+                          int priceMinimumX, boolean anyManaType, int priceXReduction,
+                          List<String> halfPrices) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
+            halfPrices = List.copyOf(halfPrices);
         }
 
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
             this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0, false, 0, false,
-                    0);
+                    0, List.of());
         }
 
         /** One for the card's mana cost, as any face. */
@@ -90,13 +99,15 @@ public sealed interface CastSource {
          */
         public ResolutionCast forManaCost(String manaCost, int minimumX) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, false,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast, minimumX, anyManaType, priceXReduction);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, minimumX, anyManaType, priceXReduction,
+                    halfPrices);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast, 0, anyManaType, priceXReduction);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, 0, anyManaType, priceXReduction,
+                    halfPrices);
         }
 
         /**
@@ -105,7 +116,8 @@ public sealed interface CastSource {
          */
         public ResolutionCast forMadnessCost(String manaCost, int life) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, true, false, life, mustCast, 0, anyManaType, priceXReduction);
+                    exiledInsteadOfGraveyard, true, false, life, mustCast, 0, anyManaType, priceXReduction,
+                    halfPrices);
         }
 
         /**
@@ -114,7 +126,8 @@ public sealed interface CastSource {
          */
         public ResolutionCast forLifeEqualToManaValue() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false,
-                    exiledInsteadOfGraveyard, false, true, 0, mustCast, 0, anyManaType, priceXReduction);
+                    exiledInsteadOfGraveyard, false, true, 0, mustCast, 0, anyManaType, priceXReduction,
+                    halfPrices);
         }
 
         /**
@@ -124,7 +137,27 @@ public sealed interface CastSource {
         public ResolutionCast withPriceXReduction(int reduction) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
                     exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast,
-                    priceMinimumX, anyManaType, reduction);
+                    priceMinimumX, anyManaType, reduction, halfPrices);
+        }
+
+        /**
+         * This cast, its price for each half of a split card (CR 709.3a) {@code prices}, a Room's doors in order; empty
+         * for one price whichever half is cast.
+         */
+        public ResolutionCast withHalfPrices(List<String> prices) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
+                    exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast,
+                    priceMinimumX, anyManaType, priceXReduction, prices);
+        }
+
+        /** This cast once its caster chose the half {@code half}, whose price it then pays. */
+        public ResolutionCast withHalfChosen(int half) {
+            if (halfPrices.isEmpty()) {
+                return this;
+            }
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, halfPrices.get(half),
+                    ownAlternativeCost, exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife,
+                    mustCast, priceMinimumX, anyManaType, priceXReduction, List.of());
         }
 
         /**
@@ -141,15 +174,16 @@ public sealed interface CastSource {
         /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
         public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast, priceMinimumX, anyManaType,
-                    priceXReduction);
+                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast, priceMinimumX,
+                    anyManaType, priceXReduction, halfPrices);
         }
 
         /** This cast, which its caster must make if able ("plays that card if able", Word of Command). */
         public ResolutionCast castIfAble() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
                     exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, true,
-                    priceMinimumX, anyManaType, priceXReduction);
+                    priceMinimumX, anyManaType, priceXReduction,
+                    halfPrices);
         }
 
         /**
@@ -159,7 +193,7 @@ public sealed interface CastSource {
         public ResolutionCast spendingManaAsAnyType() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
                     exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast,
-                    priceMinimumX, true, priceXReduction);
+                    priceMinimumX, true, priceXReduction, halfPrices);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */
@@ -239,6 +273,12 @@ public sealed interface CastSource {
         @Override
         public Zone zone() {
             return Zone.HAND;
+        }
+
+        @Override
+        public CastSource withHalfChosen(int half) {
+            return resolution.halfPrices().isEmpty() ? this
+                    : new Hand(ownerId, cardId, resolution.withHalfChosen(half));
         }
     }
 

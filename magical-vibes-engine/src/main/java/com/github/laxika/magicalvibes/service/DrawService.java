@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayWithTopCardRevealedEffect
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.MiracleCast;
+import com.github.laxika.magicalvibes.model.MiracleCost;
 import com.github.laxika.magicalvibes.model.PendingCardDraw;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -2384,38 +2385,28 @@ public class DrawService {
         if (LibraryHistory.cardsDrawn(gameData.turnHistory(), drawingPlayerId) != 1) {
             return;
         }
-        String nativeCost = drawn.getCastingOption(MiracleCast.class)
-                .map(MiracleCast::manaCostString)
-                .orElse(null);
-        String grantedCost = gameQueryService.findGrantedMiracleCost(gameData, drawingPlayerId, drawn)
-                .orElse(null);
-        if (grantedCost != null && grantedCost.equals(nativeCost)) {
-            grantedCost = null;
-        }
-        if (nativeCost == null && grantedCost == null) {
-            return;
-        }
-
-        // Each miracle ability is its own reveal choice; the native one is offered first.
-        if (grantedCost != null) {
-            offerMiracleReveal(gameData, drawingPlayerId, drawn, grantedCost,
-                    gameQueryService.findGrantedMiracleXReduction(gameData, drawingPlayerId, drawn));
-        }
-        if (nativeCost != null) {
-            offerMiracleReveal(gameData, drawingPlayerId, drawn, nativeCost, 0);
+        // Each miracle ability is its own reveal choice (CR 113.2c); the native one is offered first.
+        List<MiracleCost> costs = new ArrayList<>();
+        drawn.getCastingOption(MiracleCast.class).map(MiracleCast::manaCostString).map(MiracleCost::new)
+                .ifPresent(costs::add);
+        gameQueryService.grantedMiracleCosts(gameData, drawingPlayerId, drawn).stream()
+                .filter(cost -> !costs.contains(cost)).forEach(costs::add);
+        for (MiracleCost cost : costs.reversed()) {
+            offerMiracleReveal(gameData, drawingPlayerId, drawn, cost, costs.size() > 1);
         }
     }
 
-    private void offerMiracleReveal(GameData gameData, UUID drawingPlayerId, Card drawn, String miracleCost,
-                                    int xReduction) {
+    private void offerMiracleReveal(GameData gameData, UUID drawingPlayerId, Card drawn, MiracleCost cost,
+                                    boolean showsCost) {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 drawn,
                 drawingPlayerId,
-                List.of(new MiracleRevealEffect(miracleCost, xReduction)),
+                List.of(new MiracleRevealEffect(cost)),
                 GameText.builder()
                         .text("Reveal ")
                         .ref(FaceDownVisibility.ref(gameData, drawn))
-                        .text(" for its miracle ability?")
+                        .text(showsCost ? " for its miracle ability (" + cost.description() + ")?"
+                                : " for its miracle ability?")
                         .build()
         ));
         log.info("Game {} - offering miracle reveal for {}", gameData.id, drawn.getName());

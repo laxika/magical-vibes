@@ -1586,7 +1586,8 @@ class PlayerInputServiceTest {
         void miracleOfferShowsReducedCost() {
             Card card = createCreature("Source");
             gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID,
-                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect(0)),
+                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect(
+                            new com.github.laxika.magicalvibes.model.MiracleCost("{2}{U}"))),
                     GameText.plain("Cast for its miracle cost?"), null, "{2}{U}"));
             org.mockito.Mockito.when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0,
                     com.github.laxika.magicalvibes.model.Zone.HAND)).thenReturn(-1);

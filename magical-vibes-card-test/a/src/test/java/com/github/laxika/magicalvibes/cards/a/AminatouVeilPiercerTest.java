@@ -280,4 +280,33 @@ class AminatouVeilPiercerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
+
+    @Test
+    @DisplayName("A Room's second door is cast for that door's own mana cost reduced by four")
+    void roomsSecondDoorIsCastForItsOwnReducedCost() {
+        castRoomDoorForMiracle("Steaming Sauna", ManaColor.BLUE, 2);
+    }
+
+    @Test
+    @DisplayName("A Room's first door is cast for that door's own mana cost reduced by four")
+    void roomsFirstDoorIsCastForItsOwnReducedCost() {
+        castRoomDoorForMiracle("Roaring Furnace", ManaColor.RED, 1);
+    }
+
+    private void castRoomDoorForMiracle(String door, ManaColor color, int cost) {
+        harness.addToBattlefield(player1, new AminatouVeilPiercer());
+        RoaringFurnaceSteamingSauna room = new RoaringFurnaceSteamingSauna();
+        harness.setLibrary(player1, List.of(room));
+        harness.addMana(player1, color, cost);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, door);
+
+        assertThat(gd.stack).singleElement().satisfies(spell -> assertThat(spell.getCard().getName()).isEqualTo(door));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
+    }
 }
