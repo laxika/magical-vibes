@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 4. A "reveal a [subtype] card or pay {N}" cost never lets the caster pay instead of revealing or beholding
-
-**Found:** 2026-12-15, refactors entry 70 step 5 (Lys Alana Dignitary).
-
-CR 601.2b has the caster announce which way to pay an additional cost, and to behold is to reveal a card from hand or
-choose a permanent (CR 701.4a). `IncreaseOwnCastCostUnlessRevealSubtypeEffect` without `explicitSelection` waives the
-{N} automatically whenever a matching card is in hand (or, behind a `ConditionalEffect`, a matching permanent is
-controlled). Its Javadoc calls paying instead "never advantageous", but keeping a hand card hidden is the player's
-choice to make. Affected, all with `explicitSelection` false: Lys Alana Dignitary, Wren's Run Vanquisher, Thunderherd
-Migration, Surtland Elementalist, Squeaking Pie Sneak, Soulbright Seeker, Silvergill Adept, Sadistic Skymarcher,
-Goldmeadow Stalwart, Flamekin Bladewhirl and Daring Buccaneer. Silvergill Mentor, Mudbutton Cursetosser and Kinsbaile
-Aspirant already take an explicit selection. The fix moves the others to the explicit form, so the cast names the
-revealed card or beheld object as an ADDITIONAL part and pays {N} when it names none.
-
----
-
 ## 5. Repeatable additional costs lose their discard and exile counts when combined, and an instant skips the discard check
 
 **Found:** 2026-12-15, refactors entry 70 step 3. Latent: only the squad creatures Thrill-Kill Disciple (repeated

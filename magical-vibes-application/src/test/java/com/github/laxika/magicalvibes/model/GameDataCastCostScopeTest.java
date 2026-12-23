@@ -22,7 +22,6 @@ class GameDataCastCostScopeTest {
     @DisplayName("With no cast in progress every value reads as empty")
     void emptyWithoutCast() {
         assertThat(gameData.castInProgress).isNull();
-        assertThat(gameData.beholdCostWaivedCardId()).isNull();
         assertThat(gameData.flashSurchargeCardId()).isNull();
         assertThat(gameData.castCostMinimumManaOffset()).isZero();
         assertThat(gameData.currentCastSacrificedPermanentIds()).isEmpty();
@@ -33,7 +32,6 @@ class GameDataCastCostScopeTest {
     void readsOpenScope() {
         CastCostScope scope = openScope();
 
-        assertThat(gameData.beholdCostWaivedCardId()).isEqualTo(scope.beholdCostWaivedCardId);
         assertThat(gameData.flashSurchargeCardId()).isEqualTo(scope.flashSurchargeCardId);
         assertThat(gameData.castCostMinimumManaOffset()).isEqualTo(3);
         assertThat(gameData.currentCastSacrificedPermanentIds()).isEqualTo(scope.sacrificedPermanentIds);
@@ -49,7 +47,6 @@ class GameDataCastCostScopeTest {
         copy.castInProgress.minimumManaOffset = 5;
 
         assertThat(copy.castInProgress).isNotSameAs(scope);
-        assertThat(copy.beholdCostWaivedCardId()).isEqualTo(scope.beholdCostWaivedCardId);
         assertThat(copy.flashSurchargeCardId()).isEqualTo(scope.flashSurchargeCardId);
         assertThat(gameData.castCostMinimumManaOffset()).isEqualTo(3);
         assertThat(gameData.currentCastSacrificedPermanentIds()).hasSize(1);
@@ -63,7 +60,6 @@ class GameDataCastCostScopeTest {
 
     private CastCostScope openScope() {
         CastCostScope scope = new CastCostScope();
-        scope.beholdCostWaivedCardId = UUID.randomUUID();
         scope.flashSurchargeCardId = UUID.randomUUID();
         scope.minimumManaOffset = 3;
         scope.sacrificedPermanentIds.add(UUID.randomUUID());

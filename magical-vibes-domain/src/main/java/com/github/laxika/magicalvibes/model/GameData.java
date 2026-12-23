@@ -308,7 +308,7 @@ public class GameData {
     /**
      * What the spell being cast keeps for the cost modifiers that price it (CR 601.2f), or null when no cast is in
      * progress. The cast opens it as it begins and drops it as it ends ({@code CastContext}); read it through
-     * {@link #beholdCostWaivedCardId()}, {@link #flashSurchargeCardId()}, {@link #castCostMinimumManaOffset()} and
+     * {@link #flashSurchargeCardId()}, {@link #castCostMinimumManaOffset()} and
      * {@link #currentCastSacrificedPermanentIds()}, which read as empty with none open.
      */
     public CastCostScope castInProgress;
@@ -1008,11 +1008,6 @@ public class GameData {
      * generic mana, since a reduction comes off the spell's total cost once (CR 601.2f).
      */
     public int unusedSpellCostReduction;
-
-    /** The spell whose explicit "behold or pay" cost the cast in progress waived, or null. */
-    public UUID beholdCostWaivedCardId() {
-        return castInProgress == null ? null : castInProgress.beholdCostWaivedCardId;
-    }
 
     /**
      * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"

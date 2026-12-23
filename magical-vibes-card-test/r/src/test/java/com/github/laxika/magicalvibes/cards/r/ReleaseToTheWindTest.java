@@ -175,7 +175,7 @@ class ReleaseToTheWindTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromExile(player1, cardId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough mana");
+                .hasMessageContaining("pay {3}");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(cardId));
         harness.addMana(player1, ManaColor.BLUE, 3);

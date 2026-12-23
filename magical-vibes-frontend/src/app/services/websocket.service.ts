@@ -409,7 +409,7 @@ export interface CostPartView {
  *  payment keyed to the alternative's {@link AdditionalCostAlternativeView.key}, naming the cards or permanents it
  *  takes, or nothing for the mana and the life alternatives. */
 export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
-  | 'TAP' | 'EXILE_FROM_GRAVEYARD';
+  | 'TAP' | 'EXILE_FROM_GRAVEYARD' | 'REVEAL';
 
 /** One way to pay a hand card's "[A] or [B]" additional cast cost, announced as it is cast. */
 export interface AdditionalCostAlternativeView {
@@ -419,7 +419,7 @@ export interface AdditionalCostAlternativeView {
   payable: boolean;
   /** The permanents that can pay a sacrifice, counters or tap alternative. */
   permanentIds: string[];
-  /** The hand indices of the cards a discard alternative can discard (never the spell itself). */
+  /** The hand indices of the cards a discard alternative can discard, or a reveal one reveal (never the spell itself). */
   handCardIndices: number[];
   /** The graveyard indices of the cards a graveyard exile alternative can exile. */
   graveyardCardIndices: number[];

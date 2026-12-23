@@ -13,12 +13,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
-import com.github.laxika.magicalvibes.model.event.GameEventFact;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -43,7 +39,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,9 +49,7 @@ class SpellCastFinalizerTest {
 
     @Mock private GameQueryService gameQueryService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
-    @Mock private ConditionEvaluationService conditionEvaluationService;
     @Mock private GameLogService gameLogService;
-    @Mock private CardRevealService cardRevealService;
     @Mock private SpellEvents spellEvents;
     @Mock private TargetTriggers targetTriggers;
 
@@ -67,8 +60,8 @@ class SpellCastFinalizerTest {
 
     @BeforeEach
     void setUp() {
-        finalizer = new SpellCastFinalizer(gameQueryService, predicateEvaluationService, conditionEvaluationService,
-                gameLogService, cardRevealService, spellEvents, targetTriggers);
+        finalizer = new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
+                gameLogService, spellEvents, targetTriggers);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -292,47 +285,6 @@ class SpellCastFinalizerTest {
             assertThat(gd.stack).contains(costTrigger);
             assertThat(gd.pendingSpellCastCostTriggers).isEmpty();
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
-        }
-    }
-
-    @Nested
-    @DisplayName("Reveal-or-pay costs")
-    class RevealOrPayCosts {
-
-        private StackEntry beholdSpellOnStack() {
-            Card card = new Card();
-            card.setName("Test Behold Creature");
-            card.setType(CardType.CREATURE);
-            card.addStaticEffect(new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.ELF, true));
-            StackEntry entry = new StackEntry(StackEntryType.CREATURE_SPELL, card, player1Id, card.getName(),
-                    List.of(), 0, (UUID) null, null);
-            gd.stack.add(entry);
-            return entry;
-        }
-
-        @Test
-        @DisplayName("Reveals the hand card the cast chose for an explicit reveal-or-pay cost")
-        void revealsChosenCard() {
-            StackEntry entry = beholdSpellOnStack();
-            Card revealed = new Card();
-            revealed.setName("Test Elf");
-            gd.playerHands.get(player1Id).add(revealed);
-
-            finalizer.becomesCast(gd, new SpellCastFinalizer.BecomesCast(player1Id, entry.getCard(), entry,
-                    Zone.HAND, false, null, null, revealed));
-
-            verify(cardRevealService).revealToAllPlayers(gd, player1Id, GameEventFact.RevealZone.HAND,
-                    List.of(revealed));
-        }
-
-        @Test
-        @DisplayName("Reveals nothing for an explicit reveal-or-pay cost the cast chose no card for")
-        void revealsNothingWithoutChosenCard() {
-            StackEntry entry = beholdSpellOnStack();
-
-            finalizer.becomesCast(gd, entry, Zone.HAND);
-
-            verify(cardRevealService, never()).revealToAllPlayers(any(), any(), any(), any());
         }
     }
 }

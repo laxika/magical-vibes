@@ -46,8 +46,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
@@ -217,7 +215,7 @@ public class CastCosts {
      * lists them), for the cast of {@code face}: each cost that takes objects under the key of its position among
      * {@code costs}, the sides of an "[A] or [B]" cost that take objects under its position with the side's
      * {@code alternative}, and then the creatures {@code face} may sacrifice, or the permanents it may remove counters
-     * from, to reduce its cost, and the object it may behold instead of paying more mana, and last the costs inside the modes of a modal spell whose caster chooses its modes,
+     * from, to reduce its cost, and last the costs inside the modes of a modal spell whose caster chooses its modes,
      * mode by mode, whichever modes a cast chooses (a cast of other modes doesn't pay them). A side of an "[A] or [B]"
      * cost that takes no object, its life or its mana ({@link CostAction#PAY_LIFE}, {@link CostAction#PAY_MANA}), is
      * listed too, taking nothing, so a payment keyed to it announces it (CR 601.2b): a life-or-mana cost's two sides
@@ -255,10 +253,6 @@ public class CastCosts {
             } else if (effect instanceof RemoveCountersForCostReductionEffect) {
                 parts.add(permanentsPart(CostKey.additional(position++), "Remove counters to reduce the cost", effect,
                         CostAction.REMOVE_COUNTERS, 0, Takes.ANY));
-            } else if (beholdInsteadOfMana(effect) instanceof IncreaseOwnCastCostUnlessRevealSubtypeEffect behold) {
-                parts.add(new PayableCost(CostKey.additional(position++),
-                        "Behold a " + behold.subtype().name().toLowerCase(java.util.Locale.ROOT), effect,
-                        CostAction.BEHOLD, 1, Takes.ONE, Takes.ONE, Takes.NONE));
             }
         }
         for (CardEffect effect : face == null ? List.<CardEffect>of() : face.getSpellEffects()) {
@@ -277,16 +271,6 @@ public class CastCosts {
             }
         }
         return List.copyOf(parts);
-    }
-
-    /**
-     * {@code effect}, unwrapped from a condition, when it is a "behold a [subtype] or pay {N}" cost whose caster names
-     * the object beheld ({@link IncreaseOwnCastCostUnlessRevealSubtypeEffect#explicitSelection}); else {@code null}.
-     */
-    private static IncreaseOwnCastCostUnlessRevealSubtypeEffect beholdInsteadOfMana(CardEffect effect) {
-        CardEffect unwrapped = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
-        return unwrapped instanceof IncreaseOwnCastCostUnlessRevealSubtypeEffect behold && behold.explicitSelection()
-                ? behold : null;
     }
 
     private static PayableCost additionalPart(CostKey key, CardEffect cost, String sideLabel) {
@@ -340,7 +324,8 @@ public class CastCosts {
                     Takes.NONE);
             case DiscardXCardsCost ignored -> new PayableCost(key, "Discard X cards", cost, CostAction.DISCARD, 0,
                     Takes.NONE, Takes.ANY, Takes.NONE);
-            case RevealCardFromHandCost ignored -> new PayableCost(key, "Reveal a card from your hand", cost,
+            case RevealCardFromHandCost ignored -> new PayableCost(key,
+                    label(sideLabel, "Reveal a card from your hand"), cost,
                     CostAction.REVEAL, 1, Takes.NONE, Takes.ONE, Takes.NONE);
             case BeholdAndExileCost behold -> new PayableCost(key,
                     "Behold a " + behold.subtype().name().toLowerCase(java.util.Locale.ROOT), cost,

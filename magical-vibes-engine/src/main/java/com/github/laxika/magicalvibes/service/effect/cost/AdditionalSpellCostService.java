@@ -835,6 +835,7 @@ public class AdditionalSpellCostService {
             case ExileCardsFromGraveyardCost cost -> "exile " + cost.count() + " cards from your graveyard";
             case TapMultiplePermanentsCost ignored -> "tap an untapped permanent";
             case ForageCost ignored -> "forage";
+            case RevealCardFromHandCost cost -> "reveal " + revealedCard(cost) + " from your hand";
             default -> alternative.getClass().getSimpleName();
         };
     }
@@ -849,8 +850,18 @@ public class AdditionalSpellCostService {
             case PutCounterOnControlledCreatureCost ignored -> "Put counters on a creature you control";
             case TapMultiplePermanentsCost ignored -> "Tap an untapped permanent";
             case ExileCardsFromGraveyardCost cost -> "Exile " + cost.count() + " cards from your graveyard";
+            case RevealCardFromHandCost cost -> "Reveal " + revealedCard(cost) + " from your hand";
             default -> alternativeWords(alternative);
         };
+    }
+
+    /** The card {@code cost} reveals in words: "an Elf card", "a creature card", "a card". */
+    private static String revealedCard(RevealCardFromHandCost cost) {
+        String label = cost.label();
+        if (label == null || label.isBlank()) {
+            return "a card";
+        }
+        return ("aeiou".indexOf(Character.toLowerCase(label.charAt(0))) >= 0 ? "an " : "a ") + label + " card";
     }
 
     /**
@@ -927,6 +938,8 @@ public class AdditionalSpellCostService {
                                     && (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
                                     candidate, cost.predicate(), null, gameData))),
                     cost.count(), null, key);
+            case RevealCardFromHandCost cost -> new CastCostAlternative(CastCostAlternative.Kind.REVEAL, label,
+                    payable, List.of(), revealCardIndices(gameData, playerId, card, cost), List.of(), 1, null, key);
             default -> throw new IllegalStateException(
                     "A cast request can't name " + alternativeWords(alternative) + " as an additional cost payment");
         };
@@ -971,32 +984,36 @@ public class AdditionalSpellCostService {
      * validation below.
      */
     public boolean satisfiable(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, false);
+        return satisfiable(gameData, playerId, card, gameData.playerManaPools.get(playerId));
     }
 
     /** True when the additional costs on a graveyard cast can be paid at all. */
     public boolean satisfiableForGraveyardCast(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, true);
+        return satisfiable(gameData, playerId, card, true, false, gameData.playerManaPools.get(playerId));
     }
 
-    private boolean satisfiable(GameData gameData, UUID playerId, Card card,
-                                boolean includeFlashbackOnlyCosts) {
-        return satisfiable(gameData, playerId, card, includeFlashbackOnlyCosts, false);
+    /**
+     * {@link #satisfiable(GameData, UUID, Card)} with the mana the costs may take instead of other objects ("[A] or pay
+     * {N}") judged, beside the spell's mana cost, against {@code pool}: the mana its caster could have, for one who
+     * hasn't activated their mana abilities yet.
+     */
+    public boolean satisfiable(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+        return satisfiable(gameData, playerId, card, false, false, pool);
     }
 
     /** Checks required additional costs when the spell's printed mana cost will not be paid. */
     public boolean satisfiableWithoutManaCost(GameData gameData, UUID playerId, Card card) {
-        return satisfiable(gameData, playerId, card, false, true);
+        return satisfiable(gameData, playerId, card, false, true, gameData.playerManaPools.get(playerId));
     }
 
     private boolean satisfiable(GameData gameData, UUID playerId, Card card,
-                                boolean includeFlashbackOnlyCosts, boolean withoutManaCost) {
+                                boolean includeFlashbackOnlyCosts, boolean withoutManaCost, ManaPool pool) {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!costSatisfiable(gameData, playerId, card, effect, includeFlashbackOnlyCosts, withoutManaCost,
-                    battlefield, graveyard, hand)) {
+                    battlefield, graveyard, hand, pool)) {
                 return false;
             }
         }
@@ -1012,17 +1029,18 @@ public class AdditionalSpellCostService {
         return costSatisfiable(gameData, playerId, card, alternative, false, withoutManaCost,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()),
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()),
-                gameData.playerHands.getOrDefault(playerId, List.of()));
+                gameData.playerHands.getOrDefault(playerId, List.of()), gameData.playerManaPools.get(playerId));
     }
 
     private boolean costSatisfiable(GameData gameData, UUID playerId, Card card, CardEffect effect,
                                     boolean includeFlashbackOnlyCosts, boolean withoutManaCost,
-                                    List<Permanent> battlefield, List<Card> graveyard, List<Card> hand) {
+                                    List<Permanent> battlefield, List<Card> graveyard, List<Card> hand,
+                                    ManaPool pool) {
         switch (effect) {
             case AnyOfCost cost -> {
                 return cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData, playerId,
                         card, alternative, includeFlashbackOnlyCosts, withoutManaCost, battlefield, graveyard,
-                        hand));
+                        hand, pool));
             }
             case LandDropCost cost -> {
                 if (playerId == null
@@ -1043,12 +1061,7 @@ public class AdditionalSpellCostService {
                 }
             }
             case PayManaCost cost -> {
-                ManaPool pool = gameData.playerManaPools.get(playerId);
-                boolean canPayMana = withoutManaCost
-                        ? pool != null && new ManaCost(cost.manaCost()).canPay(pool, ManaSpendRules.contextFor(
-                        manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card)), 0)
-                        : canAffordManaOption(gameData, playerId, card, cost.manaCost());
-                if (!canPayMana) {
+                if (!canAffordManaOption(gameData, playerId, card, cost.manaCost(), pool, withoutManaCost)) {
                     return false;
                 }
             }
@@ -1177,7 +1190,7 @@ public class AdditionalSpellCostService {
                             && predicateEvaluationService.matchesCardPredicate(candidate,
                                     new CardSubtypePredicate(cost.subtype()), candidate.getId(), gameData));
                     if (!canBehold && !canAffordManaOption(gameData, playerId, card,
-                            cost.alternativeManaCost())) return false;
+                            cost.alternativeManaCost(), pool, withoutManaCost)) return false;
                 }
                 if (includeFlashbackOnlyCosts && !cost.optional() && !cost.chosenCreatureType()) {
                     long matchingPermanents = battlefield.stream()
@@ -1210,8 +1223,8 @@ public class AdditionalSpellCostService {
 
     /**
      * Hand indices (as the caller/UI sees them, with the spell still in hand) whose card can pay
-     * the spell's "discard a card" additional cast cost (plain discard, or the discard option of
-     * discard-or-pay-mana). Returns {@code null} when the card has no such cost, an empty list when
+     * the spell's "discard a card" or "reveal a card from your hand" additional cast cost (alone, or as an
+     * alternative of an "[A] or [B]" one). Returns {@code null} when the card has no such cost, an empty list when
      * the cost exists but is unpayable via discard (the discard alternative of an "[A] or [B]" cost included). Any card
      * other than the spell itself that
      * matches the cost's predicate qualifies (CR 601.2b — the spell is on the stack when costs are
@@ -1228,10 +1241,11 @@ public class AdditionalSpellCostService {
         if (discardAlternative != null) {
             return discardCostIndices(gameData, playerId, card, discardAlternative);
         }
-        if (costs.revealCardCost() != null) {
-            return revealCardIndices(gameData, playerId, card, costs.revealCardCost());
-        }
-        return null;
+        RevealCardFromHandCost reveal = costs.revealCardCost() != null || costs.anyOfCost() == null
+                ? costs.revealCardCost()
+                : costs.anyOfCost().alternatives().stream().filter(RevealCardFromHandCost.class::isInstance)
+                        .map(RevealCardFromHandCost.class::cast).findFirst().orElse(null);
+        return reveal == null ? null : revealCardIndices(gameData, playerId, card, reveal);
     }
 
     private List<Integer> revealCardIndices(GameData gameData, UUID playerId, Card card,
@@ -1902,11 +1916,6 @@ public class AdditionalSpellCostService {
         return canAffordManaOption(gameData, playerId, card, alternative.manaCost(), pool);
     }
 
-    private boolean canAffordManaOption(GameData gameData, UUID playerId, Card card, String optionManaCost) {
-        return canAffordManaOption(gameData, playerId, card, optionManaCost,
-                gameData.playerManaPools.get(playerId));
-    }
-
     /**
      * The life-or-mana costs of one cast ({@link AnyOfCost#isLifeOrMana}): the spell's own ("pay 5 life or pay {2}")
      * and the ones a permanent adds ({@code PayLifeToReduceColoredCastCostEffect}: its life or the colored mana it would
@@ -2396,7 +2405,7 @@ public class AdditionalSpellCostService {
      * of their graveyard or hand, without the card cast, {@code castCardId}, which is out of its zone as the cast pays
      * (CR 601.2a): the graveyard cards of an exile's type and filter, or that may be collected as evidence
      * (CR 701.59a), every graveyard card for a forage (CR 701.61a), the hand cards a discard's or a hand exile's
-     * filter matches, the hand cards of a behold's subtype (CR 701.4a), and the creature cards a cost may reveal
+     * filter matches, the hand cards of a behold's subtype (CR 701.4a) or a reveal's filter, and the creature cards a cost may reveal
      * instead of choosing a creature. Empty for any other cost.
      */
     public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost) {
@@ -2417,6 +2426,7 @@ public class AdditionalSpellCostService {
                             new CardSubtypePredicate(behold.subtype()), card.getId(), gameData)).toList();
             case ChooseCreatureOrRevealCreatureCardCost ignored -> hand.stream().filter(notCast)
                     .filter(card -> card.hasType(CardType.CREATURE)).toList();
+            case RevealCardFromHandCost reveal -> handMatching(gameData, hand, notCast, reveal.predicate());
             default -> List.of();
         };
     }

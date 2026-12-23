@@ -367,7 +367,7 @@ public class CastLegality {
                 ways.put(CastOption.Face.SECOND_ADVENTURE, Way.CAST);
             }
         }
-        if (!ways.isEmpty() && !discardCostPayable(gameData, playerId, effective)) {
+        if (!ways.isEmpty() && !discardCostPayable(gameData, playerId, effective, pool)) {
             return Map.of();
         }
         return ways;
@@ -377,10 +377,10 @@ public class CastLegality {
      * Whether {@code card}'s "discard a card" additional cost, if it has one, has another card to discard or an
      * alternative that is payable (Lightning Axe's mana) (CR 601.2b).
      */
-    private boolean discardCostPayable(GameData gameData, UUID playerId, Card card) {
+    private boolean discardCostPayable(GameData gameData, UUID playerId, Card card, ManaPool pool) {
         List<Integer> discardable = castingCostService.validDiscardCostIndices(gameData, playerId, card);
         return discardable == null || !discardable.isEmpty()
-                || castingCostService.canPayAdditionalSpellCosts(gameData, playerId, card);
+                || castingCostService.canPayAdditionalSpellCosts(gameData, playerId, card, pool);
     }
 
     /**
@@ -440,8 +440,8 @@ public class CastLegality {
     /**
      * How {@code candidate}, one face exactly as given, may be used now: a land face played as a land
      * ({@link LandPlayLegality}) or cast as a spell, a spell face cast when it may be cast now, some legal set of
-     * targets exists, and its additional costs that need graveyard cards can be
-     * paid.
+     * targets exists, and its additional costs that need graveyard cards, or
+     * that mana may pay instead, can be paid.
      */
     private Way faceWay(GameData gameData, CastCandidate candidate, ManaPool pool, int extraConvokeMana,
                         int additionalGenericCost, SpellPlayabilityContext ctx) {
@@ -459,7 +459,7 @@ public class CastLegality {
         }
         return castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)
                 && targetsAvailable(gameData, candidate, pool, additionalGenericCost)
-                && additionalCostsPayable(gameData, candidate, pool)
+                && additionalCostsPayable(gameData, candidate, pool, extraConvokeMana == 0)
                 ? Way.CAST : Way.NONE;
     }
 
@@ -514,10 +514,11 @@ public class CastLegality {
     }
 
     /**
-     * Whether {@code candidate}'s additional costs that need cards in its caster's graveyard can be paid (CR 601.2b):
-     * an exact number of cards to exile from there, or exiling them or paying mana instead.
+     * Whether {@code candidate}'s additional costs that need cards in its caster's graveyard, and those its caster may
+     * pay mana for instead ("[A] or pay {N}"), can be paid (CR 601.2b).
      */
-    private boolean additionalCostsPayable(GameData gameData, CastCandidate candidate, ManaPool pool) {
+    private boolean additionalCostsPayable(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                           boolean manaCostFromPool) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         // MTG rule 601.2b: can't cast if additional cost requiring N graveyard cards can't be paid
@@ -538,33 +539,38 @@ public class CastLegality {
             }
         }
 
-        // "Exile N cards from your graveyard or pay {m}": the mana alternative is checked against this pool.
-        AnyOfCost exileOrPayCost = card.getCastingCosts().stream()
-                .filter(AnyOfCost.class::isInstance).map(AnyOfCost.class::cast)
-                .filter(cost -> cost.alternatives().stream().anyMatch(alternative ->
-                        alternative instanceof ExileCardsFromGraveyardCost exile && exile.exactFromYourGraveyard())
-                        && cost.alternatives().stream().anyMatch(PayManaCost.class::isInstance))
-                .findFirst().orElse(null);
-        if (exileOrPayCost != null) {
-            ExileCardsFromGraveyardCost exileAlternative = exileOrPayCost.alternatives().stream()
-                    .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                    .map(ExileCardsFromGraveyardCost.class::cast)
-                    .filter(ExileCardsFromGraveyardCost::exactFromYourGraveyard).findFirst().orElseThrow();
-            PayManaCost manaAlternative = exileOrPayCost.alternatives().stream()
-                    .filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast).findFirst().orElseThrow();
-            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-            long matchingCount = graveyard.stream()
-                    .filter(c -> (exileAlternative.requiredType() == null || c.hasType(exileAlternative.requiredType()))
-                            && (exileAlternative.predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(c, exileAlternative.predicate(), null, gameData)))
-                    .count();
-            if (matchingCount < exileAlternative.count()
-                    && !castingCostService.canPayManaAlternative(gameData, playerId, card, manaAlternative, pool)) {
-                return false;
-            }
-        }
+        return card.getCastingCosts().stream().allMatch(cost ->
+                payableWithMana(gameData, candidate, cost, pool, manaCostFromPool));
+    }
 
-        return true;
+    /**
+     * Whether {@code cost}, when mana may pay it instead of what else it asks ("[A] or pay {N}", "behold a [subtype] or
+     * pay {N}"), can be paid either way, the mana together with the spell's mana cost from {@code pool} (CR 118.3,
+     * 601.2f); any other cost counts as payable. A spell whose mana cost isn't all paid from the pool ({@code
+     * manaCostFromPool}), or that an alternative cost may be paid for, is judged as it is cast.
+     */
+    private boolean payableWithMana(GameData gameData, CastCandidate candidate, CostEffect cost, ManaPool pool,
+                                    boolean manaCostFromPool) {
+        UUID playerId = candidate.playerId();
+        Card card = candidate.face();
+        PayManaCost mana = switch (cost) {
+            case AnyOfCost anyOf when !anyOf.isLifeOrMana() -> anyOf.alternatives().stream()
+                    .filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast).findFirst().orElse(null);
+            case BeholdCost behold when behold.alternativeManaCost() != null ->
+                    new PayManaCost(behold.alternativeManaCost());
+            default -> null;
+        };
+        if (mana == null || !manaCostFromPool
+                || castingCostService.canPayManaAlternative(gameData, playerId, card, mana, pool)) {
+            return true;
+        }
+        boolean payableOtherwise = cost instanceof AnyOfCost anyOf
+                ? anyOf.alternatives().stream().filter(side -> !(side instanceof PayManaCost))
+                .anyMatch(side -> castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, side))
+                : castingCostService.canPayAdditionalSpellCost(gameData, playerId, card, cost);
+        return payableOtherwise
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+                || !gameQueryService.handAlternativeCosts(gameData, playerId, card, null).isEmpty();
     }
 
     /** {@code playerId}'s payment from {@code pool} for casting {@code card}: the restricted mana units it meets. */
@@ -1943,7 +1949,8 @@ public class CastLegality {
                 && libraryTopRouteAffordable(gameData, playerId, topCard, face, faceDown, freePlay, lifePermission,
                 costPermission, flashGrant, pool, ctx)
                 && targetsAvailable(gameData, candidate, pool, 0)
-                && (faceDown || additionalCostsPayable(gameData, candidate, pool));
+                && (faceDown || additionalCostsPayable(gameData, candidate, pool,
+                !freePlay && !lifePermission));
     }
 
     /**

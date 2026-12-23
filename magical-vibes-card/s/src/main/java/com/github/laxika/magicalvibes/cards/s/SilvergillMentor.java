@@ -4,12 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,9 +18,7 @@ public class SilvergillMentor extends Card {
 
     public SilvergillMentor() {
         // As an additional cost to cast this spell, behold a Merfolk or pay {2}.
-        addStaticEffect(new ConditionalEffect(
-                new NotCondition(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.MERFOLK))),
-                new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.MERFOLK, true)));
+        addCastingCost(BeholdCost.orPayMana(CardSubtype.MERFOLK, "{2}"));
 
         // When this creature enters, create a 1/1 white and blue Merfolk creature token.
         addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenEffect(

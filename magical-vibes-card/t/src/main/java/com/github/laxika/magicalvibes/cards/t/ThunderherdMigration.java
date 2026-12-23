@@ -4,9 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 
 @CardRegistration(set = "RIX", collectorNumber = "149")
 @CardRegistration(set = "GN2", collectorNumber = "52")
@@ -14,7 +17,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 public class ThunderherdMigration extends Card {
 
     public ThunderherdMigration() {
-        addStaticEffect(new IncreaseOwnCastCostUnlessRevealSubtypeEffect(1, CardSubtype.DINOSAUR));
+        addCastingCost(AnyOfCost.of(
+                new RevealCardFromHandCost(new CardSubtypePredicate(CardSubtype.DINOSAUR), "Dinosaur"), new PayManaCost("{1}")));
         addSpellEffect(new SearchLibraryEffect(CardPredicateUtils.basicLand(), LibrarySearchDestination.BATTLEFIELD_TAPPED));
     }
 }

@@ -60,7 +60,8 @@ class ThunderherdMigrationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         setupLibrary();
 
-        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.castWithReveal(player1, 0, 1);
+        harness.passBothPriorities();
 
         chooseFirstBasicLand();
 
@@ -90,7 +91,7 @@ class ThunderherdMigrationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castSorcery(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals")
                 && entry.plainText().contains("Colossal Dreadmaw"));

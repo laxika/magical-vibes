@@ -1,13 +1,11 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
@@ -651,28 +649,33 @@ class CastCostsTest {
     }
 
     @Test
-    @DisplayName("A \"behold a [subtype] or pay {N}\" cost whose caster names the object is listed after the own costs")
-    void beholdInsteadOfManaListedAfterTheOwnCosts() {
+    @DisplayName("A \"behold a [subtype] or pay {N}\" cost names a permanent or hand card, or none")
+    void beholdInsteadOfManaPart() {
         card.addCastingCost(new DiscardCardTypeCost(null, null));
-        card.addStaticEffect(new ConditionalEffect(new NotCondition(new ControlsPermanent(
-                new PermanentHasSubtypePredicate(CardSubtype.MERFOLK))),
-                new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.MERFOLK, true)));
+        card.addCastingCost(BeholdCost.orPayMana(CardSubtype.MERFOLK, "{2}"));
 
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card, NO_CHOICES))
                 .last().satisfies(part -> {
                     assertThat(part.key()).isEqualTo(CostKey.additional(1));
                     assertThat(part.action()).isEqualTo(CostAction.BEHOLD);
-                    assertThat(part.permanents()).isEqualTo(Takes.ONE);
-                    assertThat(part.handCards()).isEqualTo(Takes.ONE);
+                    assertThat(part.permanents()).isEqualTo(Takes.ANY);
+                    assertThat(part.handCards()).isEqualTo(Takes.ANY);
                 });
     }
 
     @Test
-    @DisplayName("A \"behold a [subtype] or pay {N}\" cost that reveals on its own takes no object")
-    void automaticBeholdListsNoPart() {
-        card.addStaticEffect(new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.ELF));
+    @DisplayName("A \"reveal a [subtype] card or pay {N}\" cost lists a side that reveals a hand card and one of mana")
+    void revealOrPayManaListsBothSides() {
+        card.addCastingCost(AnyOfCost.of(new RevealCardFromHandCost(new CardSubtypePredicate(CardSubtype.ELF), "Elf"),
+                new PayManaCost("{3}")));
 
-        assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card, NO_CHOICES)).isEmpty();
+        assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card, NO_CHOICES))
+                .satisfiesExactly(reveal -> {
+                    assertThat(reveal.key()).isEqualTo(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0));
+                    assertThat(reveal.action()).isEqualTo(CostAction.REVEAL);
+                    assertThat(reveal.label()).isEqualTo("Reveal an Elf card from your hand");
+                    assertThat(reveal.handCards()).isEqualTo(Takes.ONE);
+                }, mana -> assertThat(mana.action()).isEqualTo(CostAction.PAY_MANA));
     }
 
     @Test

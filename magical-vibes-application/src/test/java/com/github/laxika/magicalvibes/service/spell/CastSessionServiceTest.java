@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MudbuttonCursetosser;
+import com.github.laxika.magicalvibes.cards.w.WrensRunVanquisher;
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DemonicCollusion;
@@ -2673,6 +2676,63 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, target.getId());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(exhale));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("\"Reveal an Elf card or pay {3}\" reveals the only Elf unasked when the mana can't be paid")
+        void revealIsForcedWithoutTheMana() {
+            Card vanquisher = exiled(new WrensRunVanquisher());
+            Card elf = new LlanowarElves();
+            harness.setHand(player1, List.of(elf));
+
+            cast(vanquisher, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(vanquisher));
+            assertThat(gd.playerHands.get(player1.getId())).contains(elf);
+            assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals Llanowar Elves"));
+        }
+
+        @Test
+        @DisplayName("\"Reveal an Elf card or pay {3}\" lets a caster who holds an Elf pay the mana and keep it hidden")
+        void manaMayBePaidThoughAnElfIsHeld() {
+            Card vanquisher = exiled(new WrensRunVanquisher());
+            harness.setHand(player1, List.of(new LlanowarElves()));
+            harness.addMana(player1, ManaColor.GREEN, 3);
+
+            cast(vanquisher, FOR_MANA_COST.forGeneric(0));
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Reveal an Elf card from your hand", "Pay {3}");
+            harness.handleListChoice(player1, "Pay {3}");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(vanquisher));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("reveals"));
+        }
+
+        @Test
+        @DisplayName("\"Reveal an Elf card or pay {3}\" asks which of two Elves to reveal")
+        void revealAsksWhichCard() {
+            Card vanquisher = exiled(new WrensRunVanquisher());
+            harness.setHand(player1, List.of(new LlanowarElves(), new LlanowarElves(), new Shock()));
+
+            cast(vanquisher, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.activeInteraction()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("\"Behold a Goblin or pay {2}\" lets a caster who controls a Goblin pay the mana instead")
+        void manaMayBePaidThoughAGoblinIsControlled() {
+            Card cursetosser = exiled(new MudbuttonCursetosser());
+            harness.addToBattlefield(player1, new MudbuttonCursetosser());
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            cast(cursetosser, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(cursetosser));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         }
 

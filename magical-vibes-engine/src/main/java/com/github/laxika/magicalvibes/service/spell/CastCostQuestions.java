@@ -245,7 +245,7 @@ public class CastCostQuestions {
      * cards; X of them, X announced by now (CR 107.3a); any number up to its bound, at least as many as its caster's
      * mana leaves unpaid at the reduction each gives (CR 601.2h); evidence of the total mana value it names, or of its
      * targets' (CR 701.59a), which optional evidence may decline; N or X hand cards to discard, a random discard naming
-     * none; any number of hand cards to exile, at least as many as the mana leaves unpaid. A graveyard cost that
+     * none; any number of hand cards to exile, at least as many as the mana leaves unpaid; a card revealed. A graveyard cost that
      * applies only to a cast from a graveyard applies to no other.
      */
     public CostCandidates cardCost(GameData gameData, UUID playerId, Cast cast, CostKey key, CostAction action,
@@ -296,6 +296,7 @@ public class CastCostQuestions {
                                 + " cards to exile from your hand, each reducing the cost by {"
                                 + exile.genericReductionPerCard() + "}" + to);
             }
+            case RevealCardFromHandCost reveal -> reveal(gameData, playerId, cast.face(), key, reveal);
             default -> null;
         };
     }

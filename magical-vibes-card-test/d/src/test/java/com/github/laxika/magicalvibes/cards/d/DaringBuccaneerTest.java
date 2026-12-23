@@ -46,7 +46,7 @@ class DaringBuccaneerTest extends BaseCardTest {
         harness.setHand(player1, List.of(buccaneer, pirateInHand));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Daring Buccaneer");
@@ -59,7 +59,7 @@ class DaringBuccaneerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DaringBuccaneer(), new SailorOfMeans()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(gameLogContains("reveals Sailor of Means")).isTrue();
         harness.assertInHand(player1, "Sailor of Means");
@@ -94,7 +94,7 @@ class DaringBuccaneerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DaringBuccaneer(), revealed));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Daring Buccaneer");

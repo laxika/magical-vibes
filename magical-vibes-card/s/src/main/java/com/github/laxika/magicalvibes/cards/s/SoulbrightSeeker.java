@@ -6,15 +6,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.NthAbilityResolutionThisTurn;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -23,9 +20,7 @@ import java.util.List;
 public class SoulbrightSeeker extends Card {
 
     public SoulbrightSeeker() {
-        addStaticEffect(new ConditionalEffect(
-                new NotCondition(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ELEMENTAL))),
-                new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.ELEMENTAL)));
+        addCastingCost(BeholdCost.orPayMana(CardSubtype.ELEMENTAL, "{2}"));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

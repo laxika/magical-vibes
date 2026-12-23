@@ -40,6 +40,8 @@ public record AdditionalCostAlternativeView(Kind kind, String label, boolean pay
         /** The permanents tapped. */
         TAP,
         /** The graveyard cards exiled. */
-        EXILE_FROM_GRAVEYARD
+        EXILE_FROM_GRAVEYARD,
+        /** One hand card to reveal. */
+        REVEAL
     }
 }

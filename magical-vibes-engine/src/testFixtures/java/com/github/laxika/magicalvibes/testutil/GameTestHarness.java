@@ -1443,6 +1443,17 @@ public class GameTestHarness {
                         null, listOf(beholdHandCardIndex), null)).build());
     }
 
+    /**
+     * Casts an untargeted card from hand, revealing the hand card at {@code revealHandCardIndex} for its "reveal a card
+     * from your hand" additional cost, rather than what the cost asks instead.
+     */
+    public void castWithReveal(Player player, int cardIndex, int revealHandCardIndex) {
+        ensurePriority(player);
+        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
+                .pay(ownCost(player, cardIndex, CastCosts.AdditionalSlot.HAND_CARD,
+                        null, listOf(revealHandCardIndex), null)).build());
+    }
+
     public void castCreatureWithChosenType(Player player, int cardIndex, CardSubtype chosenSubtype) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)

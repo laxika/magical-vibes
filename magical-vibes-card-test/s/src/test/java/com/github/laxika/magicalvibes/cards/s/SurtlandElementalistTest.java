@@ -54,7 +54,7 @@ class SurtlandElementalistTest extends BaseCardTest {
         harness.setHand(player1, List.of(elementalist, giant));
         harness.addMana(player1, ManaColor.BLUE, 7);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();

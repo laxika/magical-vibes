@@ -13,8 +13,8 @@ import java.util.UUID;
  * @param label                the option's text ("Sacrifice a creature", "Pay {3}")
  * @param payable              whether the caster could pay it now (CR 118.3)
  * @param permanentIds         the permanents that can pay a sacrifice, counters or tap alternative; empty otherwise
- * @param handCardIndices      the hand indices (the spell still in hand) of the cards a discard alternative can
- *                             discard; empty otherwise
+ * @param handCardIndices      the hand indices (the spell still in hand) of the cards a discard or reveal alternative can
+ *                             take; empty otherwise
  * @param graveyardCardIndices the graveyard indices of the cards a graveyard exile alternative can exile; empty
  *                             otherwise
  * @param count                how many permanents or cards the alternative takes; 0 for mana and life
@@ -45,7 +45,9 @@ public record CastCostAlternative(Kind kind, String label, boolean payable, List
         /** {@code count} untapped permanents. */
         TAP,
         /** {@code count} graveyard cards. */
-        EXILE_FROM_GRAVEYARD
+        EXILE_FROM_GRAVEYARD,
+        /** One hand card, which stays in hand. */
+        REVEAL
     }
 
     public CastCostAlternative {

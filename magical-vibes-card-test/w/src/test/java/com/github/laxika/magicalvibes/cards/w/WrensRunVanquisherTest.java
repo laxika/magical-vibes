@@ -50,7 +50,7 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.setHand(player1, List.of(vanquisher, elfInHand));
         harness.addMana(player1, ManaColor.GREEN, 2); // {1}{G} only
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
@@ -68,7 +68,7 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.clearMessages();
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(harness.getConn2().getMessagesContaining("REVEAL_HAND"))
                 .anyMatch(message -> message.contains(elf.getId().toString()));
@@ -80,7 +80,7 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WrensRunVanquisher(), elf));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Wren's Run Vanquisher");
@@ -92,7 +92,7 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WrensRunVanquisher(), new OakenBrawler()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -121,7 +121,7 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WrensRunVanquisher(), new ElvishEulogist()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -137,5 +137,29 @@ class WrensRunVanquisherTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Oaken Brawler");
         harness.assertNotOnBattlefield(player2, "Oaken Brawler");
         harness.assertOnBattlefield(player1, "Wren's Run Vanquisher");
+    }
+
+    @Test
+    @DisplayName("A caster who holds an Elf may pay the {3} and not reveal it")
+    void payingInsteadOfRevealingKeepsTheElfHidden() {
+        harness.setHand(player1, List.of(new WrensRunVanquisher(), new ElvishEulogist()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("reveals"));
+    }
+
+    @Test
+    @DisplayName("It can be cast with {1}{G} only when an Elf can be revealed")
+    void playableForTheReducedPriceOnlyWithAnElf() {
+        harness.setHand(player1, List.of(new WrensRunVanquisher(), new ElvishEulogist()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.ensurePriority(player1);
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).contains(0);
+
+        harness.setHand(player1, List.of(new WrensRunVanquisher(), new OakenBrawler()));
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
     }
 }

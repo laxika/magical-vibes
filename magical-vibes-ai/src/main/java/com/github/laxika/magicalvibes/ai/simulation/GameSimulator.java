@@ -564,7 +564,7 @@ public class GameSimulator {
                 continue;
             }
             // Non-mana additional costs (sacrifice / graveyard-exile) must be payable.
-            if (!castingCostService.canPayAdditionalSpellCosts(gd, playerId, card)) {
+            if (!castingCostService.canPayAdditionalSpellCosts(gd, playerId, card, virtualPool)) {
                 continue;
             }
             // Policy: an extra-combat spell that grants no additional attacks (no
@@ -948,7 +948,7 @@ public class GameSimulator {
                         new ManaPaidFor.Spell(card));
                 if (!cost.canPay(virtualPool, context, 0)) continue;
                 if (card.isRequiresBasicLandMana() && !cost.canPayBasicLandOnly(virtualPool, context, 0, 0)) continue;
-                if (!castingCostService.canPayAdditionalSpellCosts(gd, opponentId, card)) continue;
+                if (!castingCostService.canPayAdditionalSpellCosts(gd, opponentId, card, virtualPool)) continue;
                 if (bestCard == null || gd.manaValueOf(card) > gd.manaValueOf(bestCard)) {
                     bestIndex = i;
                     bestCard = card;

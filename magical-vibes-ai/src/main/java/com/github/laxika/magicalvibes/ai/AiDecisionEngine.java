@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.PrototypeCast;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
@@ -2661,7 +2663,7 @@ public abstract class AiDecisionEngine {
         }
         // Non-mana additional costs (sacrifice / graveyard-exile) — the engine's single
         // satisfiability query, shared with the MCTS simulator so the two can never disagree.
-        if (!castingCostService.canPayAdditionalSpellCosts(gameData, aiPlayer.getId(), card)) {
+        if (!castingCostService.canPayAdditionalSpellCosts(gameData, aiPlayer.getId(), card, virtualPool)) {
             return false;
         }
         // For X spells that exile creatures from graveyard, ensure at least 1 creature exists
@@ -2933,7 +2935,7 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Chooses a hand card for a spell's single discard additional cost — the one {@link #costPlanner} values least
+     * Chooses a hand card for a spell's single discard or reveal additional cost — the one {@link #costPlanner} values least
      * among the engine's candidates — or for a supported alternate hand casting cost. Returns null when neither route
      * is available.
      */
@@ -2946,7 +2948,8 @@ public abstract class AiDecisionEngine {
         List<Integer> valid = castingCostService.validDiscardCostIndices(gameData, aiPlayer.getId(), card);
         if (valid != null) {
             List<Integer> chosen = valid.isEmpty() ? null : planCostCardIndices(gameData, card, xValue,
-                    (part, cost) -> part.action() == CostAction.DISCARD && part.maximum() == 1, part -> part);
+                    (part, cost) -> (part.action() == CostAction.DISCARD || part.action() == CostAction.REVEAL)
+                            && part.maximum() == 1, part -> part);
             return chosen == null || chosen.isEmpty() ? null : chosen.getFirst();
         }
         if (!shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
@@ -2985,14 +2988,21 @@ public abstract class AiDecisionEngine {
 
     /**
      * Selects the object {@code card}'s behold-and-exile cost ({@link BeholdAndExileCost}) or "choose a creature you
-     * control or reveal a creature card from your hand" cost takes: the one {@link #costPlanner} picks among the
-     * engine's candidates. Returns an empty selection when the card has no such cost, or null when it cannot be paid.
+     * control or reveal a creature card from your hand" cost takes, or beholds for a "behold a [subtype] or pay {N}"
+     * one: the one {@link #costPlanner} picks among the engine's candidates. Returns an empty selection when the card
+     * has no such cost, or mana pays it instead ({@link #additionalManaSide}), or null when it cannot be paid.
      */
     protected BeholdSelection selectBeholdCost(GameData gameData, Card card) {
         if (card.getCastingCosts().stream().noneMatch(AiDecisionEngine::beholds)) {
             return new BeholdSelection(null, null);
         }
         CostCandidates part = costCandidatesFor(gameData, card, AiDecisionEngine::beholds);
+        if (card.getCastingCosts().stream().anyMatch(AiDecisionEngine::beholdsInsteadOfMana)) {
+            if (part == null || part.available() == 0) {
+                return new BeholdSelection(null, null);
+            }
+            part = taking(part, 1);
+        }
         List<UUID> chosen = part == null ? null : costPlanner().choose(gameData, aiPlayer.getId(), card, part);
         if (chosen == null || chosen.isEmpty()) {
             return null;
@@ -3011,7 +3021,13 @@ public abstract class AiDecisionEngine {
     }
 
     private static boolean beholds(Object cost) {
-        return cost instanceof BeholdAndExileCost || cost instanceof ChooseCreatureOrRevealCreatureCardCost;
+        return cost instanceof BeholdAndExileCost || cost instanceof ChooseCreatureOrRevealCreatureCardCost
+                || beholdsInsteadOfMana(cost);
+    }
+
+    /** Whether {@code cost} is "behold a [subtype] or pay {N}". */
+    private static boolean beholdsInsteadOfMana(Object cost) {
+        return cost instanceof BeholdCost behold && behold.alternativeManaCost() != null;
     }
 
     /**
@@ -3039,7 +3055,9 @@ public abstract class AiDecisionEngine {
 
         /** The behold payment naming this selection's permanent and hand card, keyed to the behold part of {@code parts}. */
         CostPayment payment(List<CastCosts.PayableCost> parts) {
-            return CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.BEHOLD,
+            CastCosts.AdditionalSlot slot = CastCosts.additionalKey(parts, CastCosts.AdditionalSlot.BEHOLD) != null
+                    ? CastCosts.AdditionalSlot.BEHOLD : CastCosts.AdditionalSlot.BEHOLD_SELECTION;
+            return CastCosts.additionalPayment(parts, slot,
                     permanentId == null ? List.of() : List.of(permanentId),
                     handCardIndex == null ? List.of() : List.of(handCardIndex), List.of());
         }
@@ -4421,17 +4439,42 @@ public abstract class AiDecisionEngine {
 
     /**
      * Returns the full mana cost of the selected modal cast, including any spree or tiered mode
-     * costs — both are additional costs the engine adds to the spell's total cost (CR 702.172a,
+     * costs and the mana side of an additional cost ({@link #additionalManaSide}) — all are additional costs the engine adds to the spell's total cost (CR 702.172a,
      * CR 702.183a), so leaving one out under-taps and gets the cast refused.
      */
     protected String manaCostForSpell(GameData gameData, Card card, Integer modeEncoding) {
         String selectedModeManaCost = selectedModalManaCost(card, modeEncoding);
         String baseManaCost = selectedModeManaCost != null ? selectedModeManaCost : gameData.baseManaCostOf(card);
-        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding);
+        String additionalModeManaCost = selectedAdditionalModeManaCost(card, modeEncoding)
+                + additionalManaSide(gameData, card);
         if (baseManaCost == null) {
             return additionalModeManaCost.isEmpty() ? null : additionalModeManaCost;
         }
         return baseManaCost + additionalModeManaCost;
+    }
+
+    /**
+     * The mana the AI pays for {@code card}'s additional costs that mana may pay instead of what else they ask ("[A] or
+     * pay {N}", "behold a [subtype] or pay {N}"): that of each cost no other way of which it could pay now, as it names
+     * the other way whenever it can (CR 601.2b), but never pays life where mana would do. "" when there is none.
+     */
+    private String additionalManaSide(GameData gameData, Card card) {
+        StringBuilder mana = new StringBuilder();
+        for (CostEffect cost : card.getCastingCosts()) {
+            if (beholdsInsteadOfMana(cost)) {
+                CostCandidates part = costCandidatesFor(gameData, card, cost::equals);
+                if (part == null || part.available() == 0) {
+                    mana.append(((BeholdCost) cost).alternativeManaCost());
+                }
+            } else if (cost instanceof AnyOfCost anyOf && anyOf.alternatives().stream()
+                    .filter(side -> !(side instanceof PayManaCost) && !(side instanceof PayLifeCost))
+                    .noneMatch(side -> castingCostService.canPayAdditionalSpellCost(
+                            gameData, aiPlayer.getId(), card, side))) {
+                anyOf.alternatives().stream().filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast)
+                        .findFirst().ifPresent(side -> mana.append(side.manaCost()));
+            }
+        }
+        return mana.toString();
     }
 
     /**

@@ -45,7 +45,7 @@ class FlamekinBladewhirlTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.clearMessages();
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(harness.getConn2().getMessagesContaining("REVEAL_HAND"))
                 .anyMatch(message -> message.contains(elementalInHand.getId().toString()));
@@ -76,7 +76,7 @@ class FlamekinBladewhirlTest extends BaseCardTest {
         harness.setHand(player1, List.of(bladewhirl, elementalInHand));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();

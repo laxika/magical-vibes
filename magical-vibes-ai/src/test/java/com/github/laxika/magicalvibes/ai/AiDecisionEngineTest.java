@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.g.GoldmeadowStalwart;
+import com.github.laxika.magicalvibes.cards.k.KinsbaileAspirant;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -3271,6 +3273,48 @@ class AiDecisionEngineTest {
             assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard()).isSameAs(bears);
+        }
+
+        @Test
+        @CardUsed({GoldmeadowStalwart.class, Plains.class})
+        @DisplayName("Taps for the {3} of \"reveal a Kithkin card or pay {3}\" when it holds no other Kithkin")
+        void paysTheManaOfARevealOrPayCost() {
+            giveAiPriority();
+            harness.setHand(aiPlayer, List.of(new GoldmeadowStalwart()));
+            for (int i = 0; i < 4; i++) {
+                addUntappedLand(aiPlayer, Plains.class);
+            }
+
+            assertThat(ai.executeSpellCast(gd, ai.buildSpellCastingPlan(gd, 0, null, false), "AI (test)")).isTrue();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @CardUsed({GoldmeadowStalwart.class, Plains.class})
+        @DisplayName("Reveals a Kithkin card it holds rather than paying the {3}")
+        void revealsRatherThanPays() {
+            giveAiPriority();
+            harness.setHand(aiPlayer, List.of(new GoldmeadowStalwart(), new GoldmeadowStalwart()));
+            addUntappedLand(aiPlayer, Plains.class);
+
+            assertThat(ai.executeSpellCast(gd, ai.buildSpellCastingPlan(gd, 0, null, false), "AI (test)")).isTrue();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @CardUsed({KinsbaileAspirant.class, Plains.class})
+        @DisplayName("Beholds a Kithkin it controls rather than paying the {2}, and pays it without one")
+        void beholdsRatherThanPays() {
+            giveAiPriority();
+            harness.setHand(aiPlayer, List.of(new KinsbaileAspirant()));
+            addUntappedLand(aiPlayer, Plains.class);
+            assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).satisfies(plan ->
+                    assertThat(plan == null || !ai.planCastPayment(gd, plan).payable()).isTrue());
+
+            harness.addToBattlefield(aiPlayer, new KinsbaileAspirant());
+            assertThat(ai.executeSpellCast(gd, ai.buildSpellCastingPlan(gd, 0, null, false), "AI (test)")).isTrue();
+            assertThat(gd.stack).hasSize(1);
         }
 
         @Test

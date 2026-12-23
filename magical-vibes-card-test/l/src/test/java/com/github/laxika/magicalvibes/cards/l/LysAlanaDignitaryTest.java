@@ -32,7 +32,7 @@ class LysAlanaDignitaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(dignitary));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castCreatureWithBeholdPermanent(player1, 0, harness.getPermanentId(player1, "Lys Alana Dignitary"));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -46,7 +46,7 @@ class LysAlanaDignitaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(dignitary, elf));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castCreatureWithBeholdHandCard(player1, 0, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

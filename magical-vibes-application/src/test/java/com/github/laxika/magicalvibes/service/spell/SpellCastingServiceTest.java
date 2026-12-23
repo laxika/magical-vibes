@@ -472,8 +472,8 @@ class SpellCastingServiceTest {
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
-                new SpellCastFinalizer(gameQueryService, predicateEvaluationService, conditionEvaluationService,
-                        gameLogService, cardRevealService, spellEvents, targetTriggers),
+                new SpellCastFinalizer(gameQueryService, predicateEvaluationService,
+                        gameLogService, spellEvents, targetTriggers),
                 playerInputService);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService", departureService);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentSacrificePaymentSupport",

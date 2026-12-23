@@ -14,16 +14,10 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordsToKickedSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
-import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsModifiedPredicate;
-import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -44,7 +38,7 @@ import java.util.UUID;
  *   whether it was cast during its caster's main phase and whether its caster controlled a Dragon, Faerie, Mount or
  *   modified creature as it was cast;</li>
  *   <li>charges the commander tax of a spell cast from the command zone (CR 903.8);</li>
- *   <li>records the cast and logs it, with the card a reveal-or-pay cost revealed;</li>
+ *   <li>records the cast and logs it;</li>
  *   <li>emits the cast event ({@link SpellEvents#cast}), which triggers the spell-cast abilities, and the
  *   becomes-the-target event of the targets it chose (CR 601.2c);</li>
  *   <li>puts the triggers its costs and its mana abilities held onto the stack above it.</li>
@@ -60,9 +54,7 @@ public class SpellCastFinalizer {
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
-    private final CardRevealService cardRevealService;
     private final SpellEvents spellEvents;
     private final TargetTriggers targetTriggers;
 
@@ -82,27 +74,23 @@ public class SpellCastFinalizer {
      *                          library, exile, the battlefield or outside the game when it was cast from there
      * @param exiledFrom        its exile entry as it left exile, naming the permanent and copy effect it was exiled
      *                          with, or {@code null} for the one the cast recorded as it began, if any
-     * @param beholdRevealedCard the hand card the cast chose to reveal for the spell's explicit "costs {N} more unless
-     *                          you reveal a [subtype] card" cost, revealed now, or {@code null} when it chose none
      */
     public record BecomesCast(UUID casterId, Card card, StackEntry entry, Zone castZone, boolean castModalBackFace,
-                              GameLogEntry log, ExiledCardEntry exiledFrom, Card beholdRevealedCard) {
+                              GameLogEntry log, ExiledCardEntry exiledFrom) {
 
         /** {@code entry}, cast by its controller from {@code castZone}, becomes cast. */
         public static BecomesCast of(StackEntry entry, Zone castZone) {
-            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, false, null, null, null);
+            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, false, null, null);
         }
 
         /** This cast, writing {@code castLog} instead of the default log line. */
         public BecomesCast logged(GameLogEntry castLog) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, castLog, exiledFrom,
-                    beholdRevealedCard);
+            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, castLog, exiledFrom);
         }
 
         /** This cast, of a card that left exile as {@code exiledEntry}. */
         public BecomesCast exiledFrom(ExiledCardEntry exiledEntry) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, log, exiledEntry,
-                    beholdRevealedCard);
+            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, log, exiledEntry);
         }
     }
 
@@ -183,9 +171,6 @@ public class SpellCastFinalizer {
         }
 
         String playerName = gameData.playerIdToName.get(playerId);
-        revealForRevealOrPayCosts(gameData, playerId, playerName, card, castCharacteristics,
-                cast.beholdRevealedCard());
-
         gameLogService.append(gameData, cast.log() != null ? cast.log() : GameLog.builder()
                 .text(playerName + " casts ")
                 .card(castCharacteristics)
@@ -270,39 +255,6 @@ public class SpellCastFinalizer {
             return characteristics;
         }
         return castEntry.getCard();
-    }
-
-    /**
-     * Logs and reveals the card each "costs {N} more unless you reveal a [subtype] card" cost of the spell revealed: the
-     * card chosen for it ({@code chosenRevealed}), else the first matching card in its caster's hand.
-     */
-    private void revealForRevealOrPayCosts(GameData gameData, UUID playerId, String playerName, Card card,
-                                           Card castCharacteristics, Card chosenRevealed) {
-        for (CardEffect staticEffect : castCharacteristics.getStaticEffects()) {
-            CardEffect unwrappedStatic = staticEffect instanceof ConditionalEffect conditional
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    ConditionContext.forCasting(playerId))
-                    ? conditional.wrapped() : staticEffect;
-            if (unwrappedStatic instanceof IncreaseOwnCastCostUnlessRevealSubtypeEffect revealCost) {
-                Card revealed = revealCost.explicitSelection()
-                        ? chosenRevealed
-                        : gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                        .filter(candidate -> !candidate.getId().equals(card.getId()))
-                        .filter(candidate -> gameQueryService.cardHasSubtype(
-                                candidate, revealCost.subtype(), gameData, playerId))
-                        .findFirst().orElse(null);
-                if (revealed != null) {
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(playerName + " reveals ")
-                            .card(revealed)
-                            .text(" from their hand to cast ")
-                            .card(castCharacteristics)
-                            .text(".").build());
-                    cardRevealService.revealToAllPlayers(gameData, playerId,
-                            GameEventFact.RevealZone.HAND, List.of(revealed));
-                }
-            }
-        }
     }
 
     /**

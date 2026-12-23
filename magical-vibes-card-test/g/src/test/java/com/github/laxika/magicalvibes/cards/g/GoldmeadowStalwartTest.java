@@ -57,7 +57,7 @@ class GoldmeadowStalwartTest extends BaseCardTest {
         harness.setHand(player1, List.of(stalwart, kithkinInHand));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Goldmeadow Stalwart");
@@ -71,7 +71,7 @@ class GoldmeadowStalwartTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoldmeadowStalwart(), new GoldmeadowHarrier()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals")
                 && entry.plainText().contains("Goldmeadow Harrier"));
@@ -97,7 +97,7 @@ class GoldmeadowStalwartTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoldmeadowStalwart(), new GoldmeadowHarrier()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

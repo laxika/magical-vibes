@@ -37,7 +37,7 @@ class SilvergillAdeptTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -78,7 +78,7 @@ class SilvergillAdeptTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         // Hand after casting the Adept = just the revealed Merfolk (1 card); the enter trigger draws +1.
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities(); // resolve the Adept
         harness.passBothPriorities(); // resolve the enter-the-battlefield draw trigger
 
@@ -100,7 +100,7 @@ class SilvergillAdeptTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals")
                 && entry.plainText().contains("Judge of Currents"));
@@ -115,7 +115,7 @@ class SilvergillAdeptTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Silvergill Adept");
@@ -140,7 +140,7 @@ class SilvergillAdeptTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SilvergillAdept(), new JudgeOfCurrents()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 

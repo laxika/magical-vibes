@@ -2178,7 +2178,7 @@ public class CastAnnouncer {
      * Whether the costs step ({@link #announceCostObjects}) asks the cards {@code cost}, an additional cost or, when
      * {@code side}, a side of an "[A] or [B]" one, takes: exiling a number of cards from its caster's graveyard (N, X,
      * or any number up to a bound), collecting evidence by mana value (CR 701.59a), discarding X cards, or several,
-     * or, as a side, one, exiling any number of cards from their hand, and, as a side, foraging (CR 701.61a).
+     * or, as a side, one, exiling any number of cards from their hand, and, as a side, foraging (CR 701.61a) or revealing a card.
      */
     public static boolean asksCards(CostEffect cost, boolean side) {
         return switch (cost) {
@@ -2190,6 +2190,7 @@ public class CastAnnouncer {
             case DiscardXCardsCost ignored -> true;
             case ExileCardFromHandCost exile -> exile.anyNumberForm();
             case ForageCost ignored -> side;
+            case RevealCardFromHandCost ignored -> side;
             default -> false;
         };
     }

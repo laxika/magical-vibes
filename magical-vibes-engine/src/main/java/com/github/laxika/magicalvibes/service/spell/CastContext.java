@@ -28,9 +28,6 @@ import java.util.UUID;
  * waterbend cost, both worked out by {@link SpellCastingService}. Lists are passed on as the request holds them, null
  * where it may be null; the cast normalises them itself.
  *
- * @param beholdCostRevealedCard    the hand card the request reveals to waive the spell's explicit "behold a
- *                                  [subtype] or pay {N}" cost, or null (none, or a permanent was beheld); it is
- *                                  revealed as the spell becomes cast
  * @param scope                     what the attempt changed before its context was made, put back by {@link #close()}
  * @param assistanceTaps            the creatures and artifacts the cast taps for convoke, improvise or conspire
  * @param announcedAlternativeCostId the alternative cost the cast was announced with as the attempt began, which
@@ -45,7 +42,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                    CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid,
                    boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId,
                    CastCosts.AdditionalCostObjects additional, SpellCastingService.CastAssistanceTaps assistanceTaps,
-                   String announcedAlternativeCostId, Card beholdCostRevealedCard, Scope scope) {
+                   String announcedAlternativeCostId, Scope scope) {
 
     /**
      * The context of the attempt {@code scope} began, made once the objects the request names for the spell's
@@ -53,8 +50,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
      * last, as the attempt's final step before the cast itself.
      */
     static CastContext of(GameData gameData, Player player, CastRequest request, Scope scope,
-                          CastCosts.AdditionalCostObjects additional, boolean waterbendPaid,
-                          Card beholdCostRevealedCard) {
+                          CastCosts.AdditionalCostObjects additional, boolean waterbendPaid) {
         boolean kicked = kicked(gameData, player.getId(), request);
         List<UUID> conspireCreatureIds =
                 CastCosts.conspirePayments(request.costPayments()).stream().flatMap(List::stream).toList();
@@ -69,7 +65,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                 request.repeatedAdditionalCosts(), request.buyback(), request.overloaded(),
                 request.beholdChosenSubtype(), request.chosenCreatureType(), waterbendPaid,
                 request.adventure(), request.giftPromised(), request.chosenAdditionalCostObjectId(),
-                additional, assistanceTaps, announcedAlternativeCostId, beholdCostRevealedCard, scope);
+                additional, assistanceTaps, announcedAlternativeCostId, scope);
     }
 
     /**
@@ -102,7 +98,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
     /**
      * Ends the attempt, whether the spell was cast, stopped to ask a question or failed: puts back the announced
      * alternative cost, ends the announced X, drops what the cast kept on {@link GameData} for its cost modifiers
-     * ({@link GameData#castInProgress}: the behold waiver, the flash surcharge, the minimum mana offset and the
+     * ({@link GameData#castInProgress}: the flash surcharge, the minimum mana offset and the
      * permanents it sacrificed), the one place it is dropped, and puts back the caster's spending permissions as they
      * were before the attempt.
      */

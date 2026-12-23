@@ -6,12 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.BeholdCost;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
 
@@ -19,9 +15,7 @@ import java.util.List;
 public class LysAlanaDignitary extends Card {
 
     public LysAlanaDignitary() {
-        addStaticEffect(new ConditionalEffect(
-                new NotCondition(new ControlsPermanent(new PermanentHasSubtypePredicate(CardSubtype.ELF))),
-                new IncreaseOwnCastCostUnlessRevealSubtypeEffect(2, CardSubtype.ELF)));
+        addCastingCost(BeholdCost.orPayMana(CardSubtype.ELF, "{2}"));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

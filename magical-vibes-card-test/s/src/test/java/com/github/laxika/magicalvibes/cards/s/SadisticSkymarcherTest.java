@@ -50,7 +50,7 @@ class SadisticSkymarcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Sadistic Skymarcher");
@@ -63,7 +63,7 @@ class SadisticSkymarcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        harness.castWithReveal(player1, 0, 1);
 
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals")
                 && entry.plainText().contains("Dusk Legion Zealot"));
@@ -78,7 +78,7 @@ class SadisticSkymarcherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -109,7 +109,7 @@ class SadisticSkymarcherTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SadisticSkymarcher(), new DuskLegionZealot()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> harness.castWithReveal(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
 

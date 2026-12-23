@@ -3404,8 +3404,24 @@ public class CastingCostService {
      * can never disagree with cast-time validation. Pure query; never mutates state.
      */
     public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card) {
-        return additionalSpellCostService.satisfiable(gameData, playerId, card)
+        return canPayAdditionalSpellCosts(gameData, playerId, card, gameData.playerManaPools.get(playerId));
+    }
+
+    /**
+     * {@link #canPayAdditionalSpellCosts(GameData, UUID, Card)} with the mana a cost may take instead ("[A] or pay
+     * {N}") judged against {@code pool}, the mana the caster could have, rather than the mana in their pool now.
+     */
+    public boolean canPayAdditionalSpellCosts(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+        return additionalSpellCostService.satisfiable(gameData, playerId, card, pool)
                 && canPayImposedSacrificeTax(gameData, playerId, card);
+    }
+
+    /**
+     * Whether {@code cost}, an additional cost of {@code card}'s cast or one side of it, could be paid with what
+     * {@code playerId} has now ({@link AdditionalSpellCostService#alternativeSatisfiable}).
+     */
+    public boolean canPayAdditionalSpellCost(GameData gameData, UUID playerId, Card card, CostEffect cost) {
+        return additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, false);
     }
 
     /** Validates permanent selections for additional costs imposed by a top-library permission. */

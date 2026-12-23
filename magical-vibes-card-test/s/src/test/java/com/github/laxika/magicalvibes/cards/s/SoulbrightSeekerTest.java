@@ -38,7 +38,7 @@ class SoulbrightSeekerTest extends BaseCardTest {
         harness.setHand(player1, List.of(seeker));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castCreatureWithBeholdPermanent(player1, 0, harness.getPermanentId(player1, "Air Elemental"));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Soulbright Seeker");
@@ -52,7 +52,7 @@ class SoulbrightSeekerTest extends BaseCardTest {
         harness.setHand(player1, List.of(seeker, elemental));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castCreatureWithBeholdHandCard(player1, 0, 1);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Air Elemental");
@@ -125,7 +125,7 @@ class SoulbrightSeekerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SoulbrightSeeker(), new SoulbrightSeeker()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castCreature(player1, 0);
+        harness.castCreatureWithBeholdHandCard(player1, 0, 1);
 
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("reveals")
                 && entry.plainText().contains("Soulbright Seeker"));
@@ -222,5 +222,17 @@ class SoulbrightSeekerTest extends BaseCardTest {
 
     private Permanent addSeekerReady(Player player) {
         return addCreatureReady(player, new SoulbrightSeeker());
+    }
+
+    @Test
+    @DisplayName("A caster who controls an Elemental may pay the {2} instead of beholding it")
+    void mayPayThoughAnElementalIsControlled() {
+        harness.addToBattlefield(player1, new AirElemental());
+        harness.setHand(player1, List.of(new SoulbrightSeeker()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }

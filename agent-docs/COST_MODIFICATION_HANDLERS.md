@@ -191,10 +191,6 @@ another player's dash costs.
 - `cast/costmod/ReduceOwnColoredCastCostEffectHandler.java` — spell-self handler for
   `ReduceOwnColoredCastCostEffect(ManaCost unit, DynamicAmount)`; evaluates via
   `AmountEvaluationService` and returns the unit that many times as a colored reduction.
-- `cast/costmod/IncreaseOwnCastCostUnlessRevealSubtypeEffectHandler.java` — spell-self handler for
-  `IncreaseOwnCastCostUnlessRevealSubtypeEffect(int amount, CardSubtype)`; returns `+amount` unless the
-  caster holds a card of the subtype (other than the spell itself) to reveal from hand (Lorwyn
-  "reveal a creature-type card or pay {N}" cycle, e.g. Goldmeadow Stalwart).
 - `cast/costmod/ReduceCastCostForMatchingSpellsEffectHandler.java` — battlefield handler for
   `ReduceCastCostForMatchingSpellsEffect(CardPredicate, DynamicAmount, CostModificationScope[, Set<Zone>, boolean, boolean])`; scopes by
   `SELF`/`OPPONENT`/`ALL` (`ALL` = symmetric, every player's matching spells — Arcane Melee), optionally

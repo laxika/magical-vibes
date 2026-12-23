@@ -139,7 +139,6 @@ import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSourceActivatedAbilitiesUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -613,6 +612,8 @@ public class SpellCastingService {
                 .card(card)
                 .text(".")
                 .build());
+        cardRevealService.revealToAllPlayers(gameData, player.getId(), GameEventFact.RevealZone.HAND,
+                List.of(toReveal));
         if (cost.trackPower()) {
             gameData.pendingRevealedPowerCostCards.put(card.getId(), toReveal);
             Integer power = gameQueryService.getEffectiveCardPower(gameData, toReveal);
@@ -2964,10 +2965,8 @@ public class SpellCastingService {
         // Once the cast ends, the cast's spending permissions are put back as they were.
         CastContext.Scope scope = CastContext.Scope.open(gameData, player.getId(), request);
         CastCosts.AdditionalCostObjects additional = additionalCostObjects(gameData, player.getId(), request);
-        Card beholdCostRevealedCard = registerExplicitBeholdWaiver(gameData, player, request.cardIndex(),
-                additional.beholdPermanent(), additional.beholdHandCard());
         CastContext ctx = CastContext.of(gameData, player, request, scope, additional,
-                paysWaterbend(request, additional), beholdCostRevealedCard);
+                paysWaterbend(request, additional));
         try {
             playCardInternalImpl(ctx);
             ctx.assistanceTaps().complete(gameData);
@@ -3124,52 +3123,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Records that the cast request explicitly beholds a matching permanent or reveals a matching hand
-     * card for a "behold a [subtype] or pay {N}" cost, so the cost modifier waives the payment
-     * ({@link GameData#castInProgress}).
-     *
-     * @return the hand card revealed for it, which is revealed as the spell becomes cast, or {@code null} when none is
-     *         (nothing waived, or a permanent was beheld)
-     */
-    private Card registerExplicitBeholdWaiver(GameData gameData, Player player, int cardIndex,
-                                              UUID beholdPermanentId, Integer beholdHandCardIndex) {
-        gameData.castInProgress.beholdCostWaivedCardId = null;
-        if (beholdPermanentId == null && beholdHandCardIndex == null) return null;
-        List<Card> sourceCards = gameData.castingSourceCards(player.getId());
-        if (sourceCards == null || cardIndex < 0 || cardIndex >= sourceCards.size()) return null;
-        Card spell = sourceCards.get(cardIndex);
-        // A spell cast from elsewhere than its caster's hand reveals a card from that hand, which it isn't in.
-        boolean castFromOwnHand = gameData.castSourceOf(player.getId()) == null;
-        List<Card> hand = castFromOwnHand ? sourceCards
-                : gameData.playerHands.getOrDefault(player.getId(), List.of());
-        int spellHandIndex = castFromOwnHand ? cardIndex : -1;
-        IncreaseOwnCastCostUnlessRevealSubtypeEffect cost = spell.getStaticEffects().stream()
-                .map(effect -> effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect)
-                .filter(IncreaseOwnCastCostUnlessRevealSubtypeEffect.class::isInstance)
-                .map(IncreaseOwnCastCostUnlessRevealSubtypeEffect.class::cast)
-                .filter(IncreaseOwnCastCostUnlessRevealSubtypeEffect::explicitSelection)
-                .findFirst().orElse(null);
-        if (cost == null) return null;
-        if (beholdHandCardIndex != null) {
-            if (beholdHandCardIndex < 0 || beholdHandCardIndex >= hand.size() || beholdHandCardIndex == spellHandIndex) {
-                return null;
-            }
-            Card revealed = hand.get(beholdHandCardIndex);
-            if (gameQueryService.cardHasSubtype(revealed, cost.subtype(), gameData, player.getId())) {
-                gameData.castInProgress.beholdCostWaivedCardId = spell.getId();
-                return revealed;
-            }
-            return null;
-        }
-        Permanent beheld = gameQueryService.findPermanentById(gameData, beholdPermanentId);
-        if (beheld != null && player.getId().equals(gameQueryService.findPermanentController(gameData, beheld.getId()))
-                && gameQueryService.effectiveCreatureSubtypes(gameData, beheld).contains(cost.subtype())) {
-            gameData.castInProgress.beholdCostWaivedCardId = spell.getId();
-        }
-        return null;
-    }
-
-    /**
      * Casts the spell {@code ctx} describes (CR 601.2). Its values are copied into locals first, which the cast then
      * reassigns and normalises as it goes. The announcement comes first (CR 601.2a, 601.2b): where the card is cast
      * from ({@link #castOrigin}), the cost reduction it sacrifices or removes counters for
@@ -3275,7 +3228,7 @@ public class SpellCastingService {
                     .filter(stackEntry -> stackEntry.isIdentifiedBy(card.getId()))
                     .findFirst()
                     .ifPresent(stackEntry -> stackEntry.setGiftPromised(giftPromised));
-            finishSpellCast(gameData, playerId, card, false, ctx.beholdCostRevealedCard());
+            finishSpellCast(gameData, playerId, card, false);
         } else if (castCharacteristics.hasType(CardType.SORCERY)
                 || castCharacteristics.hasType(CardType.INSTANT)
                 || castCharacteristics.hasType(CardType.EMBLEM)) {
@@ -3298,7 +3251,7 @@ public class SpellCastingService {
             gameData.stack.add(entry);
             gameData.graveyardTargetOperation.handCastCompletion = null;
             stampCast(gameData, entry, stamps);
-            finishSpellCast(gameData, playerId, card, castModalBackFace, ctx.beholdCostRevealedCard());
+            finishSpellCast(gameData, playerId, card, castModalBackFace);
         }
     }
 
@@ -8164,7 +8117,7 @@ public class SpellCastingService {
     private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, CastStamps cast) {
         stampCast(gameData, spell, cast);
         // The card the cast chose to reveal for a reveal-or-pay cost isn't revealed on this path (refactors entry 100).
-        spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace(), null);
+        spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace());
     }
 
     private void stampChosenObject(StackEntry entry,
@@ -16336,18 +16289,15 @@ public class SpellCastingService {
     }
 
     public void finishSpellCast(GameData gameData, UUID playerId, Card card) {
-        finishSpellCast(gameData, playerId, card, false, null);
+        finishSpellCast(gameData, playerId, card, false);
     }
 
     /**
-     * @param castModalBackFace  the spell was cast as the back face of a modal double-faced card, so
+     * @param castModalBackFace the spell was cast as the back face of a modal double-faced card, so
      *                           its spell-cast triggers see the back face's characteristics
-     * @param beholdRevealedCard the hand card the cast chose to reveal for the spell's explicit reveal-or-pay cost,
-     *                           revealed as it becomes cast, or {@code null}
      */
-    private void finishSpellCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace,
-                                 Card beholdRevealedCard) {
-        spellBecomesCast(gameData, playerId, card, castModalBackFace, beholdRevealedCard);
+    private void finishSpellCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
+        spellBecomesCast(gameData, playerId, card, castModalBackFace);
         stateBasedActionService.performStateBasedActions(gameData);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         // No player receives priority after a spell cast while something resolves (CR 608.2g).
@@ -16363,16 +16313,14 @@ public class SpellCastingService {
      * chose them.
      */
     public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
-        spellBecomesCast(gameData, playerId, card, false, null);
+        spellBecomesCast(gameData, playerId, card, false);
     }
 
     /**
      * CR 601.2i: the spell just put on the stack as {@code card} becomes cast ({@link SpellCastFinalizer}): its entry
-     * is the spell on top of the stack, cast from the zone the entry names, else from the hand. It reveals
-     * {@code beholdRevealedCard}, when not {@code null}, for the spell's explicit reveal-or-pay cost.
+     * is the spell on top of the stack, cast from the zone the entry names, else from the hand.
      */
-    private void spellBecomesCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace,
-                                  Card beholdRevealedCard) {
+    private void spellBecomesCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
         StackEntry castEntry = null;
         if (!gameData.stack.isEmpty()) {
             StackEntry latestEntry = gameData.stack.getLast();
@@ -16382,7 +16330,7 @@ public class SpellCastingService {
         }
         Zone castZone = castEntry != null && castEntry.getSourceZone() != null ? castEntry.getSourceZone() : Zone.HAND;
         spellCastFinalizer.becomesCast(gameData, new SpellCastFinalizer.BecomesCast(
-                playerId, card, castEntry, castZone, castModalBackFace, null, null, beholdRevealedCard));
+                playerId, card, castEntry, castZone, castModalBackFace, null, null));
     }
 
     private void validateBuybackSacrificeCost(GameData gameData, Player player, Card card,

@@ -859,10 +859,6 @@ Also known from entry 76's survey:
 - A random buyback discard is paid before the non-random costs (CR 601.2h).
 - A permanent spell calls `finishSpellCast` without `castModalBackFace`, so a modal double-faced card's back-face
   permanent's cast triggers see its front face.
-- An instant or sorcery that stops to ask for its graveyard targets becomes cast later, in
-  `completeHandCastAfterGraveyardTargets`, and on that path never logs or reveals the hand card its cast chose for an
-  explicit "costs {N} more unless you reveal a [subtype] card" cost (`CastContext.beholdCostRevealedCard`): it passes
-  `null`, as the old `GameData` field had been cleared by then. The immediate path reveals it.
 
 `SpellCastingService.stampCast` (refactors entry 76i) stamps both kinds of spell, with `cast.permanentSpell()` guards
 that cite this entry:
