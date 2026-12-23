@@ -67,7 +67,26 @@ class OptionalDrawSupportTest {
         when(drawService.isDrawPrevented(gameData, playerId, 1)).thenReturn(true);
         var loot = SequenceEffect.of(new DrawCardEffect(2), new DiscardEffect(1, Subjects.you()));
 
-        assertThat(support.startsWithImpossibleDraw(gameData, entry, loot, playerId)).isTrue();
+        assertThat(support.offersImpossibleDraw(gameData, entry, loot, playerId)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A draw anywhere in one offered action counts")
+    void drawOfOneActionCounts() {
+        when(drawService.isDrawPrevented(gameData, playerId, 1)).thenReturn(true);
+        var refill = SequenceEffect.oneAction(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(2));
+
+        assertThat(support.offersImpossibleDraw(gameData, entry, refill, playerId)).isTrue();
+        assertThat(support.offersImpossibleDraw(gameData, entry,
+                SequenceEffect.of(refill, new DrawCardEffect(2)), playerId)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Drawing no cards is possible for a player who can't draw")
+    void drawingNothingIsPossible() {
+        when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(0);
+
+        assertThat(support.cannotChooseToDraw(gameData, entry, new DrawCardEffect(0), playerId)).isFalse();
     }
 
     @Test
@@ -75,6 +94,6 @@ class OptionalDrawSupportTest {
     void laterDrawDoesNotCount() {
         var rummage = SequenceEffect.of(new DiscardEffect(1, Subjects.you()), new DrawCardEffect(2));
 
-        assertThat(support.startsWithImpossibleDraw(gameData, entry, rummage, playerId)).isFalse();
+        assertThat(support.offersImpossibleDraw(gameData, entry, rummage, playerId)).isFalse();
     }
 }

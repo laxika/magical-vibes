@@ -27,7 +27,7 @@ public class KnollspineDragon extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(new DamageDealtToTargetPlayerThisTurn())),
+                SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(new DamageDealtToTargetPlayerThisTurn())),
                 "discard your hand and draw cards equal to the damage dealt to target opponent this turn"));
     }
 }

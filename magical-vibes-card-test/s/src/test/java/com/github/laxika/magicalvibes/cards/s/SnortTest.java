@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Snort.class})
+@CardUsed({NarsetParterOfVeils.class, Snort.class})
 class SnortTest extends BaseCardTest {
 
     @Test
@@ -135,6 +137,27 @@ class SnortTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player1, "Snort");
+    }
+
+    @Test
+    @DisplayName("A player who can't draw five cards isn't offered the discard, as both are one action")
+    void playerWhoCannotDrawFiveCardsIsNotAsked() {
+        harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils())
+                .setCounterCount(CounterType.LOYALTY, 5);
+        Card kept = new Snort();
+        harness.setHand(player1, List.of(new Snort(), kept));
+        harness.setHand(player2, List.of(new Snort()));
+        fillLibrary(player1, 10);
+        fillLibrary(player2, 10);
+        addMana(player1, 3, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(5);
     }
 
     private void addMana(com.github.laxika.magicalvibes.model.Player player, int colorless, int red) {

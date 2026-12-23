@@ -42,7 +42,7 @@ public class EachPlayerMayEffectHandler implements NormalEffectHandlerBean {
                 question.deciders()));
         // A player who can't draw what is offered can't choose to, so isn't asked (CR 121.3, 121.2b).
         deciders.removeIf(id -> !gameData.playerIds.contains(id)
-                || optionalDrawSupport.startsWithImpossibleDraw(gameData, entry, question.forAcceptors(), id));
+                || optionalDrawSupport.offersImpossibleDraw(gameData, entry, question.forAcceptors(), id));
         entry.setAcceptedPlayerIds(List.of());
         if (!deciders.isEmpty()) {
             askNext(gameData, entry.getCard(), entry.getSourcePermanentId(),

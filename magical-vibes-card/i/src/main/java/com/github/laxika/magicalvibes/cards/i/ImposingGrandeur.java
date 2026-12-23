@@ -18,7 +18,7 @@ public class ImposingGrandeur extends Card {
         addSpellEffect(EachPlayerMayEffect.of(
                 Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
                 "Discard your hand and draw cards?",
-                players -> SequenceEffect.of(new DiscardHandEffect(players),
+                players -> SequenceEffect.oneAction(new DiscardHandEffect(players),
                         DrawCardEffect.eachEvaluatedFor(new GreatestManaValueAmongOwnedCommanders(), players))));
     }
 }

@@ -28,7 +28,7 @@ public class CliveIfritsDominant extends Card {
         setBackFaceCard(new IfritWardenOfInferno());
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(
+                SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(
                         new ColorManaSymbolsAmongControlledPermanents(ManaColor.RED))),
                 "Discard your hand and draw cards equal to your devotion to red?"));
 

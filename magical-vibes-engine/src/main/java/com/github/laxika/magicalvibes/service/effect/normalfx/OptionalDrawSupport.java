@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -36,13 +37,26 @@ public class OptionalDrawSupport {
                 source != null ? source : entry.getSourcePermanentSnapshot());
         int amount = amountEvaluationService.evaluate(gameData, draw.amount(),
                 draw.amountPerPlayer() ? context.withControllerId(playerId) : context);
-        return drawService.isDrawPrevented(gameData, playerId, Math.max(0, amount - 1));
+        return amount > 0 && drawService.isDrawPrevented(gameData, playerId, amount - 1);
     }
 
-    /** {@link #cannotChooseToDraw} for an optional {@code action} that is a draw or starts with one; else false. */
-    public boolean startsWithImpossibleDraw(GameData gameData, StackEntry entry, CardEffect action, UUID playerId) {
-        CardEffect leading = action instanceof SequenceEffect sequence && !sequence.steps().isEmpty()
-                ? sequence.steps().getFirst() : action;
-        return leading instanceof DrawCardEffect draw && cannotChooseToDraw(gameData, entry, draw, playerId);
+    /** {@link #cannotChooseToDraw} for one of the draws the optional {@code action} offers ({@link #offeredDraws}). */
+    public boolean offersImpossibleDraw(GameData gameData, StackEntry entry, CardEffect action, UUID playerId) {
+        return offeredDraws(action).stream().anyMatch(draw -> cannotChooseToDraw(gameData, entry, draw, playerId));
+    }
+
+    /**
+     * The draws a player offered {@code action} chooses to make: the action itself or its first step, and every draw of
+     * a {@link SequenceEffect#oneAction}. A later step of a plain sequence only follows the offered action ("you may
+     * discard your hand. If you do, draw ...").
+     */
+    static List<DrawCardEffect> offeredDraws(CardEffect action) {
+        return switch (action) {
+            case DrawCardEffect draw -> List.of(draw);
+            case SequenceEffect sequence when sequence.oneAction() -> sequence.steps().stream()
+                    .flatMap(step -> offeredDraws(step).stream()).toList();
+            case SequenceEffect sequence -> offeredDraws(sequence.steps().getFirst());
+            case null, default -> List.of();
+        };
     }
 }

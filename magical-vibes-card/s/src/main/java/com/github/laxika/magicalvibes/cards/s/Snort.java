@@ -19,7 +19,7 @@ public class Snort extends Card {
         addSpellEffect(EachPlayerMayEffect.of(
                 Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
                 "Discard your hand and draw five cards?",
-                players -> SequenceEffect.of(new DiscardHandEffect(players), new DrawCardEffect(5, players))));
+                players -> SequenceEffect.oneAction(new DiscardHandEffect(players), new DrawCardEffect(5, players))));
         addSpellEffect(DealDamageEffect.to(Subjects.except(Subjects.acceptedPlayers(), Subjects.you()), 5));
         addCastingOption(new FlashbackCast("{5}{R}"));
     }

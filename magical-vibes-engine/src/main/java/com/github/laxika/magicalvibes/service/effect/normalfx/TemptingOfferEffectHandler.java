@@ -43,7 +43,7 @@ public class TemptingOfferEffectHandler implements NormalEffectHandlerBean {
         // An opponent who couldn't do what is offered can't accept it, so isn't asked (CR 608.2d).
         List<UUID> couldAccept = subjectResolutionService.players(gameData, entry, effect, offer.offeredTo());
         opponents.removeIf(id -> !gameData.playerIds.contains(id) || !couldAccept.contains(id)
-                || optionalDrawSupport.startsWithImpossibleDraw(gameData, entry, offer.forAcceptors(), id));
+                || optionalDrawSupport.offersImpossibleDraw(gameData, entry, offer.forAcceptors(), id));
         entry.setAcceptedPlayerIds(List.of());
         if (!opponents.isEmpty()) {
             promptNext(gameData, entry.getCard(), offer.deciding(opponents, List.of()));

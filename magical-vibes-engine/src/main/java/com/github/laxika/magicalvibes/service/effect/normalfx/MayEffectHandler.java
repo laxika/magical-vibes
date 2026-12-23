@@ -327,8 +327,10 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (optionalAction instanceof DrawCardEffect optionalDraw
-                && cannotChooseToDraw(gameData, entry, optionalDraw, targetId, choicePlayerId)
+        UUID drawTargetId = targetId;
+        UUID drawChooserId = choicePlayerId;
+        if (OptionalDrawSupport.offeredDraws(e.wrapped()).stream()
+                .anyMatch(draw -> cannotChooseToDraw(gameData, entry, draw, drawTargetId, drawChooserId))
                 || optionalAction instanceof MillEffect optionalMill
                 && cannotChooseToMill(gameData, entry, optionalMill, targetId, choicePlayerId)) {
             gameData.resolvingMayEffectFromStack = false;

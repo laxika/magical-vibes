@@ -26,7 +26,7 @@ public class WillOfTheJeskai extends Card {
                         EachPlayerMayEffect.of(
                                 Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
                                 "Discard your hand and draw five cards?",
-                                players -> SequenceEffect.of(new DiscardHandEffect(players),
+                                players -> SequenceEffect.oneAction(new DiscardHandEffect(players),
                                         new DrawCardEffect(5, players)))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each instant and sorcery card in your graveyard gains flashback until end of turn",

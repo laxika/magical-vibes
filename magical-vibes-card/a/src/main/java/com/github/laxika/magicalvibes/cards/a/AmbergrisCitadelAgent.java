@@ -47,7 +47,7 @@ public class AmbergrisCitadelAgent extends Card {
 
     public AmbergrisCitadelAgent() {
         addTrigger(Triggers.attacks(), new MayEffect(
-                SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(2)),
+                SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(2)),
                 "Discard your hand and draw two cards?"));
 
         addSpecializeAbility(CardColor.WHITE, CardSubtype.PLAINS);
@@ -77,11 +77,13 @@ public class AmbergrisCitadelAgent extends Card {
     public static CardEffect specializedAttackAbility(CardColor color) {
         int drawCount = color == CardColor.BLUE ? 3 : 2;
         CardEffect discardAndDraw = switch (color) {
-            case BLUE -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount));
-            case BLACK, GREEN -> SequenceEffect.of(new DiscardHandEffect(), new DrawCardEffect(drawCount),
+            case BLUE -> SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(drawCount));
+            case BLACK, GREEN -> SequenceEffect.of(
+                    SequenceEffect.oneAction(new DiscardHandEffect(), new DrawCardEffect(drawCount)),
                     new QueueReflexiveAbilityEffect(specializedAttackRider(color)));
             // "If you do, ..." makes the discard and the draw a cost (CR 118.12).
-            default -> SequenceEffect.of(DiscardHandEffect.asCost(), new DrawCardEffect(drawCount),
+            default -> SequenceEffect.of(
+                    SequenceEffect.oneAction(DiscardHandEffect.asCost(), new DrawCardEffect(drawCount)),
                     specializedAttackRider(color));
         };
         return new MayEffect(discardAndDraw,

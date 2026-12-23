@@ -45,11 +45,11 @@ import java.util.List;
  * entry's {@code targetId}, allowing steps such as a {@link DrawCardEffect} for
  * {@link Subjects#triggeringPlayer()} to act on "that player".</p>
  */
-public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boolean simultaneous)
+public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boolean simultaneous, boolean oneAction)
         implements CardEffect {
 
     public SequenceEffect(List<CardEffect> steps) {
-        this(steps, false, false);
+        this(steps, false, false, false);
     }
 
     public SequenceEffect {
@@ -76,12 +76,22 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
      * effects, are separate events ("… Then …", or a second sentence).
      */
     public static SequenceEffect simultaneous(CardEffect... steps) {
-        return new SequenceEffect(List.of(steps), false, true);
+        return new SequenceEffect(List.of(steps), false, true, false);
+    }
+
+    /**
+     * The steps are one action a player is offered: "you may discard your hand and draw seven cards", "discard your hand,
+     * then draw ...". A player who can't draw that many cards can't choose it (CR 121.2b, 121.3), while they may choose
+     * the discard of a plain sequence, "you may discard your hand. If you do, draw ...". What follows the whole action
+     * ("if you do, ...") is a later step of a sequence around this one.
+     */
+    public static SequenceEffect oneAction(CardEffect... steps) {
+        return new SequenceEffect(List.of(steps), false, false, true);
     }
 
     /** Returns this sequence with its steps replaced, keeping every other setting. */
     public SequenceEffect withSteps(List<CardEffect> newSteps) {
-        return new SequenceEffect(newSteps, optionalTarget, simultaneous);
+        return new SequenceEffect(newSteps, optionalTarget, simultaneous, oneAction);
     }
 
     /**
@@ -89,7 +99,7 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
      * mark that step's target so.
      */
     public static SequenceEffect upToOneTarget(CardEffect... steps) {
-        return new SequenceEffect(List.of(steps), true, false);
+        return new SequenceEffect(List.of(steps), true, false, false);
     }
 
     @Override

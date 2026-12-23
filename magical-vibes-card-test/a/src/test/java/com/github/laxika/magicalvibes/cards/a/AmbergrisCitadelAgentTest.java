@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
@@ -25,7 +26,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AmbergrisCitadelAgent.class, Forest.class, GrizzlyBears.class, Island.class,
+@CardUsed({NarsetParterOfVeils.class, AmbergrisCitadelAgent.class, Forest.class, GrizzlyBears.class, Island.class,
         Mountain.class, Plains.class, Swamp.class})
 class AmbergrisCitadelAgentTest extends BaseCardTest {
 
@@ -279,6 +280,22 @@ class AmbergrisCitadelAgentTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(otherCreature.getId());
+    }
+
+    @Test
+    @DisplayName("A player who can't draw two cards isn't offered the discard, as both are one action")
+    void playerWhoCannotDrawTwoCardsIsNotAsked() {
+        harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils())
+                .setCounterCount(CounterType.LOYALTY, 5);
+        addCreatureReady(player1, new AmbergrisCitadelAgent());
+        Card kept = new NarsetParterOfVeils();
+        harness.setHand(player1, List.of(kept));
+
+        declareAttackers(player1, List.of(0));
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
     }
 
     private Permanent specialize(CardColor color, int abilityIndex, Card discardedCard) {

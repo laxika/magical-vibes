@@ -25,7 +25,7 @@ public class OathOfScholars extends Card {
         )).addTrigger(Triggers.upkeep(ActivePlayer.ANY),
                 DeclareTargetEffect.of(TargetPredicates.player()),
                 new MayEffect(
-                        SequenceEffect.of(
+                        SequenceEffect.oneAction(
                                 new DiscardHandEffect(Subjects.activePlayer()),
                                 new DrawCardEffect(3, Subjects.activePlayer())),
                         "Discard your hand and draw three cards?",

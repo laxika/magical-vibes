@@ -26,7 +26,7 @@ public class RuinGrinder extends Card {
         addTrigger(Triggers.dies(ObjectRelation.THIS), EachPlayerMayEffect.of(
                 Subjects.matching(Subjects.eachPlayer(), new PlayerCanBeMadeToDiscardPredicate()),
                 "Discard your hand and draw seven cards?",
-                players -> SequenceEffect.of(new DiscardHandEffect(players), new DrawCardEffect(7, players))));
+                players -> SequenceEffect.oneAction(new DiscardHandEffect(players), new DrawCardEffect(7, players))));
 
         addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{2}",
                 List.of(new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.MOUNTAIN))),
