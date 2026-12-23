@@ -5795,31 +5795,6 @@ The failing test is in AngelTest: "Angel is a token, not a card, so it can't be 
 
 ---
 
-## 302. Cards exiled by Angel of Serenity's enters ability while the Angel is phased out never return when it later leaves the battlefield
-
-**Found:** 2026-12-22, card review of RTR 1 (Angel of Serenity).
-
-Angel of Serenity (RTR 1) returns the cards exiled by its enters ability when it leaves the battlefield. The two
-abilities are linked, and the second refers to the cards exiled as a result of the first (CR 607.2a). Phasing out
-doesn't cause a permanent to change zones, and effects that check its history don't treat phasing as leaving the
-battlefield (CR 702.26d). If the Angel phases out in response to its enters ability, for example to Slip Out the Back,
-the targets are exiled, and they must return to their owners' hands when the Angel has phased in again and later leaves.
-
-The engine keeps them in exile for the rest of the game. ExileTargetCreaturesUntilSourceLeavesEffectHandler.resolve
-looks for the source with GameQueryService.findPermanentById, which only searches playerBattlefields, while phased-out
-permanents are kept in GameData.phasedOutPermanents. The lookup returns null, the handler treats the Angel as having
-left, and it exiles the cards without registering any PendingExileReturn. Entry 183 describes the same lookup in
-ExileTargetPermanentUntilSourceLeavesEffectHandler, where the result is that nothing is exiled; this handler has its own
-copy of the check and the opposite symptom. Savior of Ollenbock and Aurelia's Vindicator share it.
-
-The likely fix is to look for the source in phasedOutPermanents as well and to register the returns under its permanent
-id, which doesn't change when it phases in. A helper shared with the handlers in entry 183 would keep them consistent.
-
-The failing test is AngelOfSerenityTest, "Cards exiled while the Angel is phased out return to hand when it later leaves
-the battlefield". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 303. Protection from a card type still applies against a permanent that has lost that card type
 
 **Found:** 2026-12-22, card review of ULG 1 (Angelic Curator).
