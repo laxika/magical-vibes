@@ -11833,35 +11833,6 @@ response".
 
 ---
 
-## 634. Banshee deals its damage to the target and to its controller as two separate damage events instead of one
-
-**Found:** 2026-12-23, card review of CHR 29 (Banshee).
-
-Banshee (CHR 29) says "{X}, {T}: This creature deals half X damage, rounded down, to any target, and half X damage,
-rounded up, to you." This is one instruction in which one source deals damage to several recipients, and an action taken
-on multiple players and/or objects is in most cases processed simultaneously (CR 608.2f). Both halves are therefore one
-instance of damage. An effect that prevents the next time a specific source would deal damage prevents the next instance
-of damage from it, regardless of how much damage that is (CR 615.8), so Awe Strike cast on Banshee must prevent both
-halves and gain its caster life equal to all of X.
-
-The Banshee constructor lists the two DealDamageEffect records as separate effects of the ActivatedAbility.
-StackEntry.damageEventAt then gives each effect its own damage event, and StackEntry.isInSimultaneousDamageEvent returns
-false for both, so EffectResolutionService deals the first half completely before it starts the second. With X equal to
-5 and Awe Strike's shield on Banshee, DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield prevents the
-2 damage to the target and ends the shield, and the 3 damage to Banshee's controller is dealt. When Banshee's controller
-is the target, the two halves are also not combined into one damage event, so an effect that applies once per event
-applies twice.
-
-The likely fix is to wrap the two effects in SequenceEffect.simultaneous in the Banshee constructor, as Orcish Artillery
-does for "2 damage to any target and 3 damage to you". DamageSupport.dealSimultaneousDamage then holds and combines the
-damage and keeps the shield in force for both recipients. This is separate from the entry about a next-damage shield and
-a single effect with several recipients, because here the card itself never declares its two effects as simultaneous.
-
-The failing test is BansheeTest, "Both halves are one instance of damage, so preventing the next damage it would deal
-prevents both". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 635. Myriad creates a token attacking the defending player when the attacked planeswalker changes control before the trigger resolves
 
 **Found:** 2026-12-23, card review of C15 16 (Banshee of the Dread Choir).

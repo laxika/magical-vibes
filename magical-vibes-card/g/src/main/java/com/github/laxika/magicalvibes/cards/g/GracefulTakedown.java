@@ -18,13 +18,15 @@ import java.util.List;
 public class GracefulTakedown extends Card {
 
     public GracefulTakedown() {
-        var victimTarget = target(new PermanentPredicateTargetFilter(
+        DealDamageEffect otherCreatureDamage = DealDamageEffect.bite(1, 0);
+        DealDamageEffect enchantedCreaturesDamage = DealDamageEffect.bite(2, 0);
+        target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()))),
-                "Target must be a creature you don't control"));
-        victimTarget.addSpellEffect(DealDamageEffect.bite(1, 0));
-        victimTarget.addSpellEffect(DealDamageEffect.bite(2, 0));
+                "Target must be a creature you don't control"))
+                .bindEffect(otherCreatureDamage).bindEffect(enchantedCreaturesDamage);
+        addSimultaneousSpellEffects(otherCreatureDamage, enchantedCreaturesDamage);
 
         target(TargetFilters.creatureYouControl(), 0, 1);
         target(new ControlledPermanentPredicateTargetFilter(

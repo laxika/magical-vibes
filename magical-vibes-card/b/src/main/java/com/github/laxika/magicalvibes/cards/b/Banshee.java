@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,10 +21,9 @@ public class Banshee extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{X}",
-                List.of(
+                List.of(SequenceEffect.simultaneous(
                         DealDamageEffect.toAnyTarget(new Divided(new XValue(), 2)),
-                        DealDamageEffect.to(Subjects.you(), new HalvedRoundedUp(new XValue()))
-                ),
+                        DealDamageEffect.to(Subjects.you(), new HalvedRoundedUp(new XValue())))),
                 "{X}, {T}: This creature deals half X damage, rounded down, to any target, and half X damage, rounded up, to you."
         ));
     }

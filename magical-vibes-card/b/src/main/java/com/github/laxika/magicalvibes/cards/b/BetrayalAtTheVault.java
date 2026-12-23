@@ -11,10 +11,13 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class BetrayalAtTheVault extends Card {
 
     public BetrayalAtTheVault() {
+        DealDamageEffect firstDamage =
+                DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 1).dealtBy(Subjects.target(0));
+        DealDamageEffect secondDamage =
+                DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 2).dealtBy(Subjects.target(0));
         target(TargetFilters.creatureYouControl());
-        target(TargetFilters.creature())
-                .addSpellEffect(DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 1).dealtBy(Subjects.target(0)));
-        target(TargetFilters.creature())
-                .addSpellEffect(DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 2).dealtBy(Subjects.target(0)));
+        target(TargetFilters.creature()).bindEffect(firstDamage);
+        target(TargetFilters.creature()).bindEffect(secondDamage);
+        addSimultaneousSpellEffects(firstDamage, secondDamage);
     }
 }

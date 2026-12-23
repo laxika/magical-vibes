@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AweStrike;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraHopesBeacon;
@@ -31,7 +32,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BellowingFiend.class, ChandraHopesBeacon.class, GrizzlyBears.class, AirElemental.class,
+@CardUsed({AweStrike.class, BellowingFiend.class, ChandraHopesBeacon.class, GrizzlyBears.class, AirElemental.class,
         InvasionOfInnistrad.class, PreyUpon.class, WindDrake.class, RayOfCommand.class})
 class BellowingFiendTest extends BaseCardTest {
 
@@ -171,6 +172,28 @@ class BellowingFiendTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(14);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Its damage to both players is one instance, so preventing the next damage it would deal prevents both")
+    void preventingNextDamagePreventsBothHalves() {
+        Permanent fiend = addCreatureReady(player1, new BellowingFiend());
+        fiend.setAttacking(true);
+        blockAttacker(player2, new WindDrake(), 0);
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.setHand(player2, List.of(new AweStrike()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
+        harness.resolveCombatDamage();
+        assertThat(gd.stack).hasSize(1);
+        harness.castAndResolveInstant(player2, 0, fiend.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 26);
     }
 
     /**

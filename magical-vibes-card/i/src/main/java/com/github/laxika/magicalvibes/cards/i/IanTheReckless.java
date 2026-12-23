@@ -21,7 +21,7 @@ public class IanTheReckless extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new SourceMatchesPermanentPredicate(new PermanentIsModifiedPredicate())),
                 new MayEffect(
-                        SequenceEffect.of(
+                        SequenceEffect.simultaneous(
                                 DealDamageEffect.to(Subjects.you(), new SourcePower()),
                                 DealDamageEffect.toAnyTarget(new SourcePower())),
                         "Have Ian the Reckless deal damage equal to its power to you and any target?"));

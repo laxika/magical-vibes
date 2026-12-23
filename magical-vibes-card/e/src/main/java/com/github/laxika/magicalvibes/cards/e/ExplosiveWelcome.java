@@ -32,8 +32,8 @@ public class ExplosiveWelcome extends Card {
 
         target(anyTarget);
         target(anyTarget);
-        addSpellEffect(DealDamageEffect.toAnyTargetInGroup(5, 0));
-        addSpellEffect(DealDamageEffect.toAnyTargetInGroup(3, 1));
+        addSimultaneousSpellEffects(DealDamageEffect.toAnyTargetInGroup(5, 0),
+                DealDamageEffect.toAnyTargetInGroup(3, 1));
         addSpellEffect(new AwardManaEffect(ManaColor.RED, 3));
     }
 }

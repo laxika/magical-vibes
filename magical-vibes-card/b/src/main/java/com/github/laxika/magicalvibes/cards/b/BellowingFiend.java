@@ -13,7 +13,7 @@ public class BellowingFiend extends Card {
     public BellowingFiend() {
         // Whenever this creature deals damage to a creature, this creature deals 3 damage to that
         // creature's controller and 3 damage to you.
-        addTrigger(Triggers.dealsDamageToCreature(),
+        addSimultaneousTrigger(Triggers.dealsDamageToCreature(),
                 DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), 3),
                 DealDamageEffect.to(Subjects.you(), 3));
     }

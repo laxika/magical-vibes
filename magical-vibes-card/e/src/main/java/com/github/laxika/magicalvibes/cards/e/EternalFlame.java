@@ -21,11 +21,13 @@ public class EternalFlame extends Card {
         PermanentCount mountains = new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.CONTROLLER);
 
+        DealDamageEffect targetDamage = DealDamageEffect.toTargetOpponentOrPlaneswalker(mountains);
         target(new AnyTargetPredicateTargetFilter(
                 new PermanentIsPlaneswalkerPredicate(),
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent or planeswalker"
-        )).addSpellEffect(DealDamageEffect.toTargetOpponentOrPlaneswalker(mountains));
-        addSpellEffect(DealDamageEffect.to(Subjects.you(), new HalvedRoundedUp(mountains)));
+        )).bindEffect(targetDamage);
+        addSimultaneousSpellEffects(targetDamage,
+                DealDamageEffect.to(Subjects.you(), new HalvedRoundedUp(mountains)));
     }
 }
