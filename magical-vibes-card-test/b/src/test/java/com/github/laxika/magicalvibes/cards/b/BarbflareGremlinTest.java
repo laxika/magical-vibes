@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.h.HoldoutSettlement;
 import com.github.laxika.magicalvibes.cards.r.ReliquaryTower;
 import com.github.laxika.magicalvibes.cards.s.SimicGrowthChamber;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -13,9 +14,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BarbflareGremlin.class, Forest.class, SimicGrowthChamber.class, ReliquaryTower.class, AncientSpring.class})
+@CardUsed({BarbflareGremlin.class, Forest.class, SimicGrowthChamber.class, ReliquaryTower.class, AncientSpring.class,
+        HoldoutSettlement.class})
 class BarbflareGremlinTest extends BaseCardTest {
 
     @Test
@@ -171,5 +175,56 @@ class BarbflareGremlinTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
         harness.assertLife(player1, 19);
+    }
+
+    @Test
+    @DisplayName("Tapping the Gremlin itself to pay for a land's mana ability triggers its ability")
+    void gremlinTappedForTheLandsCostTriggers() {
+        Permanent gremlin = addCreatureReady(player1, new BarbflareGremlin());
+        harness.addToBattlefield(player1, new HoldoutSettlement());
+        harness.setLife(player1, 20);
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gremlin.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+        harness.assertLife(player1, 19);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Reversing a land tap takes back the land's damage too, or leaves the whole tap in place")
+    void reversingTheTapDoesNotKeepTheDamage() {
+        addCreatureReady(player1, new BarbflareGremlin()).tap();
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setLife(player1, 20);
+        harness.tapPermanent(player1, 1);
+        assertThat(tapManaAndLife(land)).isEqualTo(List.of(true, 2, 19));
+
+        gs.revertManaActivations(gd, player1);
+
+        assertThat(tapManaAndLife(land)).isIn(List.of(false, 0, 20), List.of(true, 2, 19));
+    }
+
+    @Test
+    @DisplayName("Reversing a land tap doesn't leave the chosen additional mana in the pool")
+    void reversingTheTapDoesNotKeepTheChosenMana() {
+        addCreatureReady(player1, new BarbflareGremlin()).tap();
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new SimicGrowthChamber());
+        harness.setLife(player1, 20);
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+
+        gs.revertManaActivations(gd, player1);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(land.isTapped() ? 3 : 0);
+    }
+
+    private List<Object> tapManaAndLife(Permanent land) {
+        return List.of(land.isTapped(), gd.playerManaPools.get(player1.getId()).getTotalAllMana(),
+                gd.playerLifeTotals.get(player1.getId()));
     }
 }
