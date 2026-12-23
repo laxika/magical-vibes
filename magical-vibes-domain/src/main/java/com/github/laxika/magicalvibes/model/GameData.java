@@ -7743,23 +7743,25 @@ public class GameData {
         paidSearchTaxPermanentIds.clear();
         greatestManaValueNotedForPermanentThisTurn.clear();
         clearGreatestStackSourceCountThisTurn();
-        forEachPermanent((playerId, p) -> {
-            p.setAttackedThisTurn(false);
-            p.setAttacksThisTurn(0);
-            p.setBlockedThisTurn(false);
-            p.setBecomeTargetCounterUsedThisTurn(false);
-            p.getChosenModeLabelsThisTurn().clear();
-            p.getPermanentIdsThatDealtDamageThisTurn().clear();
-        });
-        phasedOutPermanents.values().forEach(
-                battlefield -> battlefield.forEach(p -> {
-                    p.getChosenModeLabelsThisTurn().clear();
-                    p.getPermanentIdsThatDealtDamageThisTurn().clear();
-                }));
+        forEachPermanent((playerId, p) -> beginTurnRecords(p));
+        phasedOutPermanents.values().forEach(battlefield -> battlefield.forEach(GameData::beginTurnRecords));
         turnSerial++;
         turnHistory = TurnHistory.EMPTY;
         wholeTurnHistoryAtPartEnd = null;
         turnHistoryAtPartEnd = null;
+    }
+
+    /**
+     * Clears what {@code permanent} did this turn. A phased-out permanent keeps its history (CR 702.26d), but what it
+     * did on an earlier turn isn't "this turn" for it either.
+     */
+    private static void beginTurnRecords(Permanent permanent) {
+        permanent.setAttackedThisTurn(false);
+        permanent.setAttacksThisTurn(0);
+        permanent.setBlockedThisTurn(false);
+        permanent.setBecomeTargetCounterUsedThisTurn(false);
+        permanent.getChosenModeLabelsThisTurn().clear();
+        permanent.getPermanentIdsThatDealtDamageThisTurn().clear();
     }
 
     /**
