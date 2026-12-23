@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -42,7 +42,7 @@ public class AplanMortarium extends Card {
                 List.of(
                         new TriggeredAbility(Triggers.opponentCastsSpell()
                                         .withFilter(new CardTypePredicate(CardType.CREATURE)),
-                                new SetCardTypesUntilEndOfTurnEffect(Set.of(CardType.ARTIFACT), Subjects.source()))));
+                                new RemoveCardTypeFromTargetPermanentEffect(CardType.CREATURE, Subjects.source()))));
         addTrigger(Triggers.chaosEnsues(), alienAngel);
     }
 }

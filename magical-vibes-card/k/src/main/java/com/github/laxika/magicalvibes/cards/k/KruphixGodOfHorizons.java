@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.NoMaximumHandSizeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceManaDrainWithColorlessEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import java.util.Set;
@@ -23,7 +23,7 @@ public class KruphixGodOfHorizons extends Card {
         addStaticEffect(new ConditionalEffect(
                 new NotCondition(new DevotionToColorsAtLeast(
                         Set.of(ManaColor.GREEN, ManaColor.BLUE), 7)),
-                new SetCardTypesEffect(Set.of(CardType.ENCHANTMENT), Subjects.source())));
+                new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addStaticEffect(new NoMaximumHandSizeEffect());
         addStaticEffect(new ReplaceManaDrainWithColorlessEffect());
     }

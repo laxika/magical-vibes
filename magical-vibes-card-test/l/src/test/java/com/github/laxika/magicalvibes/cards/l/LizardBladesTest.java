@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.b.BearerOfMemory;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LizardBlades.class, BearerOfMemory.class})
+@CardUsed({LizardBlades.class, BearerOfMemory.class, EnchantedEvening.class})
 class LizardBladesTest extends BaseCardTest {
 
     @Test
@@ -158,5 +161,19 @@ class LizardBladesTest extends BaseCardTest {
 
     private void addReconfigureMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+    }
+
+    @Test
+    @DisplayName("Attached Blades stop being a creature but keep every other card type and noncreature subtype")
+    void attachedBladesKeepTheirOtherTypes() {
+        harness.enterBattlefieldAndReturn(player1, new EnchantedEvening());
+        Permanent creature = addCreatureReady(player1, new BearerOfMemory());
+        Permanent blades = harness.enterBattlefieldAndReturn(player1, new LizardBlades());
+        blades.setAttachedTo(creature.getId());
+
+        assertThat(gqs.isCreature(gd, blades)).isFalse();
+        assertThat(gqs.isArtifact(gd, blades)).isTrue();
+        assertThat(gqs.isEnchantment(gd, blades)).isTrue();
+        assertThat(gqs.getEffectiveSubtypes(gd, blades)).containsExactly(CardSubtype.EQUIPMENT);
     }
 }

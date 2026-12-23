@@ -9,13 +9,12 @@ import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithS
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileBottomCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import java.util.Set;
 
 @CardRegistration(set = "SLD", collectorNumber = "340")
 @CardRegistration(set = "SLX", collectorNumber = "1")
@@ -26,7 +25,7 @@ public class ArvinoxTheMindFlail extends Card {
         addStaticEffect(new ConditionalEffect(
                 new NotCondition(new ControlsPermanentCount(3, new PermanentNotPredicate(
                         new PermanentOwnedBySourceControllerPredicate()))),
-                new SetCardTypesEffect(Set.of(CardType.ENCHANTMENT), Subjects.source())));
+                new RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source())));
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 new ExileBottomCardsToSourceEffect(1, true, Subjects.eachOpponent()));
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(

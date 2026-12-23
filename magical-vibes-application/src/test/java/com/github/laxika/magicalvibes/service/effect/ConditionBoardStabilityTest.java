@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,13 @@ class ConditionBoardStabilityTest {
         }
 
         @Test
+        @DisplayName("Is board-stable when its filter reads only who owns the permanents")
+        void ownerCountIsStable() {
+            assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControlsPermanentCount(3,
+                    new PermanentNotPredicate(new PermanentOwnedBySourceControllerPredicate())))).isTrue();
+        }
+
+        @Test
         @DisplayName("Is not board-stable when its filter counts creatures")
         void creatureCountIsNotStable() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(
@@ -48,7 +56,7 @@ class ConditionBoardStabilityTest {
         }
 
         @Test
-        @DisplayName("Is not board-stable when its filter reads anything besides types")
+        @DisplayName("Is not board-stable when its filter reads anything besides types and owners")
         void nonTypeFilterIsNotStable() {
             assertThat(ConditionBoardStability.readsOnlyFingerprintedState(new ControlsPermanentCount(4,
                     new PermanentAllOfPredicate(List.of(new PermanentIsEnchantmentPredicate(),

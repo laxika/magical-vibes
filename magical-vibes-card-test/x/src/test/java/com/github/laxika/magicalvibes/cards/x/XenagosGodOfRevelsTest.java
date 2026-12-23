@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.x;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MortalsResolve;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -18,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({XenagosGodOfRevels.class, GrizzlyBears.class, MortalsResolve.class})
+@CardUsed({XenagosGodOfRevels.class, GrizzlyBears.class, MortalsResolve.class, MycosynthLattice.class, Opalescence.class})
 class XenagosGodOfRevelsTest extends BaseCardTest {
 
     @Test
@@ -184,5 +187,29 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    @Test
+    @DisplayName("Keeps the artifact type it has gained while it isn't a creature (CR 205.1a)")
+    void keepsOtherCardTypesWhileNotACreature() {
+        harness.enterBattlefieldAndReturn(player1, new MycosynthLattice());
+        Permanent xenagos = harness.enterBattlefieldAndReturn(player1, new XenagosGodOfRevels());
+
+        assertThat(gqs.isCreature(gd, xenagos)).isFalse();
+        assertThat(gqs.isEnchantment(gd, xenagos)).isTrue();
+        assertThat(gqs.isArtifact(gd, xenagos)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, xenagos, CardSubtype.GOD)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Is a God again when a newer effect makes it a creature (CR 205.1a)")
+    void regainsItsCreatureTypeWithTheCreatureType() {
+        Permanent xenagos = harness.enterBattlefieldAndReturn(player1, new XenagosGodOfRevels());
+        assertThat(gqs.hasEffectiveSubtype(gd, xenagos, CardSubtype.GOD)).isFalse();
+
+        harness.enterBattlefieldAndReturn(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, xenagos)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, xenagos, CardSubtype.GOD)).isTrue();
     }
 }

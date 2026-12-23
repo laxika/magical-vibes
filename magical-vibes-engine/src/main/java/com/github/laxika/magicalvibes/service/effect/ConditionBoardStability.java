@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -59,8 +60,9 @@ public final class ConditionBoardStability {
             // .isArtifactForStaticFilter, which reads the in-flight layer-4 state (CR 613.1d).
             case Metalcraft ignored -> true;
             // "As long as you control five or more enchantments": battlefield membership plus each permanent's
-            // types, read from the in-flight layer-4 states like metalcraft, when the filter reads nothing else.
-            case ControlsPermanentCount c -> readsOnlyTypes(c.filter());
+            // types and owner, when the filter reads nothing else; the types come from the in-flight layer-4
+            // states like metalcraft's.
+            case ControlsPermanentCount c -> readsTypesOrOwner(c.filter());
             // Counter quantities are part of the structural board fingerprint.
             case SourceCounterThreshold ignored -> true;
             // Impending and other alternate-cost statics read the source permanent's alternate-cost
@@ -90,19 +92,21 @@ public final class ConditionBoardStability {
     }
 
     /**
-     * True when the filter reads only card types and subtypes, which the static filter answers from the layered states
-     * (a creature filter is left out: a creature count can read the static-bonus assembly).
+     * True when the filter reads only card types and subtypes, which the static filter answers from the layered states,
+     * and ownership, which it answers from the permanent's card and the fingerprinted record of stolen permanents (a
+     * creature filter is left out: a creature count can read the static-bonus assembly).
      */
-    private static boolean readsOnlyTypes(PermanentPredicate filter) {
+    private static boolean readsTypesOrOwner(PermanentPredicate filter) {
         return switch (filter) {
             case PermanentIsEnchantmentPredicate ignored -> true;
             case PermanentIsArtifactPredicate ignored -> true;
             case PermanentIsLandPredicate ignored -> true;
             case PermanentHasCardTypePredicate ignored -> true;
             case PermanentHasSubtypePredicate ignored -> true;
-            case PermanentNotPredicate p -> readsOnlyTypes(p.predicate());
-            case PermanentAllOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyTypes);
-            case PermanentAnyOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyTypes);
+            case PermanentOwnedBySourceControllerPredicate ignored -> true;
+            case PermanentNotPredicate p -> readsTypesOrOwner(p.predicate());
+            case PermanentAllOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsTypesOrOwner);
+            case PermanentAnyOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsTypesOrOwner);
             default -> false;
         };
     }

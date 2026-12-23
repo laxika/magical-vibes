@@ -3709,34 +3709,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 348. Aplan Mortarium's Alien Angel tokens lose every card type except artifact, not just creature, when an opponent casts a creature spell
-
-**Found:** 2026-12-22, card review of WHO 568 (Aplan Mortarium).
-
-Aplan Mortarium (WHO 568) creates Alien Angel artifact creature tokens with "Whenever an opponent casts a creature
-spell, this token isn't a creature until end of turn." The effect removes only the creature card type. Every other card
-type the token has stays, and under CR 205.1a only the subtypes correlated with the removed card type go with it. With
-Enchanted Evening on the battlefield ("All permanents are enchantments in addition to their other types"), the token
-must become an artifact enchantment that isn't a creature.
-
-The AplanMortarium constructor gives the token SetCardTypesUntilEndOfTurnEffect(Set.of(CardType.ARTIFACT),
-Subjects.source()). The SetCardTypesUntilEndOfTurnEffect case in LayerSystemService calls overrideCardTypes with that
-set, which replaces all the token's card types. Its timestamp is later than Enchanted Evening's, so the enchantment type
-is wiped and the token is only an artifact until end of turn. Any other card type gained before the ability resolves is
-lost the same way.
-
-The likely fix is to use RemoveCardTypeFromTargetPermanentEffect(CardType.CREATURE, Subjects.source()), as Blink (WHO
-116) does for the same token. The RemoveCardTypeFromTargetPermanentEffect case in LayerSystemService only calls
-removeCardType and doesn't drop the creature subtypes. It should also call removeSubtypesOfLostCardTypes, or the token
-would keep Alien and Angel while it isn't a creature, against CR 205.1a and the card's official ruling.
-
-The failing test is in AplanMortariumTest: "A token that stops being a creature keeps the other card types it has
-gained". It was not run during the review; the defect was confirmed by reading the code. The test "The tokens lose Alien
-and Angel while they aren't creatures and regain them as the turn ends" in the same class guards the subtype part of the
-fix.
-
----
-
 ## 350. A creature with several instances of training triggers only once when it attacks
 
 **Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).
@@ -5133,35 +5105,6 @@ from that card.
 
 The failing test is in ArtisanOfFormsTest: "The copy has heroic even if Artisan became another creature before the
 trigger resolved".
-
----
-
-## 474. Arvinox, the Mind Flail and many Theros Gods lose every card type except enchantment, not just creature, while their "isn't a creature" ability applies
-
-**Found:** 2026-12-22, card review of SLD 340 (Arvinox, the Mind Flail).
-
-Arvinox, the Mind Flail (SLD 340) says "Arvinox isn't a creature unless you control three or more permanents you don't
-own." The effect removes only the creature card type. Under CR 205.1a only the subtypes correlated with the removed card
-type go with it, and every other card type stays. With Mycosynth Lattice ("All permanents are artifacts in addition to
-their other types") already on the battlefield, Arvinox must be an artifact enchantment that isn't a creature.
-
-The ArvinoxTheMindFlail constructor instead uses SetCardTypesEffect(Set.of(CardType.ENCHANTMENT), Subjects.source()).
-The SetCardTypesEffect case in LayerSystemService calls overrideCardTypes with that set, which replaces all of the
-permanent's card types. When the effect that added the other type has an earlier timestamp, it is applied first (CR
-613.7) and its type is then wiped.
-
-The same SetCardTypesEffect call on the source appears in KruphixGodOfHorizons, KeranosGodOfStorms, KlothysGodOfDestiny,
-ThassaDeepDwelling, NyleaGodOfTheHunt, AthreosShroudVeiled, AthreosGodOfPassage, XenagosGodOfRevels,
-EpharaGodOfThePolis, ErebosBleakHearted, IroasGodOfVictory, PhenaxGodOfDeception, PurphorosBronzeBlooded and
-PharikaGodOfAffliction. These classes were found by searching for the call and were not reviewed one by one. The Aplan
-Mortarium entry describes a similar mistake made with a different effect.
-
-The likely fix is to use RemoveCardTypeFromAttachedPermanentEffect(CardType.CREATURE, Subjects.source()) inside the same
-ConditionalEffect, as HeliodSunCrowned and HeliodGodOfTheSun already do. That effect removes only the creature type and
-its creature subtypes.
-
-The failing test is ArvinoxTheMindFlailTest, "Keeps the artifact type it has gained while it isn't a creature (CR
-205.1a)". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
