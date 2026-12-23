@@ -40,10 +40,9 @@ public class MakeTargetCreatureCommanderEffectHandler implements NormalEffectHan
             return;
         }
 
-        // A melded permanent is represented by both of its physical cards; the back-face card is not a
-        // real card, so the designation goes on the components (CR 903.3 makes it an attribute of cards).
-        List<Card> designated = target.getMeldComponentCards().isEmpty()
-                ? List.of(target.getOriginalCard()) : List.copyOf(target.getMeldComponentCards());
+        // A melded or merged permanent is represented by several physical cards, so the designation goes on each of
+        // them (CR 903.3 makes it an attribute of cards).
+        List<Card> designated = target.cardsLeavingBattlefield();
         gameData.makeCommander(controllerId, designated.getFirst());
         designated.stream().skip(1).forEach(card -> gameData.addCommander(controllerId, card));
     }

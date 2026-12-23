@@ -587,10 +587,8 @@ public class DamageTriggers {
                 || !gameQueryService.isCreature(gameData, creature)) {
             return;
         }
-        UUID creatureOwnerId = gameData.playerCommanders.entrySet().stream()
-                .filter(entry -> entry.getValue().stream()
-                        .anyMatch(card -> card.getId().equals(creature.getOriginalCard().getId())))
-                .map(Map.Entry::getKey).findFirst().orElse(creature.getCard().getOwnerId());
+        UUID creatureOwnerId = gameData.playerCommanders.keySet().stream()
+                .filter(playerId -> gameData.isCommanderOf(playerId, creature)).findFirst().orElse(creature.getCard().getOwnerId());
         if (!damagedPlayerId.equals(creatureOwnerId)) return;
 
         TriggerCause cause = new SourceDealsCombatDamage(creature.getCard(), creatureControllerId,

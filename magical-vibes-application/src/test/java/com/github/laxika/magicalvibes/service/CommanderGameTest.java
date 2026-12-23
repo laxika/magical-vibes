@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import com.gi
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
@@ -154,5 +155,56 @@ class CommanderGameTest extends BaseCardTest {
         copy.setAttacking(true); copy.setSummoningSick(false);
         harness.resolveCombatDamage();
         assertThat(gd.commanderDamageReceived.getOrDefault(player2.getId(), Map.of())).isEmpty();
+    }
+
+    private Card component(String name) {
+        Card card = new Card(); card.setName(name); card.setType(CardType.CREATURE);
+        card.setPower(3); card.setToughness(3); card.setOwnerId(player1.getId()); card.freeze();
+        return card;
+    }
+
+    private void attackPlayer2With(Permanent permanent) {
+        permanent.setAttacking(true); permanent.setSummoningSick(false);
+        gd.playerLifeTotals.put(player2.getId(), 40);
+        harness.resolveCombatDamage();
+    }
+
+    @Test
+    @DisplayName("A creature your commander mutated onto deals its combat damage as that commander")
+    void creatureTheCommanderMutatedOntoDealsCommanderDamage() {
+        Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();
+        Card host = component("Host");
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, host);
+        permanent.getMutatedComponentCards().addAll(List.of(card, host));
+
+        attackPlayer2With(permanent);
+
+        assertThat(gd.commanderDamageReceived.get(player2.getId())).containsExactly(Map.entry(card.getId(), 3));
+    }
+
+    @Test
+    @DisplayName("A permanent your commander melded into deals its combat damage as that commander")
+    void permanentTheCommanderMeldedIntoDealsCommanderDamage() {
+        Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, component("Meld Result"));
+        permanent.getMeldComponentCards().addAll(List.of(card, component("Meld Partner")));
+
+        attackPlayer2With(permanent);
+
+        assertThat(gd.commanderDamageReceived.get(player2.getId())).containsExactly(Map.entry(card.getId(), 3));
+    }
+
+    @Test
+    @DisplayName("A melded permanent is the commander only of the player whose commander is one of its cards")
+    void meldedPermanentIsItsPlayersCommanderOnly() {
+        Card card = commander();
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, component("Meld Result"));
+        melded.getMeldComponentCards().addAll(List.of(component("Meld Partner"), card));
+        Permanent other = harness.addToBattlefieldAndReturn(player1, component("Other"));
+
+        assertThat(gd.isCommander(melded)).isTrue();
+        assertThat(gd.isCommanderOf(player1.getId(), melded)).isTrue();
+        assertThat(gd.isCommanderOf(player2.getId(), melded)).isFalse();
+        assertThat(gd.isCommander(other)).isFalse();
     }
 }

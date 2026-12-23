@@ -4137,7 +4137,7 @@ public class AmountEvaluationService {
         }
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
-                if (commanderIds.contains(permanent.getOriginalCard().getId())) {
+                if (gameData.isCommanderOf(ctx.controllerId(), permanent)) {
                     greatest = Math.max(greatest, gameQueryService.getPermanentManaValue(gameData, permanent));
                 }
             }

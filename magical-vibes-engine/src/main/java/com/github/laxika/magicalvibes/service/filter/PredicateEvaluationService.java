@@ -1543,7 +1543,11 @@ public class PredicateEvaluationService {
                             UUID cardOwner = card.getOwnerId() != null ? card.getOwnerId() : cardOwnerId;
                             // A commander on the battlefield is compared by its current creature types, so
                             // type-changing effects on it (Turn to Frog) count.
-                            Permanent commanderPermanent = findPermanentByOriginalCardId(gameData, commander.getId());
+                            Permanent commanderPermanent = gameData.playerBattlefields.values().stream()
+                                    .flatMap(List::stream)
+                                    .filter(permanent -> gameData.commanderCardsOf(permanent).stream()
+                                            .anyMatch(component -> component.getId().equals(commander.getId())))
+                                    .findFirst().orElse(null);
                             if (commanderPermanent != null) {
                                 return gameQueryService.shareCreatureType(gameData, commanderPermanent, card, cardOwner);
                             }
@@ -1940,11 +1944,8 @@ public class PredicateEvaluationService {
             case PermanentIsDamagedPredicate ignored -> permanent.getMarkedDamage() > 0;
             case PermanentIsCommanderPredicate commander ->
                     commander.ownedBySourceController()
-                            ? gameData != null && sourceControllerId != null
-                            && gameData.playerCommanders.getOrDefault(sourceControllerId, List.of()).stream()
-                            .anyMatch(card -> card.getId().equals(permanent.getOriginalCard().getId()))
-                            : permanent.isCommander()
-                            || (gameData != null && gameData.isCommander(permanent.getOriginalCard().getId()));
+                            ? gameData != null && gameData.isCommanderOf(sourceControllerId, permanent)
+                            : gameData == null ? permanent.isCommander() : gameData.isCommander(permanent);
             case PermanentIsLandPredicate ignored -> {
                 if (gameData == null) {
                     yield permanent.getCard().hasType(CardType.LAND);
@@ -4120,12 +4121,9 @@ public class PredicateEvaluationService {
             case PermanentIsCommanderPredicate commander -> {
                 GameData gameData = context == null ? null : context.gameData();
                 if (commander.ownedBySourceController()) {
-                    yield gameData != null && context.sourceControllerId() != null
-                            && gameData.playerCommanders.getOrDefault(context.sourceControllerId(), List.of()).stream()
-                            .anyMatch(card -> card.getId().equals(permanent.getOriginalCard().getId()));
+                    yield gameData != null && gameData.isCommanderOf(context.sourceControllerId(), permanent);
                 }
-                yield permanent.isCommander()
-                        || (gameData != null && gameData.isCommander(permanent.getOriginalCard().getId()));
+                yield gameData == null ? permanent.isCommander() : gameData.isCommander(permanent);
             }
             case PermanentSharesNameWithAnotherControlledPermanentPredicate ignored ->
                     sharesNameWithAnotherControlledPermanentStatic(permanent, context);
@@ -5469,11 +5467,8 @@ public class PredicateEvaluationService {
             case PermanentIsDamagedPredicate ignored -> permanent.getMarkedDamage() > 0;
             case PermanentIsCommanderPredicate commander ->
                     commander.ownedBySourceController()
-                            ? gameData != null && filterContext.sourceControllerId() != null
-                            && gameData.playerCommanders.getOrDefault(filterContext.sourceControllerId(), List.of()).stream()
-                            .anyMatch(card -> card.getId().equals(permanent.getOriginalCard().getId()))
-                            : permanent.isCommander()
-                            || (gameData != null && gameData.isCommander(permanent.getOriginalCard().getId()));
+                            ? gameData != null && gameData.isCommanderOf(filterContext.sourceControllerId(), permanent)
+                            : gameData == null ? permanent.isCommander() : gameData.isCommander(permanent);
             case PermanentIsArtifactPredicate ignored ->
                     state.hasCardType(CardType.ARTIFACT);
             case PermanentIsLandPredicate ignored ->

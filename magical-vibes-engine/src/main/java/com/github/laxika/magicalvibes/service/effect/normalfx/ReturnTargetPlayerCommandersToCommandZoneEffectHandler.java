@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -47,7 +46,7 @@ public class ReturnTargetPlayerCommandersToCommandZoneEffectHandler implements N
             commanders = gameData.playerBattlefields
                     .getOrDefault(targetPlayerId, List.of())
                     .stream()
-                    .filter(permanent -> isCommander(gameData, permanent))
+                    .filter(gameData::isCommander)
                     .toList();
         }
 
@@ -61,10 +60,5 @@ public class ReturnTargetPlayerCommandersToCommandZoneEffectHandler implements N
             }
         });
         permanentRemovalService.removeOrphanedAuras(gameData);
-    }
-
-    private boolean isCommander(GameData gameData, Permanent permanent) {
-        Card originalCard = permanent.getOriginalCard();
-        return permanent.isCommander() || originalCard != null && gameData.isCommander(originalCard.getId());
     }
 }

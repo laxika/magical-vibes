@@ -142,7 +142,7 @@ public final class DamageHistoryFixtures {
     /** The permanent {@code source} as a damage source, controlled by {@code controllerId}. */
     public static DamageRecord.Source permanentSource(GameData gd, Permanent source, UUID controllerId) {
         Card card = source.getCard();
-        boolean commander = source.getOriginalCard() != null && gd.isCommander(source.getOriginalCard().getId());
+        boolean commander = !gd.commanderCardsOf(source).isEmpty();
         return new DamageRecord.Source(source.getId(), source.getId(), card, card.getName(),
                 gd.colorsOf(card), controllerId, null, false, false,
                 commander);

@@ -932,7 +932,7 @@ public class ConditionEvaluationService {
                             declared -> declared.getCard().isToken());
             case AttackedWithCommanderThisTurn ignored ->
                     AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
-                            declared -> gameData.isCommander(declared.getOriginalCard().getId()));
+                            declared -> !gameData.commanderCardsOf(declared).isEmpty());
             case Equipped ignored ->
                     isSourceEquipped(gameData, ctx);
             case EquippedCreatureDidntDealCombatDamageToCreatureThisTurn ignored ->
@@ -3642,9 +3642,7 @@ public class ConditionEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield == null) return false;
 
-        return battlefield.stream().anyMatch(permanent -> gameData.playerCommanders.values().stream()
-                .flatMap(List::stream)
-                .anyMatch(commander -> commander.getId().equals(permanent.getOriginalCard().getId())));
+        return battlefield.stream().anyMatch(permanent -> !gameData.commanderCardsOf(permanent).isEmpty());
     }
 
     private boolean controllerControlsOwnCommander(GameData gameData, ConditionContext ctx) {
@@ -3654,9 +3652,7 @@ public class ConditionEvaluationService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield == null) return false;
 
-        List<Card> ownCommanders = gameData.playerCommanders.getOrDefault(controllerId, List.of());
-        return battlefield.stream().anyMatch(permanent -> ownCommanders.stream()
-                .anyMatch(commander -> commander.getId().equals(permanent.getOriginalCard().getId())));
+        return battlefield.stream().anyMatch(permanent -> gameData.isCommanderOf(controllerId, permanent));
     }
 
     private boolean controllerControlsCommander(GameData gameData, ConditionContext ctx) {
@@ -3667,9 +3663,7 @@ public class ConditionEvaluationService {
         if (battlefield == null) return false;
 
         // A commander counts whoever owns it: "if you control a commander" only looks at control
-        return battlefield.stream().anyMatch(permanent -> gameData.playerCommanders.values().stream()
-                .flatMap(List::stream)
-                .anyMatch(commander -> commander.getId().equals(permanent.getOriginalCard().getId())));
+        return battlefield.stream().anyMatch(permanent -> !gameData.commanderCardsOf(permanent).isEmpty());
     }
 
     private boolean targetPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx,

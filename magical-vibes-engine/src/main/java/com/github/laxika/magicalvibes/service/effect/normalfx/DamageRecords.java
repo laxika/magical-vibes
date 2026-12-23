@@ -78,8 +78,8 @@ public final class DamageRecords {
         }
         UUID sourceId = permanentId != null ? permanentId : entry.getCard().getId();
         Permanent commanderCheck = permanent != null ? permanent : entry.getSourcePermanentSnapshot();
-        boolean commander = permanentId != null && commanderCheck != null && commanderCheck.getOriginalCard() != null
-                && gameData.isCommander(commanderCheck.getOriginalCard().getId());
+        boolean commander = permanentId != null && commanderCheck != null
+                && !gameData.commanderCardsOf(commanderCheck).isEmpty();
         StackEntryType entryType = entry.getEntryType();
         boolean spell = entryType == StackEntryType.INSTANT_SPELL || entryType == StackEntryType.SORCERY_SPELL
                 || entry.isSpellDamageContinuation();
@@ -130,8 +130,7 @@ public final class DamageRecords {
         if (controllerId == null && id != null) {
             controllerId = gameQueryService.findPermanentController(gameData, id);
         }
-        boolean commander = known != null && known.getOriginalCard() != null
-                && gameData.isCommander(known.getOriginalCard().getId());
+        boolean commander = known != null && !gameData.commanderCardsOf(known).isEmpty();
         return new DamageRecord.Source(id, id, card, name, gameQueryService.getDamageSourceColors(gameData, colors),
                 controllerId, null, false, false, commander);
     }

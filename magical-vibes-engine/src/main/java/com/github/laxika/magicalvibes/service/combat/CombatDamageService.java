@@ -654,11 +654,14 @@ public class CombatDamageService {
                     gameData, playerId, amount, "Combat damage", controllerId));
         });
         state.combatDamageDealtToPlayer.forEach((source, damage) -> {
-            if (damage > 0 && gameData.isCommander(source.getOriginalCard().getId())) {
-                gameData.commanderDamageReceived.computeIfAbsent(
-                        state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
-                        id -> new java.util.HashMap<>())
-                        .merge(source.getOriginalCard().getId(), damage, Integer::sum);
+            if (damage > 0) {
+                // Each commander among the cards of a melded or merged permanent dealt it (CR 903.3b, 903.3c, 903.10a).
+                for (Card commander : gameData.commanderCardsOf(source)) {
+                    gameData.commanderDamageReceived.computeIfAbsent(
+                            state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
+                            id -> new java.util.HashMap<>())
+                            .merge(commander.getId(), damage, Integer::sum);
+                }
             }
         });
 

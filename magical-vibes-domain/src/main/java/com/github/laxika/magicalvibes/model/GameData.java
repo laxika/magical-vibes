@@ -8133,6 +8133,31 @@ public class GameData {
     public boolean isCommander(UUID cardId) {
         return playerCommanders.values().stream().flatMap(List::stream).anyMatch(card -> card.getId().equals(cardId));
     }
+
+    /**
+     * The designated commanders among the cards that represent {@code permanent}: its own card (CR 903.3), and any meld
+     * card of a melded permanent (CR 903.3b) or component of a merged one (CR 903.3c), which is then its player's
+     * commander.
+     */
+    public List<Card> commanderCardsOf(Permanent permanent) {
+        return permanent.getOriginalCard() == null ? List.of() : permanent.cardsLeavingBattlefield().stream()
+                .filter(card -> isCommander(card.getId())).toList();
+    }
+
+    /** Whether {@code permanent} is a commander, whoever's it is ({@link #commanderCardsOf}). */
+    public boolean isCommander(Permanent permanent) {
+        return permanent.isCommander() || !commanderCardsOf(permanent).isEmpty();
+    }
+
+    /** Whether {@code permanent} is a commander of the player {@code playerId} ({@link #commanderCardsOf}). */
+    public boolean isCommanderOf(UUID playerId, Permanent permanent) {
+        if (playerId == null) {
+            return false;
+        }
+        List<Card> commanders = playerCommanders.getOrDefault(playerId, List.of());
+        return commanderCardsOf(permanent).stream()
+                .anyMatch(card -> commanders.stream().anyMatch(commander -> commander.getId().equals(card.getId())));
+    }
     public static final int STARTING_LIFE_TOTAL = 20;
 
     /**

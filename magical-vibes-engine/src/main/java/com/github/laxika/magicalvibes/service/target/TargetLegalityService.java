@@ -6391,10 +6391,7 @@ public class TargetLegalityService {
             if (sourcePermanent == null && stackEntry.getSourcePermanentId() == null) {
                 return stackEntry.getCard() != null && gameData.isCommander(stackEntry.getCard().getId());
             }
-            return sourcePermanent != null
-                    && (sourcePermanent.isCommander()
-                    || sourcePermanent.getOriginalCard() != null
-                    && gameData.isCommander(sourcePermanent.getOriginalCard().getId()));
+            return sourcePermanent != null && gameData.isCommander(sourcePermanent);
         }
         if (predicate instanceof StackEntryIsLoyaltyAbilityPredicate) {
             return stackEntry.isLoyaltyAbility();
