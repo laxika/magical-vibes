@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -12,7 +13,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(Bargain.class)
+@CardUsed({Bargain.class, LeylineOfSanctity.class})
 class BargainTest extends BaseCardTest {
 
     @Test
@@ -62,6 +63,25 @@ class BargainTest extends BaseCardTest {
         harness.assertLife(player1, 12);
         harness.assertLife(player2, 12);
         harness.assertInGraveyard(player2, "Bargain");
+    }
+
+    @Test
+    @CardUsed({Bargain.class, LeylineOfSanctity.class})
+    @DisplayName("Nobody draws and the caster gains no life if the opponent gains hexproof before resolution")
+    void doesNotResolveWhenTargetBecomesIllegal() {
+        harness.setHand(player1, List.of(new Bargain()));
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Bargain()));
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.setLife(player1, 20);
+
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertInGraveyard(player1, "Bargain");
     }
 
     @Test
