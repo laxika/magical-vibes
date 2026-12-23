@@ -104,6 +104,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * The only code that turns a {@link PermanentSubject}, {@link PlayerSubject} or {@link CardSubject} into permanents,
@@ -898,7 +899,8 @@ public class SubjectResolutionService {
      * The originals of "conjure a duplicate of [those cards]", each where it is: the cards {@code subject} names, but
      * for {@link CardSubject.TriggeringCardsInHand} each card the event put into a hand as the event recorded it, also
      * once it has left that hand: a hand is hidden, so the duplicate reads the card's last known information
-     * (CR 608.2h), and for {@code cardsOf(triggeringSpell())} the spell as it is on the stack, else as it last existed
+     * (CR 608.2h), for {@link CardSubject.ExiledAsCost} each card the cost exiled as it last existed in exile once it
+     * has left, and for {@code cardsOf(triggeringSpell())} the spell as it is on the stack, else as it last existed
      * there ({@link #triggeringSpellAsLastKnown}). No token, which is no card (CR 108.2b).
      */
     public List<LocatedCard> cardsToDuplicate(GameData gameData, StackEntry entry, CardEffect effect,
@@ -911,6 +913,9 @@ public class SubjectResolutionService {
         }
         if (subject instanceof CardSubject.EnchantedCard) {
             return enchantedCardAsLastKnown(gameData, entry);
+        }
+        if (subject instanceof CardSubject.ExiledAsCost) {
+            return exiledAsCostAsLastKnown(gameData, entry);
         }
         if (subject instanceof CardSubject.CardsOf of && of.permanents() instanceof PermanentSubject.TriggeringSpell) {
             return triggeringSpellAsLastKnown(gameData, entry);
@@ -1537,6 +1542,24 @@ public class SubjectResolutionService {
                 .filter(Objects::nonNull)
                 .toList();
         return exiledMatching(gameData, entry, held, null, null);
+    }
+
+    /**
+     * {@link CardSubject.ExiledAsCost} for a duplicate or a copy ("copy those exiled cards"): each card the cost exiled,
+     * where it still is in exile, else as it last existed there (CR 608.2h).
+     */
+    private List<LocatedCard> exiledAsCostAsLastKnown(GameData gameData, StackEntry entry) {
+        Map<UUID, LocatedCard> stillExiled = new LinkedHashMap<>();
+        exiledAsCost(gameData, entry).forEach(located -> stillExiled.put(located.card().getId(), located));
+        Map<UUID, LocatedCard> named = new LinkedHashMap<>();
+        Stream.concat(Stream.ofNullable(entry.getExiledCostCardSnapshot()),
+                entry.getActivatedAbilityExiledCards().stream()).forEach(card -> {
+            LocatedCard located = stillExiled.get(card.getId());
+            named.putIfAbsent(card.getId(), located != null ? located
+                    : new LocatedCard(card, Zone.EXILE, gameData.ownerOf(card)));
+        });
+        stillExiled.forEach(named::putIfAbsent);
+        return List.copyOf(named.values());
     }
 
     /**

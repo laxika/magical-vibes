@@ -6142,37 +6142,6 @@ run; the defect was confirmed by reading the code.
 
 ---
 
-## 660. An ability that copies the cards exiled for its cost and lets its controller cast the copies skips a card that left exile before it resolved
-
-**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
-
-Baron Helmut Zemo (MSH 87) exiles black cards from the graveyard as its boast cost, and the ability then says "Copy
-those exiled cards." The cards are not targets. An effect that needs information from a specific object uses that
-object's last known information if it is no longer in the public zone it was expected to be in (CR 608.2h). If one of
-the exiled cards is put into its owner's graveyard in response, for example with Pull from Eternity, the ability must
-still copy it as it last existed in exile and offer that copy with the others.
-
-The engine offers no copy of that card. CopyImprintedCardAndMayCastCopyEffectHandler.offerCopiesOfSubjectCards asks
-SubjectResolutionService.cardsToDuplicate for the cards. That method has last known information branches for several
-subjects but none for CardSubject.ExiledAsCost, which falls through to locatedCards.
-SubjectResolutionService.exiledAsCost then looks up each recorded id with GameData.findExiledCard and drops a card that
-is no longer in exile.
-
-Entry 596 describes the same symptom for Back from the Brink, but its fix doesn't reach this ability. That fix is in
-CreateTokenCopyOfCardEffectHandler and reads StackEntry.exiledCostCardSnapshot, which holds one card. For Zemo's cost,
-ActivatedAbilityExecutionService.PaidCosts.of records only the ids of the exiled cards, which AbilityStackEntryFactory
-stores in activatedAbilityExiledCardIds, so the stack entry has no snapshot to fall back to.
-
-The likely fix is to record the cards themselves on the stack entry when a cost exiles several, and to give
-cardsToDuplicate a branch for ExiledAsCost that uses the recorded card, located in exile, when it has left that zone.
-The subject itself should keep naming only cards still in exile for effects that move or play them, because a card that
-has changed zones is a new object (CR 400.7).
-
-The failing test is BaronHelmutZemoTest, "Boast still copies an exiled card that left exile before the ability
-resolved". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 661. Barret, Avalanche Leader can't choose an Equipment that is also a Rebel for both targets of its beginning of combat ability
 
 **Found:** 2026-12-23, card review of FIC 79 (Barret, Avalanche Leader).

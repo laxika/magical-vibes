@@ -1219,6 +1219,8 @@ public class StackEntry {
     @Setter private Card exiledCostCardSnapshot;
     /** Cards exiled to pay the source permanent's graveyard threshold cost for this activation. */
     @Setter private List<UUID> activatedAbilityExiledCardIds = List.of();
+    /** Those cards as they were exiled, for an effect that reads one after it left exile (CR 608.2h). */
+    @Setter private List<Card> activatedAbilityExiledCards = List.of();
     /**
      * Id of the permanent whose event produced this triggered ability, when an effect needs to act on
      * "it" rather than a chosen target — e.g. the permanent that became tapped for Freyalise's Winds'
@@ -1906,6 +1908,7 @@ public class StackEntry {
         this.exiledCostCardId = source.exiledCostCardId;
         this.exiledCostCardSnapshot = source.exiledCostCardSnapshot;
         this.activatedAbilityExiledCardIds = source.activatedAbilityExiledCardIds;
+        this.activatedAbilityExiledCards = source.activatedAbilityExiledCards;
         this.convokeCreatureIds = source.convokeCreatureIds.isEmpty()
                 ? List.of() : new ArrayList<>(source.convokeCreatureIds);
         this.chosenCostPermanentIds = source.chosenCostPermanentIds.isEmpty()

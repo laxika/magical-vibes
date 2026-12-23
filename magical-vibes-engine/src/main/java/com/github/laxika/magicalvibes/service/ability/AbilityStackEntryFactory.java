@@ -437,6 +437,11 @@ public class AbilityStackEntryFactory {
         }
         entry.setActivatedAbilityExiledCardIds(activation.exiledCardIds() == null
                 ? List.of() : List.copyOf(activation.exiledCardIds()));
+        entry.setActivatedAbilityExiledCards(entry.getActivatedAbilityExiledCardIds().stream()
+                .map(gameData::findExiledCard)
+                .filter(java.util.Objects::nonNull)
+                .map(exiled -> exiled.card())
+                .toList());
         Map<ManaColor, Integer> manaSpent = gameData.abilityActivationManaSpent.get(cardId);
         entry.setActivationManaSpent(manaSpent == null ? Map.of() : Map.copyOf(manaSpent));
         entry.setActivationTreasureManaSpent(gameData.abilityActivationTreasureManaSpent.getOrDefault(cardId, 0));
