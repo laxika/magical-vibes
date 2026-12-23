@@ -2680,30 +2680,6 @@ for delirium". It was not run during the review; the defect was confirmed by rea
 
 ---
 
-## 609. The game log names cards that Library of Leng puts unrevealed on top of a library when several players' chosen discards are carried out together
-
-**Found:** 2026-12-23, card review of M21 89 (Bad Deal).
-
-When Bad Deal (M21 89) makes an opponent with Library of Leng discard and the card is put on top of their library, the
-card must stay hidden. Library of Leng's 2004-10-04 ruling says that the card goes directly to the library and is not
-revealed unless the spell or ability requiring the discard says so, and Bad Deal doesn't. CR 701.9c describes the same
-situation, a discarded card put into a hidden zone without being revealed.
-
-CardChoiceHandlerService.discardCollectedCards ignores the result of GraveyardService.discardCard and always appends
-GameLog.playerDiscards with the card, so the public log says which card was discarded even though it is now on top of
-the library. The path for a single player's discard, CardChoiceHandlerService.discardChosenCard, handles this correctly
-by checking whether the card went to the library and then logging only that the player discards a card. Every effect
-that discards through discardCollectedCards is affected, including the paths that already ask about Library of Leng for
-each card, so correcting the missing question alone would not fix this.
-
-The likely fix is to use the same check in discardCollectedCards: when discardCard reports that the card didn't enter
-the graveyard and it is on top of its owner's library, log that the player discards a card without naming it.
-
-The failing test is BadDealTest, "A card Library of Leng puts on top of the library isn't named in the game log". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 613. Badgermole Cub adds {G} when a creature is tapped for a mana ability that produces no mana
 
 **Found:** 2026-12-23, card review of TLA 167 (Badgermole Cub).
