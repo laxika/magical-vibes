@@ -3372,6 +3372,21 @@ public class GameData {
 
     /**
      * Ends a card's continuous stay in a graveyard. The card is a new object once it has left, so
+    /**
+     * As the madness ability of {@code cardId}, discarded into exile, puts it into its owner's graveyard: the waiting
+     * abilities about that discard find it there, as the object it became (CR 400.7k, 702.35c). Their record names the
+     * stay {@code stayAtDiscard}, the last the card had when it was discarded, which no graveyard object has any more.
+     */
+    public synchronized void followDiscardedCardIntoGraveyard(UUID cardId, long stayAtDiscard) {
+        long version = graveyardEntryVersion(cardId);
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
+                        triggersHeldForCombatDamage, suspendedZoneTriggers)
+                .flatMap(java.util.Collection::stream)
+                .filter(entry -> entry.getEventCardGraveyardEntryVersions().replace(cardId, stayAtDiscard, version)
+                        && cardId.equals(entry.getTriggeringCardId()))
+                .forEach(entry -> entry.setTriggeringCardGraveyardEntryVersion(version));
+    }
+
      * anything remembering the old stay's identity no longer refers to it.
      */
     public synchronized void markGraveyardExit(UUID cardId) {

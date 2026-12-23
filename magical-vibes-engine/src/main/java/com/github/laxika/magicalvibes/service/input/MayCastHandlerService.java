@@ -1077,7 +1077,7 @@ public class MayCastHandlerService {
         if (!accepted) {
             if (gameData.findExiledCard(cardToCast.getId()) != null) {
                 gameData.removeFromExile(cardToCast.getId());
-                graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
+                graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             }
             gameLogService.append(gameData,
                     GameLog.textCardText(playerName + " declines to cast ", cardToCast, " for its madness cost."));
@@ -1103,7 +1103,7 @@ public class MayCastHandlerService {
         // CR 702.35a: "If that player doesn't [cast it], they put this card into their graveyard."
         if (resolutionCastProhibited(gameData, player.getId(), cardToCast)) {
             gameData.removeFromExile(cardToCast.getId());
-            graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
+            graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " can't be cast right now and is put into its owner's graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1120,7 +1120,7 @@ public class MayCastHandlerService {
         if (cardToCast.hasType(CardType.LAND)
                 && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), cardToCast)) {
             gameData.removeFromExile(cardToCast.getId());
-            graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
+            graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be played for its madness cost."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1144,7 +1144,7 @@ public class MayCastHandlerService {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " cannot pay " + costStr + " to play ", cardToCast, " for its madness cost."));
             gameData.removeFromExile(cardToCast.getId());
-            graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
+            graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -1171,7 +1171,7 @@ public class MayCastHandlerService {
     private void castMadnessThroughSession(GameData gameData, Player player, Card card, String costStr, int life) {
         if (!additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
             gameData.removeFromExile(card.getId());
-            graveyardService.addCardToGraveyard(gameData, player.getId(), card);
+            graveyardService.putMadnessCardIntoGraveyard(gameData, player.getId(), card);
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast because its additional costs can't be paid and is put into its owner's graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

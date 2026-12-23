@@ -745,7 +745,7 @@ public class CastSessionService {
             }
             case GRAVEYARD -> {
                 // CR 702.35a: a card not cast for its madness cost is put into its owner's graveyard.
-                graveyardService.addCardToGraveyard(gameData, ownerId, card);
+                graveyardService.putMadnessCardIntoGraveyard(gameData, ownerId, card);
                 yield " It is put into its owner's graveyard.";
             }
             case EXILED -> {

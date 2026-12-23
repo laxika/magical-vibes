@@ -8300,39 +8300,6 @@ green mana". It has not been run yet; the defect was found by reading the code.
 
 ---
 
-## 616. A discarded madness card that its owner declines to cast can't be found in the graveyard by "whenever you discard a card" abilities, so Bag of Holding doesn't exile it
-
-**Found:** 2026-12-23, card review of M20 222 (Bag of Holding).
-
-Bag of Holding (M20 222) says "Whenever you discard a card, exile that card from your graveyard." A card with madness is
-discarded into exile, and if its owner doesn't cast it as the madness ability resolves, they put it into their graveyard
-(CR 702.35a). After that ability has resolved, effects that refer to the discarded card can find it in the public zone
-it was moved to (CR 400.7k, 702.35c). The player controls both triggers and may put them on the stack in either order
-(CR 603.3b). If the Bag's trigger goes on the stack first, madness resolves first, and once the cast is declined the
-Bag's trigger must exile the card from the graveyard and hold it.
-
-The engine leaves the card in the graveyard. LibraryTriggers.discardRecord stamps the trigger with
-GameData.graveyardEntryVersion of the discarded card at the time of the discard. A card discarded into exile by madness
-isn't in a graveyard then, so the recorded value is 0, or the version left by an earlier graveyard stay. When madness is
-declined, MayCastHandlerService.handleMayCastForMadnessCost calls GraveyardService.addCardToGraveyard, which gives the
-card a new version. ExileDiscardedCardFromGraveyardEffectHandler.exileFromGraveyard compares the two, treats the card as
-a different object and does nothing. GameData.markGraveyardEntry does stamp waiting triggers when the card arrives, but
-only those whose triggeringCardGraveyardEntryVersion is -1, and the discard record never leaves it at -1.
-
-The likely fix is for the discard record to leave the graveyard stay unset (-1) for a card discarded into exile by
-madness, and to bind it when the resolving madness ability puts the card into the graveyard. The handler reads
-StackEntry.getEventCardGraveyardEntryVersions for the event's cards before it looks at the single triggering card, so
-that map has to be bound as well as triggeringCardGraveyardEntryVersion. The binding should apply only to the move made
-by the madness ability, so that a card that was cast and reached the graveyard later is still a new object. The record
-and the handler are shared, so other discard abilities that use ExileDiscardedCardFromGraveyardEffect, such as those of
-Containment Construct and Currency Converter, have the same problem.
-
-The failing test is BagOfHoldingTest, "A discarded madness card its owner declines to cast is exiled with the Bag from
-the graveyard". It discards Kitchen Imp to the Bag's own ability, puts the Bag's trigger on the stack first, declines
-the madness cast and expects the Bag to exile the Imp.
-
----
-
 ## 617. An attack tax on the defending player waives "this creature also attacks if able" requirements even when the creature could attack a battle without paying
 
 **Found:** 2026-12-23, card review of DOM 4 (Baird, Steward of Argive).

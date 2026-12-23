@@ -468,6 +468,16 @@ public class GraveyardService {
 
     /** Applies the madness cost the discarding card's owner picked from a {@link ChoiceContext.MadnessCostChoice}. */
     public void resolveMadnessCostChoice(GameData gameData, ChoiceContext.MadnessCostChoice choice, boolean nativeCost) {
+    /**
+     * Puts {@code card}, just taken out of the exile its madness put it into, into its owner's graveyard, as it wasn't
+     * cast (CR 702.35a); what refers to the discarded card can find it there (CR 400.7k, 702.35c).
+     */
+    public void putMadnessCardIntoGraveyard(GameData gameData, UUID ownerId, Card card) {
+        long stayAtDiscard = gameData.graveyardEntryVersion(card.getId());
+        addCardToGraveyard(gameData, ownerId, card);
+        gameData.followDiscardedCardIntoGraveyard(card.getId(), stayAtDiscard);
+    }
+
         exileForMadness(gameData, choice.ownerId(), choice.card(),
                 nativeCost ? choice.nativeCost() : choice.grantedCost());
     }
