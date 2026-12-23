@@ -171,7 +171,8 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         } else if (!register.alsoIfNothingHappened()) {
             return;
         } else if (register.card() instanceof CardSubject.SourceCard) {
-            referents = DelayedReferents.graveyardCard(entry.getCard().getId(), entry.sourceCardGraveyardEntryVersion());
+            referents = DelayedReferents.graveyardCard(entry.getSourceObjectCardId(),
+                    entry.sourceCardGraveyardEntryVersion());
         } else {
             // "That card" of an entry with no triggering card in its graveyard stay names none.
             referents = DelayedReferents.NONE;

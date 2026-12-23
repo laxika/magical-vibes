@@ -523,7 +523,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     }
 
     private boolean hasOwnGraveyardCardsToExile(GameData gameData, StackEntry entry, ExileCardsEffect exile) {
-        UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         return gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of()).stream()
                 .filter(card -> exile.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, exile.filter(), sourceCardId, gameData, entry.getControllerId()))

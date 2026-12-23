@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -124,5 +125,28 @@ class PutridGoblinTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(returned.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         assertThat(returned.getId()).isNotEqualTo(goblin.getId());
+    }
+
+    @Test
+    @DisplayName("A Clone that died as Putrid Goblin persists as the Clone card, with a -1/-1 counter")
+    void clonePersists() {
+        harness.addToBattlefield(player2, new PutridGoblin());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Putrid Goblin"));
+        harness.setHand(player1, List.of(new Eviscerate()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.castAndResolveSorcery(player1, 0, 0, harness.getPermanentId(player1, "Putrid Goblin"));
+        harness.assertInGraveyard(player1, "Clone");
+        harness.passBothPriorities();
+        harness.assertNotInGraveyard(player1, "Clone");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Putrid Goblin"));
+
+        Permanent returned = findPermanent(player1, "Putrid Goblin");
+        assertThat(returned.getOriginalCard()).isInstanceOf(Clone.class);
+        assertThat(returned.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
     }
 }

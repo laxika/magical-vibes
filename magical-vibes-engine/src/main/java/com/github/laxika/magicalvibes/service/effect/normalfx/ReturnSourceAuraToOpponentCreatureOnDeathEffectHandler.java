@@ -37,7 +37,7 @@ public class ReturnSourceAuraToOpponentCreatureOnDeathEffectHandler implements N
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID auraCardId = entry.getCard().getId();
+        UUID auraCardId = entry.getSourceObjectCardId();
         UUID auraControllerId = entry.getControllerId();
         // "Its controller": the dying creature's controller as it last existed on the battlefield (CR 603.10a).
         UUID enchantedCreatureControllerId = gameQueryService.findTriggeringPermanentController(gameData, entry);

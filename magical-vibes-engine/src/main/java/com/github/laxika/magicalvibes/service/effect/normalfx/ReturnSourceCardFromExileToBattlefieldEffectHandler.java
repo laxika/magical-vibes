@@ -34,7 +34,7 @@ public class ReturnSourceCardFromExileToBattlefieldEffectHandler implements Norm
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ReturnSourceCardFromExileToBattlefieldEffect returnEffect =
                 (ReturnSourceCardFromExileToBattlefieldEffect) effect;
-        UUID cardId = entry.getCard().getId();
+        UUID cardId = entry.getSourceObjectCardId();
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         if (exiled == null
                 || !entry.isSourceCardExileStay(gameData.exileEntryVersions.getOrDefault(cardId, 0L))) {

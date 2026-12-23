@@ -100,13 +100,13 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
         CardEffect effect = e;
         if (e.filter() instanceof CardIsSelfPredicate
                 && entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(entry.getCard().getId())
+                && gameData.graveyardEntryVersion(entry.getSourceObjectCardId())
                 != entry.sourceCardGraveyardEntryVersion()) {
             return;
         }
 
         UUID controllerId = entry.getControllerId();
-        UUID sourceCardId = entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
 
         if (e.cards() != null) {
             Map<UUID, Set<UUID>> cardIdsByGraveyard = new LinkedHashMap<>();

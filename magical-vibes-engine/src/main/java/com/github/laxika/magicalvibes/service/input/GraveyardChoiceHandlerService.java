@@ -216,7 +216,7 @@ public class GraveyardChoiceHandlerService {
             if (cardIndex >= 0) {
                 StackEntry entry = gameData.pendingEffectResolutionEntry;
                 graveyardReturnSupport.resolvePreTargetedById(gameData, entry, graveyardChoice.returnEffect(),
-                        entry.getControllerId(), entry.getCard().getId(), cardPool.get(cardIndex).getId());
+                        entry.getControllerId(), entry.getSourceObjectCardId(), cardPool.get(cardIndex).getId());
             }
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;

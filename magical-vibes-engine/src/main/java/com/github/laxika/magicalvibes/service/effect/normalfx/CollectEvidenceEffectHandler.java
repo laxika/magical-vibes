@@ -92,7 +92,7 @@ public class CollectEvidenceEffectHandler implements NormalEffectHandlerBean {
         }
         return graveyard.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
-                        collectEvidence.evidenceFilter(), entry.getCard().getId(), gameData))
+                        collectEvidence.evidenceFilter(), entry.getSourceObjectCardId(), gameData))
                 .toList();
     }
 }

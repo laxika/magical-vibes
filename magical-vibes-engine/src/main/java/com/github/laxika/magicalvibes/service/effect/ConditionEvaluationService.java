@@ -1959,7 +1959,7 @@ public class ConditionEvaluationService {
             case SourceCardInGraveyard ignored ->
                     isSourceCardInGraveyard(gameData, ctx)
                             && (ctx.sourceGraveyardEntryVersion() < 0
-                            || gameData.graveyardEntryVersion(ctx.sourceCard().getId())
+                            || gameData.graveyardEntryVersion(sourceObjectCard(ctx).getId())
                             == ctx.sourceGraveyardEntryVersion());
             case SourceCardInExile ignored ->
                     isSourceCardInExile(gameData, ctx);
@@ -3307,17 +3307,30 @@ public class ConditionEvaluationService {
                 && gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId()) != null;
     }
 
+    /**
+     * "This card" outside the battlefield: the physical card of the source permanent, which is not the card a copy or a
+     * back face shows ({@link StackEntry#getSourceObjectCard()}), else the source card.
+     */
+    private static Card sourceObjectCard(ConditionContext ctx) {
+        if (ctx.resolvingEntry() != null && ctx.resolvingEntry().getCard() == ctx.sourceCard()) {
+            return ctx.resolvingEntry().getSourceObjectCard();
+        }
+        return ctx.sourcePermanent() != null && ctx.sourcePermanent().getOriginalCard() != null
+                ? ctx.sourcePermanent().getOriginalCard() : ctx.sourceCard();
+    }
+
     /** True when the stack entry's source card object is still in its controller's graveyard. */
     private boolean isSourceCardInGraveyard(GameData gameData, ConditionContext ctx) {
-        if (ctx.sourceCard() == null) return false;
-        return gameData.playerGraveyards.values().stream()
+        Card source = sourceObjectCard(ctx);
+        return source != null && gameData.playerGraveyards.values().stream()
                 .flatMap(List::stream)
-                .anyMatch(card -> card.getId().equals(ctx.sourceCard().getId()));
+                .anyMatch(card -> card.getId().equals(source.getId()));
     }
 
     /** True when the source card is currently in exile. */
     private boolean isSourceCardInExile(GameData gameData, ConditionContext ctx) {
-        return ctx.sourceCard() != null && gameData.findExiledCard(ctx.sourceCard().getId()) != null;
+        Card source = sourceObjectCard(ctx);
+        return source != null && gameData.findExiledCard(source.getId()) != null;
     }
 
     /** True when the source card's printed toughness plus its perpetual modifiers meets the threshold. */

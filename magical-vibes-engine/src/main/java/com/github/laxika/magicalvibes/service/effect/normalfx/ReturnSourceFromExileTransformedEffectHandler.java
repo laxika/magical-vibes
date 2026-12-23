@@ -26,9 +26,9 @@ public class ReturnSourceFromExileTransformedEffectHandler implements NormalEffe
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         if (entry.getCard() != null && entry.isSourceCardExileStay(
-                gameData.exileEntryVersions.getOrDefault(entry.getCard().getId(), 0L))) {
+                gameData.exileEntryVersions.getOrDefault(entry.getSourceObjectCardId(), 0L))) {
             exileAndReturnTransformedService.returnTransformedFromExile(
-                    gameData, entry.getCard().getId(), entry.getSourcePermanentId());
+                    gameData, entry.getSourceObjectCardId(), entry.getSourcePermanentId());
         }
     }
 }

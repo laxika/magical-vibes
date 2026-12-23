@@ -35,7 +35,7 @@ public class ReturnSourceFromGraveyardAttachedToTargetEffectHandler implements N
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID auraCardId = entry.getCard().getId();
+        UUID auraCardId = entry.getSourceObjectCardId();
         UUID auraOwnerId = entry.getControllerId();
         UUID targetId = entry.getTargetId();
 

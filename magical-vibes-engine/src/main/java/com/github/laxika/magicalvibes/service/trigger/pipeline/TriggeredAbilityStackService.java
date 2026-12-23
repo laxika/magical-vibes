@@ -280,7 +280,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         Long graveyardStay = event.to() == Zone.GRAVEYARD ? gameData.graveyardEntryVersion(movedCard.getId()) : null;
         Card imprinted = event.leftBattlefield() ? gameData.getImprintedCard(card) : null;
         Long exileStay = event.leftBattlefield() && event.to() == Zone.EXILE && exileOnly(candidate.ability())
-                ? gameData.exileEntryVersions.getOrDefault(card.getId(), 0L) : null;
+                ? gameData.exileEntryVersions.getOrDefault(movedCard.getId(), 0L) : null;
         // "Return it" of a dies or leaves ability finds the card in the graveyard alone, unless it is about its exile.
         // An ability that triggers on the card going there "from anywhere" is that card's alone (CR 603.6c).
         LeavingComponents components = sourceSnapshot != null
@@ -1450,7 +1450,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         for (UUID owner : target.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId())) {
             for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, owner,
                     entry.getControllerId())) {
-                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, target.inner(), card.getId(),
+                if (predicateEvaluationService.matchesCardPredicate(graveyardCard, target.inner(),
+                        entry.getSourceObjectCardId(),
                         gameData, owner)) {
                     candidates.add(graveyardCard);
                 }

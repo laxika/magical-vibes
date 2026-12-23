@@ -1248,7 +1248,7 @@ public class AmountEvaluationService {
                 || thisWay.stat() == AmountThisWay.Stat.MANA_VALUE;
         if (thisWay.cardFilter() != null || thisWay.stat() == AmountThisWay.Stat.IN_GRAVEYARD
                 || thisWay.kind() == StepKind.MILL && objectStat) {
-            UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
+            UUID sourceCardId = entry.getSourceObjectCardId();
             boolean inGraveyard = thisWay.stat() == AmountThisWay.Stat.IN_GRAVEYARD;
             int total = 0;
             for (UUID id : results.outcome(thisWay.kind()).objectIds()) {
@@ -1508,7 +1508,7 @@ public class AmountEvaluationService {
                     : revealed.lastKnownCard(shown.cardId()).orElse(null);
             if (card == null && recorded == null
                     || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(card,
-                    thisWay.cardFilter(), entry.getCard() == null ? null : entry.getCard().getId(), gameData,
+                    thisWay.cardFilter(), entry.getSourceObjectCardId(), gameData,
                     shown.ownerId(), entry.getSourcePermanentId(), null, entry.getXValue(),
                     entry.getSourcePermanentSnapshot())) {
                 continue;

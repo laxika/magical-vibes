@@ -1357,7 +1357,7 @@ public class ResolutionCostPaymentService {
     private List<Integer> graveyardReturnIndices(GameData gameData, UUID payerId,
                                                  ReturnCardFromGraveyardToHandCost toHand, StackEntry entry) {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(payerId, List.of());
-        UUID sourceCardId = entry == null || entry.getCard() == null ? null : entry.getCard().getId();
+        UUID sourceCardId = entry == null ? null : entry.getSourceObjectCardId();
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < graveyard.size(); i++) {
             if (predicateEvaluationService.matchesCardPredicate(graveyard.get(i), toHand.predicate(), sourceCardId,

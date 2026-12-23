@@ -53,7 +53,7 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         // "That creature's controller": the triggering permanent's, as it last existed on the battlefield.
         UUID enchantedCreatureControllerId = gameQueryService.findTriggeringPermanentController(gameData, entry);
-        UUID auraCardId = entry.getCard().getId();
+        UUID auraCardId = entry.getSourceObjectCardId();
         UUID auraControllerId = entry.getControllerId();
         Card auraCard = gameQueryService.findCardInGraveyardById(gameData, auraCardId);
         // An Aura that left the graveyard and came back is a new object (CR 400.7).

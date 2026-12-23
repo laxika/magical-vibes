@@ -47,7 +47,7 @@ public class ReturnSourceTransformedFromGraveyardAttachedToTargetEffectHandler i
             return;
         }
 
-        Card card = entry.getCard();
+        Card card = entry.getSourceObjectCard();
         UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         if (ownerId == null || !entry.isSourceCardGraveyardStay(gameData.graveyardEntryVersion(card.getId()))) {
             gameLogService.append(gameData, GameLog.cardThen(card, " is no longer in a graveyard; it doesn't return."));

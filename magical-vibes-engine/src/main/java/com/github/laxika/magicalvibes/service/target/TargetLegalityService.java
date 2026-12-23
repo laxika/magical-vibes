@@ -4329,7 +4329,7 @@ public class TargetLegalityService {
                     legal = exiled != null && !exiled.faceDown()
                             && (exiledFilter.predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(
-                            exiled.card(), exiledFilter.predicate(), entry.getCard().getId(), gameData,
+                            exiled.card(), exiledFilter.predicate(), entry.getSourceObjectCardId(), gameData,
                             exiled.ownerId(), entry.getSourcePermanentId(),
                             entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(), null, null,
                             entry.getGainLink()))
@@ -4364,7 +4364,7 @@ public class TargetLegalityService {
                                     .contains(colorPredicate.color());
                         } else {
                             legal = predicateEvaluationService.matchesCardPredicate(
-                                    graveyardCard, graveyardFilter.predicate(), entry.getCard().getId(), gameData,
+                                    graveyardCard, graveyardFilter.predicate(), entry.getSourceObjectCardId(), gameData,
                                     graveyardCard.getOwnerId(), null, null, null, null, null, entry.getGainLink());
                         }
                     }
@@ -4887,7 +4887,7 @@ public class TargetLegalityService {
                     if (candidate instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets
                             && position < returnTargets.targetGroups().size()) {
                         return returnTargets.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                                card, returnTargets.filter(), entry.getCard().getId(), gameData);
+                                card, returnTargets.filter(), entry.getSourceObjectCardId(), gameData);
                     }
                 }
             }
@@ -4902,7 +4902,7 @@ public class TargetLegalityService {
                 return chosenCreatureType != null
                         && entry.getControllerId().equals(graveyardOwnerId)
                         && chosenTypeEffects.stream().anyMatch(effect -> predicateEvaluationService.matchesCardPredicate(
-                        card, effect.filter(chosenCreatureType), entry.getCard().getId(), gameData, graveyardOwnerId));
+                        card, effect.filter(chosenCreatureType), entry.getSourceObjectCardId(), gameData, graveyardOwnerId));
             }
 
             // "Target card with the same name as that spell" (Harness the Storm) is checked against the entry's
@@ -4939,7 +4939,7 @@ public class TargetLegalityService {
             return ownerId != null
                     && targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId()).contains(ownerId)
                     && (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
-                    targets.filter(), entry.getCard().getId(), gameData, ownerId, null, null, entry.getXValue(),
+                    targets.filter(), entry.getSourceObjectCardId(), gameData, ownerId, null, null, entry.getXValue(),
                     entry.getSourcePermanentSnapshot(), null, entry.getGainLink()));
         }
 
@@ -4977,7 +4977,7 @@ public class TargetLegalityService {
                 continue;
             }
             if (filter != null && !predicateEvaluationService.matchesCardPredicate(card, filter,
-                    entry.getCard().getId(), gameData, ownerId, null, null, entry.getXValue(),
+                    entry.getSourceObjectCardId(), gameData, ownerId, null, null, entry.getXValue(),
                     entry.getSourcePermanentSnapshot(), null, entry.getGainLink())) {
                 return false;
             }

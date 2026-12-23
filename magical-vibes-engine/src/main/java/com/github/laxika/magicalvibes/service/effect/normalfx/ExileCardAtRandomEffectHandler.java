@@ -64,7 +64,7 @@ public class ExileCardAtRandomEffectHandler implements NormalEffectHandlerBean {
                     : fromHand ? gameData.playerHands.get(playerId) : gameData.playerDecks.get(playerId);
             List<Card> candidates = zone == null ? List.of() : zone.stream()
                     .filter(card -> random.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
-                            random.filter(), entry.getCard().getId(), gameData, playerId,
+                            random.filter(), entry.getSourceObjectCardId(), gameData, playerId,
                             entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(),
                             entry.getXValue(), entry.getSourcePermanentSnapshot(), eventValue))
                     .toList();

@@ -180,7 +180,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         int count = e.count();
         String playerName = gameData.playerIdToName.get(affectedPlayerId);
         List<Card> graveyard = gameData.playerGraveyards.get(affectedPlayerId);
-        UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         List<Card> candidates = graveyard == null ? List.of() : graveyard.stream()
                 .filter(card -> e.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, e.filter(), sourceCardId, gameData, entry.getControllerId()))
@@ -355,7 +355,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
             // and its source, as it is or last existed ("creature card with mana value X", Sequence Engine; "less than
             // Nahiri's loyalty").
             if (e.filter() != null && !predicateEvaluationService.matchesCardPredicate(targetCard, e.filter(),
-                    entry.getCard().getId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
+                    entry.getSourceObjectCardId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
                     entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(),
                     entry.getSourcePermanentSnapshot(), triggerEventValue)) {
                 gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target is no longer a valid "
@@ -457,7 +457,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             if (effect.filter() != null && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(),
-                    entry.getCard().getId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
+                    entry.getSourceObjectCardId(), gameData, graveyardOwnerId, entry.getSourcePermanentId(),
                     entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(),
                     entry.getSourcePermanentSnapshot(), triggerEventValue(entry))) {
                 continue;

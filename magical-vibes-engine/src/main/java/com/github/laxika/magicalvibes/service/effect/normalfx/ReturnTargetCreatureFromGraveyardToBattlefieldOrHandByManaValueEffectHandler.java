@@ -61,6 +61,6 @@ public class ReturnTargetCreatureFromGraveyardToBattlefieldOrHandByManaValueEffe
         }
 
         graveyardReturnSupport.resolvePreTargetedById(
-                gameData, entry, returnEffect, entry.getControllerId(), entry.getCard().getId(), targetCardId);
+                gameData, entry, returnEffect, entry.getControllerId(), entry.getSourceObjectCardId(), targetCardId);
     }
 }

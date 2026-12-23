@@ -29,7 +29,7 @@ public class PutSourceCardFromExileIntoLibraryNFromTopEffectHandler implements N
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         int position = ((PutSourceCardFromExileIntoLibraryNFromTopEffect) effect).position();
-        UUID cardId = entry.getCard().getId();
+        UUID cardId = entry.getSourceObjectCardId();
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         if (exiled == null) {
             gameLogService.append(gameData,

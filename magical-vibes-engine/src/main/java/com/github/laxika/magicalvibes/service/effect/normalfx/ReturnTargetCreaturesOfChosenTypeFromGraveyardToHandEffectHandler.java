@@ -52,6 +52,6 @@ public class ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffectHandler
         return card != null
                 && entry.getControllerId().equals(graveyardOwnerId)
                 && predicateEvaluationService.matchesCardPredicate(
-                card, effect.filter(chosenCreatureType), entry.getCard().getId(), gameData, graveyardOwnerId);
+                card, effect.filter(chosenCreatureType), entry.getSourceObjectCardId(), gameData, graveyardOwnerId);
     }
 }

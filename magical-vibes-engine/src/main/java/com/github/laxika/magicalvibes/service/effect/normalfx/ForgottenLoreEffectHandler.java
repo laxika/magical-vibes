@@ -108,7 +108,7 @@ public class ForgottenLoreEffectHandler implements NormalEffectHandlerBean {
     private void promptChoice(GameData gameData, StackEntry entry, UUID controllerId, UUID opponentId,
             String sourceName, String repeatManaCost) {
         ForgottenLoreState state = gameData.forgottenLore;
-        UUID sourceCardId = entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         List<Card> eligible = new ArrayList<>();
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         if (graveyard != null) {

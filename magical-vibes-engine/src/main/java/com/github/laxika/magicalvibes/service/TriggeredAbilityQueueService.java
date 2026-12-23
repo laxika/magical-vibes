@@ -578,6 +578,16 @@ public class TriggeredAbilityQueueService {
         }
     }
 
+    /**
+     * The card "another target card" is judged against: the source's own physical card, which for a copy that left the
+     * battlefield (Phantasmal Image copying Gixian Puppeteer) isn't the card it showed there.
+     */
+    private static UUID sourceObjectCardId(StackEntry triggerRecord, Card sourceCard) {
+        Permanent source = triggerRecord == null ? null : triggerRecord.getSourcePermanentSnapshot();
+        return source != null && source.getOriginalCard() != null ? source.getOriginalCard().getId()
+                : sourceCard.getId();
+    }
+
     private boolean hasLegalTriggeredModeTarget(GameData gameData,
             PermanentChoiceContext.TriggeredModalTrigger pending,
             ChooseOneEffect.ChooseOneOption option) {
@@ -589,7 +599,8 @@ public class TriggeredAbilityQueueService {
                                     pending.controllerId()).stream()
                             .filter(card -> graveyardTarget.filter() == null
                                     || predicateEvaluationService.matchesCardPredicate(card, graveyardTarget.filter(),
-                                    pending.sourceCard().getId(), gameData, ownerId))
+                                    sourceObjectCardId(pending.triggerRecord(), pending.sourceCard()), gameData,
+                                    ownerId))
                             .count())
                     .sum();
             if (validCards < graveyardTarget.minTargets()) {
@@ -1479,12 +1490,7 @@ public class TriggeredAbilityQueueService {
                     ? List.of(pending.graveyardOwnerId())
                     : scope.graveyardOwners(gameData.orderedPlayerIds, pending.controllerId());
 
-            // "Another target card" is judged against the source's own physical card: for a copy that left the
-            // battlefield (Phantasmal Image copying Gixian Puppeteer) the copy's card, not the copied one.
-            Permanent sourceSnapshot = pending.triggerRecord() == null ? null
-                    : pending.triggerRecord().getSourcePermanentSnapshot();
-            UUID selfCardId = sourceSnapshot != null && sourceSnapshot.getOriginalCard() != null
-                    ? sourceSnapshot.getOriginalCard().getId() : pending.sourceCard().getId();
+            UUID selfCardId = sourceObjectCardId(pending.triggerRecord(), pending.sourceCard());
             List<Card> matchingCards = new ArrayList<>();
             for (UUID playerId : searchPlayerIds) {
                 List<Card> graveyard = gameData.playerGraveyards.get(playerId);
@@ -1799,7 +1805,8 @@ public class TriggeredAbilityQueueService {
         for (Card graveyardCard : gameQueryService.targetableGraveyardCards(gameData, pending.controllerId(),
                 pending.controllerId())) {
             if (predicateEvaluationService.matchesCardPredicate(
-                    graveyardCard, effect.filter(), pending.sourceCard().getId(), gameData,
+                    graveyardCard, effect.filter(),
+                    sourceObjectCardId(pending.triggerRecord(), pending.sourceCard()), gameData,
                     pending.controllerId())) {
                 matchingCards.add(graveyardCard);
             }

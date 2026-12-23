@@ -987,7 +987,7 @@ public class SubjectResolutionService {
             }
             if (locate(gameData, card.getId(), Zone.GRAVEYARD) != null
                     || triggering.filter() != null && !predicateEvaluationService.matchesCardPredicate(
-                    card, triggering.filter(), entry.getCard().getId(), gameData, gameData.ownerOf(card))) {
+                    card, triggering.filter(), entry.getSourceObjectCardId(), gameData, gameData.ownerOf(card))) {
                 // Still in its graveyard but in a later stay is a new object (CR 400.7); or it doesn't match.
                 continue;
             }
@@ -1139,7 +1139,7 @@ public class SubjectResolutionService {
         List<UUID> ids = entry.triggeringCardIds();
         // An ability of the exiled object's own ("when this is put into exile") is about its card.
         UUID eventCardId = entry.getTriggeringCardId() == null && entry.getTriggeringCardExileEntryVersion() >= 0
-                ? entry.getCard().getId() : entry.getTriggeringCardId();
+                ? entry.getSourceObjectCardId() : entry.getTriggeringCardId();
         if (ids.isEmpty() && eventCardId != null) {
             ids = List.of(eventCardId);
         }
@@ -1172,7 +1172,7 @@ public class SubjectResolutionService {
                 // A card of its own, so neither the hidden face nor what is remembered by its id is read.
                 Card judged = faceDown ? Card.namedRuntimePlaceholder("") : card.card();
                 if (!predicateEvaluationService.matchesCardPredicate(
-                        judged, triggering.filter(), entry.getCard().getId(), gameData, card.ownerId())) {
+                        judged, triggering.filter(), entry.getSourceObjectCardId(), gameData, card.ownerId())) {
                     continue;
                 }
             }
@@ -1351,10 +1351,7 @@ public class SubjectResolutionService {
                     .findFirst().orElse(null);
         }
         // The physical card: a copy's ability (a Clone that copied it) is about the Clone's own card.
-        Permanent snapshot = entry.getSourcePermanentSnapshot();
-        Card card = snapshot != null && snapshot.getOriginalCard() != null ? snapshot.getOriginalCard()
-                : entry.getCard();
-        UUID cardId = card.getId();
+        UUID cardId = entry.getSourceObjectCardId();
         long exileStay = entry.getSourceExileEntryVersion();
         long graveyardStay = entry.sourceCardGraveyardEntryVersion();
         long handStay = entry.getSourceHandEntryVersion();
@@ -1603,7 +1600,7 @@ public class SubjectResolutionService {
         CardPredicate bound = amountEvaluationService == null ? owned
                 : amountEvaluationService.bindAmounts(gameData, owned, AmountContext.forStackEntry(entry, null));
         return predicateEvaluationService.matchesCardPredicate(card,
-                AmountEvaluationService.bindTriggeringSpellManaValue(gameData, bound, entry), entry.getCard().getId(),
+                AmountEvaluationService.bindTriggeringSpellManaValue(gameData, bound, entry), entry.getSourceObjectCardId(),
                 gameData, ownerId, null, null, entry.getXValue(), entry.getSourcePermanentSnapshot());
     }
 
@@ -1651,7 +1648,8 @@ public class SubjectResolutionService {
     }
 
     /**
-     * {@link CardSubject.SourceCard}: the ability's card in the exile or graveyard stay it was put on the stack from; an
+     * {@link CardSubject.SourceCard}: the ability's card in the exile or graveyard stay it was put on the stack from (the
+     * source permanent's own card for one that was a copy, CR 400.7e); an
      * ability of a card in exile names it in exile, face down too, as its own card (CR 400.7). A melded or merged
      * permanent's own leaving names every card it became ({@link #sourceComponents}).
      */
@@ -1660,7 +1658,7 @@ public class SubjectResolutionService {
         if (components != null) {
             return components;
         }
-        UUID cardId = entry.getCard().getId();
+        UUID cardId = entry.getSourceObjectCardId();
         long exileStay = entry.getSourceExileEntryVersion();
         if (exileStay >= 0) {
             LocatedCard exiled = gameData.exileEntryVersionsOf(List.of(cardId)).get(cardId) != exileStay
@@ -1787,7 +1785,7 @@ public class SubjectResolutionService {
         CardPredicate filter = PredicateEvaluationService.bindEventValue(
                 AmountEvaluationService.bindTriggeringSpellName(gameData, target.filter(), entry),
                 entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null);
-        return predicateEvaluationService.matchesCardPredicate(found.card(), filter, entry.getCard().getId(),
+        return predicateEvaluationService.matchesCardPredicate(found.card(), filter, entry.getSourceObjectCardId(),
                 gameData, found.ownerId(), null, null, entry.getXValue(), entry.getSourcePermanentSnapshot())
                 ? found : null;
     }
@@ -1813,7 +1811,7 @@ public class SubjectResolutionService {
                 continue;
             }
             if (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(found.card(),
-                    targets.filter(), entry.getCard().getId(), gameData, found.ownerId(), null, null,
+                    targets.filter(), entry.getSourceObjectCardId(), gameData, found.ownerId(), null, null,
                     entry.getXValue(), entry.getSourcePermanentSnapshot())) {
                 named.add(found);
             }

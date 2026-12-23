@@ -71,7 +71,7 @@ public class ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler implem
                 continue;
             }
             if (predicateEvaluationService.matchesCardPredicate(
-                    card, e.filter(), entry.getCard() == null ? null : entry.getCard().getId(),
+                    card, e.filter(), entry.getSourceObjectCardId(),
                     gameData, controllerId, null, null, entry.getXValue())) {
                 matching.add(card);
             }

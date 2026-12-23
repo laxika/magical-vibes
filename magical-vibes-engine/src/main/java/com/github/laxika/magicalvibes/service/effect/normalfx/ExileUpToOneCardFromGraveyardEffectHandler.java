@@ -121,7 +121,7 @@ public class ExileUpToOneCardFromGraveyardEffectHandler implements NormalEffectH
 
     private List<Card> matchingCards(GameData gameData, StackEntry entry, ExileUpToOneCardFromGraveyardEffect effect) {
         List<Card> candidates = new ArrayList<>();
-        UUID sourceCardId = entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         List<UUID> graveyardPlayerIds = effect.graveyardOf() == null ? gameData.orderedPlayerIds
                 : subjectResolutionService.players(gameData, entry, effect, effect.graveyardOf());
         for (UUID playerId : graveyardPlayerIds) {

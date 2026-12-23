@@ -40,7 +40,7 @@ public class ReturnSourceFromGraveyardAttachedToEnteringCreatureEffectHandler im
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID sourceCardId = entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         Card sourceCard = gameQueryService.findCardInGraveyardById(gameData, sourceCardId);
         // A card that left the graveyard and came back is a new object (CR 400.7).
         if (sourceCard == null || entry.sourceCardGraveyardEntryVersion() >= 0

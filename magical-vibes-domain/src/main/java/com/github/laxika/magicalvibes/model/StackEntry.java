@@ -3471,7 +3471,7 @@ public class StackEntry {
     /**
      * The cards the source of this ability left the battlefield as when it was a melded or merged permanent whose own
      * leaving the ability is about: each is "this card", "it" (CR 713.8c, 731.3c), in the stay the event recorded for it.
-     * Empty for any other source, whose one card is {@link #getCard()}.
+     * Empty for any other source, whose one card is {@link #getSourceObjectCard()}.
      */
     public List<Card> sourceComponentsThatLeft() {
         if (sourcePermanentSnapshot == null || sourcePermanentSnapshot.getOriginalCard() == null) {
@@ -3484,15 +3484,32 @@ public class StackEntry {
     }
 
     /**
+     * The card that is "this card", "it" of the ability outside the battlefield: the physical card of its source
+     * permanent as the ability triggered or was activated. {@link #getCard()} of an ability of a permanent that is a
+     * copy or has its back face up is the card it showed there, which is in no other zone; the object the permanent
+     * became as it left is its own card (CR 400.7e). For any other source it is {@link #getCard()}.
+     */
+    public Card getSourceObjectCard() {
+        return sourcePermanentSnapshot != null && sourcePermanentSnapshot.getOriginalCard() != null
+                ? sourcePermanentSnapshot.getOriginalCard() : card;
+    }
+
+    /** The id of {@link #getSourceObjectCard()}, or {@code null} when there is none. */
+    public UUID getSourceObjectCardId() {
+        Card sourceObject = getSourceObjectCard();
+        return sourceObject == null ? null : sourceObject.getId();
+    }
+
+    /**
      * The ids of "this card", "it" of an ability about its source as it went to a graveyard, each still in the stay the
      * event recorded (CR 400.7): every card of a melded or merged permanent ({@link #sourceComponentsThatLeft()}), else
-     * {@link #getCard()}. One that isn't in a graveyard any more may be among them.
+     * {@link #getSourceObjectCard()}. One that isn't in a graveyard any more may be among them.
      */
     public List<UUID> sourceCardIdsInGraveyardStay(GameData gameData) {
         List<Card> components = sourceComponentsThatLeft();
         if (components.isEmpty()) {
-            return isSourceCardGraveyardStay(gameData.graveyardEntryVersion(card.getId()))
-                    ? List.of(card.getId()) : List.of();
+            UUID sourceId = getSourceObjectCardId();
+            return isSourceCardGraveyardStay(gameData.graveyardEntryVersion(sourceId)) ? List.of(sourceId) : List.of();
         }
         return components.stream().map(Card::getId).filter(id -> isEventCardGraveyardStay(gameData, id)).toList();
     }

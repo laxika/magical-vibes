@@ -68,7 +68,7 @@ public class ExileSourcePermanentHauntingTargetEffectHandler implements NormalEf
         if (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY) {
             return;
         }
-        Card sourceCard = entry.getCard();
+        Card sourceCard = entry.getSourceObjectCard();
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, sourceCard.getId());
         if (graveyardOwnerId == null
                 || !entry.isSourceCardGraveyardStay(gameData.graveyardEntryVersion(sourceCard.getId()))) {

@@ -39,7 +39,7 @@ public class ShuffleSelfFromGraveyardIntoLibraryEffectHandler implements NormalE
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        Card sourceCard = entry.getCard();
+        Card sourceCard = entry.getSourceObjectCard();
         UUID ownerId = entry.sourceCardIdsInGraveyardStay(gameData).stream()
                 .map(cardId -> gameQueryService.findGraveyardOwnerById(gameData, cardId))
                 .filter(Objects::nonNull).findFirst()
@@ -50,14 +50,12 @@ public class ShuffleSelfFromGraveyardIntoLibraryEffectHandler implements NormalE
         if (graveyard == null) return;
 
         // Every card a melded or merged permanent became is shuffled in (CR 713.8c, 731.3c).
-        boolean severalCards = !entry.sourceComponentsThatLeft().isEmpty();
         List<Card> shuffled = new ArrayList<>();
         for (UUID cardId : entry.sourceCardIdsInGraveyardStay(gameData)) {
             Card inGraveyard = graveyard.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
             if (inGraveyard != null && graveyard.removeIf(c -> c.getId().equals(cardId))) {
-                Card card = severalCards ? inGraveyard : sourceCard;
-                gameData.playerDecks.get(ownerId).add(card);
-                shuffled.add(card);
+                gameData.playerDecks.get(ownerId).add(inGraveyard);
+                shuffled.add(inGraveyard);
             }
         }
         LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);

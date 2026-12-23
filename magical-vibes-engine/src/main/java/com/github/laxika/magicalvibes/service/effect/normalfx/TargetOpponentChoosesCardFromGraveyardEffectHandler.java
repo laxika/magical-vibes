@@ -52,7 +52,7 @@ public class TargetOpponentChoosesCardFromGraveyardEffectHandler implements Norm
         var e = (TargetOpponentChoosesCardFromGraveyardEffect) effect;
         UUID controllerId = entry.getControllerId();
         UUID opponentId = entry.getTargetId();
-        List<Card> matchingCards = matchingCards(gameData, opponentId, e.filter(), entry.getCard().getId());
+        List<Card> matchingCards = matchingCards(gameData, opponentId, e.filter(), entry.getSourceObjectCardId());
 
         UUID chosenCardId = gameData.graveyardTargetOperation.scroungeChosenCardId;
         gameData.graveyardTargetOperation.scroungeChosenCardId = null;

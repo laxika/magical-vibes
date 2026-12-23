@@ -1104,7 +1104,7 @@ public class GraveyardReturnSupport {
         // left and re-entered it is a new object and the return does nothing.
         if (effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate
                 && entry != null && entry.getCard() != null && entry.sourceCardGraveyardEntryVersion() >= 0
-                && gameData.graveyardEntryVersion(entry.getCard().getId())
+                && gameData.graveyardEntryVersion(entry.getSourceObjectCardId())
                 != entry.sourceCardGraveyardEntryVersion()) {
             return;
         }
@@ -3363,7 +3363,7 @@ public class GraveyardReturnSupport {
      * becoming a different object.
      */
     private static void keepOwnAbilityBoundToMovedSource(GameData gameData, StackEntry entry, Card movedCard) {
-        if (entry == null || entry.getCard() == null || !entry.getCard().getId().equals(movedCard.getId())
+        if (entry == null || entry.getCard() == null || !entry.getSourceObjectCardId().equals(movedCard.getId())
                 || entry.sourceCardGraveyardEntryVersion() < 0) {
             return;
         }

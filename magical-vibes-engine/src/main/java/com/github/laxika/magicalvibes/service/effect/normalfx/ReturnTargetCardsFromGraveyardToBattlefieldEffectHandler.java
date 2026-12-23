@@ -104,7 +104,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
                     .filter(graveyardCard -> graveyardCard.getId().equals(targetCardId))
                     .findFirst().orElse(null);
             if (card != null && predicateEvaluationService.matchesCardPredicate(
-                    card, effect.filter(), entry.getCard().getId(), gameData, graveyardOwnerId,
+                    card, effect.filter(), entry.getSourceObjectCardId(), gameData, graveyardOwnerId,
                     null, null, entry.getXValue())
                     && (!effect.hasTotalManaValueCap()
                     || totalManaValue + gameData.manaValueOf(card) <= maxTotalManaValue)) {
@@ -169,7 +169,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
                     .findFirst().orElse(null);
             if (card != null
                     && (trackedIds == null || trackedIds.contains(card.getId()))
-                    && predicateEvaluationService.matchesCardPredicate(card, e.filter(), entry.getCard().getId(),
+                    && predicateEvaluationService.matchesCardPredicate(card, e.filter(), entry.getSourceObjectCardId(),
                     gameData, graveyardOwnerId, null, null, entry.getXValue())
                     && (!e.hasTotalManaValueCap()
                     || totalManaValue + gameData.manaValueOf(card) <= maxTotalManaValue)) {
@@ -304,7 +304,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
                         .findFirst().orElse(null))
                 .filter(card -> card != null
                         && predicateEvaluationService.matchesCardPredicate(
-                        card, effect.filter(), entry.getCard().getId(), gameData,
+                        card, effect.filter(), entry.getSourceObjectCardId(), gameData,
                         graveyardOwnerId, null, null, entry.getXValue()))
                 .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         if (legalTargets.isEmpty()) {

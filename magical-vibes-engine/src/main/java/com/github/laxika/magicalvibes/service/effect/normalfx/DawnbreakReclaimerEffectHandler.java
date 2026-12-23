@@ -81,7 +81,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         List<Card> opponentCards = gameData.orderedPlayerIds.stream()
                 .filter(playerId -> !playerId.equals(controllerId))
                 .flatMap(playerId -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream())
-                .filter(card -> matches(gameData, card, reclaimerEffect.filter(), entry.getCard().getId()))
+                .filter(card -> matches(gameData, card, reclaimerEffect.filter(), entry.getSourceObjectCardId()))
                 .toList();
 
         if (!opponentCards.isEmpty()) {
@@ -149,7 +149,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         }
 
         List<Card> ownCards = matchingCards(gameData, gameData.playerGraveyards.get(entry.getControllerId()),
-                effect.filter(), entry.getCard().getId());
+                effect.filter(), entry.getSourceObjectCardId());
         if (ownCards.isEmpty()) {
             askToReturnChosenCards(gameData, entry, effect, state.dawnbreakReclaimerChosenOpponentCardId, null);
         } else if (ownCards.size() == 1) {
@@ -212,7 +212,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (card == null || graveyardOwnerId == null
-                    || !matches(gameData, card, effect.filter(), entry.getCard().getId())) {
+                    || !matches(gameData, card, effect.filter(), entry.getSourceObjectCardId())) {
                 continue;
             }
             if (cardId.equals(effect.opponentCardId()) && graveyardOwnerId.equals(controllerId)) {

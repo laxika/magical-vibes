@@ -425,39 +425,6 @@ activated".
 
 ---
 
-## 61. A Clone that dies as a copy of Academy Rector can't be exiled, so its death trigger never offers the search
-
-**Found:** 2026-12-22, card review of UDS 1 (Academy Rector).
-
-Academy Rector says "When this creature dies, you may exile it. If you do, search your library for an enchantment card,
-put that card onto the battlefield, then shuffle." A Clone that entered as a copy of it has this ability (CR 707.2). An
-ability that triggers when an object moves to a public zone can find the new object it became there (CR 400.7e), so "it"
-is the Clone card in its owner's graveyard. The Clone's controller must be offered the exile and, after accepting, the
-search.
-
-Instead the ability resolves without doing anything. PermanentCopierService.applyCloneCopy gives the copying permanent a
-new Card with a fresh id, while the physical Clone card stays in Permanent.getOriginalCard(). When the permanent dies,
-TriggerIndex.departedPermanentCandidates names that temporary copied card as the source of the printed abilities, and
-TriggeredAbilityStackService.abilityEntry puts it on the stack entry. On resolution,
-ConditionEvaluationService.isSourceCardInGraveyard searches the graveyards for the id of the entry's card. Only the
-Clone card with its own id is there, so SourceCardInGraveyard is false and the MayEffect is skipped.
-
-SubjectResolutionService.sourceCard, which resolves Subjects.sourceCard() for the exile step, has the same defect: it
-looks up entry.getCard().getId() and would find nothing even without the condition.
-SubjectResolutionService.sourceObjectCard already handles this case by using the source permanent snapshot's original
-card, and StackEntry.sourceCardGraveyardEntryVersion also recognises the original card. Other dies triggers that exile
-Subjects.sourceCard(), such as those of Gamekeeper, Undead Butler and Cavalier of Thorns, are affected in the same way
-when copied.
-
-The likely fix is to have both the SourceCardInGraveyard check and SubjectResolutionService.sourceCard use the original
-card of the source permanent snapshot when the ability triggered as its own permanent left the battlefield, falling back
-to the entry's card otherwise, and to keep comparing the recorded graveyard stay for that card.
-
-The failing test is AcademyRectorTest, "A Clone that died as a copy of Rector may be exiled to search for an
-enchantment". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 66. Acidic Dagger stops the creature it destroys from being regenerated, though its Oracle text doesn't say so
 
 **Found:** 2026-12-22, card review of MIR 291 (Acidic Dagger).
@@ -1352,36 +1319,6 @@ ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL). It matches each dying permanent onc
 its card types are.
 
 The failing test is in AlBhedSalvagersTest: "Al Bhed Salvagers dying while it is an artifact triggers only once".
-
----
-
-## 179. A Clone that dies as a copy of Alabaster Dragon stays in the graveyard instead of being shuffled into its owner's library
-
-**Found:** 2026-12-22, card review of POR 1 (Alabaster Dragon).
-
-Alabaster Dragon says "When this creature dies, shuffle it into its owner's library." A Clone that entered as a copy of
-it has this ability (CR 707.2). An ability that triggers when an object moves to a public zone can find the new object
-it became there (CR 400.7e), so "it" is the physical Clone card in its owner's graveyard, and that card must be shuffled
-into its owner's library.
-
-Instead the library is shuffled but the Clone card stays in the graveyard. PermanentCopierService.applyCloneCopy gives
-the copying permanent a new Card with a fresh id, while the physical card stays in Permanent.getOriginalCard().
-TriggerIndex.departedPermanentCandidates names the temporary copied card as the source of the printed death ability.
-ShuffleSelfFromGraveyardIntoLibraryEffectHandler.resolve then searches the graveyards for entry.getCard().getId(), finds
-nothing and removes nothing. The copied card has no owner id either, so the handler falls back to the ability's
-controller. When a player controls a Clone another player owns, the controller's library is shuffled instead of the
-owner's.
-
-This is related to the Academy Rector entry about SourceCardInGraveyard and SubjectResolutionService.sourceCard, but
-this handler does its own lookup and would stay wrong after that fix. Other cards whose dies trigger uses
-ShuffleSelfFromGraveyardIntoLibraryEffect are affected in the same way when copied.
-
-The likely fix is for the handler to use the original card of the source permanent snapshot when there is one, falling
-back to the entry's card, as SubjectResolutionService.sourceObjectCard does. It should use that card for the graveyard
-lookup, the graveyard stay comparison, the owner and the card added to the library.
-
-The failing test is AlabasterDragonTest, "A Clone that died as a copy of Alabaster Dragon is shuffled into its owner's
-library". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -2433,36 +2370,6 @@ Witness has the same mistake in its own constructor and needs its own card fix.
 
 The failing test is ArabellaAbandonedDollTest, "Gains the same X life as the damage dealt when that damage raises a
 counted creature's power above 2". It has not been run yet.
-
----
-
-## 371. A Clone that dies as a copy of Arashin Sovereign stays in the graveyard instead of being put on the top or bottom of its owner's library
-
-**Found:** 2026-12-22, card review of DTK 212 (Arashin Sovereign).
-
-Arashin Sovereign (DTK 212) says "When this creature dies, you may put it on your choice of the top or bottom of its
-owner's library." A Clone that entered as a copy of it has this ability (CR 707.2). An ability that triggers when an
-object moves to a public zone can find the new object it became there (CR 400.7e), so "it" is the physical Clone card in
-its owner's graveyard, and that card must be put into its owner's library when the controller chooses to.
-
-Instead the controller is asked and picks top or bottom, but the Clone card stays in the graveyard.
-PermanentCopierService.applyCloneCopy gives the copying permanent a new Card with a fresh id, while the physical card
-stays in Permanent.getOriginalCard(). TriggerIndex.departedPermanentCandidates names the temporary copied card as the
-source of the printed death ability. PutSourceCardFromGraveyardIntoLibraryNFromTopEffectHandler.resolve then searches
-the graveyards for entry.getCard().getId(), finds nothing and logs that the ability fizzles.
-
-This has the same origin as the Academy Rector and Alabaster Dragon entries about copied death abilities, but this
-handler does its own lookup and would stay wrong after those fixes. Other cards whose dies trigger uses
-PutSourceCardFromGraveyardIntoLibraryNFromTopEffect, such as Undying Beast, Enigma Sphinx and Avenging Angel, are
-affected in the same way when copied.
-
-The likely fix is for the handler to use the original card of the source permanent snapshot when the ability triggered
-as its own permanent left the battlefield, falling back to the entry's card otherwise, as
-SubjectResolutionService.sourceObjectCard does. It should use that card for the graveyard lookup, the graveyard stay
-comparison, the owner and the card added to the library.
-
-The failing test is ArashinSovereignTest, "A Clone that died as a copy of Arashin Sovereign may be put on top of its
-owner's library". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -3719,38 +3626,6 @@ departure snapshot, or by evaluating the filter against characteristics captured
 
 The failing test is AshnodTheUncaringTest, "Sacrificing an enchantment that an effect made an artifact for its own
 ability triggers Ashnod". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 508. A Copy Enchantment that was a copy of Aspect of Mongoose stays in the graveyard instead of returning to its owner's hand
-
-**Found:** 2026-12-22, card review of TSP 191 (Aspect of Mongoose).
-
-Aspect of Mongoose (TSP 191) says "When this Aura is put into a graveyard from the battlefield, return it to its owner's
-hand." A Copy Enchantment that entered as a copy of it has this ability (CR 707.2). An ability that triggers when an
-object moves to a public zone can find the new object it became there (CR 400.7e), so "it" is the physical Copy
-Enchantment card in its owner's graveyard, and that card must return to its owner's hand.
-
-Instead the ability triggers and resolves without doing anything. PermanentCopierService.applyCloneCopy gives the
-copying permanent a new Card with a fresh id, while the physical card stays in Permanent.getOriginalCard().
-TriggerIndex.departedPermanentCandidates names the temporary copied card as the source of the printed ability, but
-TriggeredAbilityStackService.ownZoneChangeRecord records the graveyard stay of the physical card.
-ReturnCardFromGraveyardEffectHandler.returnCard then compares that stay with
-gameData.graveyardEntryVersion(entry.getCard().getId()), which is 0 for the temporary card, takes the difference to mean
-the card has left the graveyard, and returns early. GraveyardReturnSupport.resolveReturnAll repeats the same comparison,
-and its CardIsSelfPredicate filter would also look for the temporary card's id and find nothing.
-
-This has the same origin as the Academy Rector, Alabaster Dragon and Arashin Sovereign entries about copied death
-abilities, but this handler does its own lookup and would stay wrong after those fixes. Other permanents whose own
-graveyard trigger uses ReturnCardFromGraveyardEffect with CardIsSelfPredicate are affected in the same way when copied.
-
-The likely fix is for ReturnCardFromGraveyardEffectHandler and GraveyardReturnSupport to use the original card of the
-source permanent snapshot when the ability triggered as its own permanent left the battlefield, falling back to the
-entry's card otherwise, as SubjectResolutionService.sourceObjectCard does. That card's id should be used for both the
-graveyard stay comparison and the source card id given to the CardIsSelfPredicate filter.
-
-The failing test is in AspectOfMongooseTest: "A Copy Enchantment that was a copy of Aspect of Mongoose returns to its
-owner's hand". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

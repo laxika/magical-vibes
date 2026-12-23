@@ -38,7 +38,7 @@ public class ExileSourceCardFromGraveyardAndShuffleTopCardsEffectHandler
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ExileSourceCardFromGraveyardAndShuffleTopCardsEffect shuffleEffect =
                 (ExileSourceCardFromGraveyardAndShuffleTopCardsEffect) effect;
-        UUID sourceCardId = entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         Card sourceCard = gameQueryService.findCardInGraveyardById(gameData, sourceCardId);
         if (sourceCard == null) {
             gameLogService.append(gameData,

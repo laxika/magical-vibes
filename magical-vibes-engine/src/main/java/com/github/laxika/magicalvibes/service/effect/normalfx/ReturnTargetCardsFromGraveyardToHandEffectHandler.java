@@ -100,7 +100,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                             .orElse(null))
                     .filter(card -> card != null
                             && (e.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                            card, e.filter(), entry.getCard().getId(), gameData, entry.getControllerId()))
+                            card, e.filter(), entry.getSourceObjectCardId(), gameData, entry.getControllerId()))
                             && gameData.manaValueOf(card) <= e.bargainedBattlefieldMaxManaValue()
                             // A card that can't enter can't be the one put onto the battlefield (CR 608.2d).
                             && !graveyardReturnSupport.isCardBlockedFromEnteringFromZone(
@@ -202,7 +202,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                         .orElse(null))
                 .filter(card -> card != null
                         && (effect.filter() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, effect.filter(), entry.getCard().getId(), gameData, entry.getControllerId())))
+                        card, effect.filter(), entry.getSourceObjectCardId(), gameData, entry.getControllerId())))
                 .toList();
     }
 
@@ -228,7 +228,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                                 .exileAtEndStep(true)
                                 .build(),
                         entry.getControllerId(),
-                        entry.getCard().getId(),
+                        entry.getSourceObjectCardId(),
                         card.getId()));
     }
 

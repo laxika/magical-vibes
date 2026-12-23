@@ -68,7 +68,7 @@ public class SearchLibraryAndOrGraveyardForCardToBattlefieldEffectHandler implem
                            SearchLibraryAndOrGraveyardForCardToBattlefieldEffect effect) {
         UUID controllerId = entry.getControllerId();
         String playerName = gameData.playerIdToName.get(controllerId);
-        UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
+        UUID sourceCardId = entry.getSourceObjectCardId();
         int xValue = entry.getXValue();
         ManaValueBound manaValueBound = effect.manaValueBound();
         Integer boundValue = manaValueBound == null ? null

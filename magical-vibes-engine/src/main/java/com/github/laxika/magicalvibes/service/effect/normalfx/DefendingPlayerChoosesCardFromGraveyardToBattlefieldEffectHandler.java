@@ -47,7 +47,7 @@ public class DefendingPlayerChoosesCardFromGraveyardToBattlefieldEffectHandler
                 : defendingPlayerId(gameData,
                         entry.getAttackedTargetId() != null ? entry.getAttackedTargetId() : entry.getTargetId());
         List<Card> matchingCards = matchingCards(gameData, controllerId, choiceEffect.filter(),
-                entry.getCard().getId());
+                entry.getSourceObjectCardId());
 
         UUID chosenCardId = gameData.graveyardTargetOperation
                 .defendingPlayerChoosesCardFromGraveyardChosenCardId;

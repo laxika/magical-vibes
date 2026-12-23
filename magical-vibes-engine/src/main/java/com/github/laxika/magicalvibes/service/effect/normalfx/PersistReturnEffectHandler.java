@@ -47,8 +47,7 @@ public class PersistReturnEffectHandler implements NormalEffectHandlerBean {
         String keyword = dieReturn.keywordName();
         // Every card a melded or merged creature became returns, each with its counter (CR 713.8c, 731.3c).
         for (UUID cardId : entry.sourceCardIdsInGraveyardStay(gameData)) {
-            Card card = entry.sourceComponentsThatLeft().isEmpty() ? entry.getCard()
-                    : gameQueryService.findCardInGraveyardById(gameData, cardId);
+            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (card == null || ownerId == null) {
                 log.info("Game {} - {} {} return fizzles (no longer in a graveyard)",

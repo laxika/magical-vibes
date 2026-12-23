@@ -49,7 +49,7 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
         var e = (RegisterDelayedReturnDyingCreatureUnderControlEffect) effect;
         var dyingCardId = entry.getTriggeringCardId();
         if (dyingCardId == null && e.targetOpponent()) {
-            dyingCardId = entry.getCard().getId();
+            dyingCardId = entry.getSourceObjectCardId();
         }
         UUID returnControllerId = e.targetOpponent() ? entry.getTargetId() : entry.getControllerId();
         // An emblem has no source permanent unless the delayed action must watch its control loss.

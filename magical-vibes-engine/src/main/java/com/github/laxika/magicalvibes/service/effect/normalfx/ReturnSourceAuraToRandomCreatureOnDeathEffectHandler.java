@@ -41,7 +41,7 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        UUID auraCardId = entry.getCard().getId();
+        UUID auraCardId = entry.getSourceObjectCardId();
         Card auraCard = gameQueryService.findCardInGraveyardById(gameData, auraCardId);
         // An Aura that left the graveyard and came back is a new object (CR 400.7).
         if (auraCard != null && entry.sourceCardGraveyardEntryVersion() >= 0
