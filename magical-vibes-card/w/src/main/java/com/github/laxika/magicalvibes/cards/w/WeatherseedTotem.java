@@ -26,7 +26,8 @@ public class WeatherseedTotem extends Card {
                 false,
                 "{2}{G}{G}{G}",
                 List.of(new AnimatePermanentsEffect(
-                        5, 3, List.of(CardSubtype.TREEFOLK), Set.of(Keyword.TRAMPLE), CardColor.GREEN)),
+                        5, 3, List.of(CardSubtype.TREEFOLK), Set.of(Keyword.TRAMPLE), CardColor.GREEN)
+                                .asArtifactCreature()),
                 "{2}{G}{G}{G}: This artifact becomes a 5/3 green Treefolk artifact creature with trample until end of turn."
         ));
         addTrigger(Triggers.dies(Triggers.CREATURE, ObjectRelation.THIS),

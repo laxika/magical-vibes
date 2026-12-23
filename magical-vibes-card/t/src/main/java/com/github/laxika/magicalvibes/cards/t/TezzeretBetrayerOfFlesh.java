@@ -57,7 +57,7 @@ public class TezzeretBetrayerOfFlesh extends Card {
 
         AnimatePermanentsEffect animateArtifact = new AnimatePermanentsEffect(
                 null, null, List.of(), Set.of(), null, Set.of(CardType.CREATURE),
-                Subjects.target(), Duration.PERMANENT, null);
+                Subjects.target(), Duration.PERMANENT, null).asArtifactCreature();
         addActivatedAbility(new ActivatedAbility(
                 -2,
                 List.of(
@@ -67,7 +67,7 @@ public class TezzeretBetrayerOfFlesh extends Card {
                                         new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))),
                                 new AnimatePermanentsEffect(
                                         4, 4, List.of(), Set.of(), null, Set.of(),
-                                        Subjects.target(), Duration.PERMANENT))),
+                                        Subjects.target(), Duration.PERMANENT).asArtifactCreature())),
                 "−2: Target artifact becomes an artifact creature. If it isn't a Vehicle, it has base power and toughness 4/4.",
                 TargetFilters.artifact()
         ));

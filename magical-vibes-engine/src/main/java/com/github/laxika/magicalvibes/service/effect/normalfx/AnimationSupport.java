@@ -251,9 +251,9 @@ public class AnimationSupport {
                 }
             }
         }
-        // "Becomes a [creature type] creature" also replaces the other creature types (CR 205.1a): the first
-        // creature type it names sets them, the rest are added.
-        boolean creatureTypesSet = !effect.cardTypeOverriding();
+        // "Becomes a [creature type] creature" (CR 205.1a) and "becomes a [creature type] artifact creature"
+        // (CR 205.1b) replace the other creature types: the first creature type named sets them, the rest are added.
+        boolean creatureTypesSet = !effect.replacesCreatureTypes();
         for (CardSubtype subtype : effect.grantedSubtypes()) {
             boolean setsCreatureTypes = !creatureTypesSet && gameQueryService.isCreatureSubtype(subtype);
             creatureTypesSet |= setsCreatureTypes;

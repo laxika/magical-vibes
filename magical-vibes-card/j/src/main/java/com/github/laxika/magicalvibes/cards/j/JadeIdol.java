@@ -21,6 +21,6 @@ public class JadeIdol extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardSubtypePredicate(CardSubtype.SPIRIT),
                                 new CardSubtypePredicate(CardSubtype.ARCANE)))),
-                new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.SPIRIT), Set.of()));
+                new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.SPIRIT), Set.of()).asArtifactCreature());
     }
 }

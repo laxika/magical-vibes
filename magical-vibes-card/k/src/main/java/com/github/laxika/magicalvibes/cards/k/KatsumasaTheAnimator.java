@@ -49,7 +49,8 @@ public class KatsumasaTheAnimator extends Card {
                 List.of(
                         new AnimatePermanentsEffect(
                                 null, null, List.of(), Set.of(Keyword.FLYING), null, Set.of(),
-                                Subjects.target(), Duration.UNTIL_END_OF_TURN, noncreatureArtifact),
+                                Subjects.target(), Duration.UNTIL_END_OF_TURN, noncreatureArtifact)
+                                        .asArtifactCreature(),
                         new ConditionalEffect(
                                 new NotCondition(new TargetPermanentMatches(
                                         new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))),

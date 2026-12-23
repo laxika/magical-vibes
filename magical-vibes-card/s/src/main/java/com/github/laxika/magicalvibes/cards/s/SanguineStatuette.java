@@ -34,7 +34,7 @@ public class SanguineStatuette extends Card {
                         ObjectRelation.YOU_CONTROL),
                 new MayEffect(
                                 new AnimatePermanentsEffect(3, 3, List.of(CardSubtype.VAMPIRE),
-                                        Set.of(Keyword.HASTE), null, Set.of(CardType.ARTIFACT)),
+                                        Set.of(Keyword.HASTE), null, Set.of(CardType.ARTIFACT)).asArtifactCreature(),
                                 "have this artifact become a 3/3 Vampire artifact creature with haste?"
                         ));
     }

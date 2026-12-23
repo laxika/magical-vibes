@@ -37,7 +37,7 @@ public class SlumberingTora extends Card {
                                 Set.of(),
                                 Subjects.source(),
                                 Duration.UNTIL_END_OF_TURN,
-                                null)),
+                                null).asArtifactCreature()),
                 "{2}, Discard a Spirit or Arcane card: This artifact becomes an X/X Cat artifact creature until end of turn, where X is the discarded card's mana value."
         ));
     }

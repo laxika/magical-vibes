@@ -33,7 +33,7 @@ public class SpireMechcycle extends Card {
                         new TapMultiplePermanentsCost(1, mountOrVehicle, true),
                         new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null,
                                 Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT,
-                                null, Set.of(), false, false),
+                                null, Set.of(), false, false).asArtifactCreature(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new PermanentCount(mountOrVehicle, CountScope.CONTROLLER, true))
                 ),
                 "Exhaust — Tap another untapped Mount or Vehicle you control: This Vehicle becomes an artifact creature."

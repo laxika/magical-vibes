@@ -34,7 +34,7 @@ public class TheMechanistAerialArtisan extends Card {
                 null,
                 List.of(new AnimatePermanentsEffect(
                         3, 1, List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.FLYING), null,
-                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN)),
+                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN).asArtifactCreature()),
                 "{T}: Until end of turn, target artifact token you control becomes a 3/1 Construct artifact creature with flying.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

@@ -29,6 +29,6 @@ public class KarnsTouch extends Card {
                 new TargetManaValue(), new TargetManaValue(),
                 List.of(), Set.of(), null, Set.of(),
                 Subjects.target(), Duration.UNTIL_END_OF_TURN, null
-        ));
+        ).asArtifactCreature());
     }
 }

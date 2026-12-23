@@ -101,7 +101,7 @@ public class TezzeretCruelCaptain extends Card {
                                                 null,
                                                 Set.of(CardType.CREATURE),
                                                 Subjects.target(),
-                                                Duration.PERMANENT))),
+                                                Duration.PERMANENT).asArtifactCreature())),
                         EMBLEM_TEXT)),
                 "-7: You get an emblem with \"" + EMBLEM_TEXT + "\"."
         ));

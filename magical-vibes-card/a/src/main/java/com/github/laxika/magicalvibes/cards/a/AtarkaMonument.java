@@ -29,7 +29,7 @@ public class AtarkaMonument extends Card {
                 "{4}{R}{G}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         4, 4, List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING),
-                        Set.of(CardColor.RED, CardColor.GREEN))),
+                        Set.of(CardColor.RED, CardColor.GREEN)).asArtifactCreature()),
                 "{4}{R}{G}: This artifact becomes a 4/4 red and green Dragon artifact creature with flying until end of turn."
         ));
     }

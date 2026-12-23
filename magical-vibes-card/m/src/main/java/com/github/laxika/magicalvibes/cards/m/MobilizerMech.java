@@ -32,7 +32,7 @@ public class MobilizerMech extends Card {
                 "Target must be another Vehicle you control"
         ), 0, 1).addTrigger(Triggers.becomesCrewed(),
                 new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null));
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

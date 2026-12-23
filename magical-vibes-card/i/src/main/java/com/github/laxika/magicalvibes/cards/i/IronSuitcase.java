@@ -23,7 +23,7 @@ public class IronSuitcase extends Card {
                 false,
                 "{3}",
                 List.of(new AnimatePermanentsEffect(
-                        3, 3, List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.FLYING), null)),
+                        3, 3, List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.FLYING), null).asArtifactCreature()),
                 "{3}: This artifact becomes a 3/3 Construct artifact creature with flying until end of turn."
         ));
     }

@@ -41,6 +41,6 @@ public class KenkuArtificer extends Card {
                                 new Fixed(0), new Fixed(0), List.of(CardSubtype.HOMUNCULUS),
                                 Set.of(Keyword.FLYING), null,
                                 Set.of(CardType.ARTIFACT, CardType.CREATURE), Subjects.target(),
-                                Duration.PERMANENT, noncreatureArtifact));
+                                Duration.PERMANENT, noncreatureArtifact).asArtifactCreature());
     }
 }

@@ -22,7 +22,7 @@ public class ChimericStaff extends Card {
                 "{X}",
                 List.of(new AnimatePermanentsEffect(new XValue(), new XValue(),
                         List.of(CardSubtype.CONSTRUCT), Set.of(), null, Set.of(),
-                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null)),
+                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()),
                 "{X}: Chimeric Staff becomes an X/X Construct artifact creature until end of turn."
         ));
     }

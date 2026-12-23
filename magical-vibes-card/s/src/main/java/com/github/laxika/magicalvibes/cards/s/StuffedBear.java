@@ -19,7 +19,8 @@ public class StuffedBear extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}",
-                List.of(new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.BEAR), Set.of(), CardColor.GREEN)),
+                List.of(new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.BEAR), Set.of(), CardColor.GREEN)
+                        .asArtifactCreature()),
                 "{2}: This artifact becomes a 4/4 green Bear artifact creature until end of turn."
         ));
     }

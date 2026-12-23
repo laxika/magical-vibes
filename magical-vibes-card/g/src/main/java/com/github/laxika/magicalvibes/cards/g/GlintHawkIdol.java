@@ -19,14 +19,16 @@ public class GlintHawkIdol extends Card {
 
     public GlintHawkIdol() {
         addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL), new MayEffect(
-                new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING)),
+                new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING))
+                        .asArtifactCreature(),
                 "Have Glint Hawk Idol become a 2/2 Bird artifact creature with flying?"
         ));
 
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{W}",
-                List.of(new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING))),
+                List.of(new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING))
+                        .asArtifactCreature()),
                 "{W}: Glint Hawk Idol becomes a 2/2 Bird artifact creature with flying until end of turn."
         ));
     }

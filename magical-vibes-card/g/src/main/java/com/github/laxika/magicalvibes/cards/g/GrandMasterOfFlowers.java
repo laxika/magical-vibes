@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
@@ -13,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LockTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryAndOrGraveyardForCardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
@@ -44,9 +41,7 @@ public class GrandMasterOfFlowers extends Card {
     public GrandMasterOfFlowers() {
         addStaticEffect(new ConditionalEffect(SEVEN_LOYALTY,
                 new AnimatePermanentsEffect(7, 7, List.of(CardSubtype.DRAGON, CardSubtype.GOD),
-                        Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE))));
-        addStaticEffect(new ConditionalEffect(SEVEN_LOYALTY,
-                new SetCardTypesEffect(Set.of(CardType.CREATURE), Subjects.source())));
+                        Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE)).replacingCardTypes()));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

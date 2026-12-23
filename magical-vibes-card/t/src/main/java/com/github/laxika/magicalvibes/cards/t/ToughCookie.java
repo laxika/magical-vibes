@@ -32,7 +32,7 @@ public class ToughCookie extends Card {
                 "{2}{G}",
                 List.of(new AnimatePermanentsEffect(
                         4, 4, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN)),
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN).asArtifactCreature()),
                 "{2}{G}: Until end of turn, target noncreature artifact you control becomes a 4/4 artifact creature.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

@@ -31,7 +31,7 @@ public class AzoriusKeyrune extends Card {
                 "{W}{U}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         2, 2, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING),
-                        Set.of(CardColor.WHITE, CardColor.BLUE))),
+                        Set.of(CardColor.WHITE, CardColor.BLUE)).asArtifactCreature()),
                 "{W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn."
         ));
     }

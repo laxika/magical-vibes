@@ -27,7 +27,7 @@ public class AngelsTomb extends Card {
                         new AnimatePermanentsEffect(3, 3,
                                 List.of(CardSubtype.ANGEL),
                                 Set.of(Keyword.FLYING),
-                                CardColor.WHITE),
+                                CardColor.WHITE).asArtifactCreature(),
                         "Have Angel's Tomb become a 3/3 white Angel artifact creature with flying until end of turn?"));
     }
 }

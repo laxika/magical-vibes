@@ -38,6 +38,6 @@ public class CyberdriveAwakener extends Card {
                 new PermanentNotPredicate(new PermanentIsCreaturePredicate())));
         addTrigger(Triggers.enters(ObjectRelation.THIS), new AnimatePermanentsEffect(
                 new Fixed(4), new Fixed(4), List.of(), Set.of(), null, Set.of(CardType.ARTIFACT),
-                Subjects.permanentsYouControl(), Duration.UNTIL_END_OF_TURN, noncreatureArtifact));
+                Subjects.permanentsYouControl(), Duration.UNTIL_END_OF_TURN, noncreatureArtifact).asArtifactCreature());
     }
 }

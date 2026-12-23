@@ -50,7 +50,7 @@ public class WorkshopElders extends Card {
                                 null,
                                 Set.of(CardType.CREATURE),
                                 Subjects.target(),
-                                Duration.PERMANENT),
+                                Duration.PERMANENT).asArtifactCreature(),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 4)
                 ),
                 "Have target noncreature artifact you control become a 0/0 artifact creature?"

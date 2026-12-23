@@ -29,7 +29,7 @@ public class KolaghanMonument extends Card {
                 "{4}{B}{R}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         4, 4, List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING),
-                        Set.of(CardColor.BLACK, CardColor.RED))),
+                        Set.of(CardColor.BLACK, CardColor.RED)).asArtifactCreature()),
                 "{4}{B}{R}: This artifact becomes a 4/4 black and red Dragon artifact creature with flying until end of turn."
         ));
     }

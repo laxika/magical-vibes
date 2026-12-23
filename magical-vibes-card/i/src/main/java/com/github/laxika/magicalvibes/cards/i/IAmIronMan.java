@@ -29,7 +29,7 @@ public class IAmIronMan extends Card {
         )).addSpellEffect(new AnimatePermanentsEffect(
                 4, 4, List.of(), Set.of(Keyword.FLYING), null,
                 Set.of(CardType.ARTIFACT, CardType.CREATURE), Subjects.target(),
-                Duration.UNTIL_END_OF_TURN));
+                Duration.UNTIL_END_OF_TURN).asArtifactCreature());
         addSpellEffect(new DrawCardEffect());
     }
 }

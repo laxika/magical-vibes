@@ -16,7 +16,7 @@ public class DarksteelBrute extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BEAST), Set.of())),
+                List.of(new AnimatePermanentsEffect(2, 2, List.of(CardSubtype.BEAST), Set.of()).asArtifactCreature()),
                 "{3}: This artifact becomes a 2/2 Beast artifact creature until end of turn."
         ));
     }

@@ -25,7 +25,7 @@ public class ChimericIdol extends Card {
                 List.of(
                         new TapPermanentsEffect(Subjects.controlledBy(Subjects.you(), new PermanentIsLandPredicate())),
                         new AnimatePermanentsEffect(3, 3, List.of(CardSubtype.TURTLE), Set.of(), null,
-                                Set.of(CardType.ARTIFACT))
+                                Set.of(CardType.ARTIFACT)).asArtifactCreature()
                 ),
                 "{0}: Tap all lands you control. This artifact becomes a 3/3 Turtle artifact creature until end of turn."
         ));

@@ -47,7 +47,7 @@ public class DepthshakerTitan extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new AnimatePermanentsEffect(
                         new Fixed(3), new Fixed(3), List.of(), Set.of(), null, Set.of(CardType.ARTIFACT),
-                        Subjects.target(), Duration.PERMANENT, noncreatureArtifact),
+                        Subjects.target(), Duration.PERMANENT, noncreatureArtifact).asArtifactCreature(),
                         RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endStep(ActivePlayer.ANY),
                                 Subjects.target(),
                                 new SacrificeSelfEffect(Subjects.triggeringAll())));

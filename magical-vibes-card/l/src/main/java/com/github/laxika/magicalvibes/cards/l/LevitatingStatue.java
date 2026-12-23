@@ -27,7 +27,8 @@ public class LevitatingStatue extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}",
-                List.of(new AnimatePermanentsEffect(1, 1, List.of(CardSubtype.CONSTRUCT), Set.of())),
+                List.of(new AnimatePermanentsEffect(1, 1, List.of(CardSubtype.CONSTRUCT), Set.of())
+                        .asArtifactCreature()),
                 "{2}: This artifact becomes a 1/1 Construct artifact creature until end of turn."
         ));
     }

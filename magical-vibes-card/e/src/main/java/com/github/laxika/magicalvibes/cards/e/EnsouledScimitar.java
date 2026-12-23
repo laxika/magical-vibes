@@ -20,7 +20,8 @@ public class EnsouledScimitar extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new AnimatePermanentsEffect(1, 5, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING))),
+                List.of(new AnimatePermanentsEffect(1, 5, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING))
+                        .asArtifactCreature()),
                 "{3}: This artifact becomes a 1/5 Spirit artifact creature with flying until end of turn."
         ));
         addStaticEffect(new StaticBoostEffect(1, 5, Subjects.attachedCreature()));

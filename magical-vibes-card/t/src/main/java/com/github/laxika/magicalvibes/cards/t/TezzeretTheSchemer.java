@@ -55,7 +55,7 @@ public class TezzeretTheSchemer extends Card {
                 Subjects.target(), Duration.PERMANENT,
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsArtifactPredicate(),
-                        new PermanentControlledBySourceControllerPredicate())));
+                        new PermanentControlledBySourceControllerPredicate()))).asArtifactCreature();
         addActivatedAbility(new ActivatedAbility(
                 -7,
                 List.of(new CreateEmblemEffect(

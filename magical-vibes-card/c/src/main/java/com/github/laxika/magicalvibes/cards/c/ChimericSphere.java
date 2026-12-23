@@ -24,7 +24,8 @@ public class ChimericSphere extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new AnimatePermanentsEffect(2, 1, List.of(CardSubtype.CONSTRUCT), Set.of()),
+                        new AnimatePermanentsEffect(2, 1, List.of(CardSubtype.CONSTRUCT), Set.of())
+                                .asArtifactCreature(),
                         new GrantKeywordEffect(Keyword.FLYING, Subjects.source())),
                 "{2}: Until end of turn, this artifact becomes a 2/1 Construct artifact creature with flying."
         ));
@@ -34,7 +35,8 @@ public class ChimericSphere extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new AnimatePermanentsEffect(3, 2, List.of(CardSubtype.CONSTRUCT), Set.of()),
+                        new AnimatePermanentsEffect(3, 2, List.of(CardSubtype.CONSTRUCT), Set.of())
+                                .asArtifactCreature(),
                         new RemoveKeywordEffect(Keyword.FLYING, Subjects.source())),
                 "{2}: Until end of turn, this artifact becomes a 3/2 Construct artifact creature and loses flying."
         ));

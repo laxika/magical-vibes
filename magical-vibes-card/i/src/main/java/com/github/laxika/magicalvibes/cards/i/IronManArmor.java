@@ -48,7 +48,7 @@ public class IronManArmor extends Card {
                         SequenceEffect.of(
                                 new AnimatePermanentsEffect(0, 0,
                                         List.of(CardSubtype.CONSTRUCT, CardSubtype.HERO),
-                                        Set.of(Keyword.FLYING)),
+                                        Set.of(Keyword.FLYING)).asArtifactCreature(),
                                 new GrantStaticEffectToSourceEffect(
                                         BoostEffect.self(artifactsYouControl, artifactsYouControl),
                                         Duration.UNTIL_END_OF_TURN)))),

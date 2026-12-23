@@ -42,6 +42,6 @@ public class AlacrianArmory extends Card {
                         new ConditionalEffect(
                                 new TargetPermanentMatches(new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)),
                                 new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null, Set.of(),
-                                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null)));
+                                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()));
     }
 }

@@ -84,7 +84,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPer
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCreatureTypesToImprintedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
@@ -288,7 +287,6 @@ public final class LayerClassifier {
                             }
                             return new LayerClassification(Set.copyOf(layers), false, colorSetting);
                         }));
-        map.put(SetCardTypesUntilEndOfTurnEffect.class, fixed(Layer.L4_TYPE));
         map.put(NonbasicLandsBecomeTypeEffect.class, fixed(Layer.L4_TYPE));
         // Source-bound land type changes apply in the type layer.
         map.put(LoseAllCreatureTypesEffect.class, fixed(Layer.L4_TYPE));

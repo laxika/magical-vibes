@@ -32,7 +32,7 @@ public class XenicPoltergeist extends Card {
                         new TargetManaValue(), new TargetManaValue(),
                         List.of(), Set.of(), null, Set.of(),
                         Subjects.target(), Duration.UNTIL_CONTROLLERS_NEXT_UPKEEP, null
-                )),
+                ).asArtifactCreature()),
                 "{T}: Until your next upkeep, target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

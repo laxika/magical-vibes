@@ -24,7 +24,8 @@ public class GruulWarPlow extends Card {
                 false,
                 "{1}{R}{G}",
                 List.of(new AnimatePermanentsEffect(
-                        4, 4, List.of(CardSubtype.JUGGERNAUT), Set.of(), null, Set.of(CardType.ARTIFACT))),
+                        4, 4, List.of(CardSubtype.JUGGERNAUT), Set.of(), null, Set.of(CardType.ARTIFACT))
+                                .asArtifactCreature()),
                 "{1}{R}{G}: This artifact becomes a 4/4 Juggernaut artifact creature until end of turn."
         ));
     }

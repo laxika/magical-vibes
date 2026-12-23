@@ -24,7 +24,7 @@ public class JadeStatue extends Card {
                 false,
                 "{2}",
                 List.of(new AnimatePermanentsEffect(3, 6, List.of(CardSubtype.GOLEM), Set.of(), null,
-                        Set.of(), Subjects.source(), Duration.UNTIL_END_OF_COMBAT)),
+                        Set.of(), Subjects.source(), Duration.UNTIL_END_OF_COMBAT).asArtifactCreature()),
                 "{2}: Jade Statue becomes a 3/6 Golem artifact creature until end of combat. Activate only during combat.",
                 ActivationTimingRestriction.ONLY_DURING_COMBAT
         ));

@@ -41,7 +41,8 @@ public class InvasionSubmersible extends Card {
                 List.of(
                         new WaterbendCost(3),
                         new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null,
-                                Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT, null),
+                                Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT, null)
+                                        .asArtifactCreature(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 3)
                 ),
                 "Waterbend {3}: This Vehicle becomes an artifact creature. Put three +1/+1 counters on it."

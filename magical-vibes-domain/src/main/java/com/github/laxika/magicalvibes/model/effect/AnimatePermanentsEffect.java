@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -18,6 +19,16 @@ import java.util.Set;
  *
  * <p>{@code becomesCreature} is {@code false} only for {@link #vehicles}, which sets the
  * Vehicle's base power and toughness and leaves its card types alone.
+ *
+ * <p>What the permanents keep follows the wording (CR 205.1a, 205.1b):
+ * <ul>
+ *   <li>"becomes a 3/3 Elemental creature that's still a land", "... in addition to its other types": every card type
+ *       and subtype — the plain constructors.</li>
+ *   <li>"becomes a 3/3 Angel artifact creature": every card type and every subtype that isn't a creature type; the named
+ *       creature types replace the others — {@link #asArtifactCreature()}.</li>
+ *   <li>"becomes a 5/5 Werewolf creature": nothing; it has only the named card and creature types —
+ *       {@link #replacingCardTypes()}.</li>
+ * </ul>
  *
  * <p>Scopes used by this effect:
  * <ul>
@@ -48,7 +59,8 @@ public record AnimatePermanentsEffect(DynamicAmount power, DynamicAmount toughne
                                       PermanentPredicate filter, Set<CardColor> animatedColors,
                                       boolean cardTypeOverriding,
                                       boolean dynamicPowerToughness,
-                                      boolean becomesCreature) implements CardEffect {
+                                      boolean becomesCreature,
+                                      boolean creatureTypeOverriding) implements CardEffect {
 
     public AnimatePermanentsEffect {
         animatedColors = Set.copyOf(animatedColors);
@@ -62,7 +74,36 @@ public record AnimatePermanentsEffect(DynamicAmount power, DynamicAmount toughne
                                    PermanentPredicate filter, Set<CardColor> animatedColors,
                                    boolean cardTypeOverriding, boolean dynamicPowerToughness) {
         this(power, toughness, grantedSubtypes, grantedKeywords, animatedColor, grantedCardTypes,
-                subject, duration, filter, animatedColors, cardTypeOverriding, dynamicPowerToughness, true);
+                subject, duration, filter, animatedColors, cardTypeOverriding, dynamicPowerToughness, true, false);
+    }
+
+    /**
+     * This animation worded "becomes a [creature types] artifact creature": the permanent is an artifact and a creature
+     * from this effect's timestamp on, keeping its other card types, and the named creature types, if any, replace the
+     * ones it had (CR 205.1b). Not for "in addition to its other types" or "it's still a land".
+     */
+    public AnimatePermanentsEffect asArtifactCreature() {
+        Set<CardType> types = new LinkedHashSet<>(grantedCardTypes);
+        types.add(CardType.ARTIFACT);
+        types.add(CardType.CREATURE);
+        return new AnimatePermanentsEffect(power, toughness, grantedSubtypes, grantedKeywords, animatedColor,
+                Set.copyOf(types), subject, duration, filter, animatedColors, cardTypeOverriding,
+                dynamicPowerToughness, becomesCreature, true);
+    }
+
+    /**
+     * This animation worded "becomes a [creature types] creature" without "still" or "in addition to its other types":
+     * the permanent has only the card types and creature types the effect names (CR 205.1a).
+     */
+    public AnimatePermanentsEffect replacingCardTypes() {
+        return new AnimatePermanentsEffect(power, toughness, grantedSubtypes, grantedKeywords, animatedColor,
+                grantedCardTypes, subject, duration, filter, animatedColors, true, dynamicPowerToughness,
+                becomesCreature, true);
+    }
+
+    /** Whether the first creature type the animation names replaces the ones the permanent had. */
+    public boolean replacesCreatureTypes() {
+        return cardTypeOverriding || creatureTypeOverriding;
     }
 
     /**
@@ -75,7 +116,7 @@ public record AnimatePermanentsEffect(DynamicAmount power, DynamicAmount toughne
                                                    PermanentPredicate filter) {
         return new AnimatePermanentsEffect(new Fixed(power), new Fixed(toughness), List.of(CardSubtype.VEHICLE),
                 grantedKeywords, null, Set.of(), Subjects.permanentsYouControl(), Duration.UNTIL_END_OF_TURN,
-                filter, Set.of(), false, false, false);
+                filter, Set.of(), false, false, false, false);
     }
 
     public AnimatePermanentsEffect(DynamicAmount power, DynamicAmount toughness,

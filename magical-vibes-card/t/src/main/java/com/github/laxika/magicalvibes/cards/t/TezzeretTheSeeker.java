@@ -53,7 +53,7 @@ public class TezzeretTheSeeker extends Card {
                 -5,
                 List.of(new AnimatePermanentsEffect(new Fixed(5), new Fixed(5), List.of(), Set.of(), null, Set.of(),
                         Subjects.permanentsYouControl(), Duration.UNTIL_END_OF_TURN,
-                        new PermanentIsArtifactPredicate())),
+                        new PermanentIsArtifactPredicate()).asArtifactCreature()),
                 "−5: Artifacts you control become artifact creatures with base power and toughness 5/5 until end of turn."
         ));
     }

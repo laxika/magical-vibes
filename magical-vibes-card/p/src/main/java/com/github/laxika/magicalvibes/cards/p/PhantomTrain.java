@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -33,7 +34,8 @@ public class PhantomTrain extends Card {
                                 "another artifact or creature"),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                         new AnimatePermanentsEffect(
-                                null, null, List.of(CardSubtype.SPIRIT), Set.of(), null, Set.of(),
+                                null, null, List.of(CardSubtype.SPIRIT), Set.of(), null,
+                                Set.of(CardType.ARTIFACT, CardType.CREATURE),
                                 Subjects.source(), Duration.UNTIL_END_OF_TURN, null)
                 ),
                 "Sacrifice another artifact or creature: Put a +1/+1 counter on this Vehicle. "

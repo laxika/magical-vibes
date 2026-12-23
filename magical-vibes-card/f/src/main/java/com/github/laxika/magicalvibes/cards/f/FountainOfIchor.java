@@ -18,7 +18,8 @@ public class FountainOfIchor extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{3}",
-                List.of(new AnimatePermanentsEffect(3, 3, List.of(CardSubtype.DINOSAUR), Set.of())),
+                List.of(new AnimatePermanentsEffect(3, 3, List.of(CardSubtype.DINOSAUR), Set.of())
+                        .asArtifactCreature()),
                 "{3}: This artifact becomes a 3/3 Dinosaur artifact creature until end of turn."
         ));
     }

@@ -47,7 +47,7 @@ public class WelcomeToJurassicPark extends Card {
                         new Fixed(0), new Fixed(4),
                         List.of(CardSubtype.WALL), Set.of(Keyword.DEFENDER), null,
                         Set.of(CardType.CREATURE), Subjects.target(),
-                        Duration.WHILE_SOURCE_CONTROLLED, chapterOneFilter));
+                        Duration.WHILE_SOURCE_CONTROLLED, chapterOneFilter).asArtifactCreature());
         setSagaChapterTargetFilter(1, Set.of(chapterOneTarget));
         setSagaChapterTargetGroups(1, List.of(
                 new SagaChapterTargetGroup(chapterOneTarget, 0, 99)));

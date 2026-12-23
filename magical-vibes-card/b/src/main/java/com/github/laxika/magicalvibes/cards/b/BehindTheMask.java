@@ -37,6 +37,6 @@ public class BehindTheMask extends Card {
     private static AnimatePermanentsEffect animate(int power, int toughness) {
         return new AnimatePermanentsEffect(
                 power, toughness, List.of(), Set.of(), null,
-                Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN);
+                Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN).asArtifactCreature();
     }
 }

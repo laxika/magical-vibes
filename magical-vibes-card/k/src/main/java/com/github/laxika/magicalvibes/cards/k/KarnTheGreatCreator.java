@@ -45,7 +45,7 @@ public class KarnTheGreatCreator extends Card {
                         new TargetManaValue(), new TargetManaValue(),
                         List.of(), Set.of(), null, Set.of(),
                         Subjects.target(), Duration.UNTIL_YOUR_NEXT_TURN, null
-                )),
+                ).asArtifactCreature()),
                 "+1: Until your next turn, up to one target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

@@ -33,7 +33,7 @@ public class IzzetKeyrune extends Card {
                 "{U}{R}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         2, 1, List.of(CardSubtype.ELEMENTAL), Set.of(),
-                        Set.of(CardColor.BLUE, CardColor.RED))),
+                        Set.of(CardColor.BLUE, CardColor.RED)).asArtifactCreature()),
                 "{U}{R}: Until end of turn, this artifact becomes a 2/1 blue and red Elemental artifact creature."
         ));
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new MayEffect(

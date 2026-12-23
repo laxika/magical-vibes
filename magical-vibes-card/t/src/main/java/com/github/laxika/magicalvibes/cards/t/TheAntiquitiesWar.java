@@ -43,6 +43,6 @@ public class TheAntiquitiesWar extends Card {
         addTrigger(Triggers.chapter(3),
                 new AnimatePermanentsEffect(new Fixed(5), new Fixed(5), List.of(), Set.of(), null, Set.of(),
                         Subjects.permanentsYouControl(), Duration.UNTIL_END_OF_TURN,
-                        new PermanentIsArtifactPredicate()));
+                        new PermanentIsArtifactPredicate()).asArtifactCreature());
     }
 }

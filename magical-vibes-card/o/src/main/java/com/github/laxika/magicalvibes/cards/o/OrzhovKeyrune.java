@@ -28,7 +28,7 @@ public class OrzhovKeyrune extends Card {
                 "{W}{B}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         1, 4, List.of(CardSubtype.THRULL), Set.of(Keyword.LIFELINK),
-                        Set.of(CardColor.WHITE, CardColor.BLACK))),
+                        Set.of(CardColor.WHITE, CardColor.BLACK)).asArtifactCreature()),
                 "{W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn."
         ));
     }

@@ -28,7 +28,7 @@ public class OjutaiMonument extends Card {
                 "{4}{W}{U}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         4, 4, List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING),
-                        Set.of(CardColor.WHITE, CardColor.BLUE))),
+                        Set.of(CardColor.WHITE, CardColor.BLUE)).asArtifactCreature()),
                 "{4}{W}{U}: This artifact becomes a 4/4 white and blue Dragon artifact creature with flying until end of turn."
         ));
     }

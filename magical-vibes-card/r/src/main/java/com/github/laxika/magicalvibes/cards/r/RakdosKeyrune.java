@@ -29,7 +29,7 @@ public class RakdosKeyrune extends Card {
                 "{B}{R}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         3, 1, List.of(CardSubtype.DEVIL), Set.of(Keyword.FIRST_STRIKE),
-                        Set.of(CardColor.BLACK, CardColor.RED))),
+                        Set.of(CardColor.BLACK, CardColor.RED)).asArtifactCreature()),
                 "{B}{R}: Until end of turn, this artifact becomes a 3/1 black and red Devil artifact creature with first strike."
         ));
     }

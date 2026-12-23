@@ -30,7 +30,7 @@ public class DimirKeyrune extends Card {
                 List.of(
                         AnimatePermanentsEffect.withAnimatedColors(
                                 2, 2, List.of(CardSubtype.HORROR), Set.of(),
-                                Set.of(CardColor.BLUE, CardColor.BLACK)),
+                                Set.of(CardColor.BLUE, CardColor.BLACK)).asArtifactCreature(),
                         MakeCreatureUnblockableEffect.self()),
                 "{U}{B}: This artifact becomes a 2/2 blue and black Horror artifact creature until end of turn and can't be blocked this turn."
         ));

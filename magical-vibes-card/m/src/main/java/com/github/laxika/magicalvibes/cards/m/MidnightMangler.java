@@ -19,7 +19,7 @@ public class MidnightMangler extends Card {
     public MidnightMangler() {
         addStaticEffect(new ConditionalEffect(new NotControllerTurn(),
                 new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null, Set.of(),
-                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null)));
+                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

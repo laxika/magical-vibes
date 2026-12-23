@@ -29,7 +29,7 @@ public class TheBlackstaffOfWaterdeep extends Card {
                 "{1}{U}",
                 List.of(new AnimatePermanentsEffect(
                         4, 4, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.WHILE_SOURCE_REMAINS_TAPPED)),
+                        Subjects.target(), Duration.WHILE_SOURCE_REMAINS_TAPPED).asArtifactCreature()),
                 "{1}{U}, {T}: Another target nontoken artifact you control becomes a 4/4 artifact creature for as long as The Blackstaff of Waterdeep remains tapped. Activate only as a sorcery.",
                 new ControlledPermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

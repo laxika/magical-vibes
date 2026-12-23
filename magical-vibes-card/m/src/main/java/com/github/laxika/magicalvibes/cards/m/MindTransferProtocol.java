@@ -26,7 +26,7 @@ public class MindTransferProtocol extends Card {
                 "Target must be an artifact or creature"))
                 .addSpellEffect(new AnimatePermanentsEffect(
                         4, 5, List.of(), Set.of(), null,
-                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN))
+                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN).asArtifactCreature())
                 .addSpellEffect(new DrawCardEffect(1));
     }
 }

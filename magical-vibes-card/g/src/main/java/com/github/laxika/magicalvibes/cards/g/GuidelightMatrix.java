@@ -46,7 +46,7 @@ public class GuidelightMatrix extends Card {
                 "{2}",
                 List.of(new AnimatePermanentsEffect(
                         null, null, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null)),
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()),
                 "{2}, {T}: Target Vehicle you control becomes an artifact creature until end of turn.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

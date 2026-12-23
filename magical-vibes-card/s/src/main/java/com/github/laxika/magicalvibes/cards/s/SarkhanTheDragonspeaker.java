@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -35,8 +33,8 @@ public class SarkhanTheDragonspeaker extends Card {
                 +1,
                 List.of(
                         new AnimatePermanentsEffect(4, 4, List.of(CardSubtype.DRAGON),
-                                Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE, Keyword.HASTE), CardColor.RED),
-                        new SetCardTypesUntilEndOfTurnEffect(Set.of(CardType.CREATURE), Subjects.source())
+                                Set.of(Keyword.FLYING, Keyword.INDESTRUCTIBLE, Keyword.HASTE), CardColor.RED)
+                                .replacingCardTypes()
                 ),
                 "+1: Until end of turn, Sarkhan becomes a legendary 4/4 red Dragon creature with flying, indestructible, and haste. (He doesn't lose loyalty while he's not a planeswalker.)"
         ));

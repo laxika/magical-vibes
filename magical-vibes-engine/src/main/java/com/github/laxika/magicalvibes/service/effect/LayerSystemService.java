@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessToAmountEffect;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SetNameEffect;
 import com.github.laxika.magicalvibes.model.effect.SetChosenNameAndCreatureTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkersWithLoyaltyBecomeCreaturesEffect;
@@ -2337,14 +2336,6 @@ public class LayerSystemService {
                     }
                 }
             }
-            case SetCardTypesUntilEndOfTurnEffect setTypes -> {
-                if (instance.floating() == null) return;
-                for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
-                    CharacteristicState state = states.get(target.permanent().getId());
-                    state.overrideCardTypes(setTypes.cardTypes());
-                    removeSubtypesOfLostCardTypes(state);
-                }
-            }
             case GrantChosenSubtypeToOwnCreaturesEffect grant -> {
                 manage(board, instance);
                 if (instance.source() == null) return;
@@ -2608,6 +2599,10 @@ public class LayerSystemService {
                     state.addCardType(CardType.CREATURE);
                     for (CardType grantedType : animate.grantedCardTypes()) {
                         state.addCardType(grantedType);
+                    }
+                    if (animate.replacesCreatureTypes()
+                            && animate.grantedSubtypes().stream().anyMatch(StaticEffectSupport::isCreatureSubtype)) {
+                        state.removeSubtypesIf(StaticEffectSupport::isCreatureSubtype);
                     }
                     for (CardSubtype subtype : animate.grantedSubtypes()) {
                         state.addSubtype(subtype);

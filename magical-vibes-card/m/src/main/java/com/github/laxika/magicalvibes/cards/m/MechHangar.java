@@ -35,7 +35,7 @@ public class MechHangar extends Card {
                 "{3}",
                 List.of(new AnimatePermanentsEffect(
                         null, null, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null)),
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()),
                 "{3}, {T}: Target Vehicle becomes an artifact creature until end of turn.",
                 new PermanentPredicateTargetFilter(
                         new PermanentHasSubtypePredicate(CardSubtype.VEHICLE),

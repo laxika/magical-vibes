@@ -59,7 +59,7 @@ public class EbonyFly extends Card {
     private MayEffect animationBranch(int result) {
         return new MayEffect(
                 new AnimatePermanentsEffect(
-                        result, result, List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING)),
+                        result, result, List.of(CardSubtype.INSECT), Set.of(Keyword.FLYING)).asArtifactCreature(),
                 "Have this artifact become a " + result + "/" + result
                         + " Insect artifact creature with flying?");
     }

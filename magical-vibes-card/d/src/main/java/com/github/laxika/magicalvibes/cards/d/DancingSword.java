@@ -33,7 +33,7 @@ public class DancingSword extends Card {
         addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED), new MayEffect(
                 SequenceEffect.of(new AnimatePermanentsEffect(new Fixed(2), new Fixed(1), List.of(CardSubtype.CONSTRUCT),
                                 Set.of(Keyword.FLYING), null, Set.of(CardType.ARTIFACT), Subjects.source(),
-                                Duration.PERMANENT, null),
+                                Duration.PERMANENT, null).asArtifactCreature(),
                         LoseAllLandTypesEffect.subtypes(Set.of(CardSubtype.EQUIPMENT), Subjects.source(),
                                 Duration.PERMANENT),
                         new GrantStaticEffectToSourceEffect(new GrantTriggeredAbilityEffect(

@@ -23,7 +23,7 @@ public class UnctussRetrofitter extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new AnimatePermanentsEffect(
                                 4, 4, List.of(), Set.of(), null, Set.of(),
-                                Subjects.target(), Duration.WHILE_SOURCE_ON_BATTLEFIELD));
+                                Subjects.target(), Duration.WHILE_SOURCE_ON_BATTLEFIELD).asArtifactCreature());
         addStaticEffect(new ToxicEffect(1));
     }
 }

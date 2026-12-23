@@ -28,7 +28,8 @@ public class ChimericMass extends Card {
                 List.of(new AnimatePermanentsEffect(
                         new CountersOnSource(CounterType.CHARGE), new CountersOnSource(CounterType.CHARGE),
                         List.of(CardSubtype.CONSTRUCT), Set.of(), null, Set.of(),
-                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null, Set.of(), false, true)),
+                        Subjects.source(), Duration.UNTIL_END_OF_TURN, null, Set.of(), false, true)
+                                .asArtifactCreature()),
                 "{1}: Until end of turn, Chimeric Mass becomes a Construct artifact creature with \"This creature's power and toughness are each equal to the number of charge counters on it.\""
         ));
     }

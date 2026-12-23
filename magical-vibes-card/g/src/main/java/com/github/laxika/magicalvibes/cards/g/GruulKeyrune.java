@@ -28,7 +28,7 @@ public class GruulKeyrune extends Card {
                 "{R}{G}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         3, 2, List.of(CardSubtype.BEAST), Set.of(Keyword.TRAMPLE),
-                        Set.of(CardColor.RED, CardColor.GREEN))),
+                        Set.of(CardColor.RED, CardColor.GREEN)).asArtifactCreature()),
                 "{R}{G}: This artifact becomes a 3/2 red and green Beast artifact creature with trample until end of turn."
         ));
     }

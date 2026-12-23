@@ -40,7 +40,7 @@ public class LivingBrainMechanicalMarvel extends Card {
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
                 new AnimatePermanentsEffect(
                         new Fixed(3), new Fixed(3), List.of(), Set.of(), null, Set.of(CardType.CREATURE),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN, targetArtifact),
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN, targetArtifact).asArtifactCreature(),
                 new UntapPermanentsEffect(Subjects.target())
         ));
     }

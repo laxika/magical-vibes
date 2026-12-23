@@ -579,7 +579,7 @@ only the touched test classes by FQCN. Don't commit.
 **Problem.** 108 effect records end in `ThisTurn`, `UntilEndOfTurn` or `Until(Your)NextTurn`. 100 of them have a dedicated
 handler (6,058 lines in all), and 65 of those handlers only call `addFloatingEffect` or `addEffectOnPermanent`. Eleven
 have a static twin: `CantBlockThisTurnEffect` / `CantBlockEffect`, `PlayersCantGainLifeThisTurnEffect` /
-`PlayersCantGainLifeEffect`, `GrantSubtypeUntilEndOfTurnEffect` / `GrantSubtypeEffect`, `SetCardTypesUntilEndOfTurnEffect`,
+`PlayersCantGainLifeEffect`, `GrantSubtypeUntilEndOfTurnEffect` / `GrantSubtypeEffect`,
 `GrantFlashToCardTypeThisTurnEffect`, `DamageCantBePreventedThisTurnEffect`,
 `ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect`, …. For example, `CantBlockThisTurnEffectHandler` (140 lines) only
 floats a `CantBlockEffect` per subject. Generic wrappers already exist: `ApplyRuleToPermanentEffect(rule, subject,

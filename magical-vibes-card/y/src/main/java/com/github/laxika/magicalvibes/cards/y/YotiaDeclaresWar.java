@@ -51,7 +51,7 @@ public class YotiaDeclaresWar extends Card {
 
         addTrigger(Triggers.chapter(3), new AnimatePermanentsEffect(
                 4, 4, List.of(), Set.of(), null, Set.of(), Subjects.target(),
-                Duration.UNTIL_END_OF_TURN));
+                Duration.UNTIL_END_OF_TURN).asArtifactCreature());
         setSagaChapterTargetGroups(3, List.of(
                 new SagaChapterTargetGroup(new ControlledPermanentPredicateTargetFilter(
                         new PermanentIsArtifactPredicate(), "Target must be an artifact you control"), 0, 1)));

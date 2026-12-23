@@ -18,6 +18,6 @@ public class EyeOfMalcator extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ScryEffect(2));
         addTrigger(Triggers.enters(Triggers.ARTIFACT, ObjectRelation.ANOTHER_YOU_CONTROL),
                 new AnimatePermanentsEffect(4, 4,
-                        List.of(CardSubtype.PHYREXIAN, CardSubtype.EYE), Set.of()));
+                        List.of(CardSubtype.PHYREXIAN, CardSubtype.EYE), Set.of()).asArtifactCreature());
     }
 }

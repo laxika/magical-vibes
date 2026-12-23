@@ -22,7 +22,9 @@ public class ThunderTotem extends Card {
                 false,
                 "{1}{W}{W}",
                 List.of(new AnimatePermanentsEffect(
-                        2, 2, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE), CardColor.WHITE)),
+                        2, 2, List.of(CardSubtype.SPIRIT), Set.of(Keyword.FLYING, Keyword.FIRST_STRIKE),
+                        CardColor.WHITE)
+                                .asArtifactCreature()),
                 "{1}{W}{W}: This artifact becomes a 2/2 white Spirit artifact creature with flying and first strike until end of turn."
         ));
     }

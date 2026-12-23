@@ -26,7 +26,7 @@ public class ForiysianTotem extends Card {
                 false,
                 "{4}{R}",
                 List.of(new AnimatePermanentsEffect(
-                        4, 4, List.of(CardSubtype.GIANT), Set.of(Keyword.TRAMPLE), CardColor.RED)),
+                        4, 4, List.of(CardSubtype.GIANT), Set.of(Keyword.TRAMPLE), CardColor.RED).asArtifactCreature()),
                 "{4}{R}: This artifact becomes a 4/4 red Giant artifact creature with trample until end of turn."
         ));
         addStaticEffect(new GrantAdditionalBlockEffect(1, new PermanentAllOfPredicate(List.of(

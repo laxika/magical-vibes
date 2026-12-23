@@ -30,6 +30,6 @@ public class IronManFuturistParagon extends Card {
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 new AnimatePermanentsEffect(
                         5, 5, List.of(), Set.of(Keyword.FLYING), null,
-                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.PERMANENT));
+                        Set.of(CardType.ARTIFACT), Subjects.target(), Duration.PERMANENT).asArtifactCreature());
     }
 }

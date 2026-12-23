@@ -21,7 +21,7 @@ public class XanthicStatue extends Card {
                 "{5}",
                 List.of(new AnimatePermanentsEffect(
                         8, 8, List.of(CardSubtype.GOLEM), Set.of(Keyword.TRAMPLE), null,
-                        Set.of(CardType.ARTIFACT))),
+                        Set.of(CardType.ARTIFACT)).asArtifactCreature()),
                 "{5}: Until end of turn, this artifact becomes an 8/8 Golem artifact creature with trample."
         ));
     }

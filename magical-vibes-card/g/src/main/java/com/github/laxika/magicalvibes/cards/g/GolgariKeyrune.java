@@ -28,7 +28,7 @@ public class GolgariKeyrune extends Card {
                 "{B}{G}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         2, 2, List.of(CardSubtype.INSECT), Set.of(Keyword.DEATHTOUCH),
-                        Set.of(CardColor.BLACK, CardColor.GREEN))),
+                        Set.of(CardColor.BLACK, CardColor.GREEN)).asArtifactCreature()),
                 "{B}{G}: This artifact becomes a 2/2 black and green Insect artifact creature with deathtouch until end of turn."
         ));
     }

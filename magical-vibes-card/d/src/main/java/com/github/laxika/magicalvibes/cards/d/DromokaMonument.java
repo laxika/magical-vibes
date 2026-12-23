@@ -28,7 +28,7 @@ public class DromokaMonument extends Card {
                 "{4}{G}{W}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         4, 4, List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING),
-                        Set.of(CardColor.GREEN, CardColor.WHITE))),
+                        Set.of(CardColor.GREEN, CardColor.WHITE)).asArtifactCreature()),
                 "{4}{G}{W}: This artifact becomes a 4/4 green and white Dragon artifact creature with flying until end of turn."
         ));
     }

@@ -27,7 +27,7 @@ public class SelesnyaKeyrune extends Card {
                 "{G}{W}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         3, 3, List.of(CardSubtype.WOLF), Set.of(),
-                        Set.of(CardColor.GREEN, CardColor.WHITE))),
+                        Set.of(CardColor.GREEN, CardColor.WHITE)).asArtifactCreature()),
                 "{G}{W}: This artifact becomes a 3/3 green and white Wolf artifact creature until end of turn."
         ));
     }

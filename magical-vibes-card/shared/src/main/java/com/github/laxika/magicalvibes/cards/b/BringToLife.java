@@ -29,7 +29,7 @@ public class BringToLife extends Card {
         target(noncreatureArtifactYouControl)
                 .addSpellEffect(new AnimatePermanentsEffect(
                         0, 0, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.PERMANENT))
+                        Subjects.target(), Duration.PERMANENT).asArtifactCreature())
                 .addSpellEffect(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 4));
     }
 }

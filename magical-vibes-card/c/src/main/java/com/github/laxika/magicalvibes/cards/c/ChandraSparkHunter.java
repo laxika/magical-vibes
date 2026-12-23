@@ -46,7 +46,7 @@ public class ChandraSparkHunter extends Card {
                 "Target must be a Vehicle you control"), 0, 1)
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new AnimatePermanentsEffect(
                         null, null, List.of(), Set.of(Keyword.HASTE), null, Set.of(CardType.CREATURE),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null));
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature());
 
         addActivatedAbility(new ActivatedAbility(
                 +2,

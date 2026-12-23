@@ -28,7 +28,7 @@ public class Mimic extends Card {
                 List.of(new AnimatePermanentsEffect(
                         3, 3, List.of(CardSubtype.SHAPESHIFTER), Set.of(), null,
                         Set.of(CardType.ARTIFACT)
-                )),
+                ).asArtifactCreature()),
                 "{2}: This artifact becomes a Shapeshifter artifact creature with base power and toughness 3/3 until end of turn."
         ));
     }

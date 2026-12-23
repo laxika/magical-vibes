@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
+import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
-import com.github.laxika.magicalvibes.model.effect.SetCardTypesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -51,8 +51,8 @@ public class BespokeBattlewagon extends Card {
                 null,
                 List.of(
                         new PayEnergyCost(4),
-                        new SetCardTypesUntilEndOfTurnEffect(
-                                Set.of(CardType.ARTIFACT, CardType.CREATURE), Subjects.source())
+                        new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null, Set.of(),
+                                Subjects.source(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature()
                 ),
                 "Pay {E}{E}{E}{E}: This Vehicle becomes an artifact creature until end of turn."
         ).withActivationCondition(new ControllerEnergyAtLeast(4),

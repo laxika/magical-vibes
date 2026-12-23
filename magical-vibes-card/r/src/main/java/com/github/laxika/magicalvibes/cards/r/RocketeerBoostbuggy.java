@@ -28,7 +28,7 @@ public class RocketeerBoostbuggy extends Card {
                 List.of(
                         new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null,
                                 Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT, null,
-                                Set.of(), false, false),
+                                Set.of(), false, false).asArtifactCreature(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)
                 ),
                 "Exhaust — {3}: This Vehicle becomes an artifact creature. Put a +1/+1 counter on it."

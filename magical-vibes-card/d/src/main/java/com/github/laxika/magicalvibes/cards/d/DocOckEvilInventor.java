@@ -34,7 +34,7 @@ public class DocOckEvilInventor extends Card {
                 List.of(CardSubtype.ROBOT, CardSubtype.VILLAIN),
                 Set.of(),
                 null,
-                Set.of(CardType.CREATURE),
+                Set.of(CardType.ARTIFACT),
                 Subjects.target(),
                 Duration.PERMANENT
         ));

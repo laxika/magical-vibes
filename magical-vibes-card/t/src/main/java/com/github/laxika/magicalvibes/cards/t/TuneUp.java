@@ -30,6 +30,6 @@ public class TuneUp extends Card {
         addSpellEffect(new ConditionalEffect(
                 HappenedThisWay.toA(StepKind.RETURN, new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)),
                 new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null, Set.of(),
-                        Subjects.returnedThisResolution(), Duration.PERMANENT, null)));
+                        Subjects.returnedThisResolution(), Duration.PERMANENT, null).asArtifactCreature()));
     }
 }

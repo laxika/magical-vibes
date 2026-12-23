@@ -38,7 +38,7 @@ public class TezzeretAgentOfBolas extends Card {
         addActivatedAbility(new ActivatedAbility(
                 -1,
                 List.of(new AnimatePermanentsEffect(5, 5, List.of(), Set.of(), null, Set.of(),
-                        Subjects.target(), Duration.PERMANENT)),
+                        Subjects.target(), Duration.PERMANENT).asArtifactCreature()),
                 "\u22121: Target artifact becomes an artifact creature with base power and toughness 5/5.",
                 TargetFilters.artifact()
         ));

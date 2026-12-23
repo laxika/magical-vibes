@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BespokeBattlewagon.class, Forest.class, GrizzlyBears.class})
+@CardUsed({BespokeBattlewagon.class, Forest.class, GrizzlyBears.class, EnchantedEvening.class})
 class BespokeBattlewagonTest extends BaseCardTest {
 
     @Test
@@ -105,5 +107,20 @@ class BespokeBattlewagonTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         gd.playerBattlefields.get(player.getId()).add(permanent);
         return permanent;
+    }
+
+    @Test
+    @DisplayName("Becoming an artifact creature keeps the card types other effects gave it and doesn't crew it")
+    void animationKeepsOtherCardTypes() {
+        harness.enterBattlefieldAndReturn(player2, new EnchantedEvening());
+        Permanent wagon = addReadyWagon();
+        gd.playerEnergyCounters.put(player1.getId(), 4);
+
+        harness.activateAbility(player1, 0, 3, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, wagon)).isTrue();
+        assertThat(gqs.isArtifact(gd, wagon)).isTrue();
+        assertThat(gqs.isEnchantment(gd, wagon)).isTrue();
     }
 }

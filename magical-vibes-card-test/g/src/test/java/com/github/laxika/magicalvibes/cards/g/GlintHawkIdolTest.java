@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GlintHawkIdol.class})
+@CardUsed({GlintHawkIdol.class, Imagecrafter.class})
 class GlintHawkIdolTest extends BaseCardTest {
 
     @Test
@@ -237,4 +238,22 @@ class GlintHawkIdolTest extends BaseCardTest {
         return addCreatureReady(player, new GlintHawkIdol());
     }
 
+    @Test
+    @DisplayName("Becoming a Bird artifact creature replaces a creature type set by an earlier effect")
+    void animationReplacesEarlierCreatureType() {
+        Permanent idol = addIdolReady(player1);
+        addCreatureReady(player1, new Imagecrafter());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, null, idol.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+        assertThat(gqs.effectiveCreatureSubtypes(gd, idol)).containsExactly(CardSubtype.GOBLIN);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, idol)).containsExactly(CardSubtype.BIRD);
+    }
 }

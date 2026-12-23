@@ -32,7 +32,7 @@ public class ChimericEgg extends Card {
                         new RemoveCounterFromSourceCost(3, CounterType.CHARGE),
                         new AnimatePermanentsEffect(
                                 6, 6, List.of(CardSubtype.CONSTRUCT), Set.of(Keyword.TRAMPLE), null,
-                                Set.of(CardType.ARTIFACT))
+                                Set.of(CardType.ARTIFACT)).asArtifactCreature()
                 ),
                 "Remove three charge counters from this artifact: This artifact becomes a 6/6 Construct artifact creature with trample until end of turn."
         ));

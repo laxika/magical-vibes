@@ -41,13 +41,13 @@ public class RiseAndShine extends Card {
                 SequenceEffect.of(
                         new AnimatePermanentsEffect(
                                 0, 0, List.of(), Set.of(), null, Set.of(CardType.CREATURE),
-                                Subjects.target(), Duration.PERMANENT),
+                                Subjects.target(), Duration.PERMANENT).asArtifactCreature(),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 4)),
                 SequenceEffect.of(
                         new AnimatePermanentsEffect(
                                 new Fixed(0), new Fixed(0), List.of(), Set.of(), null, Set.of(CardType.CREATURE),
                                 Subjects.permanentsYouControl(), Duration.PERMANENT,
-                                noncreatureArtifact),
+                                noncreatureArtifact).asArtifactCreature(),
                         new PutCountersEffect(Subjects.returnedThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, 4))));
 
         target(new ControlledPermanentPredicateTargetFilter(

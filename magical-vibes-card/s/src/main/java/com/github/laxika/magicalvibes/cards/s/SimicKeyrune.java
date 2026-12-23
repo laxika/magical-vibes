@@ -29,7 +29,7 @@ public class SimicKeyrune extends Card {
                 "{G}{U}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         2, 3, List.of(CardSubtype.CRAB), Set.of(Keyword.HEXPROOF),
-                        Set.of(CardColor.GREEN, CardColor.BLUE))),
+                        Set.of(CardColor.GREEN, CardColor.BLUE)).asArtifactCreature()),
                 "{G}{U}: This artifact becomes a 2/3 green and blue Crab artifact creature with hexproof until end of turn."
         ));
     }

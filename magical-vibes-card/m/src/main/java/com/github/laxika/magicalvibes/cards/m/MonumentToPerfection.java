@@ -78,7 +78,7 @@ public class MonumentToPerfection extends Card {
                                 Subjects.source(),
                                 Duration.PERMANENT,
                                 null
-                        ),
+                        ).asArtifactCreature(),
                         new GrantKeywordEffect(Set.of(Keyword.INDESTRUCTIBLE, Keyword.TOXIC), Subjects.source(),
                                 Duration.PERMANENT),
                         new GrantStaticEffectToSourceEffect(new ToxicEffect(9), Duration.PERMANENT)

@@ -37,6 +37,6 @@ public class KolodinTriumphCaster extends Card {
                         ObjectRelation.YOU_CONTROL),
                 new AnimatePermanentsEffect(
                         null, null, List.of(), Set.of(), null, Set.of(CardType.CREATURE),
-                        Subjects.triggering(), Duration.UNTIL_END_OF_TURN, null));
+                        Subjects.triggering(), Duration.UNTIL_END_OF_TURN, null).asArtifactCreature());
     }
 }

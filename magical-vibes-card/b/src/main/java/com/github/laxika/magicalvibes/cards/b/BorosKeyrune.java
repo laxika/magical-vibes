@@ -29,7 +29,7 @@ public class BorosKeyrune extends Card {
                 "{R}{W}",
                 List.of(AnimatePermanentsEffect.withAnimatedColors(
                         1, 1, List.of(CardSubtype.SOLDIER), Set.of(Keyword.DOUBLE_STRIKE),
-                        Set.of(CardColor.RED, CardColor.WHITE))),
+                        Set.of(CardColor.RED, CardColor.WHITE)).asArtifactCreature()),
                 "{R}{W}: This artifact becomes a 1/1 red and white Soldier artifact creature with double strike until end of turn."
         ));
     }

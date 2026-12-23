@@ -24,7 +24,8 @@ public class GuardianIdol extends Card {
                 false,
                 "{2}",
                 List.of(new AnimatePermanentsEffect(
-                        2, 2, List.of(CardSubtype.GOLEM), Set.of(), null, Set.of(CardType.ARTIFACT))),
+                        2, 2, List.of(CardSubtype.GOLEM), Set.of(), null, Set.of(CardType.ARTIFACT))
+                                .asArtifactCreature()),
                 "{2}: This artifact becomes a 2/2 Golem artifact creature until end of turn."
         ));
     }

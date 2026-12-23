@@ -32,7 +32,7 @@ public class MarshalsPathcruiser extends Card {
                 List.of(
                         new AnimatePermanentsEffect(null, null, List.of(), Set.of(), null,
                                 Set.of(CardType.CREATURE), Subjects.source(), Duration.PERMANENT, null,
-                                Set.of(), false, false),
+                                Set.of(), false, false).asArtifactCreature(),
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2)
                 ),
                 "Exhaust — {W}{U}{B}{R}{G}: This Vehicle becomes an artifact creature. Put two +1/+1 counters on it."

@@ -35,6 +35,6 @@ public class LifecraftAwakening extends Card {
                         new AnimatePermanentsEffect(
                                 0, 0,
                                 List.of(CardSubtype.CONSTRUCT), Set.of(),
-                                null, Set.of(), Subjects.target(), Duration.PERMANENT)));
+                                null, Set.of(), Subjects.target(), Duration.PERMANENT).asArtifactCreature()));
     }
 }

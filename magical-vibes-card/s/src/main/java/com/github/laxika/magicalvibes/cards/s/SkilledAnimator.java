@@ -25,6 +25,6 @@ public class SkilledAnimator extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new AnimatePermanentsEffect(
                                 5, 5, List.of(), Set.of(), null, Set.of(CardType.ARTIFACT, CardType.CREATURE),
-                                Subjects.target(), Duration.WHILE_SOURCE_ON_BATTLEFIELD));
+                                Subjects.target(), Duration.WHILE_SOURCE_ON_BATTLEFIELD).asArtifactCreature());
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PhantomTrain.class, GrizzlyBears.class, Spellbook.class})
+@CardUsed({PhantomTrain.class, GrizzlyBears.class, Spellbook.class, Imagecrafter.class})
 class PhantomTrainTest extends BaseCardTest {
 
     @Test
@@ -130,5 +132,28 @@ class PhantomTrainTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player2, "Spellbook");
+    }
+
+    @Test
+    @DisplayName("Becoming a Spirit in addition to its other types keeps a creature type set by an earlier effect")
+    void animationKeepsEarlierCreatureType() {
+        Permanent train = addReadyTrain();
+        addCreatureReady(player1, new Imagecrafter());
+        harness.addToBattlefield(player1, new Spellbook());
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Spellbook"));
+        harness.passBothPriorities();
+        harness.activateAbility(player1, 1, null, train.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
+        assertThat(gqs.effectiveCreatureSubtypes(gd, train)).containsExactly(CardSubtype.GOBLIN);
+
+        harness.addToBattlefield(player1, new Spellbook());
+        harness.activateAbility(player1, 0, null, null);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Spellbook"));
+        harness.passBothPriorities();
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, train))
+                .containsExactlyInAnyOrder(CardSubtype.GOBLIN, CardSubtype.SPIRIT);
     }
 }

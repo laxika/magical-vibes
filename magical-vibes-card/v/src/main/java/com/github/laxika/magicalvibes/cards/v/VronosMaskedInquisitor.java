@@ -82,7 +82,7 @@ public class VronosMaskedInquisitor extends Card {
                                 Set.of(CardType.CREATURE),
                                 Subjects.target(),
                                 Duration.PERMANENT
-                        ),
+                        ).asArtifactCreature(),
                         new GrantEffectToTargetEffect(StaticAbility.of(new CantBeBlockedEffect()),
                                 Duration.PERMANENT,
                                 false

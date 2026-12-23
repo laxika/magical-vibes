@@ -40,7 +40,7 @@ public class VvvizaOrbitalOverseer extends Card {
 
     private static final AnimatePermanentsEffect ANIMATE_LANDER = new AnimatePermanentsEffect(
             new Fixed(2), new Fixed(1), List.of(), Set.of(Keyword.FLYING), null, Set.of(CardType.CREATURE),
-            Subjects.createdThisResolution(), Duration.PERMANENT, null);
+            Subjects.createdThisResolution(), Duration.PERMANENT, null).asArtifactCreature();
 
     /** The Planets Spellbook: Adagia, Evendo, Kavaron, Susur Secundi and Uthros. */
     private static final List<SpellbookCard> PLANETS = List.of(

@@ -26,6 +26,7 @@ public class WardenOfTheWall extends Card {
 
         // During turns other than yours, Warden of the Wall is a 2/3 Gargoyle artifact creature with flying.
         addStaticEffect(new ConditionalEffect(new NotControllerTurn(), 
-                new AnimatePermanentsEffect(2, 3, List.of(CardSubtype.GARGOYLE), Set.of(Keyword.FLYING))));
+                new AnimatePermanentsEffect(2, 3, List.of(CardSubtype.GARGOYLE), Set.of(Keyword.FLYING))
+                        .asArtifactCreature()));
     }
 }

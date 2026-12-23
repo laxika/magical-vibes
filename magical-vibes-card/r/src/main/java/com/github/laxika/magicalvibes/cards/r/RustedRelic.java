@@ -16,6 +16,6 @@ public class RustedRelic extends Card {
 
     public RustedRelic() {
         addStaticEffect(new ConditionalEffect(new Metalcraft(), 
-                new AnimatePermanentsEffect(5, 5, List.of(CardSubtype.GOLEM), Set.of())));
+                new AnimatePermanentsEffect(5, 5, List.of(CardSubtype.GOLEM), Set.of()).asArtifactCreature()));
     }
 }

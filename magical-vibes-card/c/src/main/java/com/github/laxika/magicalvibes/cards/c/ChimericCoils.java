@@ -26,7 +26,7 @@ public class ChimericCoils extends Card {
                 List.of(
                         new AnimatePermanentsEffect(new XValue(), new XValue(),
                                 List.of(CardSubtype.CONSTRUCT), Set.of(), null, Set.of(),
-                                Subjects.source(), Duration.PERMANENT, null),
+                                Subjects.source(), Duration.PERMANENT, null).asArtifactCreature(),
                         RegisterDelayedStepTriggerEffect.aboutSourceAtNext(Triggers.endStep(ActivePlayer.ANY),
                                 SacrificeSelfEffect.ofTriggeringPermanent())),
                 "{X}{1}: This artifact becomes an X/X Construct artifact creature. Sacrifice it at the beginning of the next end step."

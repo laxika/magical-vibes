@@ -27,7 +27,7 @@ public class SuitUp extends Card {
                 "Target must be a creature or Vehicle"))
                 .addSpellEffect(new AnimatePermanentsEffect(
                         4, 5, List.of(), Set.of(), null, Set.of(CardType.ARTIFACT),
-                        Subjects.target(), Duration.UNTIL_END_OF_TURN))
+                        Subjects.target(), Duration.UNTIL_END_OF_TURN).asArtifactCreature())
                 .addSpellEffect(new DrawCardEffect());
     }
 }

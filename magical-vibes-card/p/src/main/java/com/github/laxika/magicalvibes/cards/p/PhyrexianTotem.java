@@ -32,7 +32,7 @@ public class PhyrexianTotem extends Card {
                 "{2}{B}",
                 List.of(new AnimatePermanentsEffect(
                         5, 5, List.of(CardSubtype.PHYREXIAN, CardSubtype.HORROR),
-                        Set.of(Keyword.TRAMPLE), CardColor.BLACK)),
+                        Set.of(Keyword.TRAMPLE), CardColor.BLACK).asArtifactCreature()),
                 "{2}{B}: This artifact becomes a 5/5 black Phyrexian Horror artifact creature with trample until end of turn."
         ));
 

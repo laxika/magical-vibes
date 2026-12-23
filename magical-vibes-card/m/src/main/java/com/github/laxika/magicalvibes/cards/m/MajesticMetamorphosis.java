@@ -30,7 +30,7 @@ public class MajesticMetamorphosis extends Card {
                 .addSpellEffect(new AnimatePermanentsEffect(
                         new Fixed(4), new Fixed(4), List.of(CardSubtype.ANGEL), Set.of(Keyword.FLYING), null,
                         Set.of(CardType.ARTIFACT), Subjects.target(), Duration.UNTIL_END_OF_TURN,
-                        null, true))
+                        null).asArtifactCreature())
                 .addSpellEffect(new DrawCardEffect());
     }
 }

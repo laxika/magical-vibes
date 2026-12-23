@@ -23,7 +23,7 @@ public class FirdochCore extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{4}",
-                List.of(new AnimatePermanentsEffect(4, 4, List.of(), Set.of())),
+                List.of(new AnimatePermanentsEffect(4, 4, List.of(), Set.of()).asArtifactCreature()),
                 "{4}: This artifact becomes a 4/4 artifact creature until end of turn."
         ));
     }

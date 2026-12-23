@@ -30,7 +30,7 @@ public class Toymaker extends Card {
                                 new TargetManaValue(), new TargetManaValue(),
                                 List.of(), Set.of(), null, Set.of(),
                                 Subjects.target(), Duration.UNTIL_END_OF_TURN, null
-                        )
+                        ).asArtifactCreature()
                 ),
                 "{1}, {T}, Discard a card: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn. (It retains its abilities.)",
                 new PermanentPredicateTargetFilter(

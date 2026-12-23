@@ -26,7 +26,7 @@ public class ChronatogTotem extends Card {
                 false,
                 "{1}{U}",
                 List.of(new AnimatePermanentsEffect(
-                        1, 2, List.of(CardSubtype.ATOG), Set.of(), CardColor.BLUE)),
+                        1, 2, List.of(CardSubtype.ATOG), Set.of(), CardColor.BLUE).asArtifactCreature()),
                 "{1}{U}: This artifact becomes a 1/2 blue Atog artifact creature until end of turn."
         ));
 

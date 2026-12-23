@@ -65,7 +65,7 @@ public class SynthesizerLabship extends Card {
                         new Fixed(2), new Fixed(2), List.of(), Set.of(Keyword.FLYING), null,
                         Set.of(CardType.CREATURE), Subjects.target(), Duration.UNTIL_END_OF_TURN,
                         OTHER_ARTIFACT_YOU_CONTROL
-                ));
+                ).asArtifactCreature());
 
         addStaticEffect(new ConditionalEffect(
                 new SourceCounterThreshold(9, CounterType.CHARGE),
