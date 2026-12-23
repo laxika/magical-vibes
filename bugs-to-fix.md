@@ -18208,3 +18208,28 @@ treatment.
 
 The failing test is in BaruFistOfKrosaTest: "Grandeur creates an Elf instead of a Wurm after Baru's text is changed from
 Wurm to Elf". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 666. Basri, Devoted Paladin's -6 doesn't give flying to Basri himself while he is a creature
+
+**Found:** 2026-12-23, card review of M21 320 (Basri, Devoted Paladin).
+
+Basri, Devoted Paladin (M21 320) has "-6: Creatures you control get +2/+2 and gain flying until end of turn." The
+wording is not "other creatures", so both parts apply to Basri if he is a creature as the ability resolves. The set of
+affected objects is determined when the continuous effect begins (CR 611.2c). This can happen when Luxior, Giada's Gift
+(SNC 240) is attached to him: he is then a creature and not a planeswalker, and his loyalty abilities can still be
+activated. With seven loyalty counters he stays on the battlefield with one counter after paying the cost, and should
+become a 3/3 with flying.
+
+The engine gives him +2/+2 but not flying. The BasriDevotedPaladin constructor builds the boost with
+BoostEffect.creaturesYouControl(2, 2), which includes the source, but builds the keyword grant as a GrantKeywordEffect
+with the subject Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
+GrantKeywordEffectHandler.resolveSet leaves Basri out of the permanents it grants flying to.
+
+The likely fix is to use Subjects.creaturesYouControl() for the flying grant in the BasriDevotedPaladin constructor. No
+engine change should be needed. This is the same kind of mistake as the At Knifepoint and Aven Wind Guide entries, but
+in a different card class that needs its own fix.
+
+The failing test is BasriDevotedPaladinTest, "-6 gives Basri +2/+2 and flying while he is a creature". It was not run
+during the review; the defect was confirmed by reading the code.
