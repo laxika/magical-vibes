@@ -9,9 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenSubtype
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -22,9 +20,6 @@ public class LifecraftEngine extends Card {
         addStaticEffect(new ChooseSubtypeOnEnterEffect());
         addStaticEffect(GrantChosenSubtypeToOwnCreaturesEffect.ownCreaturesMatching(
                         new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
-        addStaticEffect(GrantChosenSubtypeToOwnCreaturesEffect.toSelfMatching(new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)))));
         addStaticEffect(BoostCreaturesOfChosenSubtypeEffect.otherOwnCreatures(1, 1));
         addActivatedAbility(new ActivatedAbility(
                 false,

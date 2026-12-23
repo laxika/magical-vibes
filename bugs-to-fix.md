@@ -7388,34 +7388,6 @@ Arcade Gannon's. It has not been run yet; the defect was found by reading the co
 
 ---
 
-## 382. Arcane Adaptation, Leyline of Transformation and Conspiracy don't give themselves the chosen creature type while they are creatures
-
-**Found:** 2026-12-22, card review of XLN 46 (Arcane Adaptation).
-
-Arcane Adaptation (XLN 46) says "Creatures you control are the chosen type in addition to their other types." The
-wording is not "other creatures you control", and a static ability's continuous effect applies at any given moment to
-whatever its text indicates (CR 611.3a). While Opalescence makes the Adaptation a creature, it must therefore be the
-chosen type itself.
-
-The engine leaves it without the type. The ArcaneAdaptation constructor uses new
-GrantChosenSubtypeToOwnCreaturesEffect(true), and that record constructor sets the subject to
-Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so LayerSystemService, which
-picks the affected permanents with scopeTargets, and GrantChosenSubtypeToOwnCreaturesEffectHandler both skip the source.
-GrantChosenSubtypeToSelfEffectHandler acts only for a Subjects.source() subject, so it doesn't fill the gap.
-LeylineOfTransformation uses the same constructor, and Conspiracy uses
-GrantChosenSubtypeToOwnCreaturesEffect.replacingInAllZones(), which has the same subject, so both have the same defect.
-This is the same kind of mistake as entries 91, 186 and 239, but in a different effect record and different card
-classes.
-
-The likely fix is to use Subjects.creaturesYouControl() in the GrantChosenSubtypeToOwnCreaturesEffect(boolean)
-constructor and in replacingInAllZones(). The no-argument constructor that Xenograft uses already does this, and
-XenograftTest covers the animated case.
-
-The failing test is ArcaneAdaptationTest, "An animated Arcane Adaptation is itself a creature of the chosen type". It
-was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 383. A creature spell controlled by a player who doesn't own it is judged by its owner's creature type grants instead of its controller's when an effect checks the spell's subtype
 
 **Found:** 2026-12-22, card review of XLN 46 (Arcane Adaptation).

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CautiousSurvivor;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -177,5 +178,18 @@ class LeylineOfTransformationTest extends BaseCardTest {
         card.setToughness(2);
         card.setSubtypes(List.of(subtype));
         return card;
+    }
+
+    @Test
+    @CardUsed({LeylineOfTransformation.class, Opalescence.class})
+    @DisplayName("While it is a creature it is the chosen type itself")
+    void isTheChosenTypeItselfWhileACreature() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new LeylineOfTransformation());
+        source.setChosenSubtype(CardSubtype.GOBLIN);
+        assertThat(gqs.hasEffectiveSubtype(gd, source, CardSubtype.GOBLIN)).isFalse();
+
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.hasEffectiveSubtype(gd, source, CardSubtype.GOBLIN)).isTrue();
     }
 }

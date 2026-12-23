@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -155,5 +157,18 @@ class ConspiracyTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, creature, CardSubtype.MERCENARY)).isTrue();
         assertThat(gqs.getCardSubtypes(graveyardCreature, gd, player1.getId()))
                 .containsExactlyInAnyOrder(CardSubtype.HORROR, CardSubtype.MERCENARY);
+    }
+
+    @Test
+    @CardUsed({Conspiracy.class, Opalescence.class})
+    @DisplayName("While it is a creature it is the chosen type itself")
+    void isTheChosenTypeItselfWhileACreature() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
+        source.setChosenSubtype(CardSubtype.GOBLIN);
+        assertThat(gqs.hasEffectiveSubtype(gd, source, CardSubtype.GOBLIN)).isFalse();
+
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.hasEffectiveSubtype(gd, source, CardSubtype.GOBLIN)).isTrue();
     }
 }
