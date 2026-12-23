@@ -25,7 +25,7 @@ import java.util.Set;
 public class AssembleTheEntmoot extends Card {
 
     public AssembleTheEntmoot() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.REACH, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new GrantKeywordEffect(Keyword.REACH, Subjects.creaturesYouControl()));
 
         LifeGainedThisTurn lifeGained = new LifeGainedThisTurn(CountScope.CONTROLLER);
         CreateTokenEffect treefolk = new CreateTokenEffect(

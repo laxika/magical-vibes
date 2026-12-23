@@ -16,7 +16,7 @@ import java.util.List;
 public class Asceticism extends Card {
 
     public Asceticism() {
-        addStaticEffect(new GrantEffectEffect(TargetingRestrictionEffect.hexproof(), Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new GrantEffectEffect(TargetingRestrictionEffect.hexproof(), Subjects.creaturesYouControl()));
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{G}",
