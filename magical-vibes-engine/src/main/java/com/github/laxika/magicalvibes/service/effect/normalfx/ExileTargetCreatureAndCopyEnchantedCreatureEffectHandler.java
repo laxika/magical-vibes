@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -58,13 +59,13 @@ public class ExileTargetCreatureAndCopyEnchantedCreatureEffectHandler implements
         UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
         UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
 
+        List<Card> leavingCards = target.cardsLeavingBattlefield();
         if (!permanentRemovalService.removePermanentToExile(gameData, target, sourcePermanentId)) {
             return;
         }
 
-        if (!exiledCard.isToken()) {
-            gameData.addExileReturnOnPermanentLeave(
-                    sourcePermanentId, new PendingExileReturn(exiledCard, ownerId));
+        for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+            gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
 

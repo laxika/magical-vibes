@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.d.Demystify;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -143,5 +147,22 @@ class SecretInvasionTest extends BaseCardTest {
         castSecretInvasion(enchanted);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Both cards of an exiled melded creature return when the Aura leaves")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAMeldedCreatureReturn() {
+        Permanent enchanted = addCreatureReady(player1, new GrizzlyBears());
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        castAndResolveSecretInvasion(enchanted, melded);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
+
+        Permanent aura = findPermanent(player1, "Secret Invasion");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, aura));
+
+        harness.assertOnBattlefield(player2, "Graf Rats");
+        harness.assertOnBattlefield(player2, "Midnight Scavengers");
     }
 }

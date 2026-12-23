@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.f.FieldMarshal;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -249,5 +251,24 @@ class ChangelingHeroTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Both cards of a championed melded creature return when Changeling Hero leaves")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAChampionedMeldedCreatureReturn() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        castChangelingHero();
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, melded.getId());
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+
+        Permanent hero = findPermanent(player1, "Changeling Hero");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, hero));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Graf Rats");
+        harness.assertOnBattlefield(player1, "Midnight Scavengers");
     }
 }

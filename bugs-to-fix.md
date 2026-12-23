@@ -1616,33 +1616,6 @@ controlled". It was written from reading the code and had not been run when this
 
 ---
 
-## 100. Exiling a mutated creature with Aerial Extortionist, Soul Partition or Extraordinary Journey lets its owner cast only one of its cards
-
-**Found:** 2026-12-22, card review of NCC 11 (Aerial Extortionist).
-
-Aerial Extortionist reads "exile up to one target nonland permanent. For as long as that card remains exiled, its owner
-may cast it." When a merged permanent leaves the battlefield, each of its components is put into the appropriate zone
-(CR 731.3), and an effect that can find the new object the permanent became finds all of those objects and takes the
-same actions on each of them (CR 731.3c). The owner of an exiled mutated creature must therefore be allowed to cast
-every card that represented it.
-
-ExileTargetPermanentMayPlayWithOpponentTaxEffectHandler.resolve builds its list of exiled cards from
-Permanent.getMeldComponentCards, and when that is empty it uses only Permanent.getOriginalCard. A creature merged by
-mutate keeps its components in getMutatedComponentCards instead, so the handler sees only the original host card.
-PermanentRemovalService.removePermanentToExile does exile every component, because it uses cardsLeavingBattlefield, but
-only the host card then receives the exile play permission. The remaining cards stay in exile and can't be cast. Every
-card using this effect is affected, including Soul Partition and Extraordinary Journey, and for those with an opponent
-tax the tax is likewise recorded only for the host card.
-
-The likely fix is to take the list from target.cardsLeavingBattlefield() before the permanent is removed. That method
-already covers mutated, melded and ordinary permanents, and the existing loop would then grant the permission for each
-card.
-
-The failing test is AerialExtortionistTest, "When it exiles a mutated creature, its owner may cast each of the cards
-that represented it".
-
----
-
 ## 102. Heartwood tokens are created without the artifact subtype Heartwood.
 
 **Found:** 2026-12-22, card review of FRA 121 (Aerid Konstrari).
@@ -3463,32 +3436,6 @@ The failing test is in AlignedHeartTest, with the display name "A Monk token get
 noncreature spell". It was not run during the review; the defect was confirmed by reading the code. The older test of
 the token's boost doesn't show the defect because it checks the Monk after only the first of the two triggers has
 resolved.
-
----
-
-## 210. A mass "exile until this leaves the battlefield" effect returns no card of a melded creature and only one card of a mutated creature
-
-**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
-
-Aligned Hedron Network (BFZ 222) exiles all creatures with power 5 or greater until it leaves the battlefield. If an
-effect can find the new object that a melded permanent becomes as it leaves the battlefield, it finds both cards and
-takes the same actions on each of them (CR 713.8c). The same is true of all the components of a merged permanent (CR
-731.3c). When the Network has exiled Brisela, Voice of Nightmares and then leaves, both Gisela, the Broken Blade and
-Bruna, the Fading Light must return.
-
-The engine returns neither. ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve registers one PendingExileReturn
-per permanent, for Permanent.getOriginalCard. For a melded permanent that is the meld result card, which is never put
-into exile, because PermanentRemovalService.removePermanentToExile exiles the two component cards.
-PermanentRemovalService.handleExileReturnOnLeave then finds no exile entry for the meld result and skips it. For a
-creature merged by mutate, only the component that is the original card returns. The handler is shared, so Temporary
-Lockdown, Consulate Crackdown, Pinnacle Starcage, Realm Razer, Worldgorger Dragon and Wall of Nets have the same problem
-with any melded or merged permanent they exile.
-
-The likely fix is to read Permanent.cardsLeavingBattlefield before the permanent is removed and to register one
-PendingExileReturn for each of those cards, as ExileTargetPermanentUntilSourceLeavesEffectHandler already does.
-
-The failing test is AlignedHedronNetworkTest, "Both cards of an exiled melded creature return when the network leaves".
-It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

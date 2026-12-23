@@ -79,6 +79,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
                 UUID controllerId = gameQueryService.findPermanentController(gameData, perm.getId());
                 UUID ownerId = gameData.stolenCreatures.getOrDefault(perm.getId(), controllerId);
 
+                List<Card> leavingCards = perm.cardsLeavingBattlefield();
                 if (sourcePermanentId != null) {
                     permanentRemovalService.removePermanentToExile(gameData, perm, sourcePermanentId);
                 } else {
@@ -90,9 +91,10 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
                         gameData.id, entry.getCard().getName(), card.getName());
 
                 if (sourcePermanentId != null) {
-                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                            new PendingExileReturn(card, ownerId, e.returnTapped())
-                                    .throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
+                    for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                        gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn
+                                .tapped(e.returnTapped()).throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
+                    }
                 }
             }
         } finally {

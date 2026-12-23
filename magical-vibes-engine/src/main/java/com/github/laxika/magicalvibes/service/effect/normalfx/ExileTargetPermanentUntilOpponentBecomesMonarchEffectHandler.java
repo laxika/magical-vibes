@@ -54,12 +54,14 @@ public class ExileTargetPermanentUntilOpponentBecomesMonarchEffectHandler
             Card card = target.getOriginalCard();
             UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
             UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
+            List<Card> leavingCards = target.cardsLeavingBattlefield();
             if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
                 continue;
             }
 
-            gameData.addExileReturnOnOpponentBecomesMonarch(
-                    controllerId, new PendingExileReturn(card, ownerId));
+            for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                gameData.addExileReturnOnOpponentBecomesMonarch(controllerId, exileReturn);
+            }
             gameLogService.append(gameData, GameLog.cardTextCard(
                     card, " is exiled by ", entry.getCard(), " until an opponent becomes the monarch."));
             log.info("Game {} - {} exiles {} until an opponent becomes the monarch",

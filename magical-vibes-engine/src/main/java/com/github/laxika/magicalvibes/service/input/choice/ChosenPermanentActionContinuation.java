@@ -228,13 +228,16 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         Card card = target.getOriginalCard();
         UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), context.controllerId());
 
+        List<Card> leavingCards = target.cardsLeavingBattlefield();
         permanentRemovalService.removePermanentToExile(gameData, target);
 
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled by the champion ability."));
         // A champion that phased out hasn't left, so its linked ability still returns the card (CR 702.26d).
         if (source != null || gameData.findPhasedOutPermanent(context.sourcePermanentId()) != null) {
-            gameData.addExileReturnOnPermanentLeave(context.sourcePermanentId(),
-                    new PendingExileReturn(card, ownerId).throughLeavesAbility(true));
+            for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                gameData.addExileReturnOnPermanentLeave(context.sourcePermanentId(),
+                        exileReturn.throughLeavesAbility(true));
+            }
         }
 
         permanentRemovalService.removeOrphanedAuras(gameData);

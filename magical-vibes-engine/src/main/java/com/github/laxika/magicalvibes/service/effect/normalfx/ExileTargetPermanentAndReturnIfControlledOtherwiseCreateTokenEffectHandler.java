@@ -9,9 +9,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndReturnIfControlledOtherwiseCreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import java.util.List;
@@ -27,9 +27,7 @@ public class ExileTargetPermanentAndReturnIfControlledOtherwiseCreateTokenEffect
 
     private final GameQueryService gameQueryService;
     private final PermanentRemovalService permanentRemovalService;
-    private final BattlefieldEntryService battlefieldEntryService;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    private final GraveyardReturnSupport graveyardReturnSupport;
     private final DestructionSupport destructionSupport;
     private final GameLogService gameLogService;
 
@@ -58,35 +56,28 @@ public class ExileTargetPermanentAndReturnIfControlledOtherwiseCreateTokenEffect
         Card card = target.getOriginalCard();
         UUID ownerId = gameData.stolenCreatures.getOrDefault(targetId, targetControllerId);
 
+        List<Card> leavingCards = target.cardsLeavingBattlefield();
         if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
             return;
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
 
-        if (controlledByAbilityController && !card.isToken()) {
-            if (card.isAura()) {
-                battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(
-                        abilityControllerId, ownerId, card, Zone.EXILE, null, null, null, List.of(), true)));
-                return;
+        if (controlledByAbilityController) {
+            // Every card a melded or merged permanent became returns (CR 713.8c, 731.3c); a token doesn't (CR 111.7).
+            List<BattlefieldEntryCard> returning = leavingCards.stream()
+                    .filter(leaving -> !leaving.isToken() && gameData.findExiledCard(leaving.getId()) != null)
+                    .map(leaving -> new BattlefieldEntryCard(abilityControllerId, ownerId, leaving, Zone.EXILE,
+                            null, null, null, List.of(), true)
+                            .withEntering(PutCardsOntoBattlefieldEffect.EnteringAs.NOTHING_ELSE))
+                    .toList();
+            if (!returning.isEmpty()) {
+                battlefieldEntryBatchSupport.begin(gameData, returning);
             }
-            gameData.removeFromExile(card.getId());
-            Permanent returned = new Permanent(card);
-            returned.tap();
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, abilityControllerId, returned);
-            if (!abilityControllerId.equals(ownerId)) {
-                graveyardReturnSupport.trackStolenCreature(gameData, returned.getId(),
-                        abilityControllerId, ownerId);
-            }
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, abilityControllerId, card, null, false);
-            gameLogService.append(gameData, GameLog.cardThen(card,
-                    " returns to the battlefield tapped under "
-                            + gameData.playerIdToName.get(abilityControllerId) + "'s control."));
             return;
         }
 
-        if (!controlledByAbilityController && targetControllerId != null) {
+        if (targetControllerId != null) {
             destructionSupport.createTokenForPlayer(gameData, targetControllerId,
                     exile.tokenForOtherController(), entry.getCard().getName(), entry.getCard().getSetCode());
         }

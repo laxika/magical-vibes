@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.d.DaxosBlessedByTheSun;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -228,5 +230,25 @@ class CalixDestinysHandTest extends BaseCardTest {
         Permanent perm = harness.addToBattlefieldAndReturn(player, card);
         perm.setSummoningSick(false);
         return perm;
+    }
+
+    @Test
+    @DisplayName("Both cards of a melded creature exiled with -3 return when the enchantment leaves")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAMeldedCreatureReturn() {
+        addReadyCalix(4);
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        Permanent enchantment = addPermanent(player1, new UnderworldDreams());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(melded.getId(), enchantment.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, enchantment));
+
+        harness.assertOnBattlefield(player2, "Graf Rats");
+        harness.assertOnBattlefield(player2, "Midnight Scavengers");
     }
 }

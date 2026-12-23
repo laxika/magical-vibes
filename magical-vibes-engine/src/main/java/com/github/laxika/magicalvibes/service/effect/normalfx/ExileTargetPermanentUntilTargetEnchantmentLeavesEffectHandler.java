@@ -60,6 +60,7 @@ public class ExileTargetPermanentUntilTargetEnchantmentLeavesEffectHandler imple
             ownerId = card.getOwnerId() != null ? card.getOwnerId() : targetControllerId;
         }
 
+        List<Card> leavingCards = target.cardsLeavingBattlefield();
         if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
             return;
         }
@@ -68,9 +69,8 @@ public class ExileTargetPermanentUntilTargetEnchantmentLeavesEffectHandler imple
         log.info("Game {} - {} exiles {} until the target enchantment leaves the battlefield",
                 gameData.id, entry.getCard().getName(), card.getName());
 
-        if (!card.isToken()) {
-            gameData.addExileReturnOnPermanentLeave(durationEnchantment.getId(),
-                    new PendingExileReturn(card, ownerId));
+        for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+            gameData.addExileReturnOnPermanentLeave(durationEnchantment.getId(), exileReturn);
         }
 
         permanentRemovalService.removeOrphanedAuras(gameData);

@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.a.AirtightAlibi;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -158,5 +162,22 @@ class UnyieldingGatekeeperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(gatekeeper));
+    }
+
+    @Test
+    @DisplayName("Both cards of a melded permanent you control return tapped")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAMeldedPermanentReturnTapped() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        Permanent gatekeeper = castFaceDown();
+
+        turnFaceUp(gatekeeper);
+        harness.handlePermanentChosen(player1, melded.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Graf Rats").isTapped()).isTrue();
+        assertThat(findPermanent(player1, "Midnight Scavengers").isTapped()).isTrue();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 }

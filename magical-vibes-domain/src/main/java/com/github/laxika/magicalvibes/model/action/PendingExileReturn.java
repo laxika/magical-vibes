@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.action;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -43,6 +44,22 @@ public record PendingExileReturn(
 
     public PendingExileReturn(Card card, UUID controllerId, boolean returnTapped) {
         this(card, controllerId, returnTapped, false);
+    }
+
+    /**
+     * The returns of the cards an exiled permanent left the battlefield as ({@code Permanent.cardsLeavingBattlefield()},
+     * read before it left): both cards of a melded permanent (CR 713.8c) and every component of a merged one
+     * (CR 731.3c) return, and a token, which ceased to exist, doesn't (CR 111.7).
+     */
+    public static List<PendingExileReturn> ofEach(List<Card> leavingCards, UUID controllerId) {
+        return leavingCards.stream().filter(card -> !card.isToken())
+                .map(card -> new PendingExileReturn(card, controllerId)).toList();
+    }
+
+    /** This return putting the card onto the battlefield tapped when {@code value} is set. */
+    public PendingExileReturn tapped(boolean value) {
+        return new PendingExileReturn(card, controllerId, value, returnToHand, returnToGraveyard,
+                throughLeavesAbility, exileEntryVersion, copyScopeId);
     }
 
     public static PendingExileReturn toGraveyard(Card card, UUID ownerId) {

@@ -53,9 +53,9 @@ public class ExileTargetPermanentMayPlayWithOpponentTaxEffectHandler implements 
                 continue;
             }
 
-            // A melded permanent is exiled as its two component cards, each of which its owner may play.
-            List<Card> exiledCards = target.getMeldComponentCards().isEmpty()
-                    ? List.of(target.getOriginalCard()) : List.copyOf(target.getMeldComponentCards());
+            // A melded or merged permanent is exiled as several cards, each of which its owner may play (CR 713.8c,
+            // 731.3c).
+            List<Card> exiledCards = target.cardsLeavingBattlefield();
             permanentRemovalService.removePermanentToExile(gameData, target);
 
             for (Card exiledCard : exiledCards) {

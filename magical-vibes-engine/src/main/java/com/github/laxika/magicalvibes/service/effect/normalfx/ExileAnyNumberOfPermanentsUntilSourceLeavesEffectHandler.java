@@ -82,15 +82,16 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
             UUID ownerId = card.getOwnerId() != null
                     ? card.getOwnerId() : gameData.stolenCreatures.getOrDefault(permanentId, controllerId);
-            boolean token = card.isToken();
+            List<Card> leavingCards = permanent.cardsLeavingBattlefield();
 
             if (!permanentRemovalService.removePermanentToExile(gameData, permanent, sourcePermanentId)) {
                 continue;
             }
             gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
-            if (sourcePermanentId != null && !token) {
-                gameData.addExileReturnOnPermanentLeave(
-                        sourcePermanentId, new PendingExileReturn(card, ownerId));
+            if (sourcePermanentId != null) {
+                for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
+                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
+                }
             }
         }
         permanentRemovalService.removeOrphanedAuras(gameData);

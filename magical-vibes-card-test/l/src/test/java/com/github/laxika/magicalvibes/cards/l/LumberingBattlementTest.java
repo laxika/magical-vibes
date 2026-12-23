@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -197,5 +200,24 @@ class LumberingBattlementTest extends BaseCardTest {
         card.setToughness(1);
         card.setToken(true);
         return card;
+    }
+
+    @Test
+    @DisplayName("Both cards of an exiled melded creature return when the source leaves")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAMeldedCreatureReturn() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player1, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        castBattlement();
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(melded.getId()));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+
+        Permanent battlement = findPermanent(player1, "Lumbering Battlement");
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, battlement));
+
+        harness.assertOnBattlefield(player1, "Graf Rats");
+        harness.assertOnBattlefield(player1, "Midnight Scavengers");
     }
 }

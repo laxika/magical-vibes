@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.m.MidnightScavengers;
+import com.github.laxika.magicalvibes.cards.g.GrafRats;
+import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
 import com.github.laxika.magicalvibes.cards.d.Dismember;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -183,5 +187,21 @@ class PalaceJailerTest extends BaseCardTest {
     private void addPalaceJailerMana(com.github.laxika.magicalvibes.model.Player player) {
         harness.addMana(player, ManaColor.WHITE, 2);
         harness.addMana(player, ManaColor.COLORLESS, 2);
+    }
+
+    @Test
+    @DisplayName("Both cards of an exiled melded creature return when an opponent becomes the monarch")
+    @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
+    void bothCardsOfAMeldedCreatureReturn() {
+        Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
+        melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
+        castPalaceJailer(player1, melded.getId());
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
+
+        UUID firstJailerId = harness.getPermanentId(player1, "Palace Jailer");
+        castPalaceJailer(player2, firstJailerId);
+
+        harness.assertOnBattlefield(player2, "Graf Rats");
+        harness.assertOnBattlefield(player2, "Midnight Scavengers");
     }
 }
