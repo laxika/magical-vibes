@@ -1892,6 +1892,14 @@ public class CastingPermissionService {
                         perm.getOriginalCard().getId(), perm.getId().toString(), perm.getCard().getName());
             }
         }
+        for (GameQueryService.ActiveStaticEffect<CastSpellsFromGraveyardPermission> granted
+                : gameQueryService.grantedStaticEffects(gameData, CastSpellsFromGraveyardPermission.class)) {
+            Permanent source = granted.source();
+            if (playerId.equals(granted.controllerId())) {
+                addFilteredPermission(permissions, gameData, playerId, card, granted.effect(), source.getId(),
+                        source.getOriginalCard().getId(), source.getId().toString(), source.getCard().getName());
+            }
+        }
         for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(
                 playerId, CastSpellsFromGraveyardPermission.class)) {
             addFilteredPermission(permissions, gameData, playerId, card, floating.effect(), null, null,
@@ -2016,12 +2024,15 @@ public class CastingPermissionService {
                     .findFirst();
             if (source.isPresent()) {
                 Permanent perm = source.get();
-                List<GraveyardPlayPermission> permissions = gameQueryService.asTextChanged(
+                List<GraveyardPlayPermission> permissions = new ArrayList<>(gameQueryService.asTextChanged(
                         gameData, perm, perm.getCard().getStaticEffects()).stream()
                         .map(effect -> staticEffectConditionResolver.resolve(gameData, perm, playerId, effect))
                         .filter(GraveyardPlayPermission.class::isInstance)
                         .map(GraveyardPlayPermission.class::cast)
-                        .toList();
+                        .toList());
+                gameQueryService.grantedStaticEffects(gameData, GraveyardPlayPermission.class).stream()
+                        .filter(granted -> granted.source() == perm)
+                        .forEach(granted -> permissions.add(granted.effect()));
                 markGraveyardPermissionsUsed(gameData, permanentId, land, permissions);
                 return;
             }

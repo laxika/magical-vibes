@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  */
 public record SetBasePowerToughnessEffect(Integer power, Integer toughness, PermanentSubject subject,
                                            Duration duration, PermanentPredicate filter,
-                                           CardEffect sameAbilityEarlierPart) implements CardEffect {
+                                           CardEffect sameAbilityEarlierPart) implements SameAbilityPart {
 
     public SetBasePowerToughnessEffect(Integer power, Integer toughness, PermanentSubject subject,
                                        Duration duration, PermanentPredicate filter) {

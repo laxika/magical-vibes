@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
@@ -17,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({UthrosResearchCraft.class, Forest.class, GrizzlyBears.class, Memnite.class})
+@CardUsed({UthrosResearchCraft.class, Forest.class, GrizzlyBears.class, Memnite.class, Humility.class})
 class UthrosResearchCraftTest extends BaseCardTest {
 
     @Test
@@ -109,5 +112,27 @@ class UthrosResearchCraftTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Below twelve charge counters it gets no power for artifacts, whatever makes it a creature")
+    void noPowerBoostBelowTwelveCounters() {
+        Permanent craft = harness.addToBattlefieldAndReturn(player1, new UthrosResearchCraft());
+        craft.setCounterCount(CounterType.CHARGE, 11);
+        PermanentGrants.cardType(gd, craft, CardType.CREATURE);
+        PermanentGrants.basePowerToughness(gd, craft, 1, 1);
+
+        assertThat(gqs.getEffectivePower(gd, craft)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The power for artifacts belongs to the station ability, so an earlier Humility leaves it (CR 613.6)")
+    void powerBoostSurvivesEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent craft = harness.addToBattlefieldAndReturn(player1, new UthrosResearchCraft());
+        craft.setCounterCount(CounterType.CHARGE, 12);
+        harness.addToBattlefield(player1, new Memnite());
+
+        assertThat(gqs.getEffectivePower(gd, craft)).isEqualTo(2);
     }
 }

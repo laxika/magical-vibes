@@ -44,15 +44,17 @@ public class BelloBardOfTheBrambles extends Card {
         ));
         PermanentPredicate eligiblePermanent = new PermanentAnyOfPredicate(List.of(artifact, enchantment));
 
-        addStaticEffect(new ConditionalEffect(new ControllerTurn(),
+        ConditionalEffect areCreatures = new ConditionalEffect(new ControllerTurn(),
                 new AnimatePermanentsEffect(
                         new Fixed(4), new Fixed(4), List.of(CardSubtype.ELEMENTAL),
                         Set.of(Keyword.INDESTRUCTIBLE, Keyword.HASTE), null,
                         Set.of(CardType.CREATURE), Subjects.permanentsYouControl(),
-                        Duration.STATIC, eligiblePermanent)));
+                        Duration.STATIC, eligiblePermanent));
+        addStaticEffect(areCreatures);
         addStaticEffect(new ConditionalEffect(new ControllerTurn(),
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new DrawCardEffect()), Subjects.permanentsYouControl(), eligiblePermanent)));
+                        new DrawCardEffect()), Subjects.permanentsYouControl(), eligiblePermanent)
+                        .partOfSameAbilityAs(areCreatures)));
     }
 }

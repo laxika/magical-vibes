@@ -26,7 +26,13 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public record GrantTriggeredAbilityEffect(Ability grantedAbility,
                                           PermanentSubject subject,
                                           PermanentPredicate filter,
-                                          UUID expirationCardId) implements CardEffect {
+                                          UUID expirationCardId,
+                                          CardEffect sameAbilityEarlierPart) implements SameAbilityPart {
+
+    public GrantTriggeredAbilityEffect(Ability grantedAbility, PermanentSubject subject, PermanentPredicate filter,
+                                       UUID expirationCardId) {
+        this(grantedAbility, subject, filter, expirationCardId, null);
+    }
 
     /** The grant of {@code grantedAbility}. */
     public GrantTriggeredAbilityEffect(Ability grantedAbility, PermanentSubject subject) {
@@ -45,6 +51,14 @@ public record GrantTriggeredAbilityEffect(Ability grantedAbility,
      */
     public static GrantTriggeredAbilityEffect whileCardExiled(Ability grantedAbility, UUID expirationCardId) {
         return new GrantTriggeredAbilityEffect(grantedAbility, Subjects.target(), null, expirationCardId);
+    }
+
+    /**
+     * This static grant as a later part of the same ability as {@code earlierPart} (see {@link SameAbilityPart}): a
+     * station band's or a celebration ability's other abilities.
+     */
+    public GrantTriggeredAbilityEffect partOfSameAbilityAs(CardEffect earlierPart) {
+        return new GrantTriggeredAbilityEffect(grantedAbility, subject, filter, expirationCardId, earlierPart);
     }
 
     /**

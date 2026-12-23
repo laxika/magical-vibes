@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
@@ -53,10 +55,15 @@ public class HearthhullTheWorldseed extends Card {
                 "{1}, {T}, Sacrifice a land: Draw two cards. You may play an additional land this turn."
         ).withRequiredSourceCounters(CounterType.CHARGE, 2));
 
-        addTrigger(Triggers.sacrificed(new PermanentIsLandPredicate(), ObjectRelation.YOU_CONTROL),
-                new LoseLifeEffect(2, Subjects.eachOpponent()));
-
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(6, 7, Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.HASTE))));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(8, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(6, 7, Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.HASTE)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantTriggeredAbilityEffect(
+                new TriggeredAbility(Triggers.sacrificed(new PermanentIsLandPredicate(), ObjectRelation.YOU_CONTROL),
+                        new LoseLifeEffect(2, Subjects.eachOpponent())),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

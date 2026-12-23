@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
@@ -43,11 +45,17 @@ public class EntropicBattlecruiser extends Card {
                 new SourceCounterThreshold(1, CounterType.CHARGE)),
                 new LoseLifeEffect(3, Subjects.triggeringPlayer()));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(3, 10, Set.of(Keyword.FLYING, Keyword.DEATHTOUCH))));
-        addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(
-                new SourceCounterThreshold(8, CounterType.CHARGE)),
-                new DiscardEffect(1, Subjects.eachOpponent()),
-                new LoseLifeEffect(3, Subjects.except(Subjects.eachOpponent(), Subjects.playersThisWay(StepKind.DISCARD))));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(8, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(3, 10, Set.of(Keyword.FLYING, Keyword.DEATHTOUCH)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantTriggeredAbilityEffect(
+                new TriggeredAbility(Triggers.attacks(),
+                        new DiscardEffect(1, Subjects.eachOpponent()),
+                        new LoseLifeEffect(3, Subjects.except(Subjects.eachOpponent(),
+                                Subjects.playersThisWay(StepKind.DISCARD)))),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

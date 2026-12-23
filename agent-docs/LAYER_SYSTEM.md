@@ -232,8 +232,8 @@ poison, top of library — that the §10 board fingerprint deliberately does not
 cover; the assembly evaluates the condition fresh on every query
 (`conditionalStaticGrantsToggleWithoutInvalidatingTheBoard` in `LayeredBoardCacheTest`).
 Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
-`ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant or the keywords of a
-self-animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
+`ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant, a grant linked by
+`partOfSameAbilityAs` or the keywords of an animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
 fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types,
 subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition — stays with the assembly as before. An `EnchantedPermanentConditionalEffect` carries a
@@ -823,14 +823,17 @@ a lose-all'd lord grants neither its keyword nor its 7c boost (Adaptive-Automato
 doctrine), and a Blood-Mooned land's static grants stop entirely.
 **Exception (CR 613.6):** an effect that already started applying in an earlier layer keeps applying
 to the same objects in later layers even if its ability is removed. A card declares that a 7b setter
-or a keyword grant and a layer-3 or layer-4 effect are one ability with
-`SetBasePowerToughnessEffect#partOfSameAbilityAs(earlierPart)` or `GrantKeywordEffect#partOfSameAbilityAs(earlierPart)`
-(the argument is the exact instance passed to `addStaticEffect`, e.g. the `ConditionalEffect` wrapper
-for Goddric; Graaz's "are Juggernauts ... base 5/3"). The 6 or 7b step then keeps it, per target,
+or a grant and a layer-3 or layer-4 effect are one ability with `partOfSameAbilityAs(earlierPart)`, which the
+`SameAbilityPart` effects have: `SetBasePowerToughnessEffect`, `GrantKeywordEffect`, `GrantTriggeredAbilityEffect`,
+`GrantActivatedAbilityEffect` and `GrantEffectEffect`. A station band's other abilities are grants to the source linked to
+its `AnimatePermanentsEffect.spacecraft` (CR 722.2b), those over other permanents too: the Spacecraft has the ability.
+The argument is the exact instance passed to `addStaticEffect`, e.g. the `ConditionalEffect` wrapper
+for Goddric (Graaz's "are Juggernauts ... base 5/3"). The 6 or 7b step then keeps it, per target,
 only where `board.hasL4Contribution(earlierPart, target)` — ungrouped effects are unchanged. A
 grouped `ConditionalEffect(SetBasePowerToughnessEffect)` is admitted in 7b by `admitsConditionalWrapper`
 so its entry takes part in the layered pass. A mana-value animation (`AnimateNoncreatureArtifactsEffect`, bare or
-inside a `ConditionalEffect`) is its own layer-4 part, and so is an `EnchantedPermanentBecomesCreatureEffect`: Animate
+inside a `ConditionalEffect`) is its own layer-4 part, and so is an `EnchantedPermanentBecomesCreatureEffect` and an
+`AnimatePermanentsEffect` over permanents its controller controls (Bello, Bard of the Brambles): Animate
 Artifact sets the base P/T of exactly the artifacts that weren't creatures when its type change applied. Floating effects are the
 one-shot results of already-resolved spells/abilities and exist independently of their source.
 

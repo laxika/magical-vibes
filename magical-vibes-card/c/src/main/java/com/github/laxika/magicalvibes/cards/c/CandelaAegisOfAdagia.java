@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -27,7 +29,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceCo
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -60,16 +61,19 @@ public class CandelaAegisOfAdagia extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(3, 3, Set.of(Keyword.FLYING))));
-        // Station 8+ also grants the combat damage trigger
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(8, CounterType.CHARGE)),
-                new PutCardToBattlefieldEffect(
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(8, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(3, 3, Set.of(Keyword.FLYING)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantTriggeredAbilityEffect(
+                new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new PutCardToBattlefieldEffect(
                         new CardAllOfPredicate(List.of(
                                 new CardTypePredicate(CardType.CREATURE),
                                 new CardMaxManaValuePredicate(3)
                         )),
-                        "creature"));
+                        "creature")),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

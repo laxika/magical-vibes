@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveAllProtectionUntilEndOf
 import com.github.laxika.magicalvibes.model.effect.RemoveProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCardTypeFromAttachedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SameAbilityPart;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetTargetPermanentSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
@@ -1624,7 +1625,8 @@ public class LayerSystemService {
      *     ({@link ConditionBoardStability}). Most conditions read volatile state — life totals,
      *     active player, poison, per-turn trackers, combat — and baking their verdict into the
      *     memoized board would go stale.</li>
-     * <li>the layer is layer 4, layer 6 for a conditional keyword grant, or sublayer 7b for the base P/T part of an
+     * <li>the layer is layer 4, layer 6 for a conditional keyword grant or another grant of an ability whose layer 4
+     *     part is admitted, or sublayer 7b for the base P/T part of an
      *     ability whose layer 4 part is admitted (a conditional animation). A type change is what the rest of the pass has to see mid-pass:
      *     later-layer filters and the recursion-safe static-filter leaves ask whether the
      *     permanent is a creature, and CR 613.8 dependency ordering can only relate instances it
@@ -1684,7 +1686,10 @@ public class LayerSystemService {
                     && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
         }
         if (layer == Layer.L6_ABILITIES && (conditional.wrapped() instanceof GrantKeywordEffect
-                || isSelfAnimation(conditional.wrapped()))) {
+                || isSelfAnimation(conditional.wrapped()) || isSetAnimation(conditional.wrapped())
+                || sameAbilityEarlierPart(conditional) != null)) {
+            // Any part of an ability whose layer 4 part is admitted must be ordered with it, so CR 613.6 can carry it
+            // past an ability removal (a station band's triggered ability), and against a later one (CR 613.7).
             // A conditionally granted keyword (a level-up creature's flying) is read by later-layer
             // filters (Gravitational Shift's "creatures with flying get +2/+0" in sublayer 7c), so
             // it must be in the in-flight states rather than unioned in after the pass.
@@ -1710,19 +1715,17 @@ public class LayerSystemService {
     private static CardEffect sameAbilityEarlierPart(CardEffect effect) {
         CardEffect inner = withoutCondition(effect);
         if (effect instanceof ConditionalEffect && isSelfAnimation(inner)
+                || isSetAnimation(inner)
                 || inner instanceof AnimateNoncreatureArtifactsEffect
                 || inner instanceof EnchantedPermanentBecomesCreatureEffect) {
             // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
             // ... base power and base toughness each equal to its mana value" (with or without "as long as you
             // control five or more enchantments"), an Aura's "enchanted land is a 2/2 creature": one ability whose
             // layer 4 part (the type change) and layer 7b part (the base P/T) are the same effect. So is the layer 6
-            // part of a self-animation, its keywords.
+            // part of an animation, its keywords.
             return effect;
         }
-        if (inner instanceof GrantKeywordEffect grant) {
-            return grant.sameAbilityEarlierPart();
-        }
-        return inner instanceof SetBasePowerToughnessEffect setPt ? setPt.sameAbilityEarlierPart() : null;
+        return inner instanceof SameAbilityPart part ? part.sameAbilityEarlierPart() : null;
     }
 
     private static CardEffect withoutCondition(CardEffect effect) {
@@ -1732,6 +1735,16 @@ public class LayerSystemService {
     private static boolean isSelfAnimation(CardEffect effect) {
         return effect instanceof AnimatePermanentsEffect animate
                 && animate.subject() instanceof PermanentSubject.Source;
+    }
+
+    /**
+     * Whether {@code effect} is the continuous animation of a set of permanents ("each non-Equipment artifact you control
+     * is a 4/4 Elemental creature"). Its layer 4 part records what it animated, and its keywords and base power and
+     * toughness then apply to exactly those permanents (CR 613.6).
+     */
+    private static boolean isSetAnimation(CardEffect effect) {
+        return effect instanceof AnimatePermanentsEffect animate
+                && animate.subject() instanceof PermanentSubject.ControlledBy;
     }
 
     /** Equal-timestamp tie-break within one source: lose-all, then keyword removals, then grants. */
@@ -2609,6 +2622,7 @@ public class LayerSystemService {
                                 if (StaticEffectSupport.isCreatureSubtype(subtype)) state.addSubtype(subtype);
                             }
                         }
+                        record(board, instance, target, new L4Contribution(List.of(), false, false));
                     }
                     return;
                 }
@@ -3637,6 +3651,20 @@ public class LayerSystemService {
             // source's other lost abilities.
             return;
         }
+        if (withoutCondition(instance.effect()) instanceof AnimatePermanentsEffect animate
+                && isSetAnimation(animate)) {
+            board.managedL56Effects().add(instance.original());
+            for (PermanentSlot target : slots) {
+                UUID targetId = target.permanent().getId();
+                if (!animate.grantedKeywords().isEmpty() && board.hasL4Contribution(instance.original(), targetId)) {
+                    states.get(targetId).addKeywords(animate.grantedKeywords(), instance.timestamp());
+                    board.recordProvenance(targetId, ModifierLine.abilities(provenanceSourceName(gameData, instance),
+                            animate.grantedKeywords(), Set.of(), false));
+                    board.l56Touched().add(targetId);
+                }
+            }
+            return;
+        }
         applyStaticInstanceViaHandlers(gameData, instance, slots, board, (target, harvested) -> {
             if (!hasLayer6Output(harvested)) {
                 return;
@@ -3849,6 +3877,33 @@ public class LayerSystemService {
      *  leaves that component untouched (power-only exchanges). {@code sourceName} is the
      *  display attribution recorded as board provenance. */
     /**
+     * The base power and toughness a set animation ("each ... you control is a 4/4 creature") gives each permanent its
+     * layer 4 part animated (CR 613.6); a permanent keeps its card's value where the animation names none.
+     */
+    private void addSetAnimationBasePtEntries(GameData gameData, EffectInstance instance,
+                                              AnimatePermanentsEffect animate, List<PermanentSlot> slots,
+                                              LayeredBoardState board, List<BasePtEntry> entries) {
+        if (instance.source() == null) {
+            return;
+        }
+        AmountContext context = AmountContext.forStaticEffect(
+                instance.source().permanent(), instance.source().controllerId());
+        for (PermanentSlot target : slots) {
+            if (!board.hasL4Contribution(instance.original(), target.permanent().getId())) {
+                continue;
+            }
+            Card card = target.permanent().getCard();
+            entries.add(new BasePtEntry(target.permanent().getId(),
+                    animate.power() != null ? (Integer) amountEvaluationService.evaluate(gameData, animate.power(), context)
+                            : Objects.requireNonNullElse(card.getPower(), 0),
+                    animate.toughness() != null
+                            ? (Integer) amountEvaluationService.evaluate(gameData, animate.toughness(), context)
+                            : Objects.requireNonNullElse(card.getToughness(), 0),
+                    instance.timestamp(), instance.position(), provenanceSourceName(gameData, instance)));
+        }
+    }
+
+    /**
      * The sublayer-7b part of a mana-value animation: each permanent the instance animated in layer 4 has base power
      * and toughness equal to its mana value (CR 613.4b, 613.6), at the instance's timestamp. An artifact or enchantment
      * that animates itself is left to its own animation's base P/T.
@@ -3988,6 +4043,9 @@ public class LayerSystemService {
                 }
                 case ConditionalEffect conditional when conditional.wrapped() instanceof AnimateNoncreatureArtifactsEffect ->
                         addManaValueBasePtEntries(gameData, instance, slots, board, entries);
+                case ConditionalEffect conditional when conditional.wrapped() instanceof AnimatePermanentsEffect animate
+                        && isSetAnimation(animate) -> addSetAnimationBasePtEntries(gameData, instance, animate, slots,
+                        board, entries);
                 case ConditionalEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
@@ -4090,16 +4148,8 @@ public class LayerSystemService {
                     }
                 }
                 case AnimatePermanentsEffect animate -> {
-                    if (animate.subject() instanceof PermanentSubject.ControlledBy) {
-                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
-                                (target, harvested) -> {
-                                    if (harvested.isBasePTOverridden()) {
-                                        entries.add(new BasePtEntry(target.permanent().getId(),
-                                                harvested.getBasePowerOverride(), harvested.getBaseToughnessOverride(),
-                                                instance.timestamp(), instance.position(),
-                                                provenanceSourceName(gameData, instance)));
-                                    }
-                                });
+                    if (isSetAnimation(animate)) {
+                        addSetAnimationBasePtEntries(gameData, instance, animate, slots, board, entries);
                     }
                 }
                 case AnimateNoncreatureArtifactsEffect ignored ->

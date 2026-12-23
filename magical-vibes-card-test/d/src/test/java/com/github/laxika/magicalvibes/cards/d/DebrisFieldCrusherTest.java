@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.e.ExosuitSavior;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DebrisFieldCrusher.class, ExosuitSavior.class})
+@CardUsed({DebrisFieldCrusher.class, ExosuitSavior.class, Humility.class})
 class DebrisFieldCrusherTest extends BaseCardTest {
 
     @Test
@@ -175,5 +177,31 @@ class DebrisFieldCrusherTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("The station ability's activated ability survives an earlier Humility (CR 613.6)")
+    void activatedAbilitySurvivesEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent crusher = harness.addToBattlefieldAndReturn(player1, new DebrisFieldCrusher());
+        crusher.setCounterCount(CounterType.CHARGE, 8);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, battlefieldIndex(crusher), 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, crusher)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A later loss of all abilities removes the station ability's activated ability")
+    void laterAbilityLossRemovesActivatedAbility() {
+        Permanent crusher = harness.addToBattlefieldAndReturn(player1, new DebrisFieldCrusher());
+        crusher.setCounterCount(CounterType.CHARGE, 8);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, crusher);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(crusher), 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

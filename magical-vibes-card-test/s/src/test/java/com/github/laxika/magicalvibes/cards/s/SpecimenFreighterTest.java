@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CloudsculptTechnician;
 import com.github.laxika.magicalvibes.cards.l.LumenClassFrigate;
 import com.github.laxika.magicalvibes.model.Card;
@@ -227,5 +229,18 @@ class SpecimenFreighterTest extends BaseCardTest {
     private void addFreighterMana() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
+    }
+
+    @Test
+    @DisplayName("Attacking below nine charge counters mills nothing")
+    void attackBelowNineCountersDoesNotMill() {
+        Permanent freighter = addCreatureReady(player1, new SpecimenFreighter());
+        freighter.setCounterCount(CounterType.CHARGE, 8);
+        PermanentGrants.cardType(gd, freighter, CardType.CREATURE);
+        PermanentGrants.basePowerToughness(gd, freighter, 4, 7);
+
+        declareAttackers(player1, List.of(0));
+
+        assertThat(gd.stack).isEmpty();
     }
 }

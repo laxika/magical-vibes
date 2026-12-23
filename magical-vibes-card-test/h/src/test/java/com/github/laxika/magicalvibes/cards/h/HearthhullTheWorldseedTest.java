@@ -64,7 +64,7 @@ class HearthhullTheWorldseedTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.getMaxLandsThisTurn(player1.getId())).isEqualTo(2);
-        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         harness.assertInGraveyard(player1, "Forest");
 
         harness.playLand(player1, 0);
@@ -87,5 +87,35 @@ class HearthhullTheWorldseedTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Sacrificing a land makes opponents lose life only at eight or more charge counters")
+    void sacrificedLandTriggerNeedsEightCounters() {
+        Permanent hearthhull = harness.addToBattlefieldAndReturn(player1, new HearthhullTheWorldseed());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears()));
+        harness.setLife(player2, 20);
+        hearthhull.setCounterCount(CounterType.CHARGE, 7);
+
+        sacrificeLandWith(hearthhull);
+        harness.assertLife(player2, 20);
+
+        hearthhull.untap();
+        hearthhull.setSummoningSick(false);
+        hearthhull.setCounterCount(CounterType.CHARGE, 8);
+        sacrificeLandWith(hearthhull);
+        harness.assertLife(player2, 18);
+    }
+
+    private void sacrificeLandWith(Permanent hearthhull) {
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, battlefieldIndex(hearthhull), 1, null, null);
+        if (gd.interaction.activeInteraction() != null) {
+            harness.handlePermanentChosen(player1, findPermanent(player1, "Forest").getId());
+        }
+        resolveAllTriggers();
     }
 }

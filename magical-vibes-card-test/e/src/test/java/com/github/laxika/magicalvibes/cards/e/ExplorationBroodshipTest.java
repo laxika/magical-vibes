@@ -58,7 +58,8 @@ class ExplorationBroodshipTest extends BaseCardTest {
     @Test
     @DisplayName("Casts one permanent from the graveyard by sacrificing a land")
     void castsPermanentFromGraveyardBySacrificingLand() {
-        harness.addToBattlefield(player1, new ExplorationBroodship());
+        harness.addToBattlefieldAndReturn(player1, new ExplorationBroodship())
+                .setCounterCount(CounterType.CHARGE, 8);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -74,7 +75,8 @@ class ExplorationBroodshipTest extends BaseCardTest {
     @Test
     @DisplayName("The graveyard permission excludes lands and is limited to one cast per turn")
     void graveyardPermissionIsFilteredAndLimited() {
-        harness.addToBattlefield(player1, new ExplorationBroodship());
+        harness.addToBattlefieldAndReturn(player1, new ExplorationBroodship())
+                .setCounterCount(CounterType.CHARGE, 8);
         Permanent firstLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent secondLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setGraveyard(player1, List.of(new Forest(), new GrizzlyBears(), new GrizzlyBears()));
@@ -89,6 +91,20 @@ class ExplorationBroodshipTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardWithSacrifice(
                 player1, 1, secondLand.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Gives no permission to cast from the graveyard below eight charge counters")
+    void noGraveyardPermissionBelowEightCounters() {
+        harness.addToBattlefieldAndReturn(player1, new ExplorationBroodship())
+                .setCounterCount(CounterType.CHARGE, 7);
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        prepareMainPhase();
+
+        assertThatThrownBy(() -> harness.castFromGraveyardWithSacrifice(player1, 0, land.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private void prepareMainPhase() {

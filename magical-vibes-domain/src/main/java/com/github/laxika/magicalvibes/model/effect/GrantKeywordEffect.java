@@ -24,7 +24,7 @@ import java.util.Set;
 public record GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject, PermanentPredicate filter,
                                  Duration duration, PermanentPredicate grantCondition,
                                  CardEffect sameAbilityEarlierPart)
-        implements KeywordGrantingEffect {
+        implements KeywordGrantingEffect, SameAbilityPart {
 
     public GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject, PermanentPredicate filter,
                               Duration duration, PermanentPredicate grantCondition) {

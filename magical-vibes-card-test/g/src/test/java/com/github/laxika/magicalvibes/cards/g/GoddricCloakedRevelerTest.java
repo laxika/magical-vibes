@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.d.DragonEgg;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
-@CardUsed({GoddricCloakedReveler.class, DragonEgg.class, DressDown.class, Forest.class, GrizzlyBears.class})
+@CardUsed({GoddricCloakedReveler.class, DragonEgg.class, DressDown.class, Forest.class, GrizzlyBears.class, Humility.class})
 class GoddricCloakedRevelerTest extends BaseCardTest {
 
     @Test
@@ -170,5 +171,19 @@ class GoddricCloakedRevelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Celebrating Goddric keeps the {R} ability despite an earlier Humility (CR 613.6)")
+    void grantedAbilitySurvivesEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent goddric = castGoddric();
+        castGrizzlyBears();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(goddric), null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, goddric)).isEqualTo(5);
     }
 }

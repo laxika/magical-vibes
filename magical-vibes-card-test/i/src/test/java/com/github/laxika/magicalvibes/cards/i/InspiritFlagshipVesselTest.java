@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({InspiritFlagshipVessel.class, GrizzlyBears.class, Millstone.class})
+@CardUsed({InspiritFlagshipVessel.class, GrizzlyBears.class, Millstone.class, Humility.class})
 class InspiritFlagshipVesselTest extends BaseCardTest {
 
     @Test
@@ -143,7 +144,7 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
     @Test
     @DisplayName("Other artifacts you control have hexproof and indestructible")
     void protectsOtherControlledArtifactsOnly() {
-        Permanent vessel = harness.addToBattlefieldAndReturn(player1, new InspiritFlagshipVessel());
+        Permanent vessel = addVessel(8);
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
@@ -166,5 +167,26 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Other artifacts get no keywords below eight charge counters")
+    void grantsNothingBelowEightCounters() {
+        addVessel(7);
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+        assertThat(gqs.hasKeyword(gd, artifact, Keyword.HEXPROOF)).isFalse();
+        assertThat(gqs.hasKeyword(gd, artifact, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Other artifacts keep the keywords with an earlier Humility, which the station ability outlives (CR 613.6)")
+    void grantsKeywordsDespiteEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        addVessel(8);
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+        assertThat(gqs.hasKeyword(gd, artifact, Keyword.HEXPROOF)).isTrue();
+        assertThat(gqs.hasKeyword(gd, artifact, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 }

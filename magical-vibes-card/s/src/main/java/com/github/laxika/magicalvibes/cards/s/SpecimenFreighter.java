@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -52,8 +54,14 @@ public class SpecimenFreighter extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(9, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(4, 7, Set.of(Keyword.FLYING))));
-        addTrigger(Triggers.attacks(), new MillEffect(4, Subjects.defendingPlayer()));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(9, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(4, 7, Set.of(Keyword.FLYING)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantTriggeredAbilityEffect(
+                new TriggeredAbility(Triggers.attacks(), new MillEffect(4, Subjects.defendingPlayer())),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

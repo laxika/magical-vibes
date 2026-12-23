@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellFromGraveyardOncePerYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -47,12 +49,18 @@ public class ExplorationBroodship extends Card {
                 new SourceCounterThreshold(3, CounterType.CHARGE),
                 new PlaysAdditionalLandEachTurnEffect(1)));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(4, 4, Set.of(Keyword.FLYING))));
-        addStaticEffect(new CastSpellFromGraveyardOncePerYourTurnEffect(
-                new CardAllOfPredicate(List.of(
-                        new CardIsPermanentPredicate(),
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
-                List.of(new SacrificePermanentsCost(1, new PermanentIsLandPredicate()))));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(8, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(4, 4, Set.of(Keyword.FLYING)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantEffectEffect(
+                new CastSpellFromGraveyardOncePerYourTurnEffect(
+                        new CardAllOfPredicate(List.of(
+                                new CardIsPermanentPredicate(),
+                                new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
+                        List.of(new SacrificePermanentsCost(1, new PermanentIsLandPredicate()))),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

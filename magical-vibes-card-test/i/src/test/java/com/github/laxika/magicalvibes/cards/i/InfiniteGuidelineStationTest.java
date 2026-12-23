@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AlpharaelDreamingAcolyte;
 import com.github.laxika.magicalvibes.cards.b.BiosynthicBurst;
 import com.github.laxika.magicalvibes.cards.b.Bombard;
@@ -281,5 +283,18 @@ class InfiniteGuidelineStationTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Attacking below twelve charge counters draws nothing")
+    void attackBelowTwelveCountersDoesNotDraw() {
+        Permanent station = addCreatureReady(player1, new InfiniteGuidelineStation());
+        station.setCounterCount(CounterType.CHARGE, 11);
+        PermanentGrants.cardType(gd, station, CardType.CREATURE);
+        PermanentGrants.basePowerToughness(gd, station, 4, 7);
+
+        declareAttackers(player1, List.of(0));
+
+        assertThat(gd.stack).isEmpty();
     }
 }

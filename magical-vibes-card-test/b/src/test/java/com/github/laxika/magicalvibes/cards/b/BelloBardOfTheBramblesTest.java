@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AssaultSuit;
 import com.github.laxika.magicalvibes.cards.m.MoldervineReclamation;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
@@ -78,5 +79,50 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         gd.playerBattlefields.get(player.getId()).add(permanent);
         return permanent;
+    }
+
+    @Test
+    @DisplayName("A later base power and toughness setter wins over the 4/4 and an earlier one doesn't (CR 613.7)")
+    void basePowerAndToughnessFollowTimestamps() {
+        Permanent earlier = harness.addToBattlefieldAndReturn(player1, new ThranDynamo());
+        PermanentGrants.basePowerToughness(gd, earlier, 1, 1);
+        harness.addToBattlefield(player1, new BelloBardOfTheBrambles());
+        Permanent later = harness.addToBattlefieldAndReturn(player1, new ThranDynamo());
+        PermanentGrants.basePowerToughness(gd, later, 2, 2);
+        harness.forceActivePlayer(player1);
+
+        assertThat(gqs.getEffectivePower(gd, earlier)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, earlier)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, later)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, later)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An animated permanent that loses all abilities later loses indestructible, haste and the trigger")
+    void laterAbilityLossRemovesTheKeywordsAndTheTrigger() {
+        harness.addToBattlefield(player1, new BelloBardOfTheBrambles());
+        Permanent dynamo = addReadyPermanent(player1, new ThranDynamo());
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, dynamo);
+        dynamo.setAttacking(true);
+        harness.forceActivePlayer(player1);
+
+        assertThat(gqs.getEffectivePower(gd, dynamo)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, dynamo, Keyword.INDESTRUCTIBLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, dynamo, Keyword.HASTE)).isFalse();
+
+        resolveCombat();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Bello losing all abilities during your turn doesn't stop the animation (official ruling)")
+    void animationOutlivesBellosAbilities() {
+        Permanent bello = harness.addToBattlefieldAndReturn(player1, new BelloBardOfTheBrambles());
+        Permanent dynamo = harness.addToBattlefieldAndReturn(player1, new ThranDynamo());
+        harness.forceActivePlayer(player1);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, bello);
+
+        assertAnimated(dynamo);
+        assertThat(gqs.computeStaticBonus(gd, dynamo).grantedEffects()).isNotEmpty();
     }
 }

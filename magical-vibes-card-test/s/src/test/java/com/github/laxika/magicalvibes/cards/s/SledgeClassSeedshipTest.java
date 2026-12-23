@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SledgeClassSeedship.class, IntrepidTenderfoot.class, MarchOfTheMachines.class})
+@CardUsed({SledgeClassSeedship.class, IntrepidTenderfoot.class, MarchOfTheMachines.class, Humility.class})
 class SledgeClassSeedshipTest extends BaseCardTest {
 
     @Test
@@ -183,5 +185,32 @@ class SledgeClassSeedshipTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("The station ability's attack trigger survives an earlier Humility (CR 613.6)")
+    void attackTriggerSurvivesEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        harness.setHand(player1, List.of(new IntrepidTenderfoot()));
+        Permanent seedship = addReadySeedship();
+        seedship.setCounterCount(CounterType.CHARGE, 7);
+
+        declareAttack();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
+    }
+
+    @Test
+    @DisplayName("A later loss of all abilities removes the station ability's attack trigger")
+    void laterAbilityLossRemovesAttackTrigger() {
+        harness.setHand(player1, List.of(new IntrepidTenderfoot()));
+        Permanent seedship = addReadySeedship();
+        seedship.setCounterCount(CounterType.CHARGE, 7);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, seedship);
+
+        declareAttack();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 }

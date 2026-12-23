@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -50,10 +51,16 @@ public class UthrosResearchCraft extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(12, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(0, 8, Set.of(Keyword.FLYING))));
-        addStaticEffect(new DynamicStaticBoostEffect(
-                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER),
-                new Fixed(0), Subjects.source()));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(12, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(0, 8, Set.of(Keyword.FLYING)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantEffectEffect(
+                new DynamicStaticBoostEffect(
+                        new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER),
+                        new Fixed(0), Subjects.source()),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

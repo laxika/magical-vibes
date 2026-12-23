@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
@@ -39,14 +41,18 @@ public class DebrisFieldCrusher extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
-                AnimatePermanentsEffect.spacecraft(1, 5, Set.of(Keyword.FLYING))));
-        addActivatedAbility(new ActivatedAbility(
-                false,
-                "{1}{R}",
-                List.of(BoostEffect.self(2, 0)),
-                "{1}{R}: This Spacecraft gets +2/+0 until end of turn."
-        ).withActivationCondition(new SourceCounterThreshold(8, CounterType.CHARGE),
-                "Debris Field Crusher needs eight or more charge counters"));
+        // One static ability with everything in its striation (CR 722.2b).
+        SourceCounterThreshold stationed = new SourceCounterThreshold(8, CounterType.CHARGE);
+        ConditionalEffect becomesCreature = new ConditionalEffect(stationed,
+                AnimatePermanentsEffect.spacecraft(1, 5, Set.of(Keyword.FLYING)));
+        addStaticEffect(becomesCreature);
+        addStaticEffect(new ConditionalEffect(stationed, new GrantActivatedAbilityEffect(
+                new ActivatedAbility(
+                        false,
+                        "{1}{R}",
+                        List.of(BoostEffect.self(2, 0)),
+                        "{1}{R}: This Spacecraft gets +2/+0 until end of turn."),
+                Subjects.source())
+                .partOfSameAbilityAs(becomesCreature)));
     }
 }

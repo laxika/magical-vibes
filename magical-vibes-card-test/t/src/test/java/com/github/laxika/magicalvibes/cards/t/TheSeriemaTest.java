@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.cards.h.HaliyaGuidedByLight;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheSeriema.class, IntrepidTenderfoot.class, HaliyaGuidedByLight.class})
+@CardUsed({TheSeriema.class, IntrepidTenderfoot.class, HaliyaGuidedByLight.class, Humility.class})
 class TheSeriemaTest extends BaseCardTest {
 
     @Test
@@ -75,7 +78,8 @@ class TheSeriemaTest extends BaseCardTest {
 
     @Test
     void grantsIndestructibleOnlyToOtherTappedLegendaryCreaturesYouControl() {
-        harness.addToBattlefieldAndReturn(player1, new TheSeriema());
+        Permanent seriema = harness.addToBattlefieldAndReturn(player1, new TheSeriema());
+        seriema.setCounterCount(CounterType.CHARGE, 7);
         Permanent tappedLegendary = addCreatureReady(player1, new HaliyaGuidedByLight());
         tappedLegendary.tap();
         Permanent untappedLegendary = addCreatureReady(player1, new HaliyaGuidedByLight());
@@ -149,5 +153,42 @@ class TheSeriemaTest extends BaseCardTest {
     }
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @DisplayName("Gives no indestructible below seven charge counters")
+    void grantsNothingBelowSevenCounters() {
+        Permanent seriema = harness.addToBattlefieldAndReturn(player1, new TheSeriema());
+        seriema.setCounterCount(CounterType.CHARGE, 6);
+        Permanent legendary = addCreatureReady(player1, new HaliyaGuidedByLight());
+        legendary.tap();
+
+        assertThat(gqs.hasKeyword(gd, legendary, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Still gives indestructible with an earlier Humility, which its station ability outlives (CR 613.6)")
+    void grantsIndestructibleDespiteEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent legendary = addCreatureReady(player1, new HaliyaGuidedByLight());
+        legendary.tap();
+        Permanent seriema = harness.addToBattlefieldAndReturn(player1, new TheSeriema());
+        seriema.setCounterCount(CounterType.CHARGE, 7);
+
+        assertThat(gqs.hasKeyword(gd, seriema, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, legendary, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Gives no indestructible once it lost all abilities after being stationed")
+    void laterAbilityLossEndsTheGrant() {
+        Permanent legendary = addCreatureReady(player1, new HaliyaGuidedByLight());
+        legendary.tap();
+        Permanent seriema = harness.addToBattlefieldAndReturn(player1, new TheSeriema());
+        seriema.setCounterCount(CounterType.CHARGE, 7);
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, seriema);
+
+        assertThat(gqs.isCreature(gd, seriema)).isTrue();
+        assertThat(gqs.hasKeyword(gd, legendary, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 }
