@@ -774,6 +774,15 @@ public class LibraryChoiceHandlerService
                     for (Card card : new ArrayList<>(sourceCards)) {
                         gameData.addCardToHand(deckOwnerId, card);
                     }
+                } else if (toBattlefield && librarySearch.restToExile()) {
+                    for (Card card : new ArrayList<>(sourceCards)) {
+                        if (gameData.findExiledCard(card.getId()) == null) {
+                            exileService.exileCard(gameData, deckOwnerId, card);
+                        }
+                    }
+                } else if (toBattlefield && librarySearch.restToGraveyard()) {
+                    graveyardService.addCardsFromLibraryToGraveyard(gameData, deckOwnerId,
+                            new ArrayList<>(sourceCards));
                 } else if (!sourceCards.isEmpty()) {
                     if (toBattlefield && reorderRemainingToBottom && sourceCards.size() > 1
                             && gameData.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {

@@ -5010,33 +5010,6 @@ triggered". It was not run when this entry was written.
 
 ---
 
-## 342. Cards that should stay in exile are also put on the bottom of the library when the creature chosen from among them opens a choice as it enters
-
-**Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
-
-Anzrag's Rampage (MKM 111) exiles the top X cards of its controller's library and lets them put a creature card exiled
-this way onto the battlefield. The other cards stay in exile. Nothing on the card puts them back into the library,
-whatever happens to the creature that enters.
-
-LibraryChoiceHandlerService.handleLibraryCardChosen places the chosen creature and then checks whether its entry opened
-another prompt. One such prompt is the legend rule choice (CR 704.5j) that the same method opens through
-LegendRuleService.checkLegendRule. If a prompt is open, the method handles the remaining source cards early and returns.
-That early branch knows only restToHand and the bottom of the library: every other case adds the cards to
-GameData.pendingLibraryBottomReorders. The restToExile and restToGraveyard branches further down are never reached. When
-the prompt has been answered, InputCompletionService begins the queued request and
-WarpWorldService.beginNextPendingLibraryBottomReorder adds the cards to the library. Anzrag's Rampage has already exiled
-them, so each card is then in exile and in the library at once. An effect that exiles the rest only after the choice, or
-that puts the rest into the graveyard, sends them to the wrong zone in the same way.
-
-The likely fix is to make the early branch honour restToExile and restToGraveyard: leave cards that are already in exile
-alone, exile or put into the graveyard the ones that are not there yet, and queue a bottom ordering only when the rest
-really goes to the bottom.
-
-The failing test is AnzragsRampageTest, "The rest stay in exile when the legend rule applies to the creature put onto
-the battlefield". It has not been run; the defect was confirmed by reading the code.
-
----
-
 ## 343. A creature put onto the battlefield from looked-at or exiled library cards that "gains haste" loses haste at end of turn
 
 **Found:** 2026-12-22, card review of MKM 111 (Anzrag's Rampage).
