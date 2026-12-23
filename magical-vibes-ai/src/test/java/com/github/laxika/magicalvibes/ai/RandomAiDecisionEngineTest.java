@@ -2196,7 +2196,10 @@ class RandomAiDecisionEngineTest {
         attacker.setAttacking(true);
         Permanent okk = harness.addToBattlefieldAndReturn(harness.getPlayer2(), new Okk());
         okk.setSummoningSick(false);
-        gameData.requiredBlockSourceIds(okk.getId()).add(attacker.getId());
+        gameData.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPermanent("", null,
+                harness.getPlayer1().getId(),
+                new com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect(attacker.getId()), okk.getId(),
+                com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
 
         declareBlockersAsRandomAi(harness);
 

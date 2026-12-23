@@ -7,9 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatur
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import java.util.HashMap;
 import java.util.Map;
-import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesWithCounterMustBlockTriggeringAttackerEffect;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -803,7 +800,7 @@ public class CombatBlockService {
         Map<Integer, List<Integer>> mustBlockReqs = new LinkedHashMap<>();
         for (int blockerIdx : blockable) {
             Permanent blocker = defenderBattlefield.get(blockerIdx);
-            Set<UUID> requiredBlockSourceIds = requiredBlockSourceIds(gameData, blocker);
+            Set<UUID> requiredBlockSourceIds = gameData.requiredBlockSourceIds(blocker.getId());
             if (requiredBlockSourceIds.isEmpty()) continue;
             List<Integer> requiredAttackerIndices = new ArrayList<>();
             for (UUID mustBlockId : requiredBlockSourceIds) {
@@ -1265,15 +1262,13 @@ public class CombatBlockService {
 
     /**
      * The blocking requirements {@code blocker} blocking {@code attacker} obeys on its own: the attacker's Lure-like
-     * requirements on it, the attacker being one it must block (provoke, "target creature blocks it"), and its
+     * requirements on it, each effect that makes it block the attacker (provoke, "target creature blocks it"), and its
      * "blocks each attacking creature if able".
      */
     private int pairRequirementCount(GameData gameData, Permanent blocker, Permanent attacker) {
         int count = gameQueryService.isRequiredToBlockByLure(gameData, attacker, blocker)
                 ? gameQueryService.lureRequirementCount(gameData, attacker, blocker) : 0;
-        if (requiredBlockSourceIds(gameData, blocker).contains(attacker.getId())) {
-            count++;
-        }
+        count += gameData.requiredBlockSourceCounts(blocker.getId()).getOrDefault(attacker.getId(), 0);
         if (gameData.hasFloatingEffectOnPermanent(blocker.getId(), MustBlockEachAttackingCreatureThisTurnEffect.class)) {
             count++;
         }
@@ -2001,33 +1996,6 @@ public class CombatBlockService {
         }
     }
 
-    /**
-     * The attackers {@code blocker} must block this turn if able: those stamped on it directly plus those
-     * of every "creatures with [counter] counters block that creature" requirement whose counter it has now;
-     * such a requirement binds only creatures that currently have the counter, so a creature that lost it is released.
-     */
-    private Set<UUID> requiredBlockSourceIds(GameData gameData, Permanent blocker) {
-        Set<UUID> sources = new HashSet<>(gameData.requiredBlockSourceIds(blocker.getId()));
-        Map<UUID, Boolean> holdsCounterOf = new HashMap<>();
-        for (FloatingContinuousEffect fe
-                : gameData.floatingEffectsOfTypes(CreaturesWithCounterMustBlockTriggeringAttackerEffect.class)) {
-            UUID attackerId = fe.affectedPermanentId();
-            if (attackerId.equals(blocker.getId())) {
-                continue;
-            }
-            CounterType type = ((CreaturesWithCounterMustBlockTriggeringAttackerEffect) fe.effect()).counterType();
-            holdsCounterOf.merge(attackerId, blocker.getCounterCount(type) > 0, Boolean::logicalOr);
-        }
-        holdsCounterOf.forEach((attackerId, holds) -> {
-            if (holds) {
-                sources.add(attackerId);
-            } else {
-                sources.remove(attackerId);
-            }
-        });
-        return sources;
-    }
-
     private void validatePerCreatureMustBlockRequirements(GameData gameData,
                                                            BlockLegalityContext blockContext,
                                                            List<Permanent> attackerBattlefield,
@@ -2036,36 +2004,35 @@ public class CombatBlockService {
                                                            List<BlockerAssignment> blockerAssignments) {
         for (int blockerIdx : blockable) {
             Permanent blocker = defenderBattlefield.get(blockerIdx);
-            Set<UUID> requiredBlockSourceIds = requiredBlockSourceIds(gameData, blocker);
-            if (requiredBlockSourceIds.isEmpty()) {
+            Map<UUID, Integer> requiredBlockSourceCounts = gameData.requiredBlockSourceCounts(blocker.getId());
+            if (requiredBlockSourceCounts.isEmpty()) {
                 continue;
             }
 
-            Set<Integer> requiredAttackerIndices = new HashSet<>();
-            for (UUID mustBlockId : requiredBlockSourceIds) {
-                for (int i = 0; i < attackerBattlefield.size(); i++) {
-                    Permanent attacker = attackerBattlefield.get(i);
-                    if (attacker.isAttacking() && attacker.getId().equals(mustBlockId)
-                            && canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                            defenderBattlefield, blockable, blockerIdx, i)) {
-                        requiredAttackerIndices.add(i);
-                    }
+            Map<Integer, Integer> requirementCounts = new HashMap<>();
+            for (int i = 0; i < attackerBattlefield.size(); i++) {
+                Permanent attacker = attackerBattlefield.get(i);
+                int count = requiredBlockSourceCounts.getOrDefault(attacker.getId(), 0);
+                if (count > 0 && attacker.isAttacking()
+                        && canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
+                        defenderBattlefield, blockable, blockerIdx, i)) {
+                    requirementCounts.put(i, count);
                 }
             }
 
-            if (requiredAttackerIndices.isEmpty()) {
-                continue;
-            }
-
-            int currentMustBlocks = 0;
+            int obeyed = 0;
             for (BlockerAssignment assignment : blockerAssignments) {
-                if (assignment.blockerIndex() == blockerIdx && requiredAttackerIndices.contains(assignment.attackerIndex())) {
-                    currentMustBlocks++;
+                if (assignment.blockerIndex() == blockerIdx) {
+                    obeyed += requirementCounts.getOrDefault(assignment.attackerIndex(), 0);
                 }
             }
 
-            int maxSatisfiable = Math.min(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield), requiredAttackerIndices.size());
-            if (currentMustBlocks < maxSatisfiable) {
+            int maximum = requirementCounts.values().stream()
+                    .sorted(Comparator.reverseOrder())
+                    .limit(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield))
+                    .mapToInt(Integer::intValue)
+                    .sum();
+            if (obeyed < maximum) {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, blocker),
                         " must block target creature this turn if able"));
             }

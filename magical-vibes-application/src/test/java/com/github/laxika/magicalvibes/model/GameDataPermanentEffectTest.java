@@ -89,6 +89,9 @@ class GameDataPermanentEffectTest {
 
         gd.endFloatingEffect(combatLong);
         assertThat(gd.requiredBlockSourceIds(creatureId)).containsExactly(turnAttacker);
+
+        on(creatureId, new MustBlockSourceEffect(turnAttacker), Duration.UNTIL_END_OF_TURN);
+        assertThat(gd.requiredBlockSourceCounts(creatureId)).containsExactly(java.util.Map.entry(turnAttacker, 2));
     }
 
     @Test

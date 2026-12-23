@@ -4642,10 +4642,29 @@ public class GameData {
      * ({@link com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect#sourcePermanentId()}).
      */
     public Set<UUID> requiredBlockSourceIds(UUID permanentId) {
-        Set<UUID> sources = new LinkedHashSet<>();
+        return requiredBlockSourceCounts(permanentId).keySet();
+    }
+
+    /**
+     * {@link #requiredBlockSourceIds}, each with how many effects require blocking it: every one is a requirement of its
+     * own (CR 509.1c). "Creatures with [counter] counters block that creature" (Magnetic Web) binds the creatures that
+     * have the counter now, so one that lost it is released.
+     */
+    public Map<UUID, Integer> requiredBlockSourceCounts(UUID permanentId) {
+        Map<UUID, Integer> sources = new LinkedHashMap<>();
         for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId,
                 com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect.class)) {
-            sources.add(((com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect) fe.effect()).sourcePermanentId());
+            sources.merge(((com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect) fe.effect())
+                    .sourcePermanentId(), 1, Integer::sum);
+        }
+        for (FloatingContinuousEffect fe : floatingEffectsOfTypes(
+                com.github.laxika.magicalvibes.model.effect.CreaturesWithCounterMustBlockTriggeringAttackerEffect.class)) {
+            CounterType type = ((com.github.laxika.magicalvibes.model.effect.CreaturesWithCounterMustBlockTriggeringAttackerEffect)
+                    fe.effect()).counterType();
+            if (!permanentId.equals(fe.affectedPermanentId()) && anyPermanentMatches(permanent ->
+                    permanent.getId().equals(permanentId) && permanent.getCounterCount(type) > 0)) {
+                sources.merge(fe.affectedPermanentId(), 1, Integer::sum);
+            }
         }
         return sources;
     }

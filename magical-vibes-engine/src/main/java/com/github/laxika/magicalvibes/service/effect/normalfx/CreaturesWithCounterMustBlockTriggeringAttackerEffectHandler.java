@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -40,6 +39,7 @@ public class CreaturesWithCounterMustBlockTriggeringAttackerEffectHandler implem
             return;
         }
 
+        // The one requirement of each creature with the counter, judged as blockers are declared.
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(entry.getCard().getName(),
                 entry.getSourcePermanentId(), entry.getControllerId(), blockEffect, attackerId,
                 Duration.UNTIL_END_OF_TURN));
@@ -61,7 +61,6 @@ public class CreaturesWithCounterMustBlockTriggeringAttackerEffectHandler implem
                     continue;
                 }
 
-                gameData.addEffectOnPermanent(entry, new MustBlockSourceEffect(attackerId), permanent.getId(), Duration.UNTIL_END_OF_TURN);
                 gameLogService.append(gameData,
                         GameLog.textCardText("", permanent.getCard(), " blocks the attacking creature this turn if able."));
             }
