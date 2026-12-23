@@ -2847,14 +2847,14 @@ public class CastingCostService {
             return false;
         }
 
+        // Only a permanent that can be sacrificed pays the cost, or reduces the mana by its sacrifice (CR 118.3).
         var sacCost = altCast.getCost(SacrificePermanentsCost.class);
-        if (sacCost.isPresent()) {
-            if (battlefield == null) return false;
-            long matchingCount = battlefield.stream()
-                    .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
-                    .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
-                    .count();
-            if (matchingCount < sacCost.get().count()) return false;
+        List<Permanent> sacrificeable = sacCost.isEmpty() || battlefield == null ? List.of() : battlefield.stream()
+                .filter(p -> gameQueryService.canChooseToSacrificeForCosts(gameData, p))
+                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
+                .toList();
+        if (sacCost.isPresent() && sacrificeable.size() < sacCost.get().count()) {
+            return false;
         }
 
         var tapCost = altCast.getCost(TapUntappedPermanentsCost.class);
@@ -2932,10 +2932,9 @@ public class CastingCostService {
                     : applyColoredManaCostReductions(gameData, playerId, printed && card.getMorphCost() != null
                             ? CastingPermissionService.faceDownSpellCharacteristics(card) : card,
                             printedAlternativeCost);
-            if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent() && battlefield != null
+            if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent()
                     && sacCost.get().count() == 1) {
-                return battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
+                return sacrificeable.stream()
                         .map(p -> manaCostOf(gameData, p))
                         .anyMatch(reduction -> manaCost.get().treasureManaOnly()
                                 ? pool.canPayWithTreasureManaAfterReduction(cost, context, reduction)
@@ -2946,9 +2945,8 @@ public class CastingCostService {
             }
             // Emerge: optimistically reduce by the highest mana value among sacrificeable permanents.
             int emergeReduction = 0;
-            if (altCast.reduceManaBySacrificedManaValue() && sacCost.isPresent() && battlefield != null) {
-                emergeReduction = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
+            if (altCast.reduceManaBySacrificedManaValue()) {
+                emergeReduction = sacrificeable.stream()
                         .mapToInt(p -> gameQueryService.getPermanentManaValue(gameData, p))
                         .max()
                         .orElse(0);
