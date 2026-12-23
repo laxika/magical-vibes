@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -24,7 +24,7 @@ public class TabletOfDiscovery extends Card {
     public TabletOfDiscovery() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new MillEffect(1, Subjects.you()),
-                AllowCastTargetCardFromGraveyardThisTurnEffect.of(Subjects.cardsThisWay(StepKind.MILL), false));
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.MILL)).alsoFromGraveyard());
 
         addActivatedAbility(new ActivatedAbility(
                 true,

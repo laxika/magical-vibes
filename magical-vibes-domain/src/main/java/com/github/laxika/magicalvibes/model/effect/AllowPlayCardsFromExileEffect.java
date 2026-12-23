@@ -47,9 +47,10 @@ import java.util.Objects;
  *                               is a warped card for as long as it stays in that exile (CR 702.185a)
  * @param playLimit              "you may play one of those cards": the cards' permissions share that many plays in all,
  *                               a play through another permission using none of them; {@code 0} for no limit
- * @param graveyardToo           with {@code castOnly}, "until end of turn, you may cast a spell from among those cards"
- *                               of milled cards: a card the subject finds in a graveyard may be cast from there this
- *                               turn too (CR 701.17c), sharing {@code playLimit} with those in exile
+ * @param graveyardToo           "mill a card. You may play that card this turn", or with {@code castOnly} "until end of
+ *                               turn, you may cast a spell from among those cards" of milled cards: a card the subject
+ *                               finds in a graveyard may be played or cast from there this turn too (CR 701.17c), a
+ *                               cast sharing {@code playLimit} with those in exile
  */
 public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast,
                                             boolean anyManaType, boolean exileInsteadOfGraveyard,
@@ -82,10 +83,10 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
         if (playLimit > 0 && (laterExiles || sourceBound(duration))) {
             throw new IllegalArgumentException("A shared play limit covers the cards found as the effect applies");
         }
-        if (graveyardToo && (!castOnly || !Duration.UNTIL_END_OF_TURN.equals(duration) || playLimit > 1
+        if (graveyardToo && (!Duration.UNTIL_END_OF_TURN.equals(duration) || playLimit > (castOnly ? 1 : 0)
                 || ownerPlays || freeCast || anyManaType || exileInsteadOfGraveyard || playCondition != null)) {
-            throw new IllegalArgumentException("Only a plain this-turn cast permission of yours, for one spell or "
-                    + "every spell, reaches a graveyard");
+            throw new IllegalArgumentException("Only a plain this-turn permission of yours, to cast one spell or every "
+                    + "spell or to play every card, reaches a graveyard");
         }
     }
 
@@ -250,9 +251,9 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     }
 
     /**
-     * "Until end of turn, you may cast a spell from among those cards" of milled cards: a card the subject finds in a
-     * graveyard may be cast from there this turn too (CR 701.17c), its permission sharing the play limit with the
-     * cards in exile.
+     * "You may play that card this turn", "until end of turn, you may cast a spell from among those cards" of milled
+     * cards: a card the subject finds in a graveyard may be played or cast from there this turn too (CR 701.17c), a cast
+     * permission sharing the play limit with the cards in exile.
      */
     public AllowPlayCardsFromExileEffect alsoFromGraveyard() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,

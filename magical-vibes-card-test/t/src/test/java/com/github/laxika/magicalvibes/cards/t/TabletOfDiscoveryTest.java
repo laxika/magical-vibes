@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TabletOfDiscovery.class, Shock.class, Mountain.class, LavaAxe.class, EagerGlyphmage.class, BruvacTheGrandiloquent.class})
+@CardUsed({Forest.class, RestInPeace.class, TabletOfDiscovery.class, Shock.class, Mountain.class, LavaAxe.class, EagerGlyphmage.class, BruvacTheGrandiloquent.class})
 class TabletOfDiscoveryTest extends BaseCardTest {
 
     @Test
@@ -183,5 +185,22 @@ class TabletOfDiscoveryTest extends BaseCardTest {
         assertThat(graveyardPlayPermissionsByCard())
                 .containsEntry(shock.getId(), player1.getId())
                 .containsEntry(mountain.getId(), player1.getId());
+    }
+
+    @Test
+    @DisplayName("A milled card exiled instead of going to the graveyard may be played from exile this turn")
+    void milledCardExiledInsteadMayBePlayedFromExile() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Forest forest = new Forest();
+        harness.setLibrary(player1, List.of(forest));
+        harness.setHand(player1, List.of(new TabletOfDiscovery()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castArtifact(player1, 0);
+        resolveAllTriggers();
+        assertThat(gd.findExiledCard(forest.getId())).isNotNull();
+
+        harness.castFromExile(player1, forest.getId());
+
+        harness.assertOnBattlefield(player1, "Forest");
     }
 }

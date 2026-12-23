@@ -806,7 +806,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   clock), `playableByEachOwnerOnYourClock()` (the owner holds it, the duration counts your turns: Rocco, Memory Vessel, entry 16
   C31), `mayOnlyCast()` (no land card, save to cast its Adventure), `playableOnlyIf`, `withAnyManaType` / `withManaAsThoughAnyColor`, `withoutPayingManaCost`,
   `exilingInsteadOfGraveyard`, `withPlayLimit(n)` for "you may play one of those cards": the granted permissions are one
-  quota group, a play through another permission using none; `alsoFromGraveyard()` with `mayOnlyCast()` for "until end of turn,
+  quota group, a play through another permission using none; `alsoFromGraveyard()` for "mill a card. You may play that card this turn" and, with `mayOnlyCast()`, for "until end of turn,
   you may cast a spell from among those cards" of milled cards, a card found in a graveyard getting a this-turn cast permission
   sharing the quota, CR 701.17c: Locke's Mug, entry 16 C81). "Those cards" of two exiles ("exile it. If you do, exile the top
   card of your library", Flameskull) is one EXILE result: `RepeatEffect.addingUp(new Fixed(1), EXILE, SequenceEffect.of(...))`; `ExileTopCardMayPlayThisTurnEffect` (`fromLibraryOf`, `until`, `playableBy`, `choosingOne`, `upTo`,

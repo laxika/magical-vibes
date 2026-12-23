@@ -2810,33 +2810,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 432. A card milled by Ark of Hunger or Tablet of Discovery can't be played when a replacement effect exiles it instead of putting it into the graveyard
-
-**Found:** 2026-12-22, card review of SOS 173 (Ark of Hunger).
-
-Ark of Hunger (SOS 173) says "{T}: Mill a card. You may play that card this turn." CR 701.17c says that an effect that
-refers to a milled card can find that card in the zone it moved to from the library, as long as that zone is a public
-zone. With Rest in Peace on the battlefield the milled card goes to exile, which is a public zone when the card is face
-up, so Ark of Hunger's controller may still play it from exile that turn. Tablet of Discovery uses the same wording and
-the same composition.
-
-The engine grants no permission in that case. MillEffectHandler.recordMilled records the exiled card, and
-SubjectResolutionService.cardsThisWay locates it in exile for StepKind.MILL. Both cards then use
-AllowCastTargetCardFromGraveyardThisTurnEffect.of(Subjects.cardsThisWay(StepKind.MILL), false), and
-AllowCastTargetCardFromGraveyardThisTurnEffectHandler.resolve skips every located card whose zone is not the graveyard.
-The card stays in exile and can't be played.
-
-The likely fix is to have the two cards use
-AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.MILL)).alsoFromGraveyard(), as Locke, Treasure
-Hunter already does with a cast-only version. Its graveyard permission must be checked to also allow playing a milled
-land from the graveyard, since these cards say "play" and not "cast". The present graveyard-only effect should stay as
-it is for cards that say "from your graveyard".
-
-Failing test: ArkOfHungerTest, "A milled card exiled instead of going to the graveyard may be played from exile this
-turn".
-
----
-
 ## 437. A daybound or nightbound permanent that phases in on the wrong face for the current day or night doesn't transform
 
 **Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).

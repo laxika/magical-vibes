@@ -157,11 +157,29 @@ class AllowPlayCardsFromExileEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("Only a plain this-turn cast permission for one spell may reach a graveyard")
-    void graveyardReachNeedsAThisTurnCastPermission() {
+    @DisplayName("A this-turn play permission lets a milled card, a land too, be played from the graveyard")
+    void thisTurnPlayReachesTheGraveyard() {
+        Card land = card("Milled Land", CardType.LAND);
+        gd.playerGraveyards.get(playerId).add(land);
+        var effect = AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.MILL)).alsoFromGraveyard();
+        locate(effect, new LocatedCard(land, Zone.GRAVEYARD, playerId));
+
+        handler.resolve(gd, entry(effect), effect);
+
+        assertThat(gd.floatingEffectsOfTypes(GameData.GraveyardCardPlayGrant.class)).singleElement()
+                .satisfies(grant -> {
+                    assertThat(grant.affectedCardId()).isEqualTo(land.getId());
+                    assertThat(grant.effect()).isEqualTo(new GameData.GraveyardCardPlayGrant(playerId, false));
+                });
+        assertThat(gd.graveyardCastFilterPermissions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Only a plain this-turn permission, to play every card or to cast, may reach a graveyard")
+    void graveyardReachNeedsAPlainThisTurnPermission() {
         var cards = Subjects.cardsThisWay(StepKind.MILL);
 
-        assertThatThrownBy(() -> AllowPlayCardsFromExileEffect.thisTurn(cards).alsoFromGraveyard())
+        assertThatThrownBy(() -> AllowPlayCardsFromExileEffect.thisTurn(cards).withPlayLimit(1).alsoFromGraveyard())
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(cards).mayOnlyCast()
                 .alsoFromGraveyard()).isInstanceOf(IllegalArgumentException.class);

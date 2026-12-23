@@ -40,8 +40,8 @@ import java.util.UUID;
  * source later this turn leaves an {@link ExilePlayGrantBySource} on the source, which the exile service applies to each
  * card as it is exiled with it (CR 611.2c). An amount in a filter on a step's cards ("each other card exiled this way with
  * lesser mana value than it", Triple Triad) is fixed as the effect applies (CR 608.2h). A play limit ("you may play one of
- * those cards") makes the granted permissions one quota group; a permission that also reaches a graveyard grants the
- * cards found there a this-turn cast permission sharing that quota (CR 701.17c). It never prompts.
+ * those cards") makes the granted permissions one quota group; a permission that also reaches a graveyard lets each
+ * card found there be played this turn, or grants a cast permission sharing that quota (CR 701.17c). It never prompts.
  */
 @Component
 @RequiredArgsConstructor
@@ -86,7 +86,10 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                 continue;
             }
             if (located.zone() == Zone.GRAVEYARD && permission.graveyardToo()) {
-                if (!permission.castOnly() || !located.card().hasType(CardType.LAND)) {
+                if (!permission.castOnly()) {
+                    gameData.addCardEffect(entry, new GameData.GraveyardCardPlayGrant(controllerId, false),
+                            located.card().getId(), Zone.GRAVEYARD, permission.duration());
+                } else if (!located.card().hasType(CardType.LAND)) {
                     graveyardIds.add(located.card().getId());
                 }
                 continue;
