@@ -15,7 +15,7 @@ Owner: `TurnProgressionService.handleCombatResult`, `AutoPassService.resolveAuto
 Why: advancing at once ignored a player's stop on the step.
 
 ### Added phases are one ordered list of the rest of the turn (CR 500.8, 500.10)
-An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. Adding a combat phase renumbers what waits for a later combat phase of the turn.
+An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. Adding a combat phase renumbers what waits for a later combat phase of the turn, and skipping one drops what waits for it and renumbers the rest (`GameData.skipNextCombatPhase`).
 Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases`; `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.
 Why: a counter per kind of added phase let one combat use up two of them, or lost the main phase between them.
 

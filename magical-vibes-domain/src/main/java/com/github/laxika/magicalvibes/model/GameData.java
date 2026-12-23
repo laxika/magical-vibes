@@ -3826,17 +3826,7 @@ public class GameData {
             return index < before.size() ? begun + 1 + after.indexOf(before.get(index))
                     : number + after.size() - before.size();
         };
-        synchronized (temporaryGlobalTriggeredAbilities) {
-            temporaryGlobalTriggeredAbilities.replaceAll(delayed -> delayed.referents().combatPhase() > begun
-                    ? delayed.withReferents(delayed.referents()
-                    .duringCombatPhase(renumber.applyAsInt(delayed.referents().combatPhase())))
-                    : delayed);
-        }
-        replaceScheduledFloatingEffects(scheduled -> scheduled.duration().start()
-                        == Duration.Start.COMBAT_PHASE_OF_THIS_TURN,
-                scheduled -> scheduled.withDuration(scheduled.duration().laterCombatPhase(
-                        renumber.applyAsInt(scheduled.duration().combatPhase())
-                                - scheduled.duration().combatPhase())));
+        renumberLaterCombatPhases(renumber);
         List<Integer> added = new ArrayList<>();
         for (int i = 0; i < after.size(); i++) {
             if (!before.contains(after.get(i))) {
@@ -3844,6 +3834,40 @@ public class GameData {
             }
         }
         return added;
+    }
+
+    /** Gives what waits for a combat phase of this turn that is still to come the number {@code renumber} gives it. */
+    private void renumberLaterCombatPhases(java.util.function.IntUnaryOperator renumber) {
+        int begun = combatPhasesThisTurn;
+        synchronized (temporaryGlobalTriggeredAbilities) {
+            temporaryGlobalTriggeredAbilities.replaceAll(delayed -> delayed.referents().combatPhase() > begun
+                    ? delayed.withReferents(delayed.referents()
+                    .duringCombatPhase(renumber.applyAsInt(delayed.referents().combatPhase())))
+                    : delayed);
+        }
+        replaceScheduledFloatingEffects(scheduled -> waitsForLaterCombatPhase(scheduled.duration()),
+                scheduled -> scheduled.withDuration(scheduled.duration().laterCombatPhase(
+                        renumber.applyAsInt(scheduled.duration().combatPhase())
+                                - scheduled.duration().combatPhase())));
+    }
+
+    private boolean waitsForLaterCombatPhase(Duration duration) {
+        return duration.start() == Duration.Start.COMBAT_PHASE_OF_THIS_TURN
+                && duration.combatPhase() > combatPhasesThisTurn;
+    }
+
+    /**
+     * Skips the next combat phase of this turn: what waits for it won't happen (CR 614.10a), and what waits for a later
+     * one moves along, as {@link #combatPhasesThisTurn} counts only the combat phases that begin.
+     */
+    public void skipNextCombatPhase() {
+        int skipped = combatPhasesThisTurn + 1;
+        synchronized (temporaryGlobalTriggeredAbilities) {
+            temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.referents().combatPhase() == skipped);
+        }
+        dropScheduledFloatingEffects(scheduled -> waitsForLaterCombatPhase(scheduled.duration())
+                && scheduled.duration().combatPhase() == skipped);
+        renumberLaterCombatPhases(number -> number - 1);
     }
 
     /** Drops the scheduled floating effects {@code drops} matches: they will never begin. */

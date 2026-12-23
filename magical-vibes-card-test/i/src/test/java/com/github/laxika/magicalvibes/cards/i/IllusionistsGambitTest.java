@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.b.BalefulStrix;
+import com.github.laxika.magicalvibes.cards.s.StonehornDignitary;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -97,6 +101,56 @@ class IllusionistsGambitTest extends BaseCardTest {
 
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(StonehornDignitary.class)
+    @DisplayName("When the additional combat is skipped, its restrictions don't apply to the combat after it")
+    void restrictionsOfASkippedCombatDoNotMoveToTheNextOne() {
+        Permanent attacker = attackAndPrepareGambit();
+        PhaseFixtures.addCombatPhases(gd, 1);
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.castAndResolveInstant(player2, 0));
+        skipNextCombatPhase();
+
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), MustAttackEffect.class)).isFalse();
+        assertThat(gd.scheduledFloatingEffects).isEmpty();
+    }
+
+    @Test
+    @CardUsed(StonehornDignitary.class)
+    @DisplayName("When a combat before the additional combat is skipped, the restrictions still apply to that additional combat")
+    void restrictionsFollowTheirCombatWhenAnEarlierOneIsSkipped() {
+        Permanent attacker = attackAndPrepareGambit();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.castAndResolveInstant(player2, 0));
+        PhaseFixtures.addCombatPhases(gd, 1);
+        skipNextCombatPhase();
+
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+
+        assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
+        assertThat(gd.hasFloatingEffectOnPermanent(attacker.getId(), MustAttackEffect.class)).isTrue();
+    }
+
+    private Permanent attackAndPrepareGambit() {
+        Permanent attacker = addCreatureReady(player1, new BalefulStrix());
+        addCreatureReady(player2, new BalefulStrix());
+        declareAttackers(List.of(0));
+        gd.combatPhasesThisTurn = 1;
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new IllusionistsGambit()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        return attacker;
+    }
+
+    private void skipNextCombatPhase() {
+        harness.enterBattlefieldAndReturn(player2, new StonehornDignitary());
+        harness.handlePermanentChosen(player2, player1.getId());
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, this::resolveAllTriggers);
+        assertThat(gd.skipNextCount(player1.getId(), SkipKind.COMBAT_PHASE)).isEqualTo(1);
     }
 
     @Test

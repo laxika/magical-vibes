@@ -506,6 +506,9 @@ public class TurnProgressionService {
                     || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
                     && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {
                 gameData.reachCombatStep(TurnStep.END_OF_COMBAT);
+                if (next == TurnStep.BEGINNING_OF_COMBAT) {
+                    gameData.skipNextCombatPhase();
+                }
                 logSkippedPhase(gameData, "combat phase");
                 next = gameData.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
             } else if ((next == TurnStep.PRECOMBAT_MAIN || next == TurnStep.POSTCOMBAT_MAIN)
