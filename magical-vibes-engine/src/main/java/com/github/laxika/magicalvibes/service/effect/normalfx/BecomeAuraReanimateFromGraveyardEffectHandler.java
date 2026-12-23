@@ -88,7 +88,7 @@ public class BecomeAuraReanimateFromGraveyardEffectHandler implements NormalEffe
         if (!auraAttachmentService.canEnchant(
                 gameData, source.getCard(), entry.getControllerId(), creature)) {
             // The creature stays in play; the unattached source is swept to the graveyard by SBAs, and its
-            // leaves-the-battlefield ability then makes the creature's controller sacrifice it.
+            // delayed "when this leaves the battlefield" ability then makes the creature's controller sacrifice it.
             source.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, creature.getId(), entry.getGainLink());
             return;
         }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BecomeAuraReanimateFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
@@ -22,11 +23,12 @@ public class Necromancy extends Card {
         addStaticEffect(new FlashCastWithCleanupSacrificeEffect());
         // ETB: become an Aura, put target creature card from a graveyard onto the battlefield
         // under your control, and attach this to it (intervening-if: still on the battlefield).
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new BecomeAuraReanimateFromGraveyardEffect());
-        // When this leaves the battlefield, that creature's controller sacrifices it.
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new SacrificeSelfEffect(
-                Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD)),
-                Subjects.eachPlayer()));
+        // "When this permanent leaves the battlefield, that creature's controller sacrifices it": a delayed triggered ability
+        // the same ability makes (CR 603.7a).
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new BecomeAuraReanimateFromGraveyardEffect(),
+                RegisterDelayedEventTriggerEffect.aboutWhenSourceLeaves(
+                        Subjects.controlledBy(Subjects.eachPlayer(),
+                                new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD)),
+                        SacrificeSelfEffect.ofTriggeringPermanent(true, null)));
     }
 }

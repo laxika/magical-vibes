@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -35,15 +36,16 @@ public class DanceOfTheDead extends Card {
                 .targetGraveyard(true)
                 .enterTapped(true)
                 .build());
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new ReanimateEnchantedCreatureCardEffect(true));
+        // "When this Aura leaves the battlefield, that creature's controller sacrifices it": a delayed triggered ability
+        // the same ability makes (CR 603.7a).
+        addTrigger(Triggers.enters(ObjectRelation.THIS), new ReanimateEnchantedCreatureCardEffect(true),
+                RegisterDelayedEventTriggerEffect.aboutWhenSourceLeaves(
+                        Subjects.controlledBy(Subjects.eachPlayer(),
+                                new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD)),
+                        SacrificeSelfEffect.ofTriggeringPermanent(true, null)));
         // "Enchanted creature gets +1/+1 and doesn't untap during its controller's untap step."
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.attachedCreature()));
         addStaticEffect(DoesntUntapEffect.enchanted());
-        // "When this Aura leaves the battlefield, that creature's controller sacrifices it."
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new SacrificeSelfEffect(
-                Subjects.controlledBy(Subjects.eachPlayer(),
-                        new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD)),
-                Subjects.eachPlayer()));
         // "At the beginning of the upkeep of enchanted creature's controller, that player may
         // pay {1}{B}. If the player does, untap that creature."
         addTrigger(Triggers.upkeep(ActivePlayer.ENCHANTED_PERMANENT_CONTROLLER),

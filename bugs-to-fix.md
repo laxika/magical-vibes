@@ -2188,33 +2188,6 @@ haste". It was written from reading the code and had not been run when this was 
 
 ---
 
-## 319. Animate Dead's and Dance of the Dead's sacrifice ability is a printed ability instead of a delayed one, so it is lost with the Aura's abilities and triggers before it should exist
-
-**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
-
-"When this Aura leaves the battlefield, that creature's controller sacrifices it" is part of the enters ability of
-Animate Dead (5ED 140). The official ruling of 2016-06-08 calls it a delayed triggered ability. It is created when the
-enters ability resolves (CR 603.7a), and from then on it doesn't depend on the Aura still having its abilities. If the
-Aura leaves before the enters ability resolves, the delayed ability never triggers.
-
-The AnimateDead and DanceOfTheDead constructors instead add it as a separate printed ability with
-addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), ...). TriggerIndex.departedPermanentCandidates skips a
-permanent's printed abilities when it had lost them as it left. If Song of the Dryads turns Animate Dead into a Forest,
-which removes its printed abilities (CR 305.7), and the Forest is then destroyed, nothing triggers and the returned
-creature stays on the battlefield. In the other direction, destroying Animate Dead in response to its enters ability
-puts a sacrifice ability on the stack that shouldn't exist. It finds no linked creature and does nothing, but it is an
-extra object on the stack.
-
-The likely fix is for ReanimateEnchantedCreatureCardEffectHandler, or a step after it in the same enters ability, to
-register a delayed triggered ability about the Aura leaving the battlefield that sacrifices the returned creature, and
-for both cards to drop the printed trigger. TriggerIndex already matches delayed abilities about a departed permanent
-through delayedAbilitiesAbout.
-
-The failing tests are in AnimateDeadTest: "The creature is sacrificed when Animate Dead leaves after having lost its
-abilities" and "No sacrifice ability triggers when Animate Dead leaves before its enters ability resolves (CR 603.7a)".
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).
