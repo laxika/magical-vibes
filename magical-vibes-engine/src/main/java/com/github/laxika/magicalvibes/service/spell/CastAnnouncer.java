@@ -697,9 +697,7 @@ public class CastAnnouncer {
      */
     private static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
                                                CastSource source) {
-        // A split card's halves are no modes of a modal spell (CR 709.3), nor a modal double-faced card's faces
-        // (CR 712.8b).
-        return source instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(face) && !selectsFace(face)
+        return source instanceof CastSource.OutsideGame outside && !modesChooseCharacteristics(face)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())
                 ? SpellCastingService.withAdditionalMode(modal) : modal;
     }
@@ -737,6 +735,15 @@ public class CastAnnouncer {
     public static boolean selectsFace(Card card) {
         return card.isModalDoubleFaced() && card.getBackFaceCard() != null
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal);
+    }
+
+    /**
+     * Whether the modes of {@code card}'s spell stand for what the card is cast as, not for modes of a modal spell
+     * (CR 700.2): a split card's halves (CR 709.3) or both fused (CR 702.102a), a Room's doors among them (CR 709.5d),
+     * or a modal double-faced card's faces (CR 712.8b).
+     */
+    static boolean modesChooseCharacteristics(Card card) {
+        return SplitCards.isSplitCard(card) || card.getRoomDoorManaCosts().size() == 2 || selectsFace(card);
     }
 
     /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */

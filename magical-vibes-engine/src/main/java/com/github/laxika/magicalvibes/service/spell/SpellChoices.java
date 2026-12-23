@@ -32,9 +32,10 @@ import java.util.UUID;
  * @param collectEvidenceCostPaid                whether the cast pays its collect evidence cost
  * @param teamworkCostPaid                       whether the cast pays its teamwork cost
  * @param beholdPowerSnapshot                    the power of the creature the cast beholds, as it was announced
- * @param wasModal                               whether the spell was a modal spell its caster chose modes for
+ * @param wasModal                               whether its caster chose modes, the halves of a split card and the faces
+ *                                               of a modal double-faced card included
  * @param modeEncoding                           the announced X before the modes were unwrapped, which encodes them
- * @param modalModeCount                         how many modes were chosen
+ * @param modalModeCount                         how many modes were chosen, or {@code null} when the spell isn't modal
  * @param preservePrintedModeManaCost            whether a chosen mode with its own cost restores the printed cost
  * @param targetIds                              the announced targets, prefixed by the targets damage is divided among
  *                                               when the spell has more target groups
@@ -50,7 +51,7 @@ record SpellChoices(int extraTargetCount, int perTargetCost, boolean hasXCost, S
                     List<UUID> spliceCostPermanentIds, List<String> repeatedAdditionalCosts, String escalateManaSuffix,
                     AdditionalSpellCostService.CostSelection costSelection, boolean collectEvidenceCostPaid,
                     boolean teamworkCostPaid, SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot,
-                    boolean wasModal, int modeEncoding, int modalModeCount, boolean preservePrintedModeManaCost,
+                    boolean wasModal, int modeEncoding, Integer modalModeCount, boolean preservePrintedModeManaCost,
                     List<UUID> targetIds, List<Integer> dividedDamageTargetGroupSizes, boolean castModalBackFace,
                     Card castFace, int effectiveXValue) {
 }

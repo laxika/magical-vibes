@@ -42,8 +42,7 @@ import java.util.UUID;
  * @param paymentCostSelection                 the objects its costs were paid with
  * @param beholdPowerSnapshot                  the power of what it beheld, or {@code null}
  * @param extraTargetCount                     how many targets it chose past its first
- * @param wasModal                             whether it chose modes
- * @param modalModeCount                       how many modes it chose
+ * @param modalModeCount                       how many modes it chose, or {@code null} when it isn't modal
  * @param castModalBackFace                    whether it was cast as a double-faced card's back face
  * @param waterbendCostPaid                    whether its waterbend cost was paid
  * @param chosenObject                         the creature or warped card a cost chose, or {@code null}
@@ -78,7 +77,7 @@ record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> t
                   AdditionalSpellCostService.ExtractedCosts additionalCosts,
                   AdditionalSpellCostService.CostSelection paymentCostSelection,
                   SpellCastingService.BeholdPowerSnapshot beholdPowerSnapshot, int extraTargetCount,
-                  boolean wasModal, int modalModeCount, boolean castModalBackFace, boolean waterbendCostPaid,
+                  Integer modalModeCount, boolean castModalBackFace, boolean waterbendCostPaid,
                   AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
                   SpellCastingService.BeheldCardPayment beholdPayment, int phyrexianManaPaidWithLife,
                   int alternateCostSacrificedToughness, Integer webSlingingReturnedCreatureManaValue,
@@ -111,7 +110,7 @@ record CastStamps(Card card, UUID playerId, boolean permanentSpell, List<UUID> t
                 ctx.kicked() && payment.kickerEffect() != null, ctx.buyback() && prepayment.buybackEffect() != null,
                 ctx.overloaded(), ctx.giftPromised(), ctx.beholdChosenSubtype(), ctx.chosenCreatureType(),
                 payment.additionalCostPayment(), choices.additionalCosts(), prepayment.paymentCostSelection(),
-                choices.beholdPowerSnapshot(), choices.extraTargetCount(), choices.wasModal(),
+                choices.beholdPowerSnapshot(), choices.extraTargetCount(),
                 choices.modalModeCount(), choices.castModalBackFace(), payment.waterbendCostPaid(),
                 payment.chosenObject(), payment.beholdPayment(), payment.phyrexianManaPaidWithLife(),
                 payment.alternateCostSacrificedToughness(), payment.webSlingingReturnedCreatureManaValue(),

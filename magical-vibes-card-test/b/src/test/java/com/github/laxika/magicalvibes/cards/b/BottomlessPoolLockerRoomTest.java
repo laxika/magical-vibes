@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.FearOfLostTeeth;
+import com.github.laxika.magicalvibes.cards.r.RikuOfManyPaths;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -215,5 +216,19 @@ class BottomlessPoolLockerRoomTest extends BaseCardTest {
         Card countered = gd.playerGraveyards.get(player1.getId()).getFirst();
         assertThat(countered.getName()).isEqualTo("Bottomless Pool // Locker Room");
         assertThat(countered.getManaValue()).isEqualTo(6);
+    }
+
+    @Test
+    @CardUsed({RikuOfManyPaths.class})
+    @DisplayName("Casting one door of a Room is not casting a modal spell")
+    void castingADoorIsNotAModalSpell() {
+        addCreatureReady(player1, new RikuOfManyPaths());
+        harness.setHand(player1, List.of(new BottomlessPoolLockerRoom()));
+        harness.addMana(player1, BLUE, 5);
+
+        harness.castModalSorcery(player1, 0, 1, List.of());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
     }
 }

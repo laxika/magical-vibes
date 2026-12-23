@@ -4037,10 +4037,10 @@ public class SpellCastingService {
         }
         BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, player, additionalCosts, costSelection);
 
-        // A permission to cast a modal card from outside the game may let it choose one more mode; a split card's
-        // halves are no modes of a modal spell (CR 709.3), nor a modal double-faced card's faces (CR 712.8b).
-        if (castSource instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(card)
-                && !CastAnnouncer.selectsFace(card)
+        // Read before the modes are unwrapped, while the card still has them.
+        boolean modesChooseCharacteristics = CastAnnouncer.modesChooseCharacteristics(card);
+        // A permission to cast a modal card from outside the game may let it choose one more mode.
+        if (castSource instanceof CastSource.OutsideGame outside && !modesChooseCharacteristics
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())) {
             expandOutsideGameModalModeSelection(filteredSpellEffects);
         }
@@ -4055,12 +4055,12 @@ public class SpellCastingService {
                             kicked, collectEvidenceCostPaid, teamworkCostPaid);
                     validateModalXSelection(modal, modeEncoding, modalXValue);
                 });
-        int modalModeCount = filteredSpellEffects.stream()
+        Integer modalModeCount = modesChooseCharacteristics ? null : filteredSpellEffects.stream()
                  .filter(ChooseOneEffect::isCastersModal)
                  .map(ChooseOneEffect.class::cast)
                  .findFirst()
                  .map(modal -> modal.decodeModeIndices(modeEncoding).size())
-                 .orElse(0);
+                 .orElse(null);
          String selectedModeManaCost = selectedModalManaCost(card, filteredSpellEffects, modeEncoding);
         // A split half keeps its own cost on the stack (CR 709.3b), so only other cost-bearing modes
         // restore the printed cost.
@@ -8158,9 +8158,7 @@ public class SpellCastingService {
             entry.setBeheldCard(cast.beholdPayment().card());
             entry.setBeheldCardOwnerId(cast.beholdPayment().ownerId());
         }
-        if (cast.wasModal()) {
-            entry.setModalModeCount(cast.modalModeCount());
-        }
+        entry.setModalModeCount(cast.modalModeCount());
         if (permanentSpell) {
             entry.setConvokeCreatureIds(cast.convokeCreatureIds());
             rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
