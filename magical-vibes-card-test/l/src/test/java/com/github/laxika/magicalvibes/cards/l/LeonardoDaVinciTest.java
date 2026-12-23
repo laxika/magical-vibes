@@ -187,6 +187,7 @@ class LeonardoDaVinciTest extends BaseCardTest {
     void firstAbilityAffectsNoncreatureThopter() {
         Permanent leonardo = addCreatureReady(player1, new LeonardoDaVinci());
         SleekSchooner thopterVehicle = new SleekSchooner();
+        thopterVehicle.setAdditionalTypes(Set.of(CardType.KINDRED));
         thopterVehicle.setSubtypes(List.of(CardSubtype.VEHICLE, CardSubtype.THOPTER));
         Permanent schooner = addCreatureReady(player1, thopterVehicle);
         addCreatureReady(player1, new BlightKeeper());

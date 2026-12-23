@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SleekSchooner;
 import com.github.laxika.magicalvibes.model.RingState;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -206,6 +208,7 @@ class LordOfTheNazgLTest extends BaseCardTest {
     void noncreatureWraithIsNineNineOnceItBecomesACreature() {
         Permanent lord = addLord();
         SleekSchooner wraithVehicle = new SleekSchooner();
+        wraithVehicle.setAdditionalTypes(Set.of(CardType.KINDRED));
         wraithVehicle.setSubtypes(List.of(CardSubtype.VEHICLE, CardSubtype.WRAITH));
         Permanent schooner = harness.addToBattlefieldAndReturn(player1, wraithVehicle);
         Permanent crew = addCreatureReady(player1, new BlightKeeper());

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.d.DrudgeSkeletons;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -64,6 +66,7 @@ class HazelsBrewmasterTest extends BaseCardTest {
         Permanent hazel = findPermanent(player1, "Hazel's Brewmaster");
         assertThat(gs.getEffectiveActivatedAbilities(gd, hazel)).isEmpty();
 
+        TestCards.mutableCard(hazel).setAdditionalTypes(Set.of(CardType.ARTIFACT));
         TestCards.mutableCard(hazel).setSubtypes(List.of(CardSubtype.FOOD));
 
         assertThat(gs.getEffectiveActivatedAbilities(gd, hazel)).hasSize(1);
