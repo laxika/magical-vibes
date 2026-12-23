@@ -53,6 +53,11 @@ class ShuffleTargetPermanentIntoLibraryEffectHandlerTest {
     void setUp() {
         handler = new ShuffleTargetPermanentIntoLibraryEffectHandler(gameQueryService, gameLogService,
                 permanentRemovalService, effectHandlerRegistry, subjectResolutionService);
+        // Permanents that leave together leave inside the removal service's simultaneous scope: run the removals.
+        org.mockito.Mockito.lenient().doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(permanentRemovalService).removeTogether(any(), any(), any());
         casterId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");

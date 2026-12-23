@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.t.Thragtusk;
+import com.github.laxika.magicalvibes.cards.k.KitesailLarcenist;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.OblivionRing;
@@ -16,8 +18,30 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GuffRewritesHistory.class, ActOfTreason.class, Forest.class, GrizzlyBears.class, OblivionRing.class})
+@CardUsed({GuffRewritesHistory.class, ActOfTreason.class, Forest.class, GrizzlyBears.class, OblivionRing.class,
+        KitesailLarcenist.class, Thragtusk.class})
 class GuffRewritesHistoryTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A creature that lost its abilities to a permanent shuffled in with it leaves without them (CR 603.10a)")
+    void shuffledTogetherWithWhatRemovedItsAbilities() {
+        Permanent thragtusk = harness.addToBattlefieldAndReturn(player2, new Thragtusk());
+        harness.setHand(player1, List.of(new KitesailLarcenist()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castCreature(player1, 0, List.of(thragtusk.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player2, List.of(new Forest()));
+
+        castGuff(List.of(harness.getPermanentId(player1, "Kitesail Larcenist"), thragtusk.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player2, false);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
 
     @Test
     @DisplayName("Shuffles one eligible permanent per player and offers each controller their own exiled card")

@@ -76,10 +76,9 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         List<UUID> shuffledIds = new ArrayList<>();
         List<MovedCard> intoLibraries = new ArrayList<>();
         Set<UUID> libraries = new LinkedHashSet<>(setOwners(gameData, entry, effect, subject));
-        UUID thenControllerId = null;
-        UUID thenOwnerId = null;
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
+        List<UUID> controllers = new ArrayList<>();
+        List<UUID> owners = new ArrayList<>();
+        permanentRemovalService.removeTogether(gameData, permanents, () -> {
             for (Permanent permanent : permanents) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 UUID ownerId = gameData.defaultControllerOf(permanent.getId());
@@ -93,17 +92,15 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                 shuffledIds.add(permanent.getId());
                 entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
                 libraries.add(ownerId);
-                if (thenOwnerId == null) {
-                    thenControllerId = controllerId;
-                    thenOwnerId = ownerId;
-                }
+                controllers.add(controllerId);
+                owners.add(ownerId);
                 gameLogService.append(gameData, GameLog.builder().text(name)
                         .text(" is shuffled into its owner's library.").build());
                 log.info("Game {} - {} shuffled into owner's library", gameData.id, name);
             }
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        });
+        UUID thenControllerId = controllers.isEmpty() ? null : controllers.getFirst();
+        UUID thenOwnerId = owners.isEmpty() ? null : owners.getFirst();
         Set<UUID> live = new HashSet<>(permanents.stream().map(Permanent::getId).toList());
         for (PermanentSubject named : specificObjects(subject)) {
             for (UUID departedId : departedCandidates(gameData, entry, effect, named)) {
@@ -126,10 +123,10 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         if (shuffle.thenEffect() == null && nextEffectShufflesLibraries(entry)) {
             entry.getDeferredLibraryShuffleOwnerIds().addAll(libraries);
         } else {
-            Set<UUID> owners = new LinkedHashSet<>(entry.getDeferredLibraryShuffleOwnerIds());
+            Set<UUID> shuffling = new LinkedHashSet<>(entry.getDeferredLibraryShuffleOwnerIds());
             entry.getDeferredLibraryShuffleOwnerIds().clear();
-            owners.addAll(libraries);
-            for (UUID ownerId : owners) {
+            shuffling.addAll(libraries);
+            for (UUID ownerId : shuffling) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
             }
         }

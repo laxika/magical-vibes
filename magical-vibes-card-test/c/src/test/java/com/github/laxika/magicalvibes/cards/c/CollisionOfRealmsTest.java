@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -18,8 +19,24 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CollisionOfRealms.class, Forest.class, GrizzlyBears.class, PsychogenicProbe.class, GrafdiggersCage.class})
+@CardUsed({CollisionOfRealms.class, Forest.class, GrizzlyBears.class, PsychogenicProbe.class, GrafdiggersCage.class,
+        DourPortMage.class})
 class CollisionOfRealmsTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Creatures shuffled in together leave together, so a watcher among them sees the others leave")
+    void shuffledWatcherSeesTheOthersLeave() {
+        harness.addToBattlefield(player1, new DourPortMage());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setLibrary(player2, List.of());
+
+        cast();
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dour Port-Mage"));
+    }
 
     @Test
     @DisplayName("Each player shuffles their creature in and reveals until a creature card, putting it onto the battlefield")
