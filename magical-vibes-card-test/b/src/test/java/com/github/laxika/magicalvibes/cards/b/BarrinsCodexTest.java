@@ -48,7 +48,34 @@ class BarrinsCodexTest extends BaseCardTest {
 
         advanceToUpkeep(player2);
 
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(codex.getCounterCount(CounterType.PAGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Sacrificing the Codex in response to its upkeep trigger draws only for the counters it already had")
+    void sacrificeInResponseToUpkeepTriggerIgnoresPendingCounter() {
+        Permanent codex = harness.addToBattlefieldAndReturn(player1, new BarrinsCodex());
+        codex.setCounterCount(CounterType.PAGE, 2);
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.setLibrary(player1, List.of(new DarkRitual(), new DarkRitual(), new DarkRitual(), new DarkRitual()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        int handSizeBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 2);
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Barrin's Codex");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 2);
     }
 
     @Test
