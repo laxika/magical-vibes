@@ -2994,8 +2994,8 @@ public class PredicateEvaluationService {
                         && permanent.getId().equals(filterContext.triggeringPermanentId())
                         ? filterContext.triggeringPermanentControllerId()
                         : null;
-                yield triggeringPermanentControllerId != null
-                        && sourceControllerId.equals(triggeringPermanentControllerId);
+                yield sourceControllerId.equals(triggeringPermanentControllerId != null
+                        ? triggeringPermanentControllerId : lastKnownController(gameData, permanent));
             }
             case PermanentIsRingBearerPredicate ignored ->
                     gameData != null && gameQueryService.isRingBearer(gameData, permanent);
@@ -6039,6 +6039,18 @@ public class PredicateEvaluationService {
                 .ifPresent(reason -> { throw new IllegalStateException(reason); });
     }
 
+    /**
+     * The player who controlled {@code permanent}, a snapshot of a permanent that has left the battlefield, as it last
+     * existed there (CR 608.2h), or {@code null} while it is on the battlefield.
+     */
+    private static UUID lastKnownController(GameData gameData, Permanent permanent) {
+        UUID cardId = permanent.getCard().getId();
+        Permanent departed = gameData.departedPermanentSnapshots.get(cardId);
+        return departed == null || !departed.getId().equals(permanent.getId())
+                || gameData.findControllerOf(permanent) != null
+                ? null : gameData.departedPermanentControllerIds.get(cardId);
+    }
+
     private boolean matchesSingleFilter(TargetFilter filter, Permanent target, FilterContext filterContext) {
         if (filter == null) return true;
         GameData gameData = filterContext != null ? filterContext.gameData() : null;
@@ -6048,7 +6060,8 @@ public class PredicateEvaluationService {
             case ControlledPermanentPredicateTargetFilter controlledFilter -> {
                 if (sourceControllerId == null || gameData == null) yield false;
                 List<Permanent> controllerBattlefield = gameData.playerBattlefields.get(sourceControllerId);
-                if (controllerBattlefield == null || !controllerBattlefield.contains(target)) yield false;
+                if ((controllerBattlefield == null || !controllerBattlefield.contains(target))
+                        && !sourceControllerId.equals(lastKnownController(gameData, target))) yield false;
                 yield matchesPermanentPredicate(target, controlledFilter.predicate(), filterContext);
             }
             case OwnedPermanentPredicateTargetFilter ownedFilter -> {
@@ -6061,6 +6074,9 @@ public class PredicateEvaluationService {
                         ownedByController = ownerId.equals(sourceControllerId);
                         break;
                     }
+                }
+                if (!ownedByController && lastKnownController(gameData, target) != null) {
+                    ownedByController = ownedBySourceController(target, filterContext);
                 }
                 if (!ownedByController) yield false;
                 yield matchesPermanentPredicate(target, ownedFilter.predicate(), filterContext);

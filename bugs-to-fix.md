@@ -14301,34 +14301,6 @@ given". It was not run during the review; the defect was confirmed by reading th
 
 ---
 
-## 532. Auratouched Mage can't find an Aura with "enchant creature you control" after the Mage has left the battlefield
-
-**Found:** 2026-12-22, card review of RAV 1 (Auratouched Mage).
-
-Auratouched Mage's enters ability searches for an Aura card that could enchant it, and puts that card into its
-controller's hand if the Mage is no longer on the battlefield. The ruling (2005-10-01) says the Aura must be able to
-enchant the Mage as it currently exists, or as it most recently existed on the battlefield if it's no longer there. This
-agrees with CR 608.2h, which uses an object's last known information once it has left the zone it was expected to be in.
-If the player controlled the Mage when it left, an Aura with "enchant creature you control", such as Breath of Fury,
-could have enchanted it and must be findable.
-
-The engine never offers such an Aura once the Mage is gone. SearchLibraryEffectHandler.bindCouldEnchant correctly falls
-back to the snapshot of the departed Mage and passes it to AuraAttachmentService.canEnchant. That method checks the
-Aura's declared target filter through PredicateEvaluationService.checkTargetFilter. In matchesSingleFilter, the
-ControlledPermanentPredicateTargetFilter case requires the permanent to be in the Aura controller's current battlefield
-list. A snapshot of a permanent that has left is never in that list, so the filter fails and the search finds nothing.
-The OwnedPermanentPredicateTargetFilter case has the same battlefield lookup.
-
-The likely fix is to judge control by the last known controller when the host is a departed permanent.
-GameData.departedPermanentControllerIds already records it, so bindCouldEnchant could pass that controller to
-canEnchant, and the filter context could carry it into the controlled and owned filter cases and into predicates that
-ask who controls the permanent.
-
-The failing test is AuratouchedMageTest, "Can find an Aura with enchant creature you control after the Mage you
-controlled left the battlefield". It has not been run yet; the defect was found by reading the code.
-
----
-
 ## 533. A creature dealt Aurelia's Fury's damage through a redirection effect isn't tapped
 
 **Found:** 2026-12-22, card review of GTC 144 (Aurelia's Fury).

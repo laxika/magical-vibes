@@ -2899,6 +2899,22 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("ControlledPermanentPredicateTargetFilter uses who last controlled a permanent that left the battlefield")
+        void controlledFilterUsesLastControllerOfDepartedPermanent() {
+            Permanent creature = addPermanent(player1Id, createCreatureWithSubtypes("Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
+            gd.playerBattlefields.get(player1Id).remove(creature);
+            gd.departedPermanentSnapshots.put(creature.getCard().getId(), creature);
+            gd.departedPermanentControllerIds.put(creature.getCard().getId(), player1Id);
+            var filter = new ControlledPermanentPredicateTargetFilter(
+                    new PermanentTruePredicate(), "Must be a permanent you control");
+
+            assertThat(evaluator.matchesFilters(creature, Set.of(filter),
+                    FilterContext.of(gd).withSourceControllerId(player1Id))).isTrue();
+            assertThat(evaluator.matchesFilters(creature, Set.of(filter),
+                    FilterContext.of(gd).withSourceControllerId(player2Id))).isFalse();
+        }
+
+        @Test
         @DisplayName("ControlledPermanentPredicateTargetFilter fails for opponent's permanent")
         void controlledFilterFailsForOpponent() {
             Permanent perm = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
