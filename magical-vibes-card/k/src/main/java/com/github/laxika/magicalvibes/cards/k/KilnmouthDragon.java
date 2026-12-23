@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.AmplifyEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSourcePredicate;
 
 import java.util.List;
 
@@ -17,8 +16,7 @@ import java.util.List;
 public class KilnmouthDragon extends Card {
 
     public KilnmouthDragon() {
-        addStaticEffect(new AmplifyEffect(
-                3, new CardSharesCreatureTypeWithSourcePredicate()));
+        addStaticEffect(AmplifyEffect.amplify(3));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

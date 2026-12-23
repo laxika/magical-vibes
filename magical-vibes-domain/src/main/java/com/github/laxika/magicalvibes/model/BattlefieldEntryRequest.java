@@ -7,7 +7,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Immutable inputs needed while determining how a permanent enters the battlefield.
+ * Immutable inputs needed while determining how a permanent enters the battlefield. {@code controllerId} is the player
+ * it enters under; {@code puttingPlayerId} the one who puts it there (or creates it, CR 111.2), who differs once an
+ * effect changes under whose control it enters.
  */
 public record BattlefieldEntryRequest(UUID controllerId,
                                       Permanent permanent,
@@ -23,7 +25,8 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                       StackEntry sourceStackEntry,
                                       Boolean unleashChoice,
                                       Integer riotCounters,
-                                      boolean riotHaste) {
+                                      boolean riotHaste,
+                                      UUID puttingPlayerId) {
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
                                    List<Permanent> simultaneouslyEntered, int xValue, boolean kicked,
@@ -33,7 +36,7 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                    StackEntry sourceStackEntry, Boolean unleashChoice) {
         this(controllerId, permanent, enterTappedTypes, simultaneouslyEntered, xValue, kicked,
                 repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
-                landPlayZone, sourceStackEntry, unleashChoice, null, false);
+                landPlayZone, sourceStackEntry, unleashChoice, null, false, null);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
@@ -57,28 +60,28 @@ public record BattlefieldEntryRequest(UUID controllerId,
                                                    List<Permanent> enteredTogether) {
         return new BattlefieldEntryRequest(controllerId, prepared, tappedTypes, enteredTogether,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste);
+                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Same entry with the controller it will enter under, after control-changing replacements. */
     public BattlefieldEntryRequest withControllerId(UUID enteringControllerId) {
         return new BattlefieldEntryRequest(enteringControllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste);
+                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Resumes entry after the controller answers the unleash replacement choice. */
     public BattlefieldEntryRequest withUnleashChoice(boolean accepted) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, accepted, riotCounters, riotHaste);
+                enterWithCounters, landPlayZone, sourceStackEntry, accepted, riotCounters, riotHaste, puttingPlayerId);
     }
 
     /** Resumes entry after all separate riot choices have been answered. */
     public BattlefieldEntryRequest withRiotChoices(int counters, boolean haste) {
         return new BattlefieldEntryRequest(controllerId, permanent, enterTappedTypes, simultaneouslyEntered,
                 xValue, kicked, repeatedAdditionalCosts, convokeCreatureCount, discardReplacement,
-                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, counters, haste);
+                enterWithCounters, landPlayZone, sourceStackEntry, unleashChoice, counters, haste, puttingPlayerId);
     }
 
     public BattlefieldEntryRequest(UUID controllerId, Permanent permanent, Set<CardType> enterTappedTypes,
@@ -125,6 +128,7 @@ public record BattlefieldEntryRequest(UUID controllerId,
     }
 
     public BattlefieldEntryRequest {
+        puttingPlayerId = puttingPlayerId == null ? controllerId : puttingPlayerId;
         enterTappedTypes = Set.copyOf(enterTappedTypes);
         simultaneouslyEntered = List.copyOf(simultaneouslyEntered);
         repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
@@ -135,6 +139,6 @@ public record BattlefieldEntryRequest(UUID controllerId,
                 simultaneouslyEntered.stream().map(Permanent::new).toList(), xValue, kicked,
                 repeatedAdditionalCosts, convokeCreatureCount, discardReplacement, enterWithCounters,
                 landPlayZone, sourceStackEntry == null ? null : new StackEntry(sourceStackEntry), unleashChoice,
-                riotCounters, riotHaste);
+                riotCounters, riotHaste, puttingPlayerId);
     }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
+import com.github.laxika.magicalvibes.cards.t.ToothAndNail;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KilnmouthDragon.class, FugitiveWizard.class, Conspiracy.class})
+@CardUsed({KilnmouthDragon.class, FugitiveWizard.class, Conspiracy.class, ToothAndNail.class})
 class KilnmouthDragonTest extends BaseCardTest {
 
     @Test
@@ -207,4 +208,32 @@ class KilnmouthDragonTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(14);
     }
 
+    @Test
+    @DisplayName("Two entering from hand at the same time can't be revealed for each other")
+    void cantRevealCardsEnteringAtTheSameTime() {
+        KilnmouthDragon first = new KilnmouthDragon();
+        KilnmouthDragon second = new KilnmouthDragon();
+        KilnmouthDragon staying = new KilnmouthDragon();
+        harness.setHand(player1, List.of(new ToothAndNail(), first, second, staying));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.castModalSorceryWithModes(player1, 0, 1, 2, new int[]{1}, List.of(), null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+
+        for (int member = 0; member < 2; member++) {
+            var reveal = gd.interaction.activeInteraction(
+                    PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class);
+            assertThat(reveal.validCardIds()).containsExactly(staying.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(staying.getId()));
+        }
+
+        assertThat(findPermanents(player1, "Kilnmouth Dragon")).hasSize(2)
+                .allSatisfy(dragon -> assertThat(
+                        dragon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3));
+    }
 }

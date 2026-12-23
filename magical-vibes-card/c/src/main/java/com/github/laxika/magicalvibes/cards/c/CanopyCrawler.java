@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AmplifyEffect;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -17,8 +15,7 @@ import java.util.List;
 public class CanopyCrawler extends Card {
 
     public CanopyCrawler() {
-        addStaticEffect(new AmplifyEffect(
-                1, new CardSubtypePredicate(CardSubtype.BEAST)));
+        addStaticEffect(AmplifyEffect.amplify(1));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -602,7 +602,7 @@ public class PreEntryChoiceSupport {
     }
 
     /** The cards of the entry batch now making its choices, all entering the battlefield at the same time. */
-    private static Set<UUID> cardIdsEnteringTogether(GameData gameData) {
+    static Set<UUID> cardIdsEnteringTogether(GameData gameData) {
         PermanentChoiceContext.AuraEntryBatchChoice batch = gameData.pendingBattlefieldEntryBatch;
         if (batch == null) {
             return Set.of();

@@ -109,6 +109,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.stream.Stream;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -287,10 +288,12 @@ public class BattlefieldPlacementService {
         this.landEquilibriumSupport = support;
     }
 
-    public void place(GameData gameData, BattlefieldEntryRequest request) {
-        if (keepCardThatCantEnter(gameData, request)) return;
-        if (cloneService != null && cloneService.beginEntryCopyChoice(gameData, request.withControllerId(
-                resolveEnteringController(gameData, request.controllerId(), request.permanent())))) return;
+    public void place(GameData gameData, BattlefieldEntryRequest entry) {
+        if (keepCardThatCantEnter(gameData, entry)) return;
+        // Whoever it enters under is settled first (CR 616.1b), and makes every choice about how it enters.
+        BattlefieldEntryRequest request = entry.withControllerId(
+                resolveEnteringController(gameData, entry.controllerId(), entry.permanent()));
+        if (cloneService != null && cloneService.beginEntryCopyChoice(gameData, request)) return;
         if (beginEnterAsCopyOrderChoice(gameData, request)) return;
         if (beginMysticReflectionOrderChoice(gameData, request)) return;
         if (beginAmplifyChoice(gameData, request)) return;
@@ -446,7 +449,7 @@ public class BattlefieldPlacementService {
                                    LandEquilibriumSupport.ReplacementPlan landEquilibriumPlan,
                                    EntersTappedUnlessEffect entersTappedUnless,
                                    RevealSubtypeOrEntersWithCountersEffect revealForCounters) {
-        UUID puttingPlayerId = request.controllerId();
+        UUID puttingPlayerId = request.puttingPlayerId();
         Permanent permanent = request.permanent();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
         // What other players put on it as it entered (a paid tribute) is theirs to report; the rest is its controller's.
@@ -687,13 +690,14 @@ public class BattlefieldPlacementService {
     }
 
     /** Determines native entry choices while the batch's physical cards remain in their old zones. */
-    public boolean prepareNativeBatchChoices(GameData gameData, BattlefieldEntryRequest request) {
+    public boolean prepareNativeBatchChoices(GameData gameData, BattlefieldEntryRequest entry) {
+        UUID controllerId = resolveEnteringController(gameData, entry.controllerId(), entry.permanent());
+        BattlefieldEntryRequest request = entry.withControllerId(controllerId);
         if (loseLifeAsEntersHandler != null && loseLifeAsEntersHandler.askBeforeEntering(gameData, request)) return true;
         if (beginAmplifyChoice(gameData, request) || beginUnleashChoice(gameData, request)
                 || beginRiotChoices(gameData, request)) return true;
-        UUID controllerId = resolveEnteringController(gameData, request.controllerId(), request.permanent());
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, request.permanent(), request.xValue())
-                || !applyEntryCostReplacement(gameData, request.withControllerId(controllerId))) return true;
+                || !applyEntryCostReplacement(gameData, request)) return true;
         request.permanent().setEntryCostResolved(true);
         if (request.permanent().getChosenTappedEntryState() != null) return beginNativeSacrificeChoices(gameData, request);
         Permanent preview = new Permanent(request.permanent());
@@ -756,6 +760,10 @@ public class BattlefieldPlacementService {
         }
     }
 
+    /**
+     * "As this creature enters, reveal any number of [cards] from your hand" ({@link AmplifyEffect}): asked of the
+     * player it enters under, before it enters.
+     */
     private boolean beginAmplifyChoice(GameData gameData, BattlefieldEntryRequest request) {
         Permanent permanent = request.permanent();
         if (permanent.isFaceDown() || permanent.getAmplifyRevealedCards() != null) return false;
@@ -764,9 +772,14 @@ public class BattlefieldPlacementService {
                 .filter(AmplifyEffect.class::isInstance).map(AmplifyEffect.class::cast)
                 .findFirst().orElse(null);
         if (amplify == null || !entersWithPrintedAbilities(gameData, request.controllerId(), permanent)) return false;
+        Set<UUID> notRevealable = new HashSet<>(List.of(
+                permanent.getCard().getId(), permanent.getOriginalCard().getId()));
+        if (!amplify.mayRevealCardsEnteringTogether()) {
+            notRevealable.addAll(PreEntryChoiceSupport.cardIdsEnteringTogether(gameData));
+        }
         List<UUID> validIds = gameQueryService.withEnteringPermanent(gameData, request.controllerId(), permanent,
                 () -> gameData.playerHands.getOrDefault(request.controllerId(), List.of()).stream()
-                        .filter(card -> !card.getId().equals(permanent.getCard().getId()))
+                        .filter(card -> !notRevealable.contains(card.getId()))
                         .filter(card -> predicateEvaluationService.matchesCardPredicate(
                                 card, amplify.filter(), permanent.getCard().getId(), gameData,
                                 request.controllerId(), null, null, null, permanent))

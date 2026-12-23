@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.effect.AmplifyEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -22,10 +20,7 @@ import java.util.List;
 public class DaruStinger extends Card {
 
     public DaruStinger() {
-        // Amplify 1 — This creature enters with a +1/+1 counter on it for each Soldier card
-        // revealed from your hand.
-        addStaticEffect(new AmplifyEffect(
-                1, new CardSubtypePredicate(CardSubtype.SOLDIER)));
+        addStaticEffect(AmplifyEffect.amplify(1));
 
         // {T}: This creature deals damage equal to the number of +1/+1 counters on it to target
         // attacking or blocking creature.

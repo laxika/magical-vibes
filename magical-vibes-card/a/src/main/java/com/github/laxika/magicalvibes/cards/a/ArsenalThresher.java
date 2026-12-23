@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class ArsenalThresher extends Card {
 
     public ArsenalThresher() {
-        addStaticEffect(new AmplifyEffect(1, new CardTypePredicate(CardType.ARTIFACT)));
+        addStaticEffect(new AmplifyEffect(1, new CardTypePredicate(CardType.ARTIFACT), true));
     }
 }
