@@ -38,8 +38,10 @@ import com.github.laxika.magicalvibes.cards.a.AngelsGrace;
 import com.github.laxika.magicalvibes.cards.a.ArkOfHunger;
 import com.github.laxika.magicalvibes.cards.a.AuriokReplica;
 import com.github.laxika.magicalvibes.cards.a.AweStrike;
+import com.github.laxika.magicalvibes.cards.b.BearWithSetsMechanic;
 import com.github.laxika.magicalvibes.cards.b.BlindFury;
 import com.github.laxika.magicalvibes.cards.b.BorneUponAWind;
+import com.github.laxika.magicalvibes.cards.c.CautiousSurvivor;
 import com.github.laxika.magicalvibes.cards.c.Comeuppance;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.d.DebtOfLoyalty;
@@ -52,6 +54,7 @@ import com.github.laxika.magicalvibes.cards.g.GildedLight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Inkshield;
 import com.github.laxika.magicalvibes.cards.i.IrencragFeat;
+import com.github.laxika.magicalvibes.cards.k.KarlachFuryOfAvernus;
 import com.github.laxika.magicalvibes.cards.k.KaylasMusicBox;
 import com.github.laxika.magicalvibes.cards.m.Microscope;
 import com.github.laxika.magicalvibes.cards.o.Overblaze;
@@ -91,6 +94,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -350,6 +354,108 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_OF_COMBAT);
         assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
         assertNextPhase(player2, TurnStep.END_STEP);
+    }
+
+    @Test
+    @CardUsed(CautiousSurvivor.class)
+    @DisplayName("Each player's second main phase is their own second one, not the second one anybody takes")
+    void secondMainPhaseIsCountedForEachPlayer() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.addToBattlefieldAndReturn(player1, new CautiousSurvivor()).tap();
+        Permanent secondPlayersSurvivor = harness.addToBattlefieldAndReturn(player2, new CautiousSurvivor());
+        beginPlayer1sFirstMainPhase();
+        secondPlayersSurvivor.tap();
+
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertThat(gd.stack).isEmpty();
+        passBothCombats();
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.stack).singleElement().extracting(StackEntry::getControllerId).isEqualTo(player1.getId());
+        gd.stack.clear();
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.stack).singleElement().extracting(StackEntry::getControllerId).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed(KarlachFuryOfAvernus.class)
+    @DisplayName("The combat of the player who comes second is the first combat phase of their turn, and an added one isn't")
+    void firstCombatPhaseIsCountedForEachPlayer() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        Permanent karlach = addCreatureReady(player2, new KarlachFuryOfAvernus());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        attackAlone(player2);
+        assertThat(gd.stack).hasSize(1);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> harness.passBothPriorities());
+        assertThat(karlach.isTapped()).isFalse();
+
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        attackAlone(player2);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(BearWithSetsMechanic.class)
+    @DisplayName("Aggressive adds a combat after the first combat of the player who comes second, and only that one")
+    void aggressiveAddsACombatForTheSecondPlayer() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        addCreatureReady(player2, new BearWithSetsMechanic());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        passBothCombats();
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+    }
+
+    @Test
+    @DisplayName("Before the first combat of the player who comes second, it is still before attackers are declared")
+    void beforeFirstCombatIsJudgedForEachPlayer() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
+        assertThat(gd.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS)).isTrue();
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertThat(gd.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS)).isTrue();
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS)).isFalse();
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(gd.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS)).isTrue();
+    }
+
+    /** Player1's first main phase begins as phases do, after player2's beginning phase. */
+    private void beginPlayer1sFirstMainPhase() {
+        PhaseFixtures.setMainPhasesBegun(gd, 0);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        assertNextPhase(player2, TurnStep.UNTAP);
+        harness.forceStep(TurnStep.DRAW);
+        assertNextPhase(player1, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    private void passBothCombats() {
+        for (Player player : List.of(player1, player2)) {
+            assertNextPhase(player, TurnStep.BEGINNING_OF_COMBAT);
+            harness.forceStep(TurnStep.END_OF_COMBAT);
+        }
+    }
+
+    /** The only permanent of {@code player} attacks as the declare attackers step follows. */
+    private void attackAlone(Player player) {
+        assertNextPhase(player, TurnStep.DECLARE_ATTACKERS);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player, List.of(0)));
     }
 
     private void castWorldAtWar(Player player) {

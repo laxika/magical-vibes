@@ -145,7 +145,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.forceActivePlayer(player1);
-        gd.mainPhasesBegunThisTurn = 1;
+        PhaseFixtures.setMainPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).hasSize(1);
@@ -165,7 +165,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.forceActivePlayer(player1);
-        gd.mainPhasesBegunThisTurn = 1;
+        PhaseFixtures.setMainPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
@@ -183,7 +183,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     private void advanceToPostcombatMain(Player activePlayer) {
         harness.setHand(activePlayer, List.of());
         harness.forceActivePlayer(activePlayer);
-        gd.mainPhasesBegunThisTurn = 1;
+        PhaseFixtures.setMainPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
         resolveAllTriggers();

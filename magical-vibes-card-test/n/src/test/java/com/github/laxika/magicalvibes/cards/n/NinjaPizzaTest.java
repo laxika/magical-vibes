@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,7 @@ class NinjaPizzaTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
-        harness.inMutationScope(() -> gd.mainPhasesBegunThisTurn = 0);
+        harness.inMutationScope(() -> PhaseFixtures.setMainPhasesBegun(gd, 0));
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
@@ -154,6 +155,7 @@ class NinjaPizzaTest extends BaseCardTest {
 
     private void advanceToPostcombatMain(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
+        PhaseFixtures.setMainPhasesBegun(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);

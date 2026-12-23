@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -227,7 +228,7 @@ class WaryZoneGuardTest extends BaseCardTest {
     @DisplayName("Survival doesn't trigger in a later main phase of the same turn")
     void survivalDoesNotTriggerDuringLaterMainPhaseOfSameTurn() {
         Permanent guard = harness.enterBattlefieldAndReturn(player1, new WaryZoneGuard());
-        gd.mainPhasesBegunThisTurn = 2;
+        PhaseFixtures.setMainPhasesBegun(gd, 2);
 
         advanceToPostcombatMain(player1);
 

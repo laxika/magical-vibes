@@ -153,7 +153,7 @@ public class TurnProgressionService {
             next = TurnStep.END_OF_COMBAT;
         } else if (gameData.upcomingPhases.endsWith(gameData.currentStep)) {
             if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                    && gameData.combatPhasesThisTurn == 1
+                    && gameData.isFirstCombatPhase()
                     && controlsAggressiveCreature(gameData, gameData.activePlayerId)) {
                 gameData.addPhasesAfterThisPhase(List.of(UpcomingPhase.aggressiveCombat()));
             }
@@ -363,7 +363,7 @@ public class TurnProgressionService {
 
     private void beginCombatPhase(GameData gameData) {
         gameData.playersAttackedThisCombat.clear();
-        gameData.combatPhasesThisTurn++;
+        gameData.countCombatPhase();
         gameData.declareBlockersStepThisCombat = false;
         gameData.cardsPutIntoGraveyardThisCombat.clear();
         gameData.declaredAttackerIdsThisCombat.clear();

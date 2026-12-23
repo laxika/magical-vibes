@@ -485,8 +485,8 @@ public class StepTriggerService {
      * @param gameData the current game state to modify
      */
     public void handlePrecombatMainTriggers(GameData gameData) {
-        gameData.mainPhasesBegunThisTurn++;
-        if (gameData.mainPhasesBegunThisTurn == 2) {
+        gameData.countMainPhase();
+        if (gameData.isSecondMainPhase()) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);
         }
         handleRadCounterTrigger(gameData);
@@ -528,9 +528,9 @@ public class StepTriggerService {
      * @param gameData the current game state to modify
      */
     public void handlePostcombatMainTriggers(GameData gameData) {
-        gameData.mainPhasesBegunThisTurn++;
+        gameData.countMainPhase();
         beginStep(gameData, StepTrigger.Moment.POSTCOMBAT_MAIN_PHASE);
-        if (gameData.mainPhasesBegunThisTurn == 2) {
+        if (gameData.isSecondMainPhase()) {
             beginStep(gameData, StepTrigger.Moment.SECOND_MAIN_PHASE);
         }
         beginNextStepTriggerChoice(gameData);

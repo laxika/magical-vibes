@@ -8,10 +8,19 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Adds phases to the current turn as an effect does, and reads the added phases still to come. */
+/**
+ * Adds phases to the current turn as an effect does, reads the added phases still to come, and sets how many main phases
+ * the turn has had.
+ */
 public final class PhaseFixtures {
 
     private PhaseFixtures() {
+    }
+
+    /** Makes it a turn in which {@code count} main phases have begun, all of them the active player's. */
+    public static void setMainPhasesBegun(GameData gameData, int count) {
+        gameData.mainPhasesBegunByPlayerThisTurn.clear();
+        gameData.mainPhasesBegunThisTurn = count;
     }
 
     /** Adds {@code count} combat phases after the current phase, with no main phase between them. */

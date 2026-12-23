@@ -237,8 +237,10 @@ public class GameData {
     public UUID untapPhasingAppliedPlayerId;
     public int turnNumber;
 
-    /** Counts main phases that have begun during the current turn. */
+    /** Counts main phases that have begun during the current turn, whoever's they are ({@link #isSecondMainPhase}). */
     public int mainPhasesBegunThisTurn;
+    /** How many of {@link #mainPhasesBegunThisTurn} each player took as the active player. */
+    public final Map<UUID, Integer> mainPhasesBegunByPlayerThisTurn = new ConcurrentHashMap<>();
     /** Greatest number of distinct spell or ability sources simultaneously on the stack this turn. */
     private int greatestStackSourceCountThisTurn;
     /** Whether the turn currently in progress was taken from the extra-turn queue. */
@@ -1251,14 +1253,16 @@ public class GameData {
     public final UpcomingPhases upcomingPhases = new UpcomingPhases();
     /** Original active player while an additional combat is being conducted for another controller. */
     public UUID additionalCombatReturnActivePlayerId;
-    /** How many combat phases have begun this turn (1 during the first combat phase). Reset at the
-     *  start of each turn and incremented on entering BEGINNING_OF_COMBAT; read by FirstCombatPhase. */
+    /** How many combat phases have begun this turn, whoever's they are: the running number by which effects wait for
+     *  one of them. Reset at the start of each turn. "First combat phase" is {@link #isFirstCombatPhase}. */
     public int combatPhasesThisTurn;
+    /** How many of {@link #combatPhasesThisTurn} each player took as the active player. */
+    public final Map<UUID, Integer> combatPhasesByPlayerThisTurn = new ConcurrentHashMap<>();
     /**
-     * The furthest step of a combat phase this turn has reached, a skipped one counting as passed; {@code null} before
-     * the first combat phase. Read by {@link #isBeforeFirstCombats}.
+     * The furthest step each player's own combat phases have reached this turn, a skipped one counting as passed; no
+     * entry before a player's first combat phase. Read by {@link #isBeforeFirstCombats}.
      */
-    public TurnStep furthestCombatStepThisTurn;
+    public final Map<UUID, TurnStep> furthestCombatStepThisTurn = new ConcurrentHashMap<>();
     /**
      * Permanents tapped by mana abilities their controller activated while declaring attackers or blockers. A player
      * makes the mana for what a declaration costs only after choosing the creatures (CR 508.1i, 509.1e), but the mana is
@@ -1285,9 +1289,45 @@ public class GameData {
 
     /** Records that the turn has reached combat step {@code step} or, when that combat phase is skipped, passed it. */
     public void reachCombatStep(TurnStep step) {
-        if (furthestCombatStepThisTurn == null || furthestCombatStepThisTurn.ordinal() < step.ordinal()) {
-            furthestCombatStepThisTurn = step;
-        }
+        furthestCombatStepThisTurn.merge(phasePlayerId(), step,
+                (reached, next) -> reached.ordinal() < next.ordinal() ? next : reached);
+    }
+
+    /**
+     * The player whose phase this is. While players take their phases sequentially (Runed Terror) it is that player's
+     * turn, so the turn's "first" or "second" phase of a kind is counted among that player's phases alone.
+     */
+    private UUID phasePlayerId() {
+        return upcomingPhases.currentPlayerId(activePlayerId);
+    }
+
+    /** Counts the combat phase that begins now. */
+    public void countCombatPhase() {
+        combatPhasesThisTurn++;
+        combatPhasesByPlayerThisTurn.merge(phasePlayerId(), 1, Integer::sum);
+    }
+
+    /** Counts the main phase that begins now. */
+    public void countMainPhase() {
+        mainPhasesBegunThisTurn++;
+        mainPhasesBegunByPlayerThisTurn.merge(phasePlayerId(), 1, Integer::sum);
+    }
+
+    /** Whether the latest combat phase of the player whose turn it is was the first one of that turn. */
+    public boolean isFirstCombatPhase() {
+        return ownPhases(combatPhasesThisTurn, combatPhasesByPlayerThisTurn) == 1;
+    }
+
+    /** Whether the latest main phase of the player whose turn it is was the second one of that turn. */
+    public boolean isSecondMainPhase() {
+        return ownPhases(mainPhasesBegunThisTurn, mainPhasesBegunByPlayerThisTurn) == 2;
+    }
+
+    /** {@code begun} phases without those the players other than the one whose phase this is took. */
+    private int ownPhases(int begun, Map<UUID, Integer> begunByPlayer) {
+        UUID playerId = phasePlayerId();
+        return begun - begunByPlayer.entrySet().stream().filter(entry -> !entry.getKey().equals(playerId))
+                .mapToInt(Map.Entry::getValue).sum();
     }
 
     /**
@@ -1296,8 +1336,10 @@ public class GameData {
      * or the combat phase was skipped, nor in a step that comes later in the turn, whatever its kind (CR 506.8e).
      */
     public boolean isBeforeFirstCombats(TurnStep step) {
-        return currentStep.ordinal() < step.ordinal() && combatPhasesThisTurn <= 1
-                && (furthestCombatStepThisTurn == null || furthestCombatStepThisTurn.ordinal() < step.ordinal());
+        TurnStep reached = furthestCombatStepThisTurn.get(phasePlayerId());
+        return currentStep.ordinal() < step.ordinal()
+                && ownPhases(combatPhasesThisTurn, combatPhasesByPlayerThisTurn) <= 1
+                && (reached == null || reached.ordinal() < step.ordinal());
     }
 
     /**
@@ -7830,6 +7872,7 @@ public class GameData {
     public void beginTurnRecords() {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
         mainPhasesBegunThisTurn = 0;
+        mainPhasesBegunByPlayerThisTurn.clear();
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
@@ -7863,7 +7906,8 @@ public class GameData {
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
         combatPhasesThisTurn = 0;
-        furthestCombatStepThisTurn = null;
+        combatPhasesByPlayerThisTurn.clear();
+        furthestCombatStepThisTurn.clear();
         declareBlockersStepThisCombat = false;
         clearDeclarationMana();
         endStepsThisTurn = 0;
@@ -10362,6 +10406,7 @@ public class GameData {
         copy.untapPhasingAppliedPlayerId = this.untapPhasingAppliedPlayerId;
         copy.turnNumber = this.turnNumber;
         copy.mainPhasesBegunThisTurn = this.mainPhasesBegunThisTurn;
+        copy.mainPhasesBegunByPlayerThisTurn.putAll(this.mainPhasesBegunByPlayerThisTurn);
         copy.greatestStackSourceCountThisTurn = this.greatestStackSourceCountThisTurn;
         copy.greatestManaValueNotedForPermanentThisTurn.putAll(
                 this.greatestManaValueNotedForPermanentThisTurn);
@@ -10529,7 +10574,8 @@ public class GameData {
         copy.upcomingPhases.copyFrom(this.upcomingPhases);
         copy.additionalCombatReturnActivePlayerId = this.additionalCombatReturnActivePlayerId;
         copy.combatPhasesThisTurn = this.combatPhasesThisTurn;
-        copy.furthestCombatStepThisTurn = this.furthestCombatStepThisTurn;
+        copy.combatPhasesByPlayerThisTurn.putAll(this.combatPhasesByPlayerThisTurn);
+        copy.furthestCombatStepThisTurn.putAll(this.furthestCombatStepThisTurn);
         copy.declareBlockersStepThisCombat = this.declareBlockersStepThisCombat;
         copy.tappedForManaDuringDeclaration.addAll(this.tappedForManaDuringDeclaration);
         copy.declarationCostsMana = this.declarationCostsMana;

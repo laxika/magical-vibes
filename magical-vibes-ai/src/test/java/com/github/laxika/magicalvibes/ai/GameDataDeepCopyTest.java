@@ -2584,8 +2584,30 @@ class GameDataDeepCopyTest {
         gd.declareBlockersStepThisCombat = true;
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.furthestCombatStepThisTurn).isEqualTo(TurnStep.DECLARE_BLOCKERS);
+        assertThat(copy.furthestCombatStepThisTurn).containsValue(TurnStep.DECLARE_BLOCKERS);
         assertThat(copy.declareBlockersStepThisCombat).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps which phases of the turn each player took independently")
+    void deepCopyKeepsPhasesOfEachPlayer() {
+        gd.activePlayerId = player1.getId();
+        gd.countMainPhase();
+        gd.countCombatPhase();
+        gd.activePlayerId = player2.getId();
+        gd.countMainPhase();
+        gd.countMainPhase();
+        gd.countCombatPhase();
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.isFirstCombatPhase()).isTrue();
+        assertThat(copy.isSecondMainPhase()).isTrue();
+        copy.countMainPhase();
+        copy.countCombatPhase();
+
+        assertThat(copy.isFirstCombatPhase()).isFalse();
+        assertThat(gd.isFirstCombatPhase()).isTrue();
+        assertThat(gd.isSecondMainPhase()).isTrue();
     }
 
     @Test

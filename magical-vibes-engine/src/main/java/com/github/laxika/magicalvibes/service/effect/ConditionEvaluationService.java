@@ -1422,7 +1422,7 @@ public class ConditionEvaluationService {
                             && ctx.controllerId() != null
                             && ctx.controllerId().equals(gameData.activePlayerId);
             case FirstCombatPhase ignored ->
-                    gameData.combatPhasesThisTurn == 1;
+                    gameData.isFirstCombatPhase();
             case ExactlyAttackers c ->
                     ctx.xValue() == c.attackerCount();
             case MinimumAttackers c ->

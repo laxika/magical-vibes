@@ -162,6 +162,11 @@ When a phase ends or is skipped while Runed Terror's effect is active, `GameData
 Owner: `TurnProgressionService.enterNextPhase`, `GameData.takePhasesSequentially` / `stopTakingPhasesSequentially`, `UpcomingPhases`.
 Why: a fixed order beside the list ignored skipped phases and gave added ones to the wrong player.
 
+### "First" and "second" phases are counted for the player whose phase it is
+The turn is that of the player taking the phase, so "first combat phase", "second main phase" and "before attackers are declared" ask `GameData.isFirstCombatPhase`, `isSecondMainPhase` and `isBeforeFirstCombats`. `combatPhasesThisTurn` runs on over all players and only says which combat phase a waiting effect belongs to.
+Owner: `GameData.countCombatPhase` / `countMainPhase` / `reachCombatStep`.
+Why: read as the running number, the player who comes second has no first combat phase.
+
 ### A partly used shield keeps its place
 Using part of a shield ("prevent the next 3 damage") replaces its floating effect with a reduced copy through `GameData.reduceShield` (`replaceFloatingEffect`), keeping its place and timestamp; several "can't go below" floors (`DamageLifeFloorEffect` floated on a player) are separate floating effects and the strongest applies.
 Owner: `GameData`, `GameQueryService`.

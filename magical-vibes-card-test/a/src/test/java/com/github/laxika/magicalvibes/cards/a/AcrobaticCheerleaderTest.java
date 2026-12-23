@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -188,7 +189,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
     /** Moves to a postcombat main phase of {@code activePlayer} that follows {@code mainPhasesBegun} main phases. */
     private void advanceToPostcombatMain(Player activePlayer, int mainPhasesBegun) {
         harness.forceActivePlayer(activePlayer);
-        gd.mainPhasesBegunThisTurn = mainPhasesBegun;
+        PhaseFixtures.setMainPhasesBegun(gd, mainPhasesBegun);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);

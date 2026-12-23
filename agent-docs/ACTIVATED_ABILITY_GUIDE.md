@@ -42,8 +42,8 @@ Quick reference for building `ActivatedAbility` instances. Covers all constructo
 | `ONLY_WHILE_ATTACKING` | Activate only if this creature is attacking (checks `permanent.isAttacking()`) |
 | `ONLY_WHILE_ATTACKING_OR_BLOCKING` | Activate only if this creature is attacking or blocking (checks `permanent.isAttacking() \|\| permanent.isBlocking()`). Sawback Manticore |
 | `ONLY_BEFORE_ATTACKERS_DECLARED` | Activate only during your turn, before attackers are declared (active player + step before `DECLARE_ATTACKERS`). Stern Marshal |
-| `BEFORE_ATTACKERS_DECLARED` | Activate only before attackers are declared (any player's turn). Also requires `combatPhasesThisTurn <= 1` so a turn with multiple combats only allows activation before the first declare-attackers step. Norritt |
-| `BEFORE_BLOCKERS_DECLARED` | Activate only before blockers are declared (any player's turn). Steps before `DECLARE_BLOCKERS`, plus `combatPhasesThisTurn <= 1` so a turn with multiple combats only allows activation before the first declare-blockers step. Acidic Dagger |
+| `BEFORE_ATTACKERS_DECLARED` | Activate only before attackers are declared (any player's turn). Read with `GameData.isBeforeFirstCombats`, so a turn with multiple combats only allows activation before the first declare-attackers step. Norritt |
+| `BEFORE_BLOCKERS_DECLARED` | Activate only before blockers are declared (any player's turn). Read with `GameData.isBeforeFirstCombats`, so a turn with multiple combats only allows activation before the first declare-blockers step. Acidic Dagger |
 | `BEFORE_COMBAT_DAMAGE` | Activate only before the combat damage step (any player's turn). Uses `GameData.isBeforeFirstCombats(COMBAT_DAMAGE)`. Angus Mackenzie |
 | `ONLY_BEFORE_END_OF_COMBAT` | Activate only during a step that precedes the end of combat step, on any player's turn (`gameData.currentStep.isBeforeEndOfCombat()`). Dwarven Sea Clan |
 | `ONLY_DURING_COMBAT` | Activate only during the combat phase (checks `gameData.currentStep.isCombatPhase()`). Jade Statue |
