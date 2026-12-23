@@ -1254,6 +1254,8 @@ public class GameService {
     private void finishTurningFaceUp(GameData gameData, Permanent permanent, UUID controllerId,
                                      Integer xValue, boolean autoPass, boolean paidTurnFaceUpCost) {
         permanent.turnFaceUp();
+        // An effect that turns up a creature that "has not been turned face up" is over for it (Illusionary Mask).
+        permanent.setTurnsFaceUpOnDamageOrTap(false);
         List<TurnFaceUpReplacementEffect> replacements = permanent.getCard()
                 .getStaticEffects().stream()
                 .filter(TurnFaceUpReplacementEffect.class::isInstance)

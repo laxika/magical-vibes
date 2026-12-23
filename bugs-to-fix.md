@@ -12669,30 +12669,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 602. Illusionary Mask's effect still turns a creature face up after it has already been turned face up once and then turned face down again
-
-**Found:** 2026-12-23, card review of ONS 70 (Backslide).
-
-Illusionary Mask says "If the creature that spell becomes as it resolves has not been turned face up and would assign or
-deal damage, be dealt damage, or become tapped, instead it's turned face up". Once the creature has been turned face up,
-the effect no longer applies to it. A Daru Healer cast face down with the Mask, turned face up for its morph cost and
-then turned face down by Backslide should stay face down when it attacks and becomes tapped.
-
-The engine turns it face up. StackResolutionService sets Permanent.turnsFaceUpOnDamageOrTap when the spell resolves, and
-nothing clears it afterwards. Permanent.turnFaceUp resets the other face-down state but leaves this flag set, and
-Permanent.setFaceDown doesn't reset it either. Permanent.tap, Permanent.turnFaceUpAsDealtDamage, DamageSupport and
-CombatDamageService then check only that the permanent is face down and has the flag. The controller gets the creature
-turned face up for free, and its hidden identity is revealed.
-
-The likely fix is to clear the flag once the permanent has really been turned face up. The automatic turn-up can be put
-back when the permanent can't be turned face up, through pendingAutomaticTurnFaceUp in RulesEventPipeline,
-StateBasedActionService and SpellCastingService, so the flag must survive or be restored in that case.
-
-The failing test is BackslideTest, "A creature cast with Illusionary Mask that was turned face up once stays face down
-when it becomes tapped after Backslide". It has not been run; the failure is expected from reading the code.
-
----
-
 ## 603. A split card granted flashback at its mana cost is always charged its first half's mana cost, even when the second half is cast
 
 **Found:** 2026-12-23, card review of 2X2 103 (Backdraft Hellkite).

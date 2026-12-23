@@ -63,6 +63,8 @@ public class TurnFaceUpCopyService {
             return;
         }
         permanent.turnFaceUp();
+        // An effect that turns up a creature that "has not been turned face up" is over for it (Illusionary Mask).
+        permanent.setTurnsFaceUpOnDamageOrTap(false);
         applyTurnFaceUpReplacements(gameData, controllerId, permanent, false);
         if (prepareChoice(gameData, permanent, controllerId, false)) {
             return;
