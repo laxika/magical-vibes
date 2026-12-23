@@ -28,7 +28,7 @@ public class AlexiosDeimosOfKosmos extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.ANY), SequenceEffect.of(
                 TargetPlayerGainsControlOfSourceCreatureEffect.triggeringPlayer(),
                 new UntapPermanentsEffect(Subjects.source()),
-                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
+                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE).placedByTriggeringPlayer(),
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.source())
         ));
     }

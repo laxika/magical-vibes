@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -392,8 +393,8 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The player who puts the counters on {@code target}: the effect's controller, or the permanent's controller when
-     * each controller puts them on their own permanents.
+     * The player who puts the counters on {@code target}: the effect's controller, the permanent's controller when
+     * each controller puts them on their own permanents, or the player the trigger event was about.
      */
     private UUID placerOf(GameData gameData, StackEntry entry, PutCountersEffect e,
                           Permanent target) {
@@ -401,6 +402,11 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
             if (controllerId != null) {
                 return controllerId;
+            }
+        } else if (e.placer() == PutCountersEffect.Placer.TRIGGERING_PLAYER) {
+            UUID playerId = subjectResolutionService.player(gameData, entry, e, Subjects.triggeringPlayer());
+            if (playerId != null) {
+                return playerId;
             }
         }
         return entry.getControllerId();

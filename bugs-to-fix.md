@@ -4709,32 +4709,6 @@ creature and has no power". It has not been run yet.
 
 ---
 
-## 197. Alexios, Deimos of Kosmos's upkeep counter is put by the ability's controller instead of by the player whose upkeep it is
-
-**Found:** 2026-12-22, card review of ACR 33 (Alexios, Deimos of Kosmos).
-
-Alexios, Deimos of Kosmos says "At the beginning of each player's upkeep, that player gains control of Alexios, untaps
-it, and puts a +1/+1 counter on it." The player whose upkeep it is puts the counter, even though the ability is
-controlled by the player who controlled Alexios when it triggered (CR 109.5). Effects that ask who puts counters must
-see that player. If the player whose upkeep it is controls Vorinclex, Monstrous Raider, Alexios must get two counters.
-If their opponent controls Vorinclex instead, it must get none.
-
-The card class AlexiosDeimosOfKosmos uses PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE), whose placer is
-Placer.CONTROLLER. PutCountersEffectHandler.placerOf therefore returns the stack entry's controller, who is Alexios's
-previous controller whenever control changes. Vorinclex on the side of the player whose upkeep it is sees an opponent
-putting one counter and halves it to zero. Vorinclex on the previous controller's side doubles the counter instead of
-halving it. Triggers that watch for "you put one or more counters" also credit the wrong player.
-
-The likely fix is to add .placedByEachController() to the counter effect in AlexiosDeimosOfKosmos. The player whose
-upkeep it is already controls Alexios when that step resolves, so the permanent's controller is the right placer. If the
-control change can't happen because Alexios can't be controlled by other players, the placer would still have to be the
-player whose upkeep it is, which needs a placer that names the trigger's player.
-
-The failing test is AlexiosDeimosOfKosmosTest, "The player whose upkeep it is puts the counter, so their Vorinclex
-doubles it".
-
----
-
 ## 198. Alex Wilder, Runaway boosts a creature that an opponent cast when it enters under Alex's controller's control
 
 **Found:** 2026-12-22, card review of MSC 677 (Alex Wilder, Runaway).

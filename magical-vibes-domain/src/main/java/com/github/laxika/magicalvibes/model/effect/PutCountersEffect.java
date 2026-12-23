@@ -87,6 +87,11 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
          */
         EACH_CONTROLLER,
         /**
+         * The player the trigger event was about ("at the beginning of each player's upkeep, that player ... puts a
+         * +1/+1 counter on it").
+         */
+        TRIGGERING_PLAYER,
+        /**
          * Each player who chose in the resolution's choice step, on what they chose, one placement per choice ("each
          * player chooses a nonland permanent and puts a doom counter on it": a permanent two players chose gets a
          * placement from each).
@@ -366,6 +371,11 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public PutCountersEffect placedByEachController() {
         return withPlacer(Placer.EACH_CONTROLLER);
+    }
+
+    /** This effect with the player the trigger event was about ("that player") putting the counters. */
+    public PutCountersEffect placedByTriggeringPlayer() {
+        return withPlacer(Placer.TRIGGERING_PLAYER);
     }
 
     /**
