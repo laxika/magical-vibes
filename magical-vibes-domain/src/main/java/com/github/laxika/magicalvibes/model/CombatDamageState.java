@@ -34,6 +34,9 @@ public class CombatDamageState {
     /** Times each controller still has to proliferate for proliferatelink damage dealt in this event. */
     public final Map<UUID, Integer> pendingProliferateLinks = new java.util.LinkedHashMap<>();
 
+    /** The life each player gains from lifelink for the damage of the step being dealt, not yet gained. */
+    public final Map<UUID, Integer> lifelinkGains = new HashMap<>();
+
     public int damageToDefendingPlayer;
     public int poisonDamageToDefendingPlayer;
     public int unpreventableDamageToDefendingPlayer;

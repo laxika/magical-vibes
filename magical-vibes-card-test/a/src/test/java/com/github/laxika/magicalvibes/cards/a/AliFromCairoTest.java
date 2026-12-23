@@ -85,6 +85,24 @@ class AliFromCairoTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When combat damage is too much even with the life gained from lifelink, the life total ends at 1")
+    void simultaneousLifelinkDoesNotRaiseTheFloor() {
+        addCreatureReady(player1, new AliFromCairo());
+        addCreatureReady(player1, new AjanisSunstriker());
+        harness.setLife(player1, 1);
+        addCreatureReady(player2, new HillGiant()).setAttacking(true);
+        addCreatureReady(player2, new HillGiant()).setAttacking(true);
+
+        prepareDeclareBlockers(player2);
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(1, 0)));
+        resolveCombat(player2);
+
+        // 1 - 3 + 2 = 0 is less than 1, so the damage reduces the life total to 1 instead.
+        harness.assertLife(player1, 1);
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    @Test
     @DisplayName("Combat damage whose life loss is doubled can't reduce its controller's life total below 1")
     void doubledCombatLifeLossCannotReduceLifeBelowOne() {
         harness.addToBattlefield(player1, new AliFromCairo());

@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DamageLifeLoss;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -623,6 +624,8 @@ public class CombatDamageService {
             }
         }
 
+        state.lifelinkGains.clear();
+        state.lifelinkGains.putAll(expectedLifelinkGains(gameData, state.combatDamageDealt, lifelinkDealers));
         applyDamageToEachPlayer(gameData, state, defenderId);
         Map<UUID, Set<Permanent>> damagedPlayerSources = new LinkedHashMap<>();
         state.redirectedCombatDamageToPlayers.forEach((playerId, damageBySource) ->
@@ -1575,6 +1578,24 @@ public class CombatDamageService {
     }
 
     /**
+     * The life each player will gain from lifelink ({@link #processLifelink}) for the damage of this step, all of it
+     * part of the event in which they also lose life (CR 510.2, 120.4d).
+     */
+    private Map<UUID, Integer> expectedLifelinkGains(GameData gameData, Map<Permanent, Integer> combatDamageDealt,
+                                                     Set<Permanent> lifelinkDealers) {
+        Map<UUID, Integer> gains = new HashMap<>();
+        combatDamageDealt.forEach((creature, damage) -> {
+            UUID controllerId = damage > 0 && lifelinkDealers.contains(creature)
+                    ? gameData.findControllerOf(creature) : null;
+            if (controllerId != null) {
+                gains.merge(controllerId, lifeSupport.expectedLifeGain(gameData, controllerId, damage),
+                        SaturatingMath::add);
+            }
+        });
+        return gains;
+    }
+
+    /**
      * Gains life for each creature of {@code lifelinkDealers} once, for all the combat damage it dealt in this
      * damage step ({@code combatDamageDealt} holds each creature's sum), so its controller's "whenever you gain
      * life" abilities see one life gain per lifelink creature.
@@ -1826,6 +1847,7 @@ public class CombatDamageService {
             recipientState.unpreventableDamageToDefendingPlayer =
                     state.unpreventableDamageToPlayers.getOrDefault(recipientId, 0);
             recipientState.defenderDamageAsInfect = damageAsInfect.get(recipientId);
+            recipientState.lifelinkGains.putAll(state.lifelinkGains);
             recipientState.combatDamageDealerControllers.putAll(state.combatDamageDealerControllers);
             state.combatDamageDealtToPlayer.forEach((source, amount) -> {
                 if (recipientId.equals(state.combatDamagePlayerRecipients.getOrDefault(source, defaultDefenderId))) {
@@ -1861,7 +1883,8 @@ public class CombatDamageService {
             state.damageToDefendingPlayer = 0;
         }
         if (state.damageToDefendingPlayer > 0) {
-            loseLifeToCombatDamage(gameData, defenderId, state.damageToDefendingPlayer);
+            loseLifeToCombatDamage(gameData, defenderId, state.damageToDefendingPlayer,
+                    state.lifelinkGains.getOrDefault(defenderId, 0));
         }
         damageSupport.finishLifeLossDeparture(gameData, defenderId);
 
@@ -1896,9 +1919,10 @@ public class CombatDamageService {
     /**
      * The loss of life {@code damage} combat damage causes {@code playerId} (CR 120.3a), redirected damage included:
      * none while damage doesn't cause them to lose life or their life total can't change, and otherwise with the
-     * life-loss replacements, life floor and multipliers applied.
+     * life-loss replacements, multipliers and life floor applied. The floor takes the life {@code lifelinkGain} the
+     * player still gains from the same damage into account.
      */
-    private void loseLifeToCombatDamage(GameData gameData, UUID playerId, int damage) {
+    private void loseLifeToCombatDamage(GameData gameData, UUID playerId, int damage, int lifelinkGain) {
         if (gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)
                 && lifeSupport.replaceLifeLossWithShield(gameData, playerId)) {
@@ -1907,17 +1931,7 @@ public class CombatDamageService {
         } else if (gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && !gameQueryService.damageDoesNotCauseLifeLoss(gameData, playerId)) {
             int currentLife = gameData.getLife(playerId);
-            int lifeAfterDamage = SaturatingMath.subtract(currentLife, damage);
-            // Worship / Elderscale Wurm: combat damage can't reduce the player's life total past an
-            // active floor. The full damage is still dealt; only the life reduction is capped.
-            // 0 means no active floor — do not clamp (life may go negative).
-            int lifeFloor = gameQueryService.damageLifeFloor(gameData, playerId, currentLife);
-            if (lifeFloor > 0 && lifeAfterDamage < lifeFloor) {
-                lifeAfterDamage = lifeFloor;
-            }
-            int lifeLoss = SaturatingMath.multiply(SaturatingMath.subtract(currentLife, lifeAfterDamage),
-                    gameQueryService.opponentLifeLossMultiplier(gameData, playerId));
-            int newLife = SaturatingMath.subtract(currentLife, lifeLoss);
+            int newLife = DamageLifeLoss.lifeAfterDamage(gameQueryService, gameData, playerId, damage, lifelinkGain);
             gameData.playerLifeTotals.put(playerId, newLife);
             int lifeLost = currentLife - newLife;
             String logEntry = gameData.playerIdToName.get(playerId) + " takes " + damage + " combat damage.";
@@ -2111,7 +2125,7 @@ public class CombatDamageService {
             }
         }
         if (lifeLosingDamage > 0) {
-            loseLifeToCombatDamage(gameData, event.recipientPlayerId(), lifeLosingDamage);
+            loseLifeToCombatDamage(gameData, event.recipientPlayerId(), lifeLosingDamage, 0);
         }
         if (!event.toPermanent()) {
             damageSupport.finishLifeLossDeparture(gameData, event.recipientPlayerId());

@@ -1831,17 +1831,9 @@ public class DamageSupport {
                     playerName + " takes " + effectiveDamage + " damage from ", source, "."));
         } else {
             int currentLife = gameData.getLife(playerId);
-            int lifeAfterDamage = SaturatingMath.subtract(currentLife, SaturatingMath.multiply(effectiveDamage,
-                    gameQueryService.opponentLifeLossMultiplier(gameData, playerId)));
-            // Worship / Elderscale Wurm: damage can't reduce the player's life total past an active floor.
-            // The full damage is still dealt (lifelink/damage triggers see the full amount); only the life
-            // total reduction is capped.
-            // 0 means no active floor — do not clamp (life may go negative).
-            int lifeFloor = gameQueryService.damageLifeFloor(gameData, playerId, currentLife);
-            if (lifeFloor > 0 && lifeAfterDamage < lifeFloor) {
-                lifeAfterDamage = lifeFloor;
-            }
-            int newLife = lifeAfterDamage;
+            // The full damage is still dealt (lifelink/damage triggers see the full amount); a life floor only caps the
+            // life total reduction.
+            int newLife = DamageLifeLoss.lifeAfterDamage(gameQueryService, gameData, playerId, effectiveDamage, 0);
             gameData.playerLifeTotals.put(playerId, newLife);
             int lifeLost = currentLife - newLife;
 
