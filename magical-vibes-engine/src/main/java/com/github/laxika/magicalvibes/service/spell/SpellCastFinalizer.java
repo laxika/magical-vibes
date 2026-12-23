@@ -208,15 +208,16 @@ public class SpellCastFinalizer {
             castEntry.setControlledModifiedCreatureAsCast(controlsModifiedCreature(gameData, playerId));
             castEntry.setControlledFaerieAsCast(controlsCreatureOfSubtype(gameData, playerId, CardSubtype.FAERIE));
         }
+        boolean castFaceDown = castEntry != null && castEntry.isCastFaceDown();
         if (commandCast) {
-            spellEvents.cast(gameData, castCharacteristics, playerId, Zone.COMMAND, null, false);
+            spellEvents.cast(gameData, castCharacteristics, playerId, Zone.COMMAND, null, castFaceDown);
         } else {
             ExiledCardEntry recordedExile = gameData.castFromExileEntries.remove(
                     castEntry != null && castEntry.getPhysicalCard() != null
                             ? castEntry.getPhysicalCard().getId() : card.getId());
             spellEvents.cast(gameData, castCharacteristics, playerId, castZone,
                     cast.exiledFrom() != null ? cast.exiledFrom() : recordedExile,
-                    castEntry != null && castEntry.isCastFaceDown());
+                    castFaceDown);
         }
         if (castEntry != null) {
             targetTriggers.checkCastSpellTargetTriggers(gameData, castEntry);

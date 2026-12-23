@@ -239,6 +239,17 @@ class SpellCastFinalizerTest {
         }
 
         @Test
+        @DisplayName("A commander cast face down from the command zone is cast as a face-down spell")
+        void commandZoneFaceDownCastIsFaceDown() {
+            StackEntry entry = spellOnStack(player1Id);
+            entry.setCastFaceDown(true);
+
+            finalizer.becomesCast(gd, entry, Zone.COMMAND);
+
+            verify(spellEvents).cast(eq(gd), any(), eq(player1Id), eq(Zone.COMMAND), isNull(), eq(true));
+        }
+
+        @Test
         @DisplayName("A spell cast from the hand pays no commander tax")
         void handCastPaysNoCommanderTax() {
             StackEntry entry = spellOnStack(player1Id);
