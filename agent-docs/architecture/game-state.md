@@ -20,7 +20,7 @@ Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `Up
 Why: a counter per kind of added phase let one combat use up two of them, or lost the main phase between them.
 
 ### Another cleanup step follows one in which players get priority (CR 514.3a)
-A cleanup step in which a state-based action is performed or an ability is put on the stack gives players priority; when they have passed, another cleanup step begins, with its own hand-size discard and end of "until end of turn" effects.
+A cleanup step in which a state-based action is performed or an ability is put on the stack gives players priority; when they have passed, another cleanup step begins, with its own hand-size discard and end of "until end of turn" effects. In any other cleanup step no player gets priority, not even with a stop there (CR 514.3); tests still stop in it with `harness.passUntil(TurnStep.CLEANUP)`.
 Owner: `GameData.cleanupStepGivesPriority`, set by `StateBasedActionService` and `AutoPassService`, read by `TurnProgressionService.advanceStep`.
 Why: an "until end of turn" effect made in a cleanup step would otherwise last through the next turn.
 

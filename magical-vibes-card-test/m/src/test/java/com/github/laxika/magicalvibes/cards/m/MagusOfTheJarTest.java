@@ -134,7 +134,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         addReadyMagus();
         harness.forceStep(TurnStep.END_STEP);
         harness.activateAbility(player1, 0, null, null);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7).doesNotContain(original1);
@@ -169,7 +169,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(7);
         assertThat(gd.exiledCards).hasSize(2);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         advanceToEndStep(player2);
 
@@ -187,7 +187,7 @@ class MagusOfTheJarTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
     }
 
     private void setDeck(Player player, int count) {

@@ -72,7 +72,7 @@ class VirtueOfLoyaltyTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(ownCreature.isTapped()).isFalse();
@@ -106,7 +106,7 @@ class VirtueOfLoyaltyTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(creature.isTapped()).isFalse();
@@ -128,11 +128,11 @@ class VirtueOfLoyaltyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAdventure(player1, 0, List.of());
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passBothPriorities();
         Permanent knight = findPermanent(player1, "Knight");
         assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         knight.tap();
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(knight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(knight.isTapped()).isFalse();

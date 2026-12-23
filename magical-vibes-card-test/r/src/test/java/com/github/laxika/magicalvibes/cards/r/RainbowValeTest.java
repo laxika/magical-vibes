@@ -93,7 +93,7 @@ class RainbowValeTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(land);
         assertThat(land.isTapped()).isTrue();
@@ -114,7 +114,7 @@ class RainbowValeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
 
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(land);
     }
@@ -132,7 +132,7 @@ class RainbowValeTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         harness.passUntil(player2, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(land);
@@ -152,7 +152,7 @@ class RainbowValeTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         harness.passUntil(player1, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(land);

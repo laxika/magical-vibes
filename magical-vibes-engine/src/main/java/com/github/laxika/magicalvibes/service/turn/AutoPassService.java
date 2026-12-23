@@ -249,6 +249,14 @@ public class AutoPassService {
                 continue;
             }
 
+            // No player receives priority in a cleanup step unless a state-based action was performed or an ability
+            // triggered in it (CR 514.3, 514.3a).
+            if (gameData.currentStep == TurnStep.CLEANUP && !gameData.cleanupStepGivesPriority) {
+                advanceStep.accept(gameData);
+                checkAfterStepAdvance = true;
+                continue;
+            }
+
             UUID priorityHolder = gameQueryService.getPriorityPlayerId(gameData);
 
             // If no one holds priority (both already passed), advance the step

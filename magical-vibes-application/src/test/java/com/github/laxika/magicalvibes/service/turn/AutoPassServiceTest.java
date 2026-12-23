@@ -217,6 +217,33 @@ class AutoPassServiceTest {
         }
 
         @Test
+        @DisplayName("No player gets priority in a cleanup step in which nothing happened, not even with a stop there (CR 514.3)")
+        void passesThroughAnOrdinaryCleanupStep() {
+            gd.currentStep = TurnStep.CLEANUP;
+            gd.playerAutoStopSteps.put(player1Id, java.util.Set.of(TurnStep.CLEANUP));
+            org.mockito.Mockito.lenient().when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+
+            sut.resolveAutoPass(gd, game -> game.status = GameStatus.FINISHED);
+
+            assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+            verifyNoInteractions(actionAvailabilityService);
+        }
+
+        @Test
+        @DisplayName("A player with a stop gets priority in a cleanup step in which something happened (CR 514.3a)")
+        void stopsInACleanupStepThatGivesPriority() {
+            gd.currentStep = TurnStep.CLEANUP;
+            gd.cleanupStepGivesPriority = true;
+            gd.playerAutoStopSteps.put(player1Id, java.util.Set.of(TurnStep.CLEANUP));
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+
+            sut.resolveAutoPass(gd, ignored -> { throw new AssertionError("Advanced past the cleanup step"); });
+
+            assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
+            verifyStateInvalidated();
+        }
+
+        @Test
         @DisplayName("Stops when AI priority holder has playable cards")
         void stopsWhenAiPriorityHolderHasPlayableCards() {
             gd.aiPlayerIds.add(player1Id);

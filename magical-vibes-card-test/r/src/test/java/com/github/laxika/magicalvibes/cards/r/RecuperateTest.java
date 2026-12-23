@@ -71,11 +71,12 @@ class RecuperateTest extends BaseCardTest {
         cast(1, creature.getId());
 
         harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(TurnStep.CLEANUP);
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         harness.setHand(player1, List.of(new Carbonize()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
         assertThat(creature.getMarkedDamage()).isEqualTo(3);

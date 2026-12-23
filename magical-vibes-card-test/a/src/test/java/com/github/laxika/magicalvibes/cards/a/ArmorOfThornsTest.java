@@ -55,7 +55,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, falcon)).isEqualTo(3);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
 
         harness.assertOnBattlefield(player1, "Armor of Thorns");
     }
@@ -75,7 +75,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Armor of Thorns");
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
 
         harness.assertOnBattlefield(player1, "Armor of Thorns");
         assertThat(gd.stack).hasSize(1);
@@ -100,7 +100,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Armor of Thorns");
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
 
         harness.assertOnBattlefield(player1, "Armor of Thorns");
         assertThat(gd.stack).hasSize(1);
@@ -127,7 +127,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Armor of Thorns");
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Armor of Thorns");
@@ -157,7 +157,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Armor of Thorns");
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -232,7 +232,7 @@ class ArmorOfThornsTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, falcon)).isEqualTo(3);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.withAutoStop(TurnStep.CLEANUP, () -> harness.passUntil(TurnStep.CLEANUP));
+        harness.passUntil(TurnStep.CLEANUP);
 
         harness.assertOnBattlefield(player1, "Armor of Thorns");
         assertThat(gd.stack).hasSize(1);

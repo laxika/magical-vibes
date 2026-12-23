@@ -62,7 +62,10 @@ class MagmaticCoreTest extends BaseCardTest {
         core.setCounterCount(CounterType.AGE, 2);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
 
-        advanceToEndStep(player2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passUntil(player2, TurnStep.END_STEP);
 
         assertThat(gd.stack).isEmpty();
         assertThat(creature.getMarkedDamage()).isZero();
@@ -233,6 +236,6 @@ class MagmaticCoreTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.END_STEP);
-        harness.withAutoStop(TurnStep.CLEANUP, harness::passBothPriorities);
+        harness.passBothPriorities();
     }
 }

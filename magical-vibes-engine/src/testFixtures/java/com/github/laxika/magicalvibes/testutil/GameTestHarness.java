@@ -3197,6 +3197,9 @@ public class GameTestHarness {
             }
             Set<TurnStep> stopsWithTarget = existing == null ? new HashSet<>() : new HashSet<>(existing);
             stopsWithTarget.add(targetStep);
+            if (targetStep == TurnStep.CLEANUP) {
+                stopsWithTarget.add(TurnStep.END_STEP);
+            }
             gameData.playerAutoStopSteps.put(playerId, stopsWithTarget);
         }
 
@@ -3219,6 +3222,15 @@ public class GameTestHarness {
                             : interaction.getClass().getSimpleName();
                     throw new IllegalStateException(passUntilFailureMessage(
                             activePlayer, targetStep, "input is required for " + interactionName));
+                }
+                if (targetStep == TurnStep.CLEANUP && gameData.currentStep == TurnStep.END_STEP
+                        && gameData.stack.isEmpty()
+                        && (targetActivePlayerId == null || targetActivePlayerId.equals(gameData.activePlayerId))) {
+                    // No player receives priority in an ordinary cleanup step (CR 514.3), so the game doesn't stop
+                    // there by itself.
+                    gameService.advanceStep(gameData);
+                    runStateBasedActions();
+                    continue;
                 }
                 passBothPriorities();
             }
