@@ -41,6 +41,11 @@ A random card from the whole catalog, or the card names a prompt offers, comes f
 Owner: `CardRegistry.getEntries`.
 Why: building all ~32k card classes to read two fields cost a test JVM about 20 seconds.
 
+### A class registered at a token's number is a token, not a card (CR 108.2b)
+A class whose collector number only the set's token list has gets the token's oracle data and is recorded as a token class, which `DeckValidationService` rejects in every format.
+Owner: `StoredSetOracleLoader.mergeImplementedTokenPrintings`, `CardPrintingRegistry.isTokenClass`.
+Why: the token printings of `SLD` are registered classes that otherwise look like cards.
+
 ### Card data is wired by the outer context
 `GameEngineConfig` does not import `CardDataConfiguration`; the application and test contexts do, and the headless simulation context reuses the application's beans.
 Owner: `HeadlessSimulationContext`.

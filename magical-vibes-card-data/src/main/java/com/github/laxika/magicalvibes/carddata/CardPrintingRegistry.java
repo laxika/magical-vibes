@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -25,6 +26,9 @@ public final class CardPrintingRegistry {
     /** Set code -> token key (see {@link #buildTokenKey}) -> the token card printing to draw. */
     private static final Map<String, Map<String, TokenImageData>> TOKEN_IMAGES = new ConcurrentHashMap<>();
 
+    /** Simple names of the card classes registered for token printings (see {@link #isTokenClass}). */
+    private static final Set<String> TOKEN_CLASSES = ConcurrentHashMap.newKeySet();
+
     /** The printing a token's art comes from. */
     public record TokenImageData(String setCode, String collectorNumber) {}
 
@@ -35,6 +39,18 @@ public final class CardPrintingRegistry {
 
     public static void registerRarity(String setCode, String collectorNumber, String rarity) {
         RARITY.put(setCode + ":" + collectorNumber, rarity);
+    }
+
+    public static void registerTokenClass(String simpleClassName) {
+        TOKEN_CLASSES.add(simpleClassName);
+    }
+
+    /**
+     * True if the card class of this name is registered for a token's own collector number. Such a class gets the
+     * token's oracle data, but what it describes is a token and not a card (CR 108.2b).
+     */
+    public static boolean isTokenClass(String simpleClassName) {
+        return TOKEN_CLASSES.contains(simpleClassName);
     }
 
     public static void registerTokenImages(String setCode, Map<String, TokenImageData> tokenMap) {

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.OracleData;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Everything one {@link OracleLoader} read about a single set, in provider-neutral form.
@@ -30,6 +31,7 @@ import java.util.Map;
  * @param tokenImages                token art keyed by {@link CardPrintingRegistry#buildTokenKey}.
  *                                   Empty when the set has no tokens or they could not be loaded —
  *                                   token failures are not set-load failures.
+ * @param tokenCollectorNumbers      the implemented printings that are tokens rather than cards
  */
 public record SetOracleData(
         String setName,
@@ -38,13 +40,14 @@ public record SetOracleData(
         Map<String, OracleData> frontFaceByCollectorNumber,
         Map<String, OracleData> backFaceByCollectorNumber,
         Map<String, List<String>> faceNamesByCollectorNumber,
-        Map<String, TokenImageData> tokenImages) {
+        Map<String, TokenImageData> tokenImages,
+        Set<String> tokenCollectorNumbers) {
 
     public SetOracleData(String setName, int cardTotal, Map<String, String> rarityByCollectorNumber,
                          Map<String, OracleData> frontFaceByCollectorNumber,
                          Map<String, OracleData> backFaceByCollectorNumber,
                          Map<String, TokenImageData> tokenImages) {
         this(setName, cardTotal, rarityByCollectorNumber, frontFaceByCollectorNumber,
-                backFaceByCollectorNumber, Map.of(), tokenImages);
+                backFaceByCollectorNumber, Map.of(), tokenImages, Set.of());
     }
 }

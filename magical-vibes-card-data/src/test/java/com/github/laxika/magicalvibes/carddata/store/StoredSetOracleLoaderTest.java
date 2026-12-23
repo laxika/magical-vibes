@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.OracleData;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -115,6 +116,21 @@ class StoredSetOracleLoaderTest {
         assertThat(token.subtypes()).containsExactly(CardSubtype.TREASURE);
         assertThat(data.frontFaceByCollectorNumber().get("1").name()).isEqualTo("Grizzly Bears");
         assertThat(data.cardTotal()).isEqualTo(2);
+        assertThat(data.tokenCollectorNumbers()).containsExactly("153");
+    }
+
+    @Test
+    @DisplayName("A castable emblem that the provider lists as a token isn't one of the token printings")
+    void aCastableEmblemIsNotATokenPrinting() {
+        StoredToken emblem = StoredSetConverter.token("513", null, new RawFace("Essence of Ajani", "{2}{W}",
+                "Emblem", "Whenever you cast a spell, you gain 1 life.",
+                List.of("W"), List.of(), List.of("W"), null, null, null, null, List.of(), null));
+
+        SetOracleData data = StoredSetOracleLoader.toSetOracleData("TST", set(List.of(), List.of(emblem)),
+                Set.of("513"));
+
+        assertThat(data.frontFaceByCollectorNumber()).containsKey("513");
+        assertThat(data.tokenCollectorNumbers()).isEmpty();
     }
 
     @Test

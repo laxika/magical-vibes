@@ -290,6 +290,9 @@ public class CardRegistry implements CardCatalog {
             }
             verifyOracleNameMatchesClass(cardSet, printing, front, back, faceNames);
             Card.registerOracle(printing.simpleCardClassName(), front);
+            if (data.tokenCollectorNumbers().contains(printing.collectorNumber())) {
+                CardPrintingRegistry.registerTokenClass(printing.simpleCardClassName());
+            }
             loadedOracleClassNames.add(printing.simpleCardClassName());
             loadedPrintingsByName.putIfAbsent(front.name(), printing);
 

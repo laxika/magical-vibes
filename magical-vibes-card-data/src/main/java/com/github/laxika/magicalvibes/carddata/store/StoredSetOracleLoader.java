@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,7 +83,7 @@ public class StoredSetOracleLoader implements OracleLoader {
                 rarities.put(printing.collectorNumber(), printing.rarity());
             }
         }
-        mergeImplementedTokenPrintings(printings, set.tokens(), implementedCollectorNumbers);
+        Set<String> tokenNumbers = mergeImplementedTokenPrintings(printings, set.tokens(), implementedCollectorNumbers);
         int cardTotal = printings.size();
         CardDataSupport.applyMissingPrintingAliases(setCode, printings, rarities);
 
@@ -118,23 +119,32 @@ public class StoredSetOracleLoader implements OracleLoader {
         }
 
         return new SetOracleData(set.setName(), cardTotal, rarities,
-                frontFaces, backFaces, faceNames, tokenImages(setCode, set));
+                frontFaces, backFaces, faceNames, tokenImages(setCode, set), tokenNumbers);
     }
 
     /**
      * A token a set registers a class for at the token's own collector number becomes one of the
      * set's printings, so the class gets the token's oracle data. A real printing at that number
      * always wins.
+     *
+     * @return the collector numbers of the merged printings that are tokens. A playtest emblem that is listed as a
+     *         token but has a mana cost is a card that is cast.
      */
-    private static void mergeImplementedTokenPrintings(Map<String, StoredPrinting> printings,
+    private static Set<String> mergeImplementedTokenPrintings(Map<String, StoredPrinting> printings,
                                                        List<StoredToken> tokens,
                                                        Set<String> implementedCollectorNumbers) {
+        Set<String> tokenNumbers = new HashSet<>();
         for (StoredToken token : tokens) {
-            if (implementedCollectorNumbers.contains(token.collectorNumber())) {
-                printings.putIfAbsent(token.collectorNumber(), new StoredPrinting(
-                        token.collectorNumber(), null, List.of(), token.face(), null));
+            String collectorNumber = token.collectorNumber();
+            if (implementedCollectorNumbers.contains(collectorNumber) && !printings.containsKey(collectorNumber)) {
+                printings.put(collectorNumber, new StoredPrinting(
+                        collectorNumber, null, List.of(), token.face(), null));
+                if (token.face().manaCost() == null) {
+                    tokenNumbers.add(collectorNumber);
+                }
             }
         }
+        return tokenNumbers;
     }
 
     /**

@@ -63,4 +63,21 @@ class DeckValidationServiceTest {
                 1, 1, List.of(CardSubtype.INSECT)));
         assertThat(validator.eligibleCommander(grist)).isTrue();
     }
+    @Test
+    @org.junit.jupiter.api.DisplayName("A registered token printing is rejected in every format, in the main deck and the sideboard")
+    void rejectsRegisteredTokensInEveryFormat() {
+        CardPrintingRegistry.registerTokenClass("RegisteredToken");
+        Card token = new RegisteredToken();
+        token.setName("Angel");
+        token.setType(CardType.CREATURE);
+        for (DeckFormat format : DeckFormat.values()) {
+            List<Card> main = new ArrayList<>(Collections.nCopies(60, land()));
+            assertThat(validator.validate(new DeckDefinition(main, List.of(token), null), format).errors())
+                    .anyMatch(error -> error.startsWith("Angel: tokens"));
+            main.add(token);
+            assertThat(validator.validate(new DeckDefinition(main, List.of(), null), format).errors())
+                    .anyMatch(error -> error.startsWith("Angel: tokens"));
+        }
+    }
+    private static class RegisteredToken extends Card { }
 }

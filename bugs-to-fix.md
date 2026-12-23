@@ -786,29 +786,6 @@ The failing test is in AncientOozeTest: "Counts a noncreature artifact that anot
 
 ---
 
-## 290. A registered token printing such as Angel is accepted as a card in a casual starting deck
-
-**Found:** 2026-12-22, card review of SLD 1340 (Angel).
-
-Angel (SLD 1340) is a token printing with the type line "Token Creature — Angel". CR 108.2b says tokens aren't
-considered cards, even when a card-sized game supplement represents them, and CR 100.2 says a deck is made of
-traditional Magic cards. No starting deck may therefore contain it, in any format.
-
-DeckValidationService.validate checks copy limits, planar cards, forbidden cards and color identity, but never whether
-an entry is a token. The format legality lookup is skipped for DeckFormat.CASUAL, so a casual deck with four Angels is
-valid. DeckService.build creates the entries through CardPrinting.createCard, which returns an ordinary Card whose token
-flag is false. The Angel then behaves as a real creature card in the library, hand and graveyard, where effects can draw
-it, discard it or return it to the battlefield.
-
-The likely fix is to keep the fact that a printing is a token when its type line or layout is mapped (TypeLineParser and
-FaceOracleMapper currently drop it, and OracleData has no field for it), and to have DeckValidationService.validate
-reject such printings in every format. That mapping change needs a StoredSet.CONVERSION_VERSION bump. Marking the
-registered token classes explicitly and checking that mark in the validator would also work.
-
-The failing test is in AngelTest: "Angel is a token, not a card, so it can't be in a casual starting deck".
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).

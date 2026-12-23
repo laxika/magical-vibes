@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.carddata.CardPrintingRegistry;
 import com.github.laxika.magicalvibes.carddata.DeckLegalityRegistry;
 import com.github.laxika.magicalvibes.model.*;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,8 @@ public class DeckValidationService {
             }
             if (entry.getValue().size() > limit) errors.add(card.getName() + ": maximum " + limit + " copies across the deck and sideboard.");
             if (card.getType() != null && card.getType().isPlanar()) errors.add(card.getName() + ": planar cards belong in the planar deck.");
+            // CR 108.2b: tokens aren't cards, even when a class is registered for a token printing
+            if (CardPrintingRegistry.isTokenClass(card.getClass().getSimpleName())) errors.add(card.getName() + ": tokens aren't cards and can't be in a deck.");
             // Forbidden (Can't Quite Recall): the card can't be in any starting deck
             if (FORBIDDEN.matcher(text(card)).find()) errors.add(card.getName() + ": forbidden cards can't be in a starting deck.");
             if (format == DeckFormat.COMMANDER && deck.commander() != null) {
