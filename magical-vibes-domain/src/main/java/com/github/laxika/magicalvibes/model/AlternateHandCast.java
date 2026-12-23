@@ -131,7 +131,6 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                 false, false, false, null, null, null, false, false, null, false, true);
     }
 
-    /** Casts a targeted creature spell which merges with its target as it resolves. */
     /** Mutate for {@code manaCost}, targeting a non-Human creature with the spell's owner (CR 702.140a). */
     public static AlternateHandCast mutate(String manaCost) {
         return mutate(manaCost, new PermanentPredicateTargetFilter(
@@ -140,6 +139,7 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                 "Mutate requires a non-Human creature with the spell's owner"));
     }
 
+    /** Casts a targeted creature spell which merges with its target as it resolves. */
     public static AlternateHandCast mutate(String manaCost, TargetFilter targetFilter) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
                 false, false, false, null, null, null, false, false, targetFilter,
