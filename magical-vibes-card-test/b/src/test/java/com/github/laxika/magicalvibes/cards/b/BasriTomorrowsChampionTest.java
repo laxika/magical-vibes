@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -15,8 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BasriTomorrowsChampion.class, BrimazKingOfOreskos.class, GrizzlyBears.class})
+@CardUsed({BasriTomorrowsChampion.class, BrimazKingOfOreskos.class, FirdochCore.class, GrizzlyBears.class})
 class BasriTomorrowsChampionTest extends BaseCardTest {
 
     @Test
@@ -138,6 +140,41 @@ class BasriTomorrowsChampionTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, cat, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, cat, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cycling protects a noncreature Cat, which keeps the protection when it becomes a creature")
+    void cyclingProtectsNoncreatureCat() {
+        harness.setHand(player1, List.of(new BasriTomorrowsChampion()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        Permanent core = addCreatureReady(player1, new FirdochCore());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.HEXPROOF)).isTrue();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("The token ability can't be activated while Basri is summoning sick")
+    void tokenAbilityNeedsNoSummoningSickness() {
+        Permanent basri = harness.addToBattlefieldAndReturn(player1, new BasriTomorrowsChampion());
+        basri.setSummoningSick(true);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(basri.isTapped()).isFalse();
+        assertThat(gd.nextUntapStepsSkipped(basri.getId())).isZero();
     }
 
     @Test
