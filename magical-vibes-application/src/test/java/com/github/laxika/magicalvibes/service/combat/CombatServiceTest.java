@@ -196,11 +196,11 @@ class CombatServiceTest {
         @DisplayName("resolveCombatDamage delegates to CombatDamageService")
         void resolveCombatDamageDelegates() {
             when(combatDamageService.resolveCombatDamage(gd))
-                    .thenReturn(CombatResult.ADVANCE_ONLY);
+                    .thenReturn(CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS);
 
             CombatResult result = combatService.resolveCombatDamage(gd);
 
-            assertThat(result).isEqualTo(CombatResult.ADVANCE_ONLY);
+            assertThat(result).isEqualTo(CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS);
             verify(combatDamageService).resolveCombatDamage(gd);
         }
 

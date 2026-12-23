@@ -241,4 +241,32 @@ class AvengingArrowTest extends BaseCardTest {
     private int indexOf(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
+
+    @Test
+    @DisplayName("A player with a stop on the combat damage step can cast it on a creature that just dealt damage (CR 510.3)")
+    void castInTheCombatDamageStepWhenTheDamageTriggeredNothing() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            bears.setAttacking(true);
+            resolveCombat(player2);
+            harness.assertLife(player1, 18);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.COMBAT_DAMAGE);
+            assertThat(bears.isAttacking()).isTrue();
+
+            harness.passPriority(player2);
+            castArrow(bears);
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+        });
+    }
+
+    @Test
+    @DisplayName("Without a stop, players with nothing to do pass through the combat damage step on their own")
+    void playersWithoutAStopPassThroughTheCombatDamageStep() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        bears.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+    }
 }

@@ -79,8 +79,8 @@ public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
 
     /**
      * Whether now is the ideal window for the instant's {@link InstantCategory}: removal in the opponent's combat,
-     * burn, card draw and flash creatures at the opponent's end step, combat tricks in the AI's own blocks or damage
-     * step, anything else in a main phase or the opponent's end step, and never a counterspell.
+     * burn, card draw and flash creatures at the opponent's end step, combat tricks in the AI's own combat while damage is
+     * still to come, anything else in a main phase or the opponent's end step, and never a counterspell.
      */
     @Override
     protected boolean instantWindowOpen(GameData gameData, Card card) {
@@ -94,7 +94,7 @@ public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
             case BURN_TO_FACE -> isOpponentsTurn && step == TurnStep.END_STEP;
             case CARD_ADVANTAGE -> isOpponentsTurn && step == TurnStep.END_STEP;
             case COMBAT_TRICK -> !isOpponentsTurn
-                    && (step == TurnStep.DECLARE_BLOCKERS || step == TurnStep.COMBAT_DAMAGE);
+                    && AiUtils.combatDamageStillToCome(gameData);
             case COUNTERSPELL -> false; // AI can't target spells on the stack yet
             case FLASH_CREATURE -> isOpponentsTurn && step == TurnStep.END_STEP;
             case OTHER -> step == TurnStep.PRECOMBAT_MAIN || step == TurnStep.POSTCOMBAT_MAIN

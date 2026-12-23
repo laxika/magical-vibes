@@ -1434,7 +1434,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             InstantCategory category = card.hasType(CardType.INSTANT)
                     ? InstantCategoryClassifier.classify(card)
                     : InstantCategoryClassifier.classifyFlashCreature(card);
-            if (!isGoodTimingForHard(category, step, isOpponentsTurn)) continue;
+            if (!isGoodTimingForHard(gameData, category, step, isOpponentsTurn)) continue;
 
             // Counterspells need a valid target on the stack
             if (category == InstantCategory.COUNTERSPELL) {
@@ -1452,7 +1452,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
             // Combat tricks during combat get context-aware evaluation
             if (category == InstantCategory.COMBAT_TRICK
-                    && (step == TurnStep.DECLARE_BLOCKERS || step == TurnStep.COMBAT_DAMAGE)) {
+                    && AiUtils.combatDamageStillToCome(gameData)) {
                 double combatValue = evaluateCombatTrickInCombat(gameData, card, isOpponentsTurn);
                 if (combatValue > 0) {
                     double timingMultiplier = getTimingMultiplier(category, step);
@@ -1489,7 +1489,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * of the given category. Same timing windows as Medium AI but with additional
      * flexibility (e.g. removal also good at end step as fallback).
      */
-    private boolean isGoodTimingForHard(InstantCategory category, TurnStep step, boolean isOpponentsTurn) {
+    private boolean isGoodTimingForHard(GameData gameData, InstantCategory category, TurnStep step, boolean isOpponentsTurn) {
         return switch (category) {
             case REMOVAL -> isOpponentsTurn
                     && (step == TurnStep.BEGINNING_OF_COMBAT
@@ -1498,7 +1498,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     || step == TurnStep.END_STEP);
             case BURN_TO_FACE -> isOpponentsTurn && step == TurnStep.END_STEP;
             case CARD_ADVANTAGE -> isOpponentsTurn && step == TurnStep.END_STEP;
-            case COMBAT_TRICK -> step == TurnStep.DECLARE_BLOCKERS || step == TurnStep.COMBAT_DAMAGE;
+            case COMBAT_TRICK -> AiUtils.combatDamageStillToCome(gameData);
             case COUNTERSPELL -> true; // Always ready — actual filtering is done by target selection
             case FLASH_CREATURE -> isOpponentsTurn && step == TurnStep.END_STEP; // Dodge sorcery-speed removal
             case OTHER -> step == TurnStep.PRECOMBAT_MAIN || step == TurnStep.POSTCOMBAT_MAIN
@@ -2031,8 +2031,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (boostedPermanent == null) {
                 return false;
             }
-            boolean combatPumpWindow = step == TurnStep.DECLARE_BLOCKERS
-                    || step == TurnStep.COMBAT_DAMAGE;
+            boolean combatPumpWindow = AiUtils.combatDamageStillToCome(gameData);
             if (combatPumpWindow
                     && (boostedPermanent.isAttacking() || boostedPermanent.isBlocking())) {
                 return true;
@@ -2048,9 +2047,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         // Regenerate: keep available — activate preemptively is fine at most times
         // but avoid main phase when we could be casting spells instead
         if (isRegen) {
-            return step == TurnStep.DECLARE_BLOCKERS
-                    || step == TurnStep.COMBAT_DAMAGE
-                    || step == TurnStep.DECLARE_ATTACKERS;
+            return step == TurnStep.DECLARE_ATTACKERS
+                    || AiUtils.combatDamageStillToCome(gameData);
         }
 
         // Sorcery-speed abilities are already gated by canMeetAbilityTimingRestriction

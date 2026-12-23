@@ -969,13 +969,10 @@ public class TurnProgressionService {
     }
 
     public void handleCombatResult(CombatResult result, GameData gameData) {
-        if (result == CombatResult.ADVANCE_AND_AUTO_PASS || result == CombatResult.ADVANCE_ONLY) {
-            advanceStep(gameData);
-        }
         if (result == CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS) {
             autoPassService.resolveAutoPassCombatTriggers(gameData);
         }
-        if (result == CombatResult.ADVANCE_AND_AUTO_PASS || result == CombatResult.AUTO_PASS_ONLY
+        if (result == CombatResult.AUTO_PASS_ONLY
                 || result == CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS) {
             resolveAutoPass(gameData);
         }

@@ -109,4 +109,18 @@ class AiUtilsTest {
             assertThat(AiUtils.isRespondingFor(gameData, aiId, aiId)).isTrue();
         }
     }
+
+    @Test
+    @DisplayName("Combat damage is still to come until the last damage of the combat damage step is dealt")
+    void combatDamageStillToComeUntilRegularDamageIsDealt() {
+        GameData gameData = new GameData(java.util.UUID.randomUUID(), "test", java.util.UUID.randomUUID(), "Alice");
+        gameData.currentStep = com.github.laxika.magicalvibes.model.TurnStep.DECLARE_BLOCKERS;
+        assertThat(AiUtils.combatDamageStillToCome(gameData)).isTrue();
+
+        gameData.currentStep = com.github.laxika.magicalvibes.model.TurnStep.COMBAT_DAMAGE;
+        assertThat(AiUtils.combatDamageStillToCome(gameData)).isFalse();
+
+        gameData.combatDamageFirstStrikeStepComplete = true;
+        assertThat(AiUtils.combatDamageStillToCome(gameData)).isTrue();
+    }
 }

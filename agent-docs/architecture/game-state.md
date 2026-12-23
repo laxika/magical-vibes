@@ -9,6 +9,11 @@ After any number of extra turns, the next normal turn goes to the player after t
 Owner: `GameData.lastNormalTurnPlayerId`, read by `TurnProgressionService.nextPlayerInTurnOrder`.
 Why: an extra turn taken by another player would otherwise skip or repeat players.
 
+### Players get priority in the combat damage step even when the damage triggers nothing (CR 510.3)
+`CombatDamageService` never leaves the step itself: the auto-pass loop does once both players have passed, which it does for them when they have no stop on the step and are not an AI seat with something to play. An AI combat trick asks `AiUtils.combatDamageStillToCome`.
+Owner: `TurnProgressionService.handleCombatResult`, `AutoPassService.resolveAutoPass`.
+Why: advancing at once ignored a player's stop on the step.
+
 ### Added phases are one ordered list of the rest of the turn (CR 500.8, 500.10)
 An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. Adding a combat phase renumbers what waits for a later combat phase of the turn.
 Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases`; `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.

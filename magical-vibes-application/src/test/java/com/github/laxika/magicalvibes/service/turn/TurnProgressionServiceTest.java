@@ -1120,6 +1120,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.handleCombatResult(CombatResult.AUTO_PASS_ONLY, gd);
 
+            assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_BLOCKERS);
             verify(autoPassService).resolveAutoPass(eq(gd), any());
         }
 
@@ -1131,30 +1132,6 @@ class TurnProgressionServiceTest {
             turnProgressionService.handleCombatResult(CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS, gd);
 
             verify(autoPassService).resolveAutoPassCombatTriggers(gd);
-            verify(autoPassService).resolveAutoPass(eq(gd), any());
-        }
-
-        @Test
-        @DisplayName("ADVANCE_ONLY advances step but does not auto-pass")
-        void advanceOnlyAdvancesStep() {
-            gd.currentStep = TurnStep.DECLARE_BLOCKERS;
-
-            turnProgressionService.handleCombatResult(CombatResult.ADVANCE_ONLY, gd);
-
-            // Step should have advanced (from DECLARE_BLOCKERS)
-            assertThat(gd.currentStep).isNotEqualTo(TurnStep.DECLARE_BLOCKERS);
-            verify(autoPassService, never()).resolveAutoPass(any(), any());
-        }
-
-        @Test
-        @DisplayName("ADVANCE_AND_AUTO_PASS both advances step and resolves auto pass")
-        void advanceAndAutoPass() {
-            gd.currentStep = TurnStep.DECLARE_BLOCKERS;
-
-            turnProgressionService.handleCombatResult(CombatResult.ADVANCE_AND_AUTO_PASS, gd);
-
-            // Step should have advanced
-            assertThat(gd.currentStep).isNotEqualTo(TurnStep.DECLARE_BLOCKERS);
             verify(autoPassService).resolveAutoPass(eq(gd), any());
         }
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -217,5 +218,17 @@ public final class AiUtils {
     static boolean isRespondingFor(GameData gameData, UUID aiPlayerId, UUID choicePlayerId) {
         return choicePlayerId != null
                 && aiPlayerId.equals(ActingSeat.decisionRecipient(gameData, choicePlayerId));
+    }
+
+    /**
+     * Whether blockers are declared and this combat still has damage to deal, so a combat trick can matter: in the
+     * declare blockers step, after a first-strike damage step, or while combat damage waits on the stack. In the combat
+     * damage step after the last damage was dealt it no longer can.
+     */
+    static boolean combatDamageStillToCome(GameData gameData) {
+        return gameData.currentStep == TurnStep.DECLARE_BLOCKERS
+                || gameData.currentStep == TurnStep.COMBAT_DAMAGE
+                && (gameData.combatDamageFirstestStrikeStepComplete || gameData.combatDamageFirstStrikeStepComplete
+                || gameData.pendingCombatDamageState != null);
     }
 }

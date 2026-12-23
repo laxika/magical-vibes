@@ -213,7 +213,7 @@ public class CombatDamageService {
             gameData.combatDamageBlockerAssignments.clear();
             gameData.combatDamagePhase1State = null;
             gameData.combatDamageFirstestStrikeStepComplete = true;
-            return result == CombatResult.ADVANCE_AND_AUTO_PASS ? CombatResult.AUTO_PASS_ONLY : result;
+            return result;
         }
 
         // First-strike combat damage step. Its triggers resolve before regular combat damage.
@@ -247,7 +247,7 @@ public class CombatDamageService {
             gameData.combatDamageBlockerAssignments.clear();
             gameData.combatDamagePhase1State = null;
             gameData.combatDamageFirstStrikeStepComplete = true;
-            return result == CombatResult.ADVANCE_AND_AUTO_PASS ? CombatResult.AUTO_PASS_ONLY : result;
+            return result;
         }
 
         // Check if any regular-step attackers or multi-blocking creatures need manual damage assignment
@@ -595,8 +595,7 @@ public class CombatDamageService {
             gameData.combatDamageFirstestStrikeStepComplete = false;
             gameData.combatDamageFirstStrikeStepComplete = false;
         }
-        return phase != DamagePhase.REGULAR && result == CombatResult.ADVANCE_AND_AUTO_PASS
-                ? CombatResult.AUTO_PASS_ONLY : result;
+        return result;
     }
 
 
@@ -775,7 +774,8 @@ public class CombatDamageService {
             return CombatResult.AUTO_PASS_RESOLVE_COMBAT_TRIGGERS;
         }
 
-        return CombatResult.ADVANCE_AND_AUTO_PASS;
+        // CR 510.3: the active player gets priority in the step even when the damage triggered nothing.
+        return CombatResult.AUTO_PASS_ONLY;
     }
 
     private void updateMonarchFromCombatDamage(GameData gameData, CombatDamageState state,

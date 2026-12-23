@@ -598,7 +598,7 @@ class CombatDamageServiceTest {
             CombatResult result = combatDamageService.resolveCombatDamage(gameData);
 
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(18);
-            assertThat(result).isEqualTo(CombatResult.ADVANCE_AND_AUTO_PASS);
+            assertThat(result).isEqualTo(CombatResult.AUTO_PASS_ONLY);
         }
 
         @Test

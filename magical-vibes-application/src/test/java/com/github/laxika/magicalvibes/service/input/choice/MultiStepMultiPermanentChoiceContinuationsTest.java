@@ -157,11 +157,11 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             var context = new MultiPermanentChoiceContext.CamouflagePileChoice(bob.getId(), List.of(), List.of(),
                     List.of(), null);
             when(combatBlockService.completeCamouflagePileChoice(gameData, context, List.of()))
-                    .thenReturn(CombatResult.ADVANCE_ONLY);
+                    .thenReturn(CombatResult.AUTO_PASS_ONLY);
 
             Epilogue epilogue = continuation.apply(gameData, bob, context, List.of());
 
-            verify(turnProgressionService).handleCombatResult(CombatResult.ADVANCE_ONLY, gameData);
+            verify(turnProgressionService).handleCombatResult(CombatResult.AUTO_PASS_ONLY, gameData);
             assertThat(epilogue).isEqualTo(Epilogue.NONE);
         }
 
@@ -184,13 +184,13 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             var context = new MultiPermanentChoiceContext.Enlistment(alice.getId(), List.of(), Map.of(), List.of(),
                     List.of(), Set.of(), Map.of(), Map.of());
             when(combatAttackService.completeEnlistmentChoice(gameData, List.of(), context))
-                    .thenReturn(CombatResult.ADVANCE_ONLY);
+                    .thenReturn(CombatResult.AUTO_PASS_ONLY);
             gameData.status = GameStatus.RUNNING;
 
             continuation.apply(gameData, alice, context, List.of());
 
             verify(stateBasedActionService).performStateBasedActions(gameData);
-            verify(turnProgressionService).handleCombatResult(CombatResult.ADVANCE_ONLY, gameData);
+            verify(turnProgressionService).handleCombatResult(CombatResult.AUTO_PASS_ONLY, gameData);
         }
 
         @Test
@@ -371,12 +371,12 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         @DisplayName("A proliferate before combat damage is checked carries on the parked combat damage step")
         void proliferateLinkCarriesOnCombatDamage() {
             when(combatDamageService.isParkedForProliferateLinks(gameData)).thenReturn(true);
-            when(combatDamageService.resolveCombatDamage(gameData)).thenReturn(CombatResult.ADVANCE_ONLY);
+            when(combatDamageService.resolveCombatDamage(gameData)).thenReturn(CombatResult.AUTO_PASS_ONLY);
 
             Epilogue epilogue = continuation.apply(gameData, alice, new MultiPermanentChoiceContext.Proliferate(1),
                     List.of());
 
-            verify(turnProgressionService).handleCombatResult(CombatResult.ADVANCE_ONLY, gameData);
+            verify(turnProgressionService).handleCombatResult(CombatResult.AUTO_PASS_ONLY, gameData);
             assertThat(epilogue).isEqualTo(Epilogue.NONE);
         }
     }
