@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.f.FoulmireKnight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PullFromEternity;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.u.UnholyAnnexRitualChamber;
 import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -235,6 +238,83 @@ class BaronHelmutZemoTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getName().equals("Lisette, Dean of the Root")
                         && permanent.getCard().isToken());
         harness.assertNotOnBattlefield(player1, "Valentin, Dean of the Vein");
+    }
+
+    @Test
+    @CardUsed(FoulmireKnight.class)
+    @DisplayName("A copy of an adventurer card may be cast as its Adventure")
+    void copyOfAdventurerCardMayBeCastAsItsAdventure() {
+        Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
+        zemo.setAttackedThisTurn(true);
+        List<Card> graveyard = new ArrayList<>(IntStream.range(0, 14)
+                .mapToObj(ignored -> (Card) new DarkRitual()).toList());
+        graveyard.add(new FoulmireKnight());
+        harness.setGraveyard(player1, graveyard);
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
+        harness.passBothPriorities();
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        UUID knightCopy = choice.validCardIds().stream()
+                .filter(id -> gd.findExiledCard(id).card().getName().equals("Foulmire Knight"))
+                .findFirst().orElseThrow();
+        harness.handleMultipleCardsChosen(player1, List.of(knightCopy));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Foulmire Knight", "Cast Profane Insight");
+        harness.handleListChoice(player1, "Cast Profane Insight");
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        harness.assertLife(player1, 19);
+        harness.assertNotOnBattlefield(player1, "Foulmire Knight");
+    }
+
+    @Test
+    @CardUsed(UnholyAnnexRitualChamber.class)
+    @DisplayName("Boast counts the black mana symbols of both halves of a split card")
+    void boastCountsBlackSymbolsOfBothHalvesOfSplitCard() {
+        Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
+        zemo.setAttackedThisTurn(true);
+        // Twelve from the Rituals, one from Unholy Annex and two from Ritual Chamber.
+        List<Card> graveyard = new ArrayList<>(IntStream.range(0, 12)
+                .mapToObj(ignored -> (Card) new DarkRitual()).toList());
+        graveyard.add(new UnholyAnnexRitualChamber());
+        harness.setGraveyard(player1, graveyard);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getCardsExiledByPermanent(zemo.getId())).containsExactlyElementsOf(graveyard);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(PullFromEternity.class)
+    @DisplayName("Boast still copies an exiled card that left exile before the ability resolved")
+    void boastCopiesCardThatLeftExileInResponse() {
+        Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
+        zemo.setAttackedThisTurn(true);
+        List<Card> rituals = IntStream.range(0, 15)
+                .mapToObj(ignored -> (Card) new DarkRitual()).toList();
+        harness.setGraveyard(player1, rituals);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, rituals.stream().map(Card::getId).toList());
+
+        harness.setHand(player1, List.of(new PullFromEternity()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player1, 0, rituals.getFirst().getId());
+        harness.assertInGraveyard(player1, "Dark Ritual");
+        harness.passBothPriorities();
+
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(choice.validCardIds()).hasSize(15);
+        assertThat(choice.maxCount()).isEqualTo(3);
     }
 
     @Test
