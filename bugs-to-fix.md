@@ -18096,3 +18096,35 @@ concerns the separate flag on their activated abilities, so fixing those cards d
 
 The failing test is BarretAvalancheLeaderTest, "An Equipment that is also a Rebel can be chosen for both targets and
 does not attach to itself". It has not been run; the defect was confirmed by reading the code.
+
+---
+
+## 662. Barrensteppe Siege's Mardu trigger does nothing if the Siege becomes a copy of another permanent before the ability resolves
+
+**Found:** 2026-12-23, card review of TDM 171 (Barrensteppe Siege).
+
+Barrensteppe Siege (TDM 171) says "Mardu — At the beginning of your end step, if a creature died under your control this
+turn, each opponent sacrifices a creature of their choice." Under CR 614.12c an anchor word means that the permanent has
+the ability as long as that word was chosen as it entered. The choice therefore decides only whether the Siege has the
+ability when the end step begins. The intervening "if" that CR 603.4 checks again on resolution is only "if a creature
+died under your control this turn". Once the ability has triggered, it exists on the stack independently of its source
+(CR 113.7a), so it must resolve whatever the Siege has become since.
+
+The BarrensteppeSiege constructor registers the ability with TriggerOptions.DEFAULT.withInterveningIf(new
+AllOf(List.of(new SourceHasChosenMode("Mardu"), new CreatureDiedUnderYourControlThisTurn()))). The chosen mode is
+therefore checked again as the ability resolves. ConditionEvaluationService.sourcePermanent prefers the live permanent
+to its last known information, and the SourceHasChosenMode case reads the modes through Permanent.choicesFor, which
+looks them up under the copy scope of the permanent's current card. PermanentCopierService.applyCloneCopy gives the copy
+a new copy scope, so after Mirrorform turns the Siege into a copy of a creature the lookup finds no mode. The condition
+fails and no opponent sacrifices anything. A Siege that has left the battlefield is not affected, because its last known
+information is used.
+
+The likely fix is to register the mode as an event condition and keep only the death check as the intervening "if":
+TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode("Mardu")).withInterveningIf(new
+CreatureDiedUnderYourControlThisTurn()). The Siege's own Abzan ability and the triggered abilities of the other cards
+that use SourceHasChosenMode already use an event condition for the mode, apart from Ainok Guide, which has its own
+entry. This is similar to the entry about the level 2 and level 3 abilities of Classes, but it concerns a different
+condition and card.
+
+The failing test is BarrensteppeSiegeTest, "Mardu trigger still resolves if the Siege became a copy of another permanent
+after it triggered".
