@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import java.util.Set;
+import java.util.ArrayList;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -45,10 +47,10 @@ public class ExileAndReturnTransformedService {
     private final PlayerInputService playerInputService;
 
     /**
-     * Exiles the given permanent and immediately returns it transformed. No-op when the permanent
-     * has already left the battlefield or its card has no back face.
+     * Exiles the given permanent and immediately returns it transformed, each double-faced card of a melded or merged
+     * one. A single-faced card stays in exile. No-op when the permanent has already left the battlefield.
      *
-     * @return {@code true} when the permanent was actually exiled — the "if you do" condition
+     * @return {@code true} when a card was exiled that could return — the "if you do" condition
      *         callers such as Liliana, Heretical Healer hang their rider on. A replacement effect
      *         may keep the physical card in exile instead of allowing it to return.
      */
@@ -96,56 +98,54 @@ public class ExileAndReturnTransformedService {
         }
         if (perm == null) return false;
 
-        Card originalCard = perm.getOriginalCard();
-        Card transformedFace = originalCard.getBackFaceCard();
-        if (transformedFace == null) {
-            if (transformed) {
-                // A single-faced card that copies a double-faced one (Mirror Image copying Nicol Bolas)
-                // is still exiled, but it has no back face to return transformed, so it stays in exile.
-                permanentRemovalService.removePermanentToExile(gameData, perm);
+        // Every card a melded or merged permanent was returns the same way (CR 713.8c, 731.3c); a token ceases to exist.
+        List<Card> leavingCards = perm.cardsLeavingBattlefield();
+        boolean returningTransformed = transformed && !perm.isTransformed();
+        if (!permanentRemovalService.removePermanentToExile(gameData, perm)) return false;
+
+        boolean exiled = false;
+        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
+        List<Permanent> entered = new ArrayList<>();
+        for (Card card : leavingCards) {
+            // A single-faced card can't return transformed (Mirror Image copying Nicol Bolas): it stays in exile.
+            if (card.isToken() || returningTransformed && card.getBackFaceCard() == null) continue;
+            // Removed from exile immediately: it returns right away.
+            if (!gameData.removeFromExile(card.getId())) continue;
+            exiled = true;
+
+            Permanent returning = new Permanent(card, Zone.EXILE);
+            returning.setCard(returningTransformed ? card.getBackFaceCard() : card);
+            returning.setTransformed(returningTransformed);
+            returning.setSummoningSick(true);
+            returning.setEnteredFromExile(true);
+            UUID returnControllerId = !underControllerControl
+                    ? card.getOwnerId() != null ? card.getOwnerId() : controllerId
+                    : abilityControllerId != null ? abilityControllerId : controllerId;
+            battlefieldEntryService.putPermanentOntoBattlefield(
+                    gameData, returnControllerId, returning, enterTappedTypes, List.copyOf(entered));
+            if (gameQueryService.findPermanentById(gameData, returning.getId()) == null) continue;
+            entered.add(returning);
+
+            if (underControllerControl && card.getOwnerId() != null
+                    && !card.getOwnerId().equals(returnControllerId)) {
+                gameData.stolenCreatures.put(returning.getId(), card.getOwnerId());
+                creatureControlService.applyControlEffect(gameData, returnControllerId, returning,
+                        new GainControlOfTargetEffect(Duration.PERMANENT),
+                        Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, card).renderPublic());
             }
-            return false;
         }
-        Card returnedCard = transformed ? originalCard.getBackFaceCard() : originalCard;
-        if (returnedCard == null) return false;
-        UUID returnControllerId = underControllerControl
-                ? abilityControllerId != null ? abilityControllerId : controllerId
-                : originalCard.getOwnerId() != null ? originalCard.getOwnerId() : controllerId;
-
-        boolean returningTransformed = !perm.isTransformed();
-        Card returningCard = returningTransformed ? transformedFace : originalCard;
-
-        permanentRemovalService.removePermanentToExile(gameData, perm);
-        // Removed from exile immediately — it returns right away on the opposite face.
-        gameData.removeFromExile(originalCard.getId());
-
-        Permanent newPerm = new Permanent(originalCard);
-        newPerm.setCard(returningCard);
-        newPerm.setTransformed(returningTransformed);
-        newPerm.setSummoningSick(true);
-        newPerm.setEnteredFromExile(true);
-
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, returnControllerId, newPerm);
-        if (gameQueryService.findPermanentById(gameData, newPerm.getId()) == null) {
-            return true;
+        for (Permanent returned : entered) {
+            battlefieldEntryService.processEntry(gameData, returned);
+            Card card = returned.getOriginalCard();
+            gameLogService.append(gameData, returningTransformed
+                    ? GameLog.cardTextCard(card, " is exiled and returns transformed as ", returned.getCard(), ".")
+                    : GameLog.cardThen(card, " is exiled and returns front face up."));
+            log.info("Game {} - {} exiled and returned as {}",
+                    gameData.id, card.getName(), returned.getCard().getName());
         }
-
-        if (underControllerControl && originalCard.getOwnerId() != null
-                && !originalCard.getOwnerId().equals(returnControllerId)) {
-            gameData.stolenCreatures.put(newPerm.getId(), originalCard.getOwnerId());
-            creatureControlService.applyControlEffect(gameData, returnControllerId, newPerm,
-                    new GainControlOfTargetEffect(Duration.PERMANENT),
-                    Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, originalCard).renderPublic());
-        }
-
-        battlefieldEntryService.processEntry(gameData, newPerm);
-
-        gameLogService.append(gameData, GameLog.cardTextCard(originalCard,
-                " is exiled and returns transformed as ", returningCard, "."));
-        log.info("Game {} - {} exiled and returned transformed as {}",
-                gameData.id, originalCard.getName(), returningCard.getName());
-        return true;
+        return exiled;
     }
+
     /**
      * Exiles a graveyard-cast spell and immediately returns its physical card transformed under
      * its owner's control.

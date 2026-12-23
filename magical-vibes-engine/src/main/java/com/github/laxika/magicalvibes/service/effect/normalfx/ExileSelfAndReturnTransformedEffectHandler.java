@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
+import java.util.Objects;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -38,28 +40,24 @@ public class ExileSelfAndReturnTransformedEffectHandler implements NormalEffectH
             return;
         }
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        UUID cardId = source == null ? null : source.getOriginalCard().getId();
+        List<UUID> cardIds = source == null ? List.of()
+                : source.cardsLeavingBattlefield().stream().map(Card::getId).toList();
         boolean returned = exileAndReturnTransformedService.exileAndReturnTransformed(
                 gameData, entry.getSourcePermanentId(),
                 ((ExileSelfAndReturnTransformedEffect) effect).underControllerControl(), entry.getControllerId());
-        Permanent back = returned ? returnedPermanent(gameData, cardId) : null;
-        if (back == null) {
+        List<Permanent> back = returned ? returnedPermanents(gameData, cardIds) : List.of();
+        if (back.isEmpty()) {
             return;
         }
-        UUID ownerId = back.getOriginalCard().getOwnerId();
-        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(List.of(back.getId()),
-                ownerId == null ? List.of() : List.of(ownerId)));
+        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(back.stream().map(Permanent::getId).toList(),
+                back.stream().map(permanent -> permanent.getOriginalCard().getOwnerId())
+                        .filter(Objects::nonNull).distinct().toList()));
     }
 
-    /** The permanent the card {@code cardId} became as it returned, showing either face. */
-    private static Permanent returnedPermanent(GameData gameData, UUID cardId) {
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.getOriginalCard().getId().equals(cardId)) {
-                    return permanent;
-                }
-            }
-        }
-        return null;
+    /** The permanents the cards {@code cardIds} became as they returned, showing either face. */
+    private static List<Permanent> returnedPermanents(GameData gameData, List<UUID> cardIds) {
+        return gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                .filter(permanent -> cardIds.contains(permanent.getOriginalCard().getId()))
+                .toList();
     }
 }

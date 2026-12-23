@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.cards.m.MoonCircuitHacker;
 import com.github.laxika.magicalvibes.cards.n.NetworkDisruptor;
 import com.github.laxika.magicalvibes.cards.v.VectorGlider;
@@ -159,5 +162,40 @@ class TheModernAgeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Test
+    @DisplayName("Each double-faced card of a merged Saga returns transformed, and a single-faced one stays in exile")
+    void eachDoubleFacedCardOfAMergedSagaReturnsTransformed() {
+        Permanent saga = addSagaWithLore(2);
+        MoonCircuitHacker singleFaced = new MoonCircuitHacker();
+        singleFaced.setOwnerId(player1.getId());
+        TheModernAge second = new TheModernAge();
+        second.setOwnerId(player1.getId());
+        saga.getMutatedComponentCards().addAll(List.of(singleFaced, second, saga.getOriginalCard()));
+
+        advanceToNextChapter();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2)
+                .allMatch(permanent -> permanent.isTransformed()
+                        && permanent.getCard().getName().equals("Vector Glider"));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(singleFaced);
+    }
+
+    @Test
+    @DisplayName("Each card of a merged permanent exiled and returned front face up returns")
+    void eachCardOfAMergedPermanentReturnsFrontFaceUp() {
+        Permanent saga = addSagaWithLore(1);
+        MoonCircuitHacker singleFaced = new MoonCircuitHacker();
+        singleFaced.setOwnerId(player1.getId());
+        saga.getMutatedComponentCards().addAll(List.of(singleFaced, saga.getOriginalCard()));
+
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(ExileAndReturnTransformedService.class)
+                .exileAndReturnFront(gd, saga.getId()));
+
+        harness.assertOnBattlefield(player1, "The Modern Age");
+        harness.assertOnBattlefield(player1, "Moon-Circuit Hacker");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 }
