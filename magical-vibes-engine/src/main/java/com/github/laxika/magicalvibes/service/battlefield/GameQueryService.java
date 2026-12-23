@@ -10384,6 +10384,18 @@ public class GameQueryService {
     }
 
     /**
+     * The card type of {@code spell}, as it is while {@code spellControllerId} casts or controls it, that {@code target}
+     * has hexproof from (CR 702.11d), if there is one.
+     */
+    public Optional<CardType> hexproofFromCardTypeOf(GameData gameData, Permanent target, Card spell,
+                                                     UUID spellControllerId) {
+        return Arrays.stream(CardType.values())
+                .filter(type -> hasHexproofFromCardType(gameData, target, type, spellControllerId)
+                        && cardHasType(spell, type, gameData, spellControllerId))
+                .findFirst();
+    }
+
+    /**
      * Whether an effect lets {@code targetingPlayerId} target the opponent's permanent as though it didn't have
      * hexproof (Detection Tower). "Hexproof from [quality]" is a hexproof ability, so it is lifted too (CR 702.11e).
      */

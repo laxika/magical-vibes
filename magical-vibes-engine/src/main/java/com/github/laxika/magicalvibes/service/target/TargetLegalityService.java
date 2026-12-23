@@ -5467,9 +5467,8 @@ public class TargetLegalityService {
                 gameQueryService.hasProtectionFrom(gameData, targetPerm, color)
                         || gameQueryService.cantBeTargetedBySpellColor(gameData, targetPerm, color,
                         entry.getControllerId()))
-                || (entry.getCard().hasType(CardType.INSTANT)
-                && gameQueryService.hasHexproofFromCardType(gameData, targetPerm, CardType.INSTANT,
-                entry.getControllerId()))
+                || gameQueryService.hexproofFromCardTypeOf(gameData, targetPerm, castFaceCard(entry),
+                entry.getControllerId()).isPresent()
                 || gameQueryService.cantBeTargetedByAnySpell(gameData, targetPerm)
                 || (entry.getCard().isAura() && gameQueryService.cantBeTargetedByAuraSpells(gameData, targetPerm));
     }
@@ -5992,11 +5991,18 @@ public class TargetLegalityService {
         return type != StackEntryType.TRIGGERED_ABILITY;
     }
 
+    private static String pluralName(CardType type) {
+        return type == CardType.SORCERY ? "sorceries" : type.getDisplayName().toLowerCase(Locale.ROOT) + "s";
+    }
+
     private GameText checkSpellProtection(GameData gameData, Permanent target, Card card, UUID sourcePlayerId,
                                         boolean sourceIsSpell) {
-        if (card.hasType(CardType.INSTANT)
-                && gameQueryService.hasHexproofFromCardType(gameData, target, CardType.INSTANT, sourcePlayerId)) {
-            return GameText.of(FaceDownVisibility.ref(gameData, target), " has hexproof from instants");
+        // Of an ability, the card types of its source are asked for (abilityRestrictionReason).
+        Optional<CardType> hexproofFrom = sourceIsSpell
+                ? gameQueryService.hexproofFromCardTypeOf(gameData, target, card, sourcePlayerId) : Optional.empty();
+        if (hexproofFrom.isPresent()) {
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " has hexproof from " + pluralName(hexproofFrom.get()));
         }
         if (gameQueryService.hasProtectionFromOpponents(gameData, target, sourcePlayerId)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target),

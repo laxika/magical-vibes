@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -135,15 +136,20 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Aura spell can't target Jaheira")
     void opposingAuraCannotTargetJaheira() {
         Permanent jaheira = addCreatureReady(player1, new JaheiraHarperEmissary());
         addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Pacifism()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.castEnchantment(player2, 0, jaheira.getId()))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof from enchantments");
     }
 
     @Test
@@ -192,9 +198,13 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Pacifism()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.castEnchantment(player2, 0, jaheira.getId()))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("hexproof from enchantments");
     }
 
     @Test
@@ -332,5 +342,4 @@ class JaheiraHarperEmissaryTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, player1.getId());
         }
     }
-
 }
