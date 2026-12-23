@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -58,6 +59,7 @@ public class SeekCardToBattlefieldEffectHandler implements NormalEffectHandlerBe
         if (!library.remove(chosen)) {
             return;
         }
+        ActionEvents.sought(gameData, controllerId, List.of(chosen));
 
         Permanent permanent = new Permanent(chosen, Zone.LIBRARY);
         if (seek.enterTapped()) {
