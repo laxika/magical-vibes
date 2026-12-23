@@ -296,4 +296,17 @@ class AbandonedSarcophagusTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Grizzly Bears"));
     }
+
+    @Test
+    @DisplayName("A creature with cycling that keeps its abilities is exiled when it dies")
+    void creatureWithCyclingIsExiledWhenItDies() {
+        harness.addToBattlefield(player1, new AbandonedSarcophagus());
+        LurchingRotbeast rotbeast = new LurchingRotbeast();
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, rotbeast);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, permanent));
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(rotbeast);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(rotbeast);
+    }
 }

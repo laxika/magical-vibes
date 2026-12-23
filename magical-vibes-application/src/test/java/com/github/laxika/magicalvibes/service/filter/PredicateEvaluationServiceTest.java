@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCyclingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
@@ -568,6 +569,22 @@ class PredicateEvaluationServiceTest {
                     new PermanentHasMorphAbilityPredicate())).isTrue();
             assertThat(evaluator.matchesPermanentPredicate(gd, addPermanent(player1Id, disguise),
                     new PermanentHasMorphAbilityPredicate())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A face-up permanent with a cycling ability has cycling, a face-down or ordinary one doesn't")
+        void permanentHasCycling() {
+            Card cycler = createCreature("Cycling Creature", 2, 2, CardColor.BLUE);
+            cycler.addCycling("{2}");
+            Card ordinary = createCreature("Ordinary Creature", 2, 2, CardColor.BLUE);
+            Permanent faceDown = addPermanent(player1Id, cycler);
+            faceDown.setFaceDownAsDisguised();
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, addPermanent(player1Id, cycler),
+                    new PermanentHasCyclingPredicate())).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, addPermanent(player1Id, ordinary),
+                    new PermanentHasCyclingPredicate())).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gd, faceDown, new PermanentHasCyclingPredicate())).isFalse();
         }
 
         @Test

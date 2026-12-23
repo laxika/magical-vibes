@@ -88,6 +88,7 @@ public sealed interface PermanentPredicate permits
         PermanentHasManaAbilityPredicate,
         PermanentHasStaticEffectPredicate,
         PermanentHasMorphAbilityPredicate,
+        PermanentHasCyclingPredicate,
         PermanentHasNonManaActivatedAbilityPredicate,
         PermanentHasNoAbilitiesPredicate,
         PermanentHasNoNonKeywordAbilitiesPredicate,

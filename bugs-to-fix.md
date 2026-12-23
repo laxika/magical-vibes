@@ -147,31 +147,6 @@ chosen".
 
 ---
 
-## 30. Abandoned Sarcophagus exiles a dying permanent that had lost its cycling ability instead of letting it go to the graveyard
-
-**Found:** 2026-12-22, card review of HOU 158 (Abandoned Sarcophagus).
-
-Abandoned Sarcophagus exiles a card that has a cycling ability if it would be put into your graveyard from anywhere and
-it wasn't cycled. Its official ruling of 2017-07-14 says that a nontoken permanent that lost cycling while it was on the
-battlefield goes to your graveyard. An effect that removes abilities applies in layer 6 (CR 613.1f), so a Lurching
-Rotbeast under Turn to Frog has no cycling ability when it dies.
-
-The engine exiles it anyway. GraveyardService.graveyardExileApplies uses the replacement's permanentFilter for a move
-from the battlefield only when one is set. Abandoned Sarcophagus sets only a cardFilter, so the method matches
-CardHasCyclingPredicate against the moving card. PredicateEvaluationService answers that predicate from the card's
-printed hand abilities, and the battlefield snapshot, which records that the permanent lost its printed abilities, is
-never consulted.
-
-A likely fix is to judge a card leaving the battlefield by the permanent as it last existed there. For example, give the
-replacement a permanent filter for having a cycling ability that is false when the snapshot lost its printed abilities
-or was face down and that reads the snapshot's current card, and use the permanentsAndCards form with unlessCycled in
-AbandonedSarcophagus. Tokens must stay excluded.
-
-Failing test: AbandonedSarcophagusTest, "A creature that lost cycling on the battlefield goes to the graveyard when it
-dies". It was added from reading the code and has not been run locally.
-
----
-
 ## 32. A card milled into the library by a replacement effect is not seen by "if a card was milled this way"
 
 **Found:** 2026-12-22, card review of INR 52 (Aberrant Researcher // Perfected Form).

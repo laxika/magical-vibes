@@ -285,6 +285,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasLowestManaValueAm
 import com.github.laxika.magicalvibes.model.filter.PermanentHasActivatedAbilityWithEffectsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasManaAbilityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasStaticEffectPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCyclingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasNoAbilitiesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasNoNonKeywordAbilitiesPredicate;
@@ -1152,8 +1153,7 @@ public class PredicateEvaluationService {
             case CardHasDisturbPredicate ignored ->
                     card.getCastingOption(DisturbCast.class).isPresent();
             case CardHasCyclingPredicate ignored ->
-                    card.getActivatedAbilities(Zone.HAND).stream()
-                            .anyMatch(ActivatedAbility::isCyclingAbility);
+                    hasCyclingAbility(card);
             case CardHasSuspendPredicate ignored ->
                     card.getActivatedAbilities(Zone.HAND).stream()
                             .anyMatch(ActivatedAbility::isSuspendsSourceFromHand);
@@ -1905,6 +1905,10 @@ public class PredicateEvaluationService {
                     gameData != null
                             && landManaTypeSupport.manaTypesCouldProduce(gameData, permanent)
                             .contains(couldProduceMana.manaColor());
+            case PermanentHasCyclingPredicate ignored ->
+                    !permanent.isFaceDown() && hasCyclingAbility(permanent.getCard())
+                            && (gameData == null
+                            || !gameQueryService.hasLostPrintedAbilities(gameData, permanent));
             case PermanentHasMorphAbilityPredicate ignored ->
                     !permanent.isFaceDown() && permanent.getCard().getMorphCost() != null
                             && !permanent.getCard().getKeywords().contains(Keyword.DISGUISE)
@@ -4193,6 +4197,7 @@ public class PredicateEvaluationService {
             case PermanentCounterCountAtLeastPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasKeywordPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasMorphAbilityPredicate ignored -> matchesStaticLeaf(permanent, predicate);
+            case PermanentHasCyclingPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasNoAbilitiesPredicate ignored ->
                     !hasAnyEffectiveAbilityFromLayeredState(permanent,
                             LayerSystemService.activeStateFor(permanent.getId()), context);
@@ -6217,5 +6222,9 @@ public class PredicateEvaluationService {
             return card.hasAllCardNames() || card.getNames().stream().anyMatch(name -> !name.isBlank());
         }
         return spellNames.stream().anyMatch(card::hasName);
+    }
+
+    private static boolean hasCyclingAbility(Card card) {
+        return card.getActivatedAbilities(Zone.HAND).stream().anyMatch(ActivatedAbility::isCyclingAbility);
     }
 }
