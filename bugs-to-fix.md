@@ -13956,33 +13956,6 @@ given". It was not run during the review; the defect was confirmed by reading th
 
 ---
 
-## 533. A creature dealt Aurelia's Fury's damage through a redirection effect isn't tapped
-
-**Found:** 2026-12-22, card review of GTC 144 (Aurelia's Fury).
-
-Aurelia's Fury (GTC 144) says "Tap each creature dealt damage this way." CR 614.9 says that a redirection effect
-replaces damage dealt to one battle, creature, planeswalker or player with the same damage dealt to another, so a
-creature the damage is redirected to is dealt damage by Aurelia's Fury and must be tapped. If Aurelia's Fury assigns 1
-damage to Grizzly Bears while their controller has Palisade Giant (RTR 15), the Giant is dealt the damage and must
-become tapped, and the Bears stay untapped. The same applies when the damage was assigned to the Giant's controller.
-
-The engine deals the damage to the Giant but leaves it untapped. DealDividedDamageEffectHandler.dealToAssignments taps
-only the permanent an assignment names, and only when DamageSupport.dealCreatureDamage returns more than 0 for it. For
-redirected damage that call returns 0, and the creature that took the damage is never looked at. In the branch for an
-assigned player no creature is considered at all. The clause for damaged players in the same method is right, because it
-reads StackEntry.getPlayersDealtDamageThisResolution after the damage. The damagedCreaturesCantBlock clause, used by
-Huatli, Warrior Poet, sits in the same loop and has the same defect.
-
-The likely fix is to apply both creature clauses after the damage loop to the creatures in
-StackEntry.getPermanentsDealtDamageThisResolution, which DamageSupport.finishPermanentDamage already fills with the
-permanents actually dealt damage, including redirected damage. The tap should go through TapUntapSupport, which also
-resolves the documented missing becomes-tapped event.
-
-The failing test is AureliasFuryTest, "A creature that is dealt the damage through redirection is tapped". It was not
-run during the review; the defect was confirmed by reading the code. The Huatli case has no test yet.
-
----
-
 ## 534. Cards exiled by Aurelia's Vindicator return to hand when it leaves the battlefield as a copy of a creature without the return ability
 
 **Found:** 2026-12-22, card review of MKM 4 (Aurelia's Vindicator).

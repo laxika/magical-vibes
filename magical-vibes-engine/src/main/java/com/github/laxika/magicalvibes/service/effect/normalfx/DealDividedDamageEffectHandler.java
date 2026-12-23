@@ -53,6 +53,8 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
     private InteractionHandlerRegistry interactionHandlerRegistry;
     @Autowired
     private PredicateEvaluationService predicateEvaluationService;
+    @Autowired
+    private TapUntapSupport tapUntapSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -208,17 +210,12 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
             if (targetIsPlayer) {
                 damageSupport.dealDamageToPlayer(gameData, entry, targetId, rawDamage);
             } else {
-                int damageDealt = damageSupport.dealCreatureDamage(gameData, entry, targetPermanent, rawDamage);
-                boolean creatureWasDamaged = damageDealt > 0 && gameQueryService.isCreature(gameData, targetPermanent);
-                if (e.damagedCreaturesCantBlock() && creatureWasDamaged) {
-                    gameData.addEffectOnPermanent(entry, new CantBlockEffect(), targetPermanent.getId(), Duration.UNTIL_END_OF_TURN);
-                    gameLogService.append(gameData, GameLog.cardThen(targetPermanent.getCard(), " can't block this turn."));
-                }
-                if (e.tapDamagedCreatures() && creatureWasDamaged) {
-                    targetPermanent.tap();
-                    gameLogService.append(gameData, GameLog.cardThen(targetPermanent.getCard(), " becomes tapped."));
-                }
+                damageSupport.dealCreatureDamage(gameData, entry, targetPermanent, rawDamage);
             }
+        }
+
+        if (e.damagedCreaturesCantBlock() || e.tapDamagedCreatures()) {
+            applyToDamagedCreatures(gameData, entry, e);
         }
 
         if (e.damagedPlayersCantCastNoncreatureSpells()) {
@@ -234,5 +231,23 @@ public class DealDividedDamageEffectHandler implements NormalEffectHandlerBean {
         }
 
         gameOutcomeService.checkWinCondition(gameData);
+    }
+
+    /**
+     * "Creatures dealt damage this way can't block this turn", "tap each creature dealt damage this way": the creatures
+     * the damage was really dealt to, one a redirection effect sent it to included (CR 614.9).
+     */
+    private void applyToDamagedCreatures(GameData gameData, StackEntry entry, DealDividedDamageEffect e) {
+        for (UUID permanentId : List.copyOf(entry.getPermanentsDealtDamageThisResolution())) {
+            Permanent damaged = gameQueryService.findPermanentById(gameData, permanentId);
+            if (damaged == null || !gameQueryService.isCreature(gameData, damaged)) continue;
+            if (e.damagedCreaturesCantBlock()) {
+                gameData.addEffectOnPermanent(entry, new CantBlockEffect(), permanentId, Duration.UNTIL_END_OF_TURN);
+                gameLogService.append(gameData, GameLog.cardThen(damaged.getCard(), " can't block this turn."));
+            }
+            if (e.tapDamagedCreatures() && tapUntapSupport.tapPermanent(gameData, damaged, entry.getControllerId())) {
+                gameLogService.append(gameData, GameLog.cardThen(damaged.getCard(), " becomes tapped."));
+            }
+        }
     }
 }

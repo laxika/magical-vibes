@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.g.GideonsSacrifice;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.i.IxallisKeeper;
@@ -318,5 +319,26 @@ class HuatliWarriorPoetTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
+    }
+
+    @Test
+    @CardUsed(GideonsSacrifice.class)
+    @DisplayName("-X stops the creature the damage was redirected to from blocking, not the original target")
+    void minusXRestrictsTheCreatureActuallyDealtDamage() {
+        addReadyHuatli(player1);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new IxallisKeeper());
+        Permanent recipient = harness.addToBattlefieldAndReturn(player2, new AncientBrontodon());
+        harness.setHand(player2, List.of(new GideonsSacrifice()));
+        harness.addMana(player2, ManaColor.WHITE, 1);
+        harness.castAndResolveInstant(player2, 0);
+        harness.handlePermanentChosen(player2, recipient.getId());
+
+        harness.activateAbilityWithDamageAssignments(player1, 0, 2, 2, Map.of(target.getId(), 2));
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isZero();
+        assertThat(recipient.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
+        assertThat(gd.hasFloatingEffectOnPermanent(recipient.getId(), CantBlockEffect.class)).isTrue();
     }
 }
