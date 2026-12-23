@@ -125,7 +125,7 @@ class GameActionAvailabilityServiceTest {
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>)
                         invocation.getArgument(1)).get());
         lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(NO_BONUS);
-        lenient().when(gameQueryService.asTextChanged(any(), any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
+        lenient().when(gameQueryService.asTextChanged(any(), any(), org.mockito.ArgumentMatchers.<List<com.github.laxika.magicalvibes.model.effect.CardEffect>>any()))
                 .thenAnswer(invocation -> invocation.getArgument(2));
         com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs.stub(
                 gameQueryService, predicateEvaluationService);
