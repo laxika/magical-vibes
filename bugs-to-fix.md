@@ -9372,30 +9372,6 @@ return it".
 
 ---
 
-## 490. "For each Zubera that died this turn" doesn't count a Zubera that wasn't a creature as it died
-
-**Found:** 2026-12-22, card review of CHK 101 (Ashen-Skin Zubera).
-
-Ashen-Skin Zubera says "When this creature dies, target opponent discards a card for each Zubera that died this turn."
-The count doesn't say "creature". CR 700.4 defines dies as "is put into a graveyard from the battlefield", and CR 308.2
-gives kindreds the same subtypes as creatures, so a noncreature permanent can be a Zubera. Firdoch Core is a Kindred
-Artifact with changeling, which makes it every creature type (CR 702.73a). If it is destroyed while it isn't a creature
-and Ashen-Skin Zubera dies later that turn, the opponent should discard two cards.
-
-The opponent discards only one. The card's amount is CreatureSubtypeDeathsThisTurn, which
-AmountEvaluationService.countCreatureSubtypeDeathsThisTurn evaluates with DepartureHistory.countCreatureDeathsUnder.
-That method starts from creatureDeathsUnder, which drops every departure whose last known card isn't a creature before
-the subtype is checked. Dripping-Tongue Zubera, Ember-Fist Zubera, Floating-Dream Zubera and Silent-Chant Zubera use the
-same amount and have the same defect.
-
-The likely fix is for countCreatureSubtypeDeathsThisTurn to count over DepartureHistory.deathsUnder and check the
-subtype on DepartureHistory.lastKnownCard, without requiring a creature. The five Zuberas are the only cards that use
-this amount. The last known card already holds the effective subtypes, so nothing else has to be recorded.
-
-The failing test is in AshenSkinZuberaTest: "A noncreature Zubera that died this turn counts".
-
----
-
 ## 491. A creature put onto the battlefield from an opponent's graveyard goes back to the spell's controller after Gather Specimens has it enter under another player's control
 
 **Found:** 2026-12-22, card review of 6ED 112 (Ashen Powder).

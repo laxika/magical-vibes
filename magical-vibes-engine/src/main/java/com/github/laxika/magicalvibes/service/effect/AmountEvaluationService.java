@@ -4254,6 +4254,10 @@ public class AmountEvaluationService {
         return total;
     }
 
+    /**
+     * "For each Zubera that died this turn" names only a subtype, so a noncreature permanent of it that was put into a
+     * graveyard from the battlefield counts too (CR 109.2, 700.4).
+     */
     private int countCreatureSubtypeDeathsThisTurn(GameData gameData,
                                                     CreatureSubtypeDeathsThisTurn count,
                                                     AmountContext ctx) {
@@ -4261,8 +4265,10 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += DepartureHistory.countCreatureDeathsUnder(history, playerId,
-                    card -> card.getSubtypes().contains(count.subtype()));
+            total += (int) DepartureHistory.deathsUnder(history, playerId)
+                    .map(DepartureHistory::lastKnownCard)
+                    .filter(card -> card.getSubtypes().contains(count.subtype()))
+                    .count();
         }
         return total;
     }

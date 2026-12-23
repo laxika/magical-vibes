@@ -1819,7 +1819,7 @@ sealed interface `model/amount/DynamicAmount` has one small record per derivatio
   the resolved target permanent matches `filter` at evaluation, else `otherwise` (player targets
   and missing targets � `otherwise`). Elvish Healer = `PreventDamageEffect.nextToTarget(new
   FixedIfTargetMatches(AllOf(creature, green), 2, 1))`
-- `CreatureSubtypeDeathsThisTurn(CardSubtype subtype, CountScope scope)` — how many creatures of that subtype died this turn in the requested scope (the CHK Zubera cycle: Ashen-Skin, Floating-Dream, Silent-Chant)
+- `CreatureSubtypeDeathsThisTurn(CardSubtype subtype, CountScope scope)` — how many permanents of that subtype, creatures or not, died this turn in the requested scope (the CHK Zubera cycle: Ashen-Skin, Floating-Dream, Silent-Chant)
 - `CreatureSubtypeDeathPowerThisTurn(CardSubtype subtype, CountScope scope)` — the total power of the creatures of that subtype that died this turn in the requested scope, each with its last-known power (Genesis of the Daleks)
 
 All amounts are evaluated in one place, the engine's `AmountEvaluationService` (exhaustive
