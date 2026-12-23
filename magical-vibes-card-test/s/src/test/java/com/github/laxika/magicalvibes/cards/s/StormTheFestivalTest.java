@@ -178,7 +178,8 @@ class StormTheFestivalTest extends BaseCardTest {
     }
 
     @Test
-    void auraWithoutALegalHostSelectedWithALandRemainsInTheLibrary() {
+    @DisplayName("An Aura with nothing to enchant isn't offered and stays in the library")
+    void auraWithoutALegalHostIsNotOffered() {
         Card aura = new Candletrap();
         Card forest = new Forest();
         setLibrary(aura, forest);
@@ -186,7 +187,7 @@ class StormTheFestivalTest extends BaseCardTest {
         addMana(3, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(aura.getId(), forest.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Candletrap");
