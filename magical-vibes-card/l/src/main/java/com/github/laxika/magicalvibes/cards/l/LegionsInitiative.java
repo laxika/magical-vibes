@@ -20,9 +20,9 @@ import java.util.Set;
 public class LegionsInitiative extends Card {
 
     public LegionsInitiative() {
-        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.creaturesYouControl(),
                 new PermanentColorInPredicate(Set.of(CardColor.RED))));
-        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.creaturesYouControl(),
                 new PermanentColorInPredicate(Set.of(CardColor.WHITE))));
 
         addActivatedAbility(new ActivatedAbility(

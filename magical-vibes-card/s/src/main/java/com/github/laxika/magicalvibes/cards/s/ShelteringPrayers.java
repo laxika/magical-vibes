@@ -19,7 +19,7 @@ public class ShelteringPrayers extends Card {
     public ShelteringPrayers() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.SHROUD,
-                Subjects.otherLands(),
+                Subjects.allLands(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSupertypePredicate(CardSupertype.BASIC),
                         new PermanentControllerControlsPermanentCountAtMostPredicate(

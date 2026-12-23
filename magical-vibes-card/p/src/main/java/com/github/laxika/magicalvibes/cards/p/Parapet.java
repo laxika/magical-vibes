@@ -13,6 +13,6 @@ public class Parapet extends Card {
         // Mirage flash clause: cast at instant speed, but sacrificed at next cleanup if cast when
         // a sorcery couldn't have been cast. Creatures you control get +0/+1.
         addStaticEffect(new FlashCastWithCleanupSacrificeEffect());
-        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.creaturesYouControl()));
     }
 }

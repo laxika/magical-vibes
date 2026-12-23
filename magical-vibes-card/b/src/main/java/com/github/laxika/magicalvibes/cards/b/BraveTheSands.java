@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class BraveTheSands extends Card {
 
     public BraveTheSands() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl()));
         addStaticEffect(new GrantAdditionalBlockEffect(1));
     }
 }

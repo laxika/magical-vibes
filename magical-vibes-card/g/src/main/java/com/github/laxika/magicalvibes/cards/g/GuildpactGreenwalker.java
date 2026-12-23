@@ -27,9 +27,9 @@ public class GuildpactGreenwalker extends Card {
 
         var multicoloredCreature = new PermanentIsMulticoloredPredicate();
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.WARD, Subjects.otherCreaturesYouControl(), multicoloredCreature));
+                Keyword.WARD, Subjects.creaturesYouControl(), multicoloredCreature));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                UnlessPaysEffect.counterUnlessPays(2)), Subjects.otherCreaturesYouControl(), multicoloredCreature));
+                UnlessPaysEffect.counterUnlessPays(2)), Subjects.creaturesYouControl(), multicoloredCreature));
     }
 }

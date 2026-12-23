@@ -17,7 +17,7 @@ import java.util.List;
 public class AangDestinedSavior extends Card {
 
     public AangDestinedSavior() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherPermanentsYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsLandPredicate(),
                                 new PermanentIsCreaturePredicate()

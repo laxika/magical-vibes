@@ -65,7 +65,7 @@ public class CaretakersTalent extends Card {
                 new StaticBoostEffect(
                         2,
                         2,
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.creaturesYouControl(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsTokenPredicate())))));

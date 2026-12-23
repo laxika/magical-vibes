@@ -13,6 +13,6 @@ public class WeddingFestivity extends Card {
 
     public WeddingFestivity() {
         // Creatures you control get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
     }
 }

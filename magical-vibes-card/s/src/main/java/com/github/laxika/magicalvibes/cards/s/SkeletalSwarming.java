@@ -28,11 +28,11 @@ public class SkeletalSwarming extends Card {
 
     public SkeletalSwarming() {
         PermanentPredicate skeleton = new PermanentHasSubtypePredicate(CardSubtype.SKELETON);
-        addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl(), skeleton));
+        addStaticEffect(new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.creaturesYouControl(), skeleton));
 
         PermanentCount otherSkeletons = new PermanentCount(skeleton, CountScope.CONTROLLER, true);
         addStaticEffect(new DynamicStaticBoostEffect(
-                otherSkeletons, new Fixed(0), Subjects.otherCreaturesYouControl(), skeleton, true));
+                otherSkeletons, new Fixed(0), Subjects.creaturesYouControl(), skeleton, true));
 
         addStaticEffect(new MustAttackEffect(Subjects.creaturesYouControl(), skeleton));
 

@@ -29,6 +29,6 @@ public class FrostcliffSiege extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new SourceHasChosenMode("Temur"),
-                new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE, Keyword.HASTE), Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE, Keyword.HASTE), Subjects.creaturesYouControl())));
     }
 }

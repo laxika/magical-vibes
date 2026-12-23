@@ -352,27 +352,6 @@ resolves all of them.
 
 ---
 
-## 21. "Land creatures you control have vigilance" leaves out its own source when that source is a land creature
-
-**Found:** 2026-12-22, card review of TLA 203 (Aang, at the Crossroads // Aang, Destined Savior).
-
-Aang, Destined Savior (the back face of TLA 203) reads "Land creatures you control have vigilance". The wording is not
-"other land creatures", so Aang has vigilance himself whenever he is a land as well as a creature, for example while his
-controller has Ashaya, Soul of the Wild, which makes nontoken creatures Forest lands in addition to their other types.
-
-The AangDestinedSavior constructor registers the grant as GrantKeywordEffect(Keyword.VIGILANCE,
-Subjects.otherPermanentsYouControl(), land and creature). That subject carries the "not the source" restriction, so the
-static ability never applies to Aang and he taps when he attacks as a land creature. EarthbendingStudent (TLE 249) and
-EmbodimentOfInsight (OGW 131) register the same oracle sentence with the same subject. Earthbending Student has the same
-visible defect; Embodiment of Insight's is hidden by its printed vigilance unless it loses that ability separately.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same land and creature filter in all three classes.
-GrantKeywordSelfEffectHandler already evaluates the grant's subject and filter against the source.
-
-Failing test: AangAtTheCrossroadsTest, "Aang, Destined Savior has vigilance while he is himself a land creature".
-
----
-
 ## 22. A delayed "transform this" ability transforms a permanent that already transformed and transformed back since the ability was created
 
 **Found:** 2026-12-22, card review of TLA 203 (Aang, at the Crossroads // Aang, Destined Savior).
@@ -2113,31 +2092,6 @@ creature after it triggered".
 
 ---
 
-## 91. Adventurers' Guildhouse, Seafarer's Quay and Cathedral of Serra don't grant "bands with other legendary creatures" to themselves when they are qualifying legendary creatures
-
-**Found:** 2026-12-22, card review of LEG 300 (Adventurers' Guildhouse).
-
-Adventurers' Guildhouse (LEG 300) says "Green legendary creatures you control have 'bands with other legendary
-creatures.'" The wording is not "other green legendary creatures", so the Guildhouse has the ability itself while it is
-a green legendary creature, for example after Awakening of Vitu-Ghazi makes it a legendary creature and Lifelace makes
-it green. CR 702.22c then lets it attack in a band with any number of other legendary creatures.
-
-The AdventurersGuildhouse constructor registers the grant as a GrantEffectEffect whose subject is
-Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-GrantEffectSelfEffectHandler finds that the grant doesn't name the source and the Guildhouse gets no
-BandsWithOtherEffect. CombatAttackService.validateBands then rejects the band with "A band must contain at least one
-creature with banding". The SeafarersQuay and CathedralOfSerra constructors use the same subject for the same sentence
-with their own colors and have the same defect.
-
-The likely fix is to use Subjects.creaturesYouControl() with the same color and legendary filter in all three classes,
-as UnholyCitadel and MountainStronghold already do. GrantEffectSelfEffectHandler already evaluates the grant's subject
-and filter against the source.
-
-The failing test is in AdventurersGuildhouseTest: "Adventurers' Guildhouse grants itself bands with other when it
-becomes a green legendary creature".
-
----
-
 ## 93. A permanent that becomes a copy of a preparation card loses its prepare spell and can't become prepared
 
 **Found:** 2026-12-22, card review of SOS 72 (Adventurous Eater // Have a Bite).
@@ -2458,34 +2412,6 @@ creature, including on the stack entries' source snapshots that it updates there
 in PermanentRemovalService that set the last known power as a permanent leaves.
 
 The failing test is in AerieOuphesTest: "Deals no damage if Aerie Ouphes wasn't a creature when it was sacrificed".
-
----
-
-## 106. "Vehicles you control have" a keyword leaves out its own source when that source is a Vehicle
-
-**Found:** 2026-12-22, card review of AER 2 (Aeronaut Admiral).
-
-Aeronaut Admiral (AER 2) reads "Vehicles you control have flying". The wording is not "other Vehicles", so the ability
-also applies to the Admiral whenever it is itself a Vehicle, for example while enchanted by Swift Reconfiguration. The
-Admiral's printed flying usually hides this. It shows when an older effect removes flying: with Gravity Sphere already
-on the battlefield when the Admiral enters, a crewed Admiral enchanted by Swift Reconfiguration loses its printed flying
-to Gravity Sphere and then regains flying from its own ability, because within a layer an effect with a later timestamp
-applies after one with an earlier timestamp (CR 613.7), and a static ability's effect normally has its object's
-timestamp (CR 613.7a).
-
-The AeronautAdmiral constructor registers the grant as GrantKeywordEffect(Keyword.FLYING,
-Subjects.otherPermanentsYouControl(), Vehicle). That subject excludes the source, so GrantKeywordSelfEffectHandler.apply
-never adds the keyword to the Admiral and it stays without flying. MuYanlingWindRider (DFT 52), FearlessSwashbuckler
-(DFT 204) and KolodinTriumphCaster (DFT 210) use the same subject for "Vehicles you control have flying", "Vehicles you
-control have haste" and "Mounts and Vehicles you control have haste". Mu Yanling and Kolodin have no printed copy of the
-granted keyword, so for them the defect shows as soon as they become Vehicles.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same subtype filter in all four classes.
-GrantKeywordSelfEffectHandler already evaluates the grant's subject and filter against the source. This is the same kind
-of mistake as the "Land creatures you control have vigilance" entry, but on other cards and another ability.
-
-Failing test: AeronautAdmiralTest, "Aeronaut Admiral grants flying to itself while it is a Vehicle, after an older
-effect removed flying".
 
 ---
 
@@ -4276,30 +4202,6 @@ one source.
 
 The failing test is in AlabasterHostIntercessorTest: "Creatures exiled by two Intercessors that die together return at
 the same time and see each other enter". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 186. Alacrian Armory doesn't give itself +0/+1 and vigilance while it is a creature
-
-**Found:** 2026-12-22, card review of DFT 2 (Alacrian Armory).
-
-Alacrian Armory (DFT 2) says "Creatures you control get +0/+1 and have vigilance." The wording is not "other creatures
-you control", and a static ability's continuous effect applies at any given moment to whatever its text indicates (CR
-611.3a), so the Armory gets the bonus itself while it is a creature. After Tezzeret, Agent of Bolas makes it an artifact
-creature with base power and toughness 5/5, it must be 5/6 (the +0/+1 applies in layer 7c, CR 613.4c, after the base
-values are set in layer 7b, CR 613.4b) and have vigilance.
-
-The engine leaves it 5/5 without vigilance. The AlacrianArmory constructor registers its StaticBoostEffect with the
-subject Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
-of mistake as entry 91, but in a different card class and with a different effect.
-
-The likely fix is to use Subjects.creaturesYouControl() in the AlacrianArmory constructor, as Spidersilk Armor and
-Glorious Anthem already do. StaticBoostSelfEffectHandler already evaluates the subject against the source, so no engine
-change should be needed.
-
-The failing test is AlacrianArmoryTest, "Armory gives itself +0/+1 and vigilance while it is a creature". It was not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 

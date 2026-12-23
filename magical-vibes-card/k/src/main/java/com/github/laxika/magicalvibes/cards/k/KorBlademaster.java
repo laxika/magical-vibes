@@ -18,7 +18,7 @@ public class KorBlademaster extends Card {
     public KorBlademaster() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.DOUBLE_STRIKE,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.WARRIOR),
                         new PermanentIsEquippedPredicate()))));

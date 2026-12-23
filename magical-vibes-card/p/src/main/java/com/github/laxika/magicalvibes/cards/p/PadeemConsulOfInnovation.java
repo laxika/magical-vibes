@@ -22,7 +22,7 @@ public class PadeemConsulOfInnovation extends Card {
 
     public PadeemConsulOfInnovation() {
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.HEXPROOF, Subjects.otherPermanentsYouControl(), new PermanentIsArtifactPredicate()));
+                Keyword.HEXPROOF, Subjects.permanentsYouControl(), new PermanentIsArtifactPredicate()));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new ControlsPermanent(new PermanentHasGreatestManaValueAmongAllArtifactsPredicate())),

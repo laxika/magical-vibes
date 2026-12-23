@@ -18,7 +18,7 @@ public class SpearOfHeliod extends Card {
 
     public SpearOfHeliod() {
         // Creatures you control get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
 
         // {1}{W}{W}, {T}: Destroy target creature that dealt damage to you this turn.
         addActivatedAbility(new ActivatedAbility(

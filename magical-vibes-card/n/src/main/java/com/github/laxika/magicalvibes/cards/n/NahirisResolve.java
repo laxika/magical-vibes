@@ -27,7 +27,7 @@ import java.util.Set;
 public class NahirisResolve extends Card {
 
     public NahirisResolve() {
-        addStaticEffect(new StaticBoostEffect(1, 0, Set.of(Keyword.HASTE), Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 0, Set.of(Keyword.HASTE), Subjects.creaturesYouControl()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 FlickerEffect.exileControllersAnyNumberPermanentsReturnAtStep(

@@ -34,7 +34,7 @@ public class ObscuraAscendancy extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new SourceCounterThreshold(5, CounterType.SOUL),
-                new StaticBoostEffect(3, 3, Subjects.otherCreaturesYouControl(),
+                new StaticBoostEffect(3, 3, Subjects.creaturesYouControl(),
                         new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))));
     }
 }

@@ -16,7 +16,7 @@ public class AeronautAdmiral extends Card {
     public AeronautAdmiral() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.FLYING,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
     }
 }

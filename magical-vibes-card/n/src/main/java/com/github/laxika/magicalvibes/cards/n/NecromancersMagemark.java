@@ -13,7 +13,7 @@ public class NecromancersMagemark extends Card {
 
     public NecromancersMagemark() {
         target(TargetFilters.creature())
-                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                                 new PermanentIsEnchantedPredicate()))
                 .addStaticEffect(new ReturnEnchantedCreaturesYouControlToHandInsteadOfDyingEffect());
     }

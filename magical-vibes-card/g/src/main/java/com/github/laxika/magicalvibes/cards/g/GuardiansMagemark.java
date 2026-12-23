@@ -11,6 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class GuardiansMagemark extends Card {
 
     public GuardiansMagemark() {
-        target(TargetFilters.creature()).addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), new PermanentIsEnchantedPredicate()));
+        target(TargetFilters.creature()).addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(), new PermanentIsEnchantedPredicate()));
     }
 }

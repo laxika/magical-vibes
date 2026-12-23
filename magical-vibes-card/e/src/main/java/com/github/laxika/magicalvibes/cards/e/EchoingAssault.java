@@ -24,7 +24,7 @@ import java.util.Set;
 public class EchoingAssault extends Card {
 
     public EchoingAssault() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.MENACE, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.MENACE, Subjects.creaturesYouControl(),
                         new PermanentIsTokenPredicate()));
 
         target(new PermanentPredicateTargetFilter(

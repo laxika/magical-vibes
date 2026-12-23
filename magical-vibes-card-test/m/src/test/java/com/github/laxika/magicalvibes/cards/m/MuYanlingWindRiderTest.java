@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.s.SwiftReconfiguration;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -143,5 +144,20 @@ class MuYanlingWindRiderTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({MuYanlingWindRider.class, SwiftReconfiguration.class})
+    @DisplayName("Grants flying to itself while it is a Vehicle")
+    void grantsItselfTheKeywordWhileItIsAVehicle() {
+        Permanent source = addCreatureReady(player1, new MuYanlingWindRider());
+        assertThat(gqs.hasKeyword(gd, source, Keyword.FLYING)).isFalse();
+        harness.setHand(player1, List.of(new SwiftReconfiguration()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castEnchantment(player1, 0, source.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, source, Keyword.FLYING)).isTrue();
     }
 }

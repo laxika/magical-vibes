@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasNoAbilitiesPredic
 public class MuragandaPetroglyphs extends Card {
 
     public MuragandaPetroglyphs() {
-        addStaticEffect(new StaticBoostEffect(2, 2, Subjects.otherCreatures(),
+        addStaticEffect(new StaticBoostEffect(2, 2, Subjects.allCreatures(),
                 new PermanentHasNoAbilitiesPredicate()));
     }
 }

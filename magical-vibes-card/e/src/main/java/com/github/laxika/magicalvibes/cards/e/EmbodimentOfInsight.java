@@ -24,7 +24,7 @@ import java.util.Set;
 public class EmbodimentOfInsight extends Card {
 
     public EmbodimentOfInsight() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherPermanentsYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsLandPredicate(),
                                 new PermanentIsCreaturePredicate()

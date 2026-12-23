@@ -12,7 +12,7 @@ public class NezumiRoadCaptain extends Card {
     public NezumiRoadCaptain() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.MENACE,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
     }
 }

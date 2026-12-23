@@ -22,7 +22,7 @@ public class SpectralGuardian extends Card {
         // every artifact on any battlefield that isn't currently a creature.
         addStaticEffect(new ConditionalEffect(
                 new SourceUntapped(),
-                new GrantKeywordEffect(Keyword.SHROUD, Subjects.otherPermanents(),
+                new GrantKeywordEffect(Keyword.SHROUD, Subjects.allPermanents(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(),
                                 new PermanentNotPredicate(new PermanentIsCreaturePredicate()))))));

@@ -36,11 +36,11 @@ public class SolitaryDefiance extends Card {
                 new ControlsPermanentCountAtMost(1, new PermanentIsCreaturePredicate())));
 
         addStaticEffect(new ConditionalEffect(exactlyOneCreature,
-                new GrantKeywordEffect(Set.of(Keyword.VIGILANCE, Keyword.WARD), Subjects.otherCreaturesYouControl())));
+                new GrantKeywordEffect(Set.of(Keyword.VIGILANCE, Keyword.WARD), Subjects.creaturesYouControl())));
         addStaticEffect(new ConditionalEffect(exactlyOneCreature,
                 new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
-                        UnlessPaysEffect.counterUnlessPays(2)), Subjects.otherCreaturesYouControl())));
+                        UnlessPaysEffect.counterUnlessPays(2)), Subjects.creaturesYouControl())));
 
         addTrigger(Triggers.creatureYouControlAttacks(),
                 TriggerOptions.DEFAULT.withEventCondition(new AttacksAlone()),

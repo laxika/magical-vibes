@@ -22,7 +22,7 @@ public class FolkHero extends Card {
                         Triggers.youCastSpell().withFilter(new CardSharesCreatureTypeWithSourcePredicate()),
                         TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
                         new DrawCardEffect(1)),
-                Subjects.otherCreatures(),
+                Subjects.allCreatures(),
                 new PermanentIsCommanderPredicate(true)));
     }
 }

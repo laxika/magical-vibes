@@ -22,7 +22,7 @@ public class RoarOfResistance extends Card {
     public RoarOfResistance() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.HASTE,
-                Subjects.otherCreaturesYouControl(),
+                Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsTokenPredicate()))));

@@ -17,7 +17,7 @@ public class InTheTrenches extends Card {
 
     public InTheTrenches() {
         // Creatures you control get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
 
         // {5}{W}: Exile target nonland permanent you don't control until this enchantment leaves
         // the battlefield. Activate only as a sorcery and only once.

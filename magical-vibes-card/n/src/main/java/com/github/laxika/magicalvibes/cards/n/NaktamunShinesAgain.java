@@ -28,7 +28,7 @@ public class NaktamunShinesAgain extends Card {
         addTrigger(Triggers.chapter(2),
                 new SeekLibraryEffect(new CardTypePredicate(CardType.CREATURE), 2));
         addTrigger(Triggers.chapter(3),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentMaxManaValuePredicate(2)))));

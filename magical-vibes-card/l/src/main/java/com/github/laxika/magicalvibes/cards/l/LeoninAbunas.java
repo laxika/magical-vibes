@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 public class LeoninAbunas extends Card {
 
     public LeoninAbunas() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.otherPermanentsYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.HEXPROOF, Subjects.permanentsYouControl(),
                 new PermanentIsArtifactPredicate()));
     }
 }

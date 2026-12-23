@@ -21,7 +21,7 @@ public class CrystallizedSerah extends Card {
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSupertypePredicate(CardSupertype.LEGENDARY)
                 )), 2));
-        addStaticEffect(new StaticBoostEffect(2, 2, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(2, 2, Subjects.creaturesYouControl(),
                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)));
     }
 }

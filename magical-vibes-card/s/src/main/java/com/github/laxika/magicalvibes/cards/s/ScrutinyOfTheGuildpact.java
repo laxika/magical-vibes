@@ -26,7 +26,7 @@ public class ScrutinyOfTheGuildpact extends Card {
                 ChooseCardFromHandAndApplyPerpetualPowerToughnessEffect.incorporating(
                         new CardTypePredicate(CardType.CREATURE), "{W}", detectiveToken()),
                 "Choose a creature card in your hand to perpetually incorporate {W}?"));
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentIsMulticoloredPredicate()));
     }
 

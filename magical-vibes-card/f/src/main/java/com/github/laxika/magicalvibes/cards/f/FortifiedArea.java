@@ -18,9 +18,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 public class FortifiedArea extends Card {
 
     public FortifiedArea() {
-        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.WALL)));
-        addStaticEffect(new GrantKeywordEffect(Keyword.BANDING, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.BANDING, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.WALL)));
     }
 }

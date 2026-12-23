@@ -32,7 +32,7 @@ public class RammasEchorAncientShield extends Card {
         // At the beginning of combat on your turn, creatures you control with defender gain
         // exalted until end of turn.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                new GrantKeywordEffect(Keyword.EXALTED, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.EXALTED, Subjects.creaturesYouControl(),
                         new PermanentHasKeywordPredicate(Keyword.DEFENDER)));
     }
 }

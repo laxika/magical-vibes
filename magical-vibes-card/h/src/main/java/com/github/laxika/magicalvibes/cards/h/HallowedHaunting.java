@@ -32,7 +32,7 @@ public class HallowedHaunting extends Card {
         // As long as you control seven or more enchantments, creatures you control have flying and vigilance.
         addStaticEffect(new ConditionalEffect(
                 new ControlsPermanentCount(7, new PermanentIsEnchantmentPredicate()),
-                new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(0, 0, Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.creaturesYouControl())));
 
         // Whenever you cast an enchantment spell, create a white Spirit Cleric token whose P/T
         // are each equal to the number of Spirits you control.

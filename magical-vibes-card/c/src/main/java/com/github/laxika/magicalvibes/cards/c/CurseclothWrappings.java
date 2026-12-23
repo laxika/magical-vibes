@@ -21,7 +21,7 @@ public class CurseclothWrappings extends Card {
 
     public CurseclothWrappings() {
         // Zombies you control get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ZOMBIE))));
 
         // {T}: Target creature card in your graveyard gains embalm until end of turn. The embalm cost is equal to its mana cost.

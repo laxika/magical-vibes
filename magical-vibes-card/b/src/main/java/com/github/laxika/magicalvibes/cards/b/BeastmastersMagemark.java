@@ -15,7 +15,7 @@ public class BeastmastersMagemark extends Card {
 
     public BeastmastersMagemark() {
         target(TargetFilters.creature())
-                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                         new PermanentIsEnchantedPredicate()))
                 .addTrigger(Triggers.creatureYouControlBecomesBlocked()
                                 .withFilter(new PermanentIsEnchantedPredicate()),

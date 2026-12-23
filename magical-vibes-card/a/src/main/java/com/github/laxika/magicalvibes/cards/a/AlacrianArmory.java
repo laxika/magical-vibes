@@ -26,7 +26,7 @@ import java.util.Set;
 public class AlacrianArmory extends Card {
 
     public AlacrianArmory() {
-        addStaticEffect(new StaticBoostEffect(0, 1, Set.of(Keyword.VIGILANCE), Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(0, 1, Set.of(Keyword.VIGILANCE), Subjects.creaturesYouControl()));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

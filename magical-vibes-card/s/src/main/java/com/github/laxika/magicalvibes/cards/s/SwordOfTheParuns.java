@@ -25,11 +25,13 @@ public class SwordOfTheParuns extends Card {
     public SwordOfTheParuns() {
         addStaticEffect(new EnchantedPermanentConditionalEffect(
                 new PermanentIsTappedPredicate(),
-                new StaticBoostEffect(2, 0, Subjects.otherTappedCreaturesYouControl()),
+                new StaticBoostEffect(2, 0, Subjects.creaturesYouControl(),
+                        new PermanentIsTappedPredicate()),
                 null));
         addStaticEffect(new EnchantedPermanentConditionalEffect(
                 new PermanentNotPredicate(new PermanentIsTappedPredicate()),
-                new StaticBoostEffect(0, 2, Subjects.otherUntappedCreaturesYouControl()),
+                new StaticBoostEffect(0, 2, Subjects.creaturesYouControl(),
+                        new PermanentNotPredicate(new PermanentIsTappedPredicate())),
                 null));
 
         addActivatedAbility(new ActivatedAbility(

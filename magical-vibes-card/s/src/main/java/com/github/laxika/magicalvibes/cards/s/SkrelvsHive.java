@@ -54,7 +54,7 @@ public class SkrelvsHive extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new OpponentPoisoned(3),
-                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.LIFELINK, Subjects.creaturesYouControl(),
                         new PermanentHasKeywordPredicate(Keyword.TOXIC))));
     }
 }

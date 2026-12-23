@@ -58,10 +58,10 @@ public class OkoTheTrickster extends Card {
                         new SetBasePowerToughnessEffect(
                                 10,
                                 10,
-                                Subjects.otherCreatures(),
+                                Subjects.allCreatures(),
                                 Duration.UNTIL_END_OF_TURN,
                                 creatureYouControlPredicate),
-                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl())),
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.creaturesYouControl())),
                 "\u22127: Until end of turn, each creature you control has base power and toughness 10/10 "
                         + "and gains trample."));
     }

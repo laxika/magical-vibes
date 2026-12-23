@@ -43,7 +43,7 @@ public class ElspethUndauntedHero extends Card {
                 -8,
                 List.of(
                         BoostEffect.creaturesYouControl(whiteDevotion, whiteDevotion),
-                        new GrantKeywordEffect(Keyword.FLYING, Subjects.otherCreaturesYouControl())),
+                        new GrantKeywordEffect(Keyword.FLYING, Subjects.creaturesYouControl())),
                 "−8: Until end of turn, creatures you control gain flying and get +X/+X, where X is your devotion to white."));
     }
 }

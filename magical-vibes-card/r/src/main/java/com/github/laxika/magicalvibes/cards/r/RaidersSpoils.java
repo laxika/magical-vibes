@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RaidersSpoils extends Card {
 
     public RaidersSpoils() {
-        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.creaturesYouControl()));
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.WARRIOR)),

@@ -29,7 +29,7 @@ public class PorcinePortent extends Card {
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 DraftCardFromSpellbookEffect.conjureToBattlefield(SPELLBOOK));
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.BOAR)));
     }
 

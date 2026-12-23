@@ -16,7 +16,7 @@ public class InfiltratorsMagemark extends Card {
 
     public InfiltratorsMagemark() {
         target(TargetFilters.creature())
-                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), new PermanentIsEnchantedPredicate()))
+                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(), new PermanentIsEnchantedPredicate()))
                 .addStaticEffect(new GrantNonAbilityEffectEffect(
                         new CanBeBlockedOnlyByFilterEffect(
                                 new PermanentHasKeywordPredicate(Keyword.DEFENDER),

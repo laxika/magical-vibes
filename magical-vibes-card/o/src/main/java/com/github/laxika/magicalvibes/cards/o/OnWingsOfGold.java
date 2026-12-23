@@ -25,7 +25,7 @@ public class OnWingsOfGold extends Card {
 
     public OnWingsOfGold() {
         addStaticEffect(new StaticBoostEffect(1, 1, Set.of(Keyword.FLYING),
-                Subjects.otherCreaturesYouControl(), new PermanentAnyOfPredicate(List.of(
+                Subjects.creaturesYouControl(), new PermanentAnyOfPredicate(List.of(
                         new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE),
                         new PermanentIsTokenPredicate()))));
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),

@@ -15,7 +15,7 @@ public class ComfortingCounsel extends Card {
 
     public ComfortingCounsel() {
         addTrigger(Triggers.youGainLife(), PutCountersEffect.onSelf(CounterType.GROWTH));
-        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(5, CounterType.GROWTH), new StaticBoostEffect(3, 3, Subjects.otherCreaturesYouControl())
+        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(5, CounterType.GROWTH), new StaticBoostEffect(3, 3, Subjects.creaturesYouControl())
         ));
     }
 }

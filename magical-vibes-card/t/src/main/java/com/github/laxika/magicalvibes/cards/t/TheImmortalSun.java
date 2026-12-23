@@ -22,6 +22,6 @@ public class TheImmortalSun extends Card {
         addTrigger(Triggers.drawStep(ActivePlayer.YOU), new DrawCardEffect(1));
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(
                 new CardTruePredicate(), 1, CostModificationScope.SELF));
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
     }
 }

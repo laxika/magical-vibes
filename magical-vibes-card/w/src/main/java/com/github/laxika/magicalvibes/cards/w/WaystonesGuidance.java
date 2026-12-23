@@ -24,7 +24,7 @@ import java.util.List;
 public class WaystonesGuidance extends Card {
 
     public WaystonesGuidance() {
-        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 0, Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsTokenPredicate(),
                         new PermanentIsAttackingPredicate()))));

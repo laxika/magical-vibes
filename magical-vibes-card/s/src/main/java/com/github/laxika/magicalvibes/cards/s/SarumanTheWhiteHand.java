@@ -39,7 +39,7 @@ public class SarumanTheWhiteHand extends Card {
         ));
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.WARD,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 goblinOrOrc
         ));
         addStaticEffect(new GrantTriggeredAbilityEffect(

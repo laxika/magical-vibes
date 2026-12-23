@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SecretPlans extends Card {
 
     public SecretPlans() {
-        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.otherCreaturesYouControl(), new PermanentIsFaceDownPredicate()));
+        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.creaturesYouControl(), new PermanentIsFaceDownPredicate()));
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.YOU_CONTROL), new DrawCardEffect());
     }
 }

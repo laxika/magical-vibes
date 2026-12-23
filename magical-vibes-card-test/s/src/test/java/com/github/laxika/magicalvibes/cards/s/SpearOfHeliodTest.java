@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -188,5 +189,17 @@ class SpearOfHeliodTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @CardUsed({SpearOfHeliod.class, Opalescence.class})
+    @DisplayName("Spear of Heliod gives itself +1/+1 while it is a creature")
+    void boostsItselfWhileItIsACreature() {
+        Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, spear)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, spear)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, spear)).isEqualTo(4);
     }
 }

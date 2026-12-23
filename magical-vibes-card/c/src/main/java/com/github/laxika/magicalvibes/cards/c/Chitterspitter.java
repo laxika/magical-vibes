@@ -27,7 +27,7 @@ public class Chitterspitter extends Card {
                 new PermanentIsTokenPredicate(), "a token", CounterType.ACORN));
 
         addStaticEffect(new StaticBoostEffect(
-                1, 1, Subjects.otherCreaturesYouControl(),
+                1, 1, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL), CounterType.ACORN, false));
 
         addActivatedAbility(new ActivatedAbility(

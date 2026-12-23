@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class EmporiumThopterist extends Card {
 
     public EmporiumThopterist() {
-        addStaticEffect(new StaticBoostEffect(2, 0, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(2, 0, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.THOPTER)));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 new ConjureCardNamedIntoHandEffect("ATQ", "60", false));

@@ -24,7 +24,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WondrousCrucible extends Card {
 
     public WondrousCrucible() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.WARD, Subjects.otherPermanentsYouControl()));
+        addStaticEffect(new GrantKeywordEffect(Keyword.WARD, Subjects.permanentsYouControl()));
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPays(2)), Subjects.permanentsYouControl()));

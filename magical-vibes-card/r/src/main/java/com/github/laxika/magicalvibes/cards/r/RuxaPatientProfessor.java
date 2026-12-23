@@ -38,7 +38,7 @@ public class RuxaPatientProfessor extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), returnCreature);
         addTrigger(Triggers.attacks(), returnCreature);
         PermanentHasNoAbilitiesPredicate noAbilities = new PermanentHasNoAbilitiesPredicate();
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), noAbilities));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(), noAbilities));
         addStaticEffect(new GrantNonAbilityEffectEffect(
                 new AssignCombatDamageAsThoughUnblockedEffect(),
                 Subjects.creaturesYouControl(),

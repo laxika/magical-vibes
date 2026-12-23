@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 public class Crosswinds extends Card {
 
     public Crosswinds() {
-        addStaticEffect(new StaticBoostEffect(-2, 0, Subjects.otherCreatures(),
+        addStaticEffect(new StaticBoostEffect(-2, 0, Subjects.allCreatures(),
                 new PermanentHasKeywordPredicate(Keyword.FLYING)));
     }
 }

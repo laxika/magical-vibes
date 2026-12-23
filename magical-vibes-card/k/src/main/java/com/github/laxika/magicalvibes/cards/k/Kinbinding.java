@@ -23,7 +23,7 @@ public class Kinbinding extends Card {
     public Kinbinding() {
         var creaturesEntered = new CreaturesEnteredBattlefieldThisTurn(CountScope.CONTROLLER);
         addStaticEffect(new DynamicStaticBoostEffect(
-                creaturesEntered, creaturesEntered, Subjects.otherCreaturesYouControl()));
+                creaturesEntered, creaturesEntered, Subjects.creaturesYouControl()));
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new CreateTokenEffect(
                 "Kithkin", 1, 1, CardColor.GREEN,
                 Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN)));

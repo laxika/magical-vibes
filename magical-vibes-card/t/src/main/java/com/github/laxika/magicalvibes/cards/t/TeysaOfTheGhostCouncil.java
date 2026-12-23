@@ -32,7 +32,7 @@ public class TeysaOfTheGhostCouncil extends Card {
                 new IntensifySourceCardEffect(1));
 
         addStaticEffect(new DynamicStaticBoostEffect(
-                new SourceIntensity(), new Fixed(0), Subjects.otherCreaturesYouControl(),
+                new SourceIntensity(), new Fixed(0), Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

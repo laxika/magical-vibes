@@ -21,7 +21,7 @@ import java.util.Set;
 public class DramaticFinale extends Card {
 
     public DramaticFinale() {
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentIsTokenPredicate()));
 
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL),

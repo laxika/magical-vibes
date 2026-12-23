@@ -15,6 +15,6 @@ public class Shimmer extends Card {
     public Shimmer() {
         addStaticEffect(new ChooseBasicLandTypeOnEnterEffect(CardSubtype.landTypes()));
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.PHASING, Subjects.otherLands(), new PermanentHasSourceChosenSubtypePredicate()));
+                Keyword.PHASING, Subjects.allLands(), new PermanentHasSourceChosenSubtypePredicate()));
     }
 }

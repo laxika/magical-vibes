@@ -40,7 +40,7 @@ public class SoulcatchersAerie extends Card {
                 1,
                 1,
                 Set.of(),
-                Subjects.otherCreatures(),
+                Subjects.allCreatures(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.BIRD)),
                 CounterType.FEATHER));
     }

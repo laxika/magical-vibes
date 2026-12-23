@@ -17,7 +17,7 @@ import java.util.List;
 public class IxidorRealitySculptor extends Card {
 
     public IxidorRealitySculptor() {
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreatures(), new PermanentIsFaceDownPredicate()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.allCreatures(), new PermanentIsFaceDownPredicate()));
         addActivatedAbility(new ActivatedAbility(false, "{2}{U}", List.of(TurnSourceFaceUpEffect.ofTarget()),
                 "{2}{U}: Turn target face-down creature face up.",
                 new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(

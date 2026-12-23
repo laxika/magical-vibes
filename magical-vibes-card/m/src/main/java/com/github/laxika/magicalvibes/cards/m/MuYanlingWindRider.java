@@ -39,7 +39,7 @@ public class MuYanlingWindRider extends Card {
 
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.FLYING,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
 
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()

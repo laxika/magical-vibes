@@ -20,9 +20,9 @@ public class KondasBanner extends Card {
     public KondasBanner() {
         setAttachRestriction(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY));
         addStaticEffect(new StaticBoostEffect(
-                1, 1, Subjects.otherCreatures(), new PermanentSharesColorWithEquippedCreaturePredicate()));
+                1, 1, Subjects.allCreatures(), new PermanentSharesColorWithEquippedCreaturePredicate()));
         addStaticEffect(new StaticBoostEffect(
-                1, 1, Subjects.otherCreatures(), new PermanentSharesCreatureTypeWithEquippedCreaturePredicate()));
+                1, 1, Subjects.allCreatures(), new PermanentSharesCreatureTypeWithEquippedCreaturePredicate()));
         addActivatedAbility(new EquipActivatedAbility(
                 "{2}",
                 new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY),

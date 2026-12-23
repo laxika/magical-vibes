@@ -23,7 +23,7 @@ public class FearlessSwashbuckler extends Card {
     public FearlessSwashbuckler() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.HASTE,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)
         ));
 

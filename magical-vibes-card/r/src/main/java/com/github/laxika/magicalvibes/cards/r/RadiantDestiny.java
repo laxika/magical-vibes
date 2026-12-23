@@ -21,7 +21,7 @@ public class RadiantDestiny extends Card {
         addStaticEffect(new ChooseSubtypeOnEnterEffect());
         addStaticEffect(new BoostCreaturesOfChosenSubtypeEffect(1, 1));
         addStaticEffect(new ConditionalEffect(new ControllerHasCityBlessing(),
-                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.creaturesYouControl(),
                         new PermanentHasSourceChosenSubtypePredicate())));
     }
 }

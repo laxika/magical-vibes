@@ -82,7 +82,7 @@ public class BlacksmithsTalent extends Card {
                         new ControllerTurn())),
                 new GrantKeywordEffect(
                         Set.of(Keyword.DOUBLE_STRIKE, Keyword.HASTE),
-                        Subjects.otherCreaturesYouControl(),
+                        Subjects.creaturesYouControl(),
                         new PermanentIsEquippedPredicate())));
     }
 }

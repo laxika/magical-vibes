@@ -45,7 +45,7 @@ public class SongOfFreyalise extends Card {
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()),
                 new GrantKeywordEffect(
                         Set.of(Keyword.VIGILANCE, Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE),
-                        Subjects.otherCreaturesYouControl()
+                        Subjects.creaturesYouControl()
                 ));
     }
 }

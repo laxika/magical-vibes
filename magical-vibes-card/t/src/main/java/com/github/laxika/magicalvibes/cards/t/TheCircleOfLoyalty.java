@@ -31,7 +31,7 @@ public class TheCircleOfLoyalty extends Card {
                 new PermanentCount(new PermanentHasSubtypePredicate(CardSubtype.KNIGHT), CountScope.CONTROLLER)));
 
         // Creatures you control get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
 
         CreateTokenEffect knightToken = new CreateTokenEffect(
                 "Knight", 2, 2, CardColor.WHITE,

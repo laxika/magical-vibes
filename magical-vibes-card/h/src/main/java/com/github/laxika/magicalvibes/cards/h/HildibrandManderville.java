@@ -19,7 +19,7 @@ public class HildibrandManderville extends Card {
     public HildibrandManderville() {
         setBackFaceCard(new GentlemansRise());
         addCastingOption(new AdventureCast("{2}{B}"));
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                 new PermanentIsTokenPredicate()));
         // The "may" is the later cast; the permission itself is granted when the trigger resolves.
         addTrigger(Triggers.dies(ObjectRelation.THIS), AllowCastTargetCardFromGraveyardThisTurnEffect.of(Subjects.sourceCard(), false)

@@ -29,7 +29,7 @@ public class ChainerDementiaMaster extends Card {
 
     public ChainerDementiaMaster() {
         // All Nightmares get +1/+1.
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreatures(),
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.allCreatures(),
                 new PermanentHasSubtypePredicate(CardSubtype.NIGHTMARE)));
 
         // {B}{B}{B}, Pay 3 life: Put target creature card from a graveyard onto the battlefield

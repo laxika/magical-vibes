@@ -19,7 +19,7 @@ import java.util.List;
 public class EarthbendingStudent extends Card {
 
     public EarthbendingStudent() {
-        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.otherPermanentsYouControl(),
+        addStaticEffect(new GrantKeywordEffect(Keyword.VIGILANCE, Subjects.permanentsYouControl(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsLandPredicate(),
                                 new PermanentIsCreaturePredicate()

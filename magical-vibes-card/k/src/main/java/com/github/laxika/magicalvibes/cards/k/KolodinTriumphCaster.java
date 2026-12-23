@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.BecomeSaddledUntilEndOfTurnEf
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -25,21 +24,17 @@ public class KolodinTriumphCaster extends Card {
     public KolodinTriumphCaster() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.HASTE,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.MOUNT, CardSubtype.VEHICLE))));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentHasSubtypePredicate(CardSubtype.MOUNT))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.MOUNT),
+                        ObjectRelation.YOU_CONTROL),
                 new BecomeSaddledUntilEndOfTurnEffect(Subjects.triggering()));
 
         addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.ARTIFACT,
-                                new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        new PermanentHasSubtypePredicate(CardSubtype.VEHICLE),
+                        ObjectRelation.YOU_CONTROL),
                 new AnimatePermanentsEffect(
                         null, null, List.of(), Set.of(), null, Set.of(CardType.CREATURE),
                         Subjects.triggering(), Duration.UNTIL_END_OF_TURN, null));

@@ -24,7 +24,7 @@ import java.util.List;
 public class NinjaTeen extends Card {
 
     public NinjaTeen() {
-        addTrigger(Triggers.leavesBattlefield(Triggers.CREATURE, ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.leavesBattlefield(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                 new LoseLifeEffect(1, Subjects.eachOpponent()));
 
         addActivatedAbility(new ActivatedAbility(
@@ -50,10 +50,10 @@ public class NinjaTeen extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new SourceClassLevelAtLeast(2),
-                new StaticBoostEffect(1, 0, Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(1, 0, Subjects.creaturesYouControl())));
         addStaticEffect(new ConditionalEffect(
                 new SourceClassLevelAtLeast(2),
-                new GrantKeywordEffect(Keyword.MENACE, Subjects.otherCreaturesYouControl())));
+                new GrantKeywordEffect(Keyword.MENACE, Subjects.creaturesYouControl())));
         addStaticEffect(new ConditionalEffect(
                 new SourceClassLevelAtLeast(3),
                 new CastCreatureSpellsWithSneakFromGraveyardEffect("{3}{B}")));

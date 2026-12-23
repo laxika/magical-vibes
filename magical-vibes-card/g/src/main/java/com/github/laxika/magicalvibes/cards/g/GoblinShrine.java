@@ -32,7 +32,7 @@ public class GoblinShrine extends Card {
                         new PermanentIsLandPredicate(),
                         new PermanentHasSupertypePredicate(CardSupertype.BASIC),
                         new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN))),
-                new StaticBoostEffect(1, 0, Subjects.otherCreatures(),
+                new StaticBoostEffect(1, 0, Subjects.allCreatures(),
                         new PermanentHasSubtypePredicate(CardSubtype.GOBLIN)),
                 null));
 

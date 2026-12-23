@@ -41,7 +41,7 @@ public class NissaNaturesArtisan extends Card {
                 -12,
                 List.of(
                         BoostEffect.creaturesYouControl(5, 5),
-                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl())
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.creaturesYouControl())
                 ),
                 "\u221212: Creatures you control get +5/+5 and gain trample until end of turn."
         ));

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-
 @CardRegistration(set = "M14", collectorNumber = "26")
 @CardRegistration(set = "IMA", collectorNumber = "26")
 public class PathOfBravery extends Card {
@@ -21,7 +20,7 @@ public class PathOfBravery extends Card {
         // As long as your life total is greater than or equal to your starting life total, creatures you control get +1/+1.
         addStaticEffect(new ConditionalEffect(
                 new ControllerLifeAtLeast(0, true),
-                new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(1, 1, Subjects.creaturesYouControl())));
 
         // Whenever one or more creatures you control attack, you gain life equal to the number of attacking creatures.
         // The count is determined when the ability resolves (CR 608.2h).

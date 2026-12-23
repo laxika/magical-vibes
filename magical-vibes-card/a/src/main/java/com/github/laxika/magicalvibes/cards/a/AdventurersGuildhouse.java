@@ -21,7 +21,7 @@ public class AdventurersGuildhouse extends Card {
         PermanentHasSupertypePredicate legendary = new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY);
         addStaticEffect(new GrantEffectEffect(
                 new BandsWithOtherEffect(legendary),
-                Subjects.otherCreaturesYouControl(),
+                Subjects.creaturesYouControl(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentColorInPredicate(Set.of(CardColor.GREEN)),
                         legendary

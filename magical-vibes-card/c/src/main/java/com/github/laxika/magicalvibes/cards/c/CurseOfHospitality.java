@@ -16,7 +16,7 @@ public class CurseOfHospitality extends Card {
     public CurseOfHospitality() {
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.TRAMPLE,
-                Subjects.otherCreatures(),
+                Subjects.allCreatures(),
                 new PermanentIsAttackingEnchantedPlayerPredicate()));
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 new ExileTopCardMayPlayThisTurnEffect(1, false)

@@ -14,7 +14,7 @@ public class PrideOfThePerfect extends Card {
 
     public PrideOfThePerfect() {
         // Elves you control get +2/+0.
-        addStaticEffect(new StaticBoostEffect(2, 0, Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(2, 0, Subjects.creaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELF))));
     }
 }

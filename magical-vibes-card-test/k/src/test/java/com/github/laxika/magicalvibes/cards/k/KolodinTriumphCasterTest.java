@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.s.SwiftReconfiguration;
 import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
 import com.github.laxika.magicalvibes.cards.m.MobilizerMech;
 import com.github.laxika.magicalvibes.cards.t.ThunderousVelocipede;
@@ -149,5 +150,20 @@ class KolodinTriumphCasterTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
         assertThat(gqs.hasKeyword(gd, mount, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @CardUsed({KolodinTriumphCaster.class, SwiftReconfiguration.class})
+    @DisplayName("Grants haste to itself while it is a Vehicle")
+    void grantsItselfTheKeywordWhileItIsAVehicle() {
+        Permanent source = addCreatureReady(player1, new KolodinTriumphCaster());
+        assertThat(gqs.hasKeyword(gd, source, Keyword.HASTE)).isFalse();
+        harness.setHand(player1, List.of(new SwiftReconfiguration()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castEnchantment(player1, 0, source.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, source, Keyword.HASTE)).isTrue();
     }
 }

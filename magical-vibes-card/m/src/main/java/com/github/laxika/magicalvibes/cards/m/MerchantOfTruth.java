@@ -20,7 +20,7 @@ public class MerchantOfTruth extends Card {
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.YOU_CONTROL), CreateTokenEffect.ofClueToken(1));
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.EXALTED,
-                Subjects.otherPermanentsYouControl(),
+                Subjects.permanentsYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.CLUE)));
     }
 }

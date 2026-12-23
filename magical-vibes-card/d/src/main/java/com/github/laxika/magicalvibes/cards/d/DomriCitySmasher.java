@@ -22,7 +22,7 @@ public class DomriCitySmasher extends Card {
                 +2,
                 List.of(
                         BoostEffect.creaturesYouControl(1, 1),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl())
+                        new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl())
                 ),
                 "+2: Creatures you control get +1/+1 and gain haste until end of turn."
         ));
@@ -37,7 +37,7 @@ public class DomriCitySmasher extends Card {
                 -8,
                 List.of(
                         PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 3, new PermanentIsCreaturePredicate()),
-                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.otherCreaturesYouControl())
+                        new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.creaturesYouControl())
                 ),
                 "−8: Put three +1/+1 counters on each creature you control. Those creatures gain trample until end of turn."
         ));

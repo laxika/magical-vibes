@@ -21,6 +21,6 @@ public class LeylineOfHope extends Card {
         addStaticEffect(new AdditionalLifeGainEffect(1));
         addStaticEffect(new ConditionalEffect(
                 new ControllerLifeAtLeast(7, true),
-                new StaticBoostEffect(2, 2, Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(2, 2, Subjects.creaturesYouControl())));
     }
 }

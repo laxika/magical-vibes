@@ -14,9 +14,9 @@ public class FencersMagemark extends Card {
 
     public FencersMagemark() {
         target(TargetFilters.creature())
-                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
+                .addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl(),
                                 new PermanentIsEnchantedPredicate()))
-                .addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.otherCreaturesYouControl(),
+                .addStaticEffect(new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.creaturesYouControl(),
                                 new PermanentIsEnchantedPredicate()));
     }
 }

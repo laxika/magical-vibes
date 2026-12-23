@@ -13,6 +13,6 @@ public class EmblemOfTheWarmind extends Card {
 
     public EmblemOfTheWarmind() {
         target(creatureYouControl());
-        addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new GrantKeywordEffect(Keyword.HASTE, Subjects.creaturesYouControl()));
     }
 }

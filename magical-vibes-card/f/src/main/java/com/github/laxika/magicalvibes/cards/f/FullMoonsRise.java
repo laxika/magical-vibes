@@ -22,7 +22,7 @@ public class FullMoonsRise extends Card {
 
     public FullMoonsRise() {
         // Werewolf creatures you control get +1/+0 and have trample.
-        addStaticEffect(new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE), Subjects.otherCreaturesYouControl(),
+        addStaticEffect(new StaticBoostEffect(1, 0, Set.of(Keyword.TRAMPLE), Subjects.creaturesYouControl(),
                 new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WEREWOLF))));
 
         // Sacrifice Full Moon's Rise: Regenerate all Werewolf creatures you control.
