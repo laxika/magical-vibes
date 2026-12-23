@@ -35,10 +35,8 @@ public class ArahboTheFirstFang extends Card {
         addTriggeredAbility(new TriggeredAbility(List.of(
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
                         new TriggerCondition(Triggers.enters(new PermanentAllOfPredicate(List.of(
-                                Triggers.CREATURE,
-                                new PermanentAllOfPredicate(List.of(
-                                        new PermanentHasSubtypePredicate(CardSubtype.CAT),
-                                        new PermanentNotPredicate(new PermanentIsTokenPredicate()))))),
+                                new PermanentHasSubtypePredicate(CardSubtype.CAT),
+                                new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
                 TriggerOptions.DEFAULT, List.of(new EffectRegistration(
                         new CreateTokenEffect("Cat", 1, 1, CardColor.WHITE,

@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -37,7 +36,6 @@ public class ArahboRoarOfTheWorld extends Card {
     public ArahboRoarOfTheWorld() {
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
                         new PermanentControlledBySourceControllerPredicate(),
                         new PermanentHasSubtypePredicate(CardSubtype.CAT),
                         new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
@@ -47,7 +45,7 @@ public class ArahboRoarOfTheWorld extends Card {
                         AbilityZones.of(Zone.BATTLEFIELD, Zone.COMMAND)),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AnyOf(List.of(new SourceCardInCommandZone(), new SourceCardOnBattlefield()))),
-                BoostEffect.target(3, 3));
+                BoostEffect.targetPermanent(3, 3, new PermanentHasSubtypePredicate(CardSubtype.CAT)));
 
         addTrigger(Triggers.creatureYouControlAttacks()
                         .withFilter(new PermanentAllOfPredicate(List.of(

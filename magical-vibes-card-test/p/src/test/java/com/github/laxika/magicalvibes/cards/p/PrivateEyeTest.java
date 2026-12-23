@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.n.NoviceInspector;
 import com.github.laxika.magicalvibes.cards.s.SanitationAutomaton;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -130,5 +132,23 @@ class PrivateEyeTest extends BaseCardTest {
 
     private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
+    }
+
+    @Test
+    @CardUsed({PrivateEye.class, FirdochCore.class})
+    @DisplayName("A noncreature Detective can be made unblockable")
+    void canTargetNoncreatureDetective() {
+        harness.addToBattlefield(player1, new PrivateEye());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setLibrary(player1, List.of(new SanitationAutomaton(), new SanitationAutomaton()));
+
+        drawCard(player1);
+        drawCard(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, core)).isFalse();
+        assertThat(gqs.hasCantBeBlocked(gd, core)).isTrue();
     }
 }

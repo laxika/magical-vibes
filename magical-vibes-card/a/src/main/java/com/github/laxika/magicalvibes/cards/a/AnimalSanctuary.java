@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
@@ -21,16 +19,13 @@ import java.util.Set;
 @CardRegistration(set = "M21", collectorNumber = "385")
 public class AnimalSanctuary extends Card {
 
-    private static final PermanentPredicate ANIMAL_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentHasAnySubtypePredicate(Set.of(
-                    CardSubtype.BIRD,
-                    CardSubtype.CAT,
-                    CardSubtype.DOG,
-                    CardSubtype.GOAT,
-                    CardSubtype.OX,
-                    CardSubtype.SNAKE
-            ))
+    private static final PermanentPredicate ANIMAL = new PermanentHasAnySubtypePredicate(Set.of(
+            CardSubtype.BIRD,
+            CardSubtype.CAT,
+            CardSubtype.DOG,
+            CardSubtype.GOAT,
+            CardSubtype.OX,
+            CardSubtype.SNAKE
     ));
 
     public AnimalSanctuary() {
@@ -43,8 +38,8 @@ public class AnimalSanctuary extends Card {
                 "{2}",
                 List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1)),
                 "{2}, {T}: Put a +1/+1 counter on target Bird, Cat, Dog, Goat, Ox, or Snake.",
-                new PermanentPredicateTargetFilter(ANIMAL_CREATURE,
-                        "Target must be a Bird, Cat, Dog, Goat, Ox, or Snake creature")
+                new PermanentPredicateTargetFilter(ANIMAL,
+                        "Target must be a Bird, Cat, Dog, Goat, Ox, or Snake")
         ));
     }
 }

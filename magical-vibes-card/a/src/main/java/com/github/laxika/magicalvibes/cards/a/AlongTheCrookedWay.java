@@ -69,7 +69,7 @@ public class AlongTheCrookedWay extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}{B}",
-                List.of(new GrantKeywordEffect(Keyword.MENACE, Subjects.otherCreaturesYouControl(), goblinOrOrc)),
+                List.of(new GrantKeywordEffect(Keyword.MENACE, Subjects.permanentsYouControl(), goblinOrOrc)),
                 "{1}{B}: Goblins and Orcs you control gain menace until end of turn."
         ));
     }

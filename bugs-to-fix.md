@@ -4647,33 +4647,6 @@ replaces its two-card draw". It was written from reading the code and had not be
 
 ---
 
-## 228. Along the Crooked Way's activated ability doesn't give menace to noncreature Goblins and Orcs or to itself while it is a Goblin or Orc
-
-**Found:** 2026-12-22, card review of HOB 60 (Along the Crooked Way).
-
-Along the Crooked Way (HOB 60) says "{1}{B}: Goblins and Orcs you control gain menace until end of turn." It says
-neither "creatures" nor "other". CR 109.2 says that a description using a subtype without the word "card" means a
-permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
-is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it gains menace even while it
-isn't a creature. The set of affected objects is fixed when the effect begins (CR 611.2c), so if its own ability makes
-it a creature later that turn, it must have menace. For the same reason the enchantment gives itself menace while it is
-a Goblin, for example with Opalescence and Maskwood Nexus on the battlefield.
-
-The AlongTheCrookedWay constructor registers the grant as a GrantKeywordEffect whose subject is
-Subjects.otherCreaturesYouControl(), narrowed by the Goblin or Orc filter. That subject requires a creature and carries
-the "not the source" restriction, so GrantKeywordEffectHandler.resolveSet gives menace neither to a noncreature Goblin
-or Orc nor to Along the Crooked Way itself. This is the same kind of mistake as entries 91 and 186, but in a different
-card class and with a different effect.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same Goblin or Orc filter in the AlongTheCrookedWay
-constructor. resolveSet already accepts any set of permanents, so no engine change should be needed.
-
-The failing tests are in AlongTheCrookedWayTest: "The activation grants menace to a noncreature Goblin, which keeps it
-when it becomes a creature" and "The activation grants menace to the enchantment itself while it is a Goblin creature".
-They were not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 230. Noncombat damage to a creature from a source with both lifelink and wither or infect doesn't gain its controller any life
 
 **Found:** 2026-12-22, card review of DKA 82 (Alpha Brawl).
@@ -6491,30 +6464,6 @@ the code.
 
 ---
 
-## 314. Animal Sanctuary can't put a +1/+1 counter on a noncreature permanent that has one of the listed creature types
-
-**Found:** 2026-12-22, card review of M21 242 (Animal Sanctuary).
-
-Animal Sanctuary says "{2}, {T}: Put a +1/+1 counter on target Bird, Cat, Dog, Goat, Ox, or Snake." It doesn't say
-"creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype
-on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
-changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a creature. The
-counter stays on it and matters once it becomes a creature.
-
-The AnimalSanctuary class builds the ability's target filter from its ANIMAL_CREATURE constant, a
-PermanentAllOfPredicate of PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate. A noncreature permanent
-with a listed type fails the first predicate, so activating the ability with it as the target is rejected.
-
-The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from that constant
-in AnimalSanctuary, leaving only PermanentHasAnySubtypePredicate, and to drop "creature" from the filter's error
-message. PutCountersEffect and PutCountersEffectHandler already accept any permanent. Accursed Duneyard has the same
-mistake in its own class, which has its own entry.
-
-The failing test is in AnimalSanctuaryTest: "Can put a +1/+1 counter on a noncreature permanent with a listed creature
-type". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 315. Animate Artifact sets base power and toughness by the artifact's printed card type instead of by whether it was a creature when the type change applied
 
 **Found:** 2026-12-22, card review of 4ED 60 (Animate Artifact).
@@ -7512,29 +7461,6 @@ contributes both card types". It was not run during the review; the defect was c
 
 ---
 
-## 355. April O'Neil, Live on the Scene doesn't investigate when a noncreature Mutant, Ninja, or Turtle its controller controls enters
-
-**Found:** 2026-12-22, card review of TMC 9 (April O'Neil, Live on the Scene).
-
-April O'Neil, Live on the Scene (TMC 9, TMC 84) says "Whenever a Mutant, Ninja, or Turtle you control enters,
-investigate." It doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card" means
-a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core
-is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so April should trigger when it
-enters even though it isn't a creature.
-
-The AprilONeilLiveOnTheScene constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
-Triggers.CREATURE and the Mutant, Ninja or Turtle subtype filter. A permanent that isn't a creature as it enters fails
-the first predicate, so no ability triggers and no Clue is created. This is the same kind of mistake as the Aether
-Charge entry (107), but in a different card class that needs its own correction.
-
-The likely fix is to pass only the mutantNinjaOrTurtle predicate as the filter and remove Triggers.CREATURE and the
-surrounding PermanentAllOfPredicate. No engine change should be needed.
-
-The failing test is in AprilONeilLiveOnTheSceneTest: "Investigates when a noncreature Mutant, Ninja, or Turtle enters
-under your control". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 356. Approach of the Second Sun cast with flashback goes into its owner's library instead of being exiled
 
 **Found:** 2026-12-22, card review of AKH 4 (Approach of the Second Sun).
@@ -7579,33 +7505,6 @@ differs from its controller, and to keep the check that the spell isn't a copy.
 The failing tests are ApproachOfTheSecondSunTest, "A second Approach cast from an opponent's hand does not win the game"
 and "Gaining control of an opponent's Approach does not win for a player who cast two others". They have not been run
 yet.
-
----
-
-## 358. Aquatic Incursion can't target a noncreature Merfolk permanent
-
-**Found:** 2026-12-22, card review of RIX 32 (Aquatic Incursion).
-
-Aquatic Incursion (RIX 32) says "{3}{U}: Target Merfolk can't be blocked this turn." It doesn't say "creature". CR 109.2
-says that a description using a subtype without the word "card" means a permanent of that subtype on the battlefield,
-and CR 308.2 gives kindreds the same subtypes as creatures. Merrow Commerce is a Kindred Enchantment — Merfolk, so it is
-a legal target even while it isn't a creature. The effect stays on it and matters if it becomes a creature later in the
-turn.
-
-The AquaticIncursion constructor builds the ability's target filter as a PermanentAllOfPredicate of
-PermanentIsCreaturePredicate and PermanentHasAnySubtypePredicate, and it uses the no-argument
-MakeCreatureUnblockableEffect, whose targetSpec also accepts only creatures. Activating the ability with a noncreature
-Merfolk as the target is therefore rejected.
-
-The likely fix is in AquaticIncursion: use MakeCreatureUnblockableEffect.targetPermanent with a Merfolk subtype
-predicate, reduce the ability's target filter to that subtype predicate, and drop "creature" from the filter's error
-message. Removing only the creature predicate from the filter isn't enough, because the effect's own target
-specification would still demand a creature. Daughter of the Deep already uses targetPermanent, and
-MakeCreatureUnblockableEffectHandler accepts any permanent. Animal Sanctuary and Accursed Duneyard have the same kind of
-mistake in their own classes, which have their own entries.
-
-The failing test is in AquaticIncursionTest: "The ability can target a noncreature Merfolk permanent". It was not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -7836,58 +7735,6 @@ cards that use the monarch share this path.
 
 Failing test: AragornKingOfGondorTest, "One creature dealing combat damage to the monarch triggers the monarch's ability
 only once".
-
----
-
-## 369. Arahbo, the First Fang doesn't create a Cat token when a noncreature nontoken Cat its controller controls enters
-
-**Found:** 2026-12-22, card review of FDN 2 (Arahbo, the First Fang).
-
-Arahbo, the First Fang (FDN 2, 294, 363, 442) says "Whenever Arahbo or another nontoken Cat you control enters, create a
-1/1 white Cat creature token." It doesn't say "Cat creature" for the entering permanent. CR 109.2 says that a
-description using a subtype without the word "card" means a permanent of that subtype on the battlefield, and CR 308.2
-gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with changeling, which makes it every
-creature type (CR 702.73a), so Arahbo should trigger when it enters even though it isn't a creature.
-
-The ArahboTheFirstFang constructor builds the second trigger condition with Triggers.enters and a
-PermanentAllOfPredicate that includes Triggers.CREATURE beside the Cat subtype and nontoken filters. A Cat that isn't a
-creature as it enters fails the first predicate, so no ability triggers and no token is created. This is the same kind
-of mistake as the Aether Charge entry (107) and the April O'Neil entry (355), but in a different card class that needs
-its own correction.
-
-The likely fix is to remove Triggers.CREATURE and the outer PermanentAllOfPredicate, leaving only the Cat subtype and
-nontoken predicates as the filter. No engine change should be needed.
-
-The failing test is in ArahboTheFirstFangTest: "A noncreature nontoken Cat entering under your control creates a Cat
-token". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 370. Arahbo, Roar of the World's eminence ability can't target a noncreature Cat its controller controls
-
-**Found:** 2026-12-22, card review of SLD 25 (Arahbo, Roar of the World).
-
-Arahbo, Roar of the World (SLD 25, C17 35) says "At the beginning of combat on your turn, if Arahbo is in the command
-zone or on the battlefield, another target Cat you control gets +3/+3 until end of turn." It doesn't say "Cat creature".
-CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on the
-battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
-changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a creature. CR
-208.3a says that an effect modifying the power and toughness of a noncreature permanent is still created and applies
-once that permanent becomes a creature, so a Firdoch Core that is boosted and then animated in the same turn must be
-7/7.
-
-The ArahboRoarOfTheWorld constructor declares the target with a PermanentAllOfPredicate that includes
-PermanentIsCreaturePredicate beside the Cat subtype, the controller and the "not the source" checks. A Cat that isn't a
-creature fails that predicate, so it is never offered as a target, and the ability has no legal target when it is the
-only other Cat. This is the same kind of mistake as entries 107 and 355, but in a target filter of a different card
-class that needs its own correction.
-
-The likely fix is to remove PermanentIsCreaturePredicate from the target filter in the ArahboRoarOfTheWorld constructor.
-BoostEffectHandler already applies a boost with a target subject without checking that the target is a creature, so no
-engine change should be needed.
-
-The failing test is ArahboRoarOfTheWorldTest, "Eminence can target a noncreature Cat, which has the bonus once it
-becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

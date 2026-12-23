@@ -14,13 +14,14 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class PrivateEye extends Card {
 
     public PrivateEye() {
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(),
-                new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE)));
+        var detective = new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE);
+
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl(), detective));
 
         target(new PermanentPredicateTargetFilter(
-                new PermanentHasSubtypePredicate(CardSubtype.DETECTIVE),
+                detective,
                 "Target must be a Detective"
         )).addTrigger(Triggers.youDrawSecondCardEachTurn(),
-                new MakeCreatureUnblockableEffect());
+                MakeCreatureUnblockableEffect.targetPermanent(detective));
     }
 }
