@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.w.WanderingOnes;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -16,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BattleMadRonin.class, WanderingOnes.class})
+@CardUsed({BattleMadRonin.class, WanderingOnes.class, GhostlyPrison.class})
 class BattleMadRoninTest extends BaseCardTest {
 
     @Test
@@ -136,6 +138,34 @@ class BattleMadRoninTest extends BaseCardTest {
         assertThatCode(() -> declareAttackers(List.of())).doesNotThrowAnyException();
         assertThat(ronin.isAttacking()).isFalse();
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({BattleMadRonin.class, GhostlyPrison.class})
+    @DisplayName("Battle-Mad Ronin's controller may decline to pay an attack tax even with the mana available")
+    void mayDeclineToPayAttackTax() {
+        Permanent ronin = addCreatureReady(player1, new BattleMadRonin());
+        harness.addToBattlefield(player2, new GhostlyPrison());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatCode(() -> declareAttackers(List.of())).doesNotThrowAnyException();
+        assertThat(ronin.isAttacking()).isFalse();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The Bushido bonus applies before combat damage, so Battle-Mad Ronin survives a 1/1 blocker")
+    void bushidoBonusAppliesBeforeCombatDamage() {
+        addCreatureReady(player1, new BattleMadRonin());
+        addCreatureReady(player2, new WanderingOnes());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+        resolveAllTriggers();
+        resolveCombat();
+
+        harness.assertOnBattlefield(player1, "Battle-Mad Ronin");
+        harness.assertInGraveyard(player2, "Wandering Ones");
     }
 
     @Test
