@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreaturePermanentlyEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "85")
 @CardRegistration(set = "FIC", collectorNumber = "175")
@@ -37,10 +36,9 @@ public class KimahriValiantGuardian extends Card {
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), SequenceEffect.of(
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE),
                         new TapPermanentsEffect(Subjects.target(), opponentCreature),
-                        new MayEffect(new BecomeCopyOfTargetCreaturePermanentlyEffect(
-                                "Kimahri, Valiant Guardian",
-                                Triggers.beginningOfCombat(ActivePlayer.YOU),
-                                opponentCreature, List.of(), TargetPredicates.creature(),
-                                Set.of(Keyword.VIGILANCE)), "Have Kimahri become a copy of that creature?")));
+                        new MayEffect(BecomeCopyOfSubjectEffect.of(Subjects.target()).keepingThisAbility()
+                                .except(CopyExceptions.named("Kimahri, Valiant Guardian")
+                                        .alsoWithKeywords(Keyword.VIGILANCE)),
+                                "Have Kimahri become a copy of that creature?")));
     }
 }

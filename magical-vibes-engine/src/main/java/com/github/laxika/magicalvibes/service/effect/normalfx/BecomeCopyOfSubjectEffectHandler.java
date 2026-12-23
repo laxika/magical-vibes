@@ -20,9 +20,11 @@ import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -94,25 +96,24 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         // one in place (CR 613.7).
         boolean recorded = lasting || !PermanentCopierService.resolvedCopies(gameData, copier.getId()).isEmpty();
         Card preCopyCard = recorded ? PermanentCopierService.preCopyCard(gameData, copier) : null;
-        // "Except it has this ability" keeps this one ability, wherever the permanent got it (printed, or copied from
-        // another such permanent): read from the card before the copy replaces it, one instance however many equal
-        // ones it had. A copied permanent that already has it gives the copy a second instance, each functioning
-        // independently (CR 707.9a, 113.2c).
-        Card asItWas = copier.getCard();
+        // "Except it has this ability" keeps this one ability as it was put on the stack, even if the permanent has lost it
+        // since (CR 113.7a): read from the resolving ability's card (printed, or copied from another such permanent),
+        // one instance however many equal ones it had. A copied permanent that already has it gives the copy a second
+        // instance, each functioning independently (CR 707.9a, 113.2c).
+        Card keptOn = hasAbility(entry.getCard(), become) ? entry.getCard() : copier.getCard();
         // The kept ability counts as printed on the permanent (CR 607.1a): its "target card exiled with this" stays
         // linked to the exiles of the ability it was linked to, not to those of the copy's own abilities.
-        LinkedCopyScope keptFrom = new LinkedCopyScope(asItWas.getCopyScopeId());
+        LinkedCopyScope keptFrom = new LinkedCopyScope(keptOn.getCopyScopeId());
         List<ActivatedAbility> keptActivated = !become.keepsThisAbility() ? List.of()
-                : asItWas.getActivatedAbilities(Zone.BATTLEFIELD).stream()
-                .filter(ability -> ability.getEffects().stream().anyMatch(part -> contains(part, become)))
+                : keptOn.getActivatedAbilities(Zone.BATTLEFIELD).stream()
+                .filter(ability -> contains(ability, become))
                 .limit(1)
                 .map(ability -> ability.withEffects(ability.getEffects().stream()
                         .map(part -> keptFrom(part, keptFrom)).toList()))
                 .toList();
         List<TriggeredAbility> keptTriggered = !become.keepsThisAbility() ? List.of()
-                : asItWas.getTriggeredAbilities().stream()
-                .filter(ability -> ability.effects().stream().map(EffectRegistration::effect)
-                        .anyMatch(part -> contains(part, become)))
+                : keptOn.getTriggeredAbilities().stream()
+                .filter(ability -> contains(ability, become))
                 .limit(1)
                 .toList();
         GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, copier));
@@ -121,12 +122,16 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
                 exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
         for (TriggeredAbility kept : keptTriggered) {
             copier.getCard().addTriggeredAbility(kept);
-            kept.effects().forEach(registration -> keepTargetGroup(asItWas, copier.getCard(), registration.effect()));
+            kept.effects().forEach(registration -> keepTargetGroup(keptOn, copier.getCard(), registration.effect()));
         }
         applyExceptions(copier, exceptions);
         // The copy's activated abilities are new instances: "activate only once each turn" counts again (Lazav, the
         // Multifarious's ruling).
         gameData.activatedAbilityUsesThisTurn.remove(copier.getId());
+        if (!lasting) {
+            // The copied abilities are new abilities, so "choose one that hasn't been chosen" starts over.
+            copier.getChosenModeLabels().clear();
+        }
         if (lasting) {
             // The copy has a new set of abilities, so a once-each-turn ability it now has has not triggered yet.
             gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(copier.getId());
@@ -288,12 +293,29 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         };
     }
 
+    private static boolean hasAbility(Card card, BecomeCopyOfSubjectEffect become) {
+        return card != null && (card.getActivatedAbilities(Zone.BATTLEFIELD).stream()
+                .anyMatch(ability -> contains(ability, become))
+                || card.getTriggeredAbilities().stream().anyMatch(ability -> contains(ability, become)));
+    }
+
+    private static boolean contains(ActivatedAbility ability, BecomeCopyOfSubjectEffect become) {
+        return ability.getEffects().stream().anyMatch(part -> contains(part, become));
+    }
+
+    private static boolean contains(TriggeredAbility ability, BecomeCopyOfSubjectEffect become) {
+        return ability.effects().stream().map(EffectRegistration::effect).anyMatch(part -> contains(part, become));
+    }
+
     private static boolean contains(CardEffect effect, BecomeCopyOfSubjectEffect become) {
         return switch (effect) {
             case BecomeCopyOfSubjectEffect same -> same.equals(become);
             case SequenceEffect sequence -> sequence.steps().stream().anyMatch(step -> contains(step, become));
             case ConditionalEffect conditional -> contains(conditional.wrapped(), become);
+            case ConditionalReplacementEffect conditional -> contains(conditional.baseEffect(), become)
+                    || contains(conditional.upgradedEffect(), become);
             case MayEffect may -> contains(may.wrapped(), become);
+            case QueueReflexiveAbilityEffect reflexive -> contains(reflexive.effect(), become);
             case null, default -> false;
         };
     }

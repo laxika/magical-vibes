@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreaturePermanentlyEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -36,6 +37,6 @@ public class SilentHallcreeper extends Card {
                 new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Silent Hallcreeper becomes a copy of another target creature you control",
-                        new BecomeCopyOfTargetCreaturePermanentlyEffect(), anotherCreatureYouControl))));
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()), anotherCreatureYouControl))));
     }
 }

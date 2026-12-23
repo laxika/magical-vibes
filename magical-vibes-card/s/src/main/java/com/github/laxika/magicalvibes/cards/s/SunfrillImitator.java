@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreaturePermanentlyEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -26,14 +28,12 @@ public class SunfrillImitator extends Card {
                 new PermanentHasSubtypePredicate(CardSubtype.DINOSAUR),
                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate())
         ));
-        BecomeCopyOfTargetCreaturePermanentlyEffect copyEffect =
-                new BecomeCopyOfTargetCreaturePermanentlyEffect(
-                        "Sunfrill Imitator", Triggers.attacks(), anotherDinosaurYouControl);
         target(new PermanentPredicateTargetFilter(
                 anotherDinosaurYouControl,
                 "Target must be another Dinosaur you control"
         )).addTrigger(Triggers.attacks(), new MayEffect(
-                copyEffect,
+                BecomeCopyOfSubjectEffect.of(Subjects.target()).keepingThisAbility()
+                        .except(CopyExceptions.named("Sunfrill Imitator")),
                 "Have Sunfrill Imitator become a copy of the target Dinosaur?"));
     }
 }

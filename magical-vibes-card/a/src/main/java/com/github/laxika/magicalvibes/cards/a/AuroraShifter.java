@@ -2,14 +2,17 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.condition.ControllerEnergyAtLeast;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreaturePermanentlyEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.EnergyCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -26,8 +29,7 @@ import java.util.List;
 public class AuroraShifter extends Card {
 
     public AuroraShifter() {
-        addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                new EnergyCountersEffect(new EventValue()));
+        addAbility(energyForCombatDamage());
 
         PermanentAllOfPredicate anotherCreatureYouControl = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
@@ -42,11 +44,14 @@ public class AuroraShifter extends Card {
                 new ConditionalEffect(new ControllerEnergyAtLeast(2),
                         SequenceEffect.of(
                                 new EnergyCountersEffect(-2),
-                                new QueueReflexiveAbilityEffect(new BecomeCopyOfTargetCreaturePermanentlyEffect(
-                                        null,
-                                        Triggers.beginningOfCombat(ActivePlayer.YOU),
-                                        anotherCreatureYouControl,
-                                        List.of(Triggers.dealsCombatDamageToPlayer()))))),
+                                new QueueReflexiveAbilityEffect(BecomeCopyOfSubjectEffect.of(Subjects.target())
+                                        .keepingThisAbility()
+                                        .except(CopyExceptions.withAbilities(energyForCombatDamage()))))),
                 "Pay {E}{E} to have Aurora Shifter become a copy of another creature you control?"));
+    }
+
+    /** "Whenever this creature deals combat damage to a player, you get that many {E}." */
+    private static TriggeredAbility energyForCombatDamage() {
+        return new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(), new EnergyCountersEffect(new EventValue()));
     }
 }
