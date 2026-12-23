@@ -1798,7 +1798,8 @@ public class GraveyardReturnSupport {
     /**
      * Moves each of {@code targetIds} still in a graveyard as the same object it was targeted as, handing it to
      * {@code cardConsumer}, and logs the moved cards as done by {@code actingPlayerId} ("target player shuffles ...":
-     * the target player, not the controller). Returns how many cards moved.
+     * the target player, not the controller). A card {@code cardConsumer} puts back, unable to enter the battlefield,
+     * stays where and what it was. Returns how many cards moved.
      */
     public int processTargetedGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> targetIds,
                                                 UUID actingPlayerId,
@@ -1833,8 +1834,17 @@ public class GraveyardReturnSupport {
                 List<Card> graveyard = graveyardOwnerId == null
                         ? null
                         : gameData.playerGraveyards.get(graveyardOwnerId);
-                if (card != null && graveyard != null && graveyard.removeIf(c -> c.getId().equals(cardId))) {
+                int index = card == null || graveyard == null ? -1 : graveyard.indexOf(card);
+                if (index >= 0) {
+                    long stay = gameData.graveyardEntryVersion(cardId);
+                    graveyard.remove(index);
                     cardConsumer.accept(graveyard, card);
+                    if (graveyard.contains(card) && gameData.graveyardEntryVersion(cardId) == stay) {
+                        // It couldn't go where it was to (CR 101.3), so it never left: the same object, still a target.
+                        graveyard.remove(card);
+                        graveyard.add(Math.min(index, graveyard.size()), card);
+                        continue;
+                    }
                     movedCards.add(card);
                     graveyardService.notifyCardsLeftGraveyard(gameData, graveyardOwnerId, card);
                 }
