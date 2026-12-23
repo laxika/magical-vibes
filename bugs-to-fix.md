@@ -18409,3 +18409,33 @@ Run Away Together, should keep the current comparison.
 The failing tests are in BattleAtTheHelvaultTest: "A target that changed controller isn't exiled, but the other player's
 target still is" and "A single target that changed controller before resolution isn't exiled". They were not run during
 the review; the defect was confirmed by reading the code.
+
+---
+
+## 673. Battle for Bretagard's chapter III compares tokens by their printed names, ignoring names set by effects and face-down status
+
+**Found:** 2026-12-23, card review of KHM 203 (Battle for Bretagard).
+
+Chapter III of Battle for Bretagard (KHM 203) says "Choose any number of artifact tokens and/or creature tokens you
+control with different names. For each of them, create a token that's a copy of it." Objects have different names only
+if each of them has at least one name and no two of them have a name in common (CR 201.2b). An effect that sets an
+object's name makes it lose any names it had and have only the specified name (CR 612.8), and a face-down permanent has
+no characteristics other than those listed by what made it face down (CR 708.2). With two Elf Warrior tokens, one of
+them enchanted with Witness Protection and so named Legitimate Businessperson, both may be chosen. Two tokens that are
+both enchanted with Witness Protection may not be chosen together.
+
+The engine does the opposite in both cases. ParkedEntryMultiChoiceContinuation.validate collects
+permanent.getCard().getName() for each chosen token, and
+CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.completeChoice filters the choices again by the same
+printed name. Neither reads the layered name or checks whether the token is face down, so two face-down tokens with
+different hidden names are also accepted together although neither has a name, and a refused choice can reveal that
+hidden names match.
+
+The likely fix is for both methods to read the name through GameQueryService.getEffectiveName and to refuse a choice of
+two or more tokens when one of them has no name. The copies must still use the copiable values, as they do now, because
+a name set by such an effect isn't copied (CR 707.2). This has the same shape as entry 213, but that entry is about
+AmountEvaluationService.countDistinctPermanentNames, which this card doesn't use.
+
+The failing tests are in BattleForBretagardTest: "Chapter III can copy two Elf Warrior tokens when Witness Protection
+has renamed one of them" and "Chapter III can't copy two tokens that Witness Protection has given the same name". They
+were not run during the review; the defect was confirmed by reading the code.
