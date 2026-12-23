@@ -13370,30 +13370,6 @@ Fallen". It was not run during the review; the defect was confirmed by reading t
 
 ---
 
-## 495. A face-down Ashes of the Fallen still gives the chosen creature type to creature cards in its controller's graveyard
-
-**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
-
-A face-down permanent has no characteristics other than those listed by the effect that turned it face down (CR 708.2),
-and by default it is a 2/2 creature with no text (CR 708.2a). If Ashes of the Fallen (SOK 152) has become a creature and
-an effect such as Ixidron's then turns it face down, it no longer has its static ability, and creature cards in its
-controller's graveyard lose the chosen type.
-
-The engine keeps applying the ability. GameQueryService.computeGrantedGraveyardSubtypesForOwnedCreatureCard reads the
-static effects of permanent.getCard() for every permanent on the battlefield and never checks isFaceDown. The chosen
-type stays stored on the permanent, so the grant still works. The sibling methods
-computeGrantedSubtypesForOwnedCreatureCard and computeGrantedGraveyardAbilitiesForOwnedCard both skip face-down
-permanents.
-
-The likely fix is to skip face-down permanents in that loop. A check for lost abilities should not be added with it:
-this is a type-changing effect in layer 4 (CR 613.1d), so an effect that removes the abilities of Ashes in layer 6 comes
-too late to stop it.
-
-The failing test is AshesOfTheFallenTest, "A face-down Ashes of the Fallen has no abilities, so it gives no creature
-type". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 496. A creature card returned from exile under a non-owner's control stays with its owner after the owner's temporary control effect ends
 
 **Found:** 2026-12-22, card review of THS 188 (Ashiok, Nightmare Weaver).

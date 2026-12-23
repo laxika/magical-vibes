@@ -1787,6 +1787,9 @@ public class GameQueryService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
         if (battlefield == null) return result;
         for (Permanent permanent : battlefield) {
+            // Face down it has no abilities (CR 708.2). Losing its abilities doesn't stop this: the type is
+            // granted in layer 4, before layer 6 removes them (CR 613.1d, 613.1f).
+            if (permanent.isFaceDown()) continue;
             for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                 if (!(effect instanceof GraveyardSubtypeGrantingEffect grant)
                         || !grant.appliesTo(card)) {
