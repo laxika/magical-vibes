@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
-import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -50,13 +49,13 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
     private final BattlefieldEntryService battlefieldEntryService;
     private final PreEntryChoiceSupport preEntryChoiceSupport;
     private final ExileAndReturnTransformedService exileAndReturnTransformedService;
-    private final SagaChapterService sagaChapterService;
     private final TurnFaceUpCopyService turnFaceUpCopyService;
 
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
         return Set.of(ChoiceContext.CardTypeOnEnterChoice.class, ChoiceContext.CraftedCardTypeOnEnterChoice.class,
-                ChoiceContext.NumberChoice.class, ChoiceContext.ManaValueParityChoice.class,
+                ChoiceContext.NumberChoice.class, ChoiceContext.ReadAheadChoice.class,
+                ChoiceContext.ManaValueParityChoice.class,
                 ChoiceContext.PrimalClayFormChoice.class, ChoiceContext.PowerToughnessFormChoice.class,
                 ChoiceContext.BasicLandTypeChoice.class, ChoiceContext.AsEntersCounterTypeChoice.class);
     }
@@ -76,6 +75,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
                 }
             }
             case ChoiceContext.NumberChoice ignored -> Integer.parseInt(key);
+            case ChoiceContext.ReadAheadChoice ignored -> Integer.parseInt(key);
             case ChoiceContext.ManaValueParityChoice ignored -> ManaValueParity.valueOf(key);
             case ChoiceContext.PrimalClayFormChoice ignored -> PrimalClayForm.valueOf(key);
             case ChoiceContext.PowerToughnessFormChoice choice -> powerToughnessForm(choice, key);
@@ -101,6 +101,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             case ChoiceContext.CraftedCardTypeOnEnterChoice choice ->
                     craftedCardType(gameData, player, CardType.valueOf(key), choice);
             case ChoiceContext.NumberChoice choice -> number(gameData, player, Integer.parseInt(key), choice);
+            case ChoiceContext.ReadAheadChoice choice -> readAhead(gameData, player, Integer.parseInt(key), choice);
             case ChoiceContext.ManaValueParityChoice choice -> manaValueParity(gameData, player, key, choice);
             case ChoiceContext.PrimalClayFormChoice choice ->
                     primalClayForm(gameData, player, PrimalClayForm.valueOf(key), choice);
@@ -161,8 +162,6 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             perm.updateChoices(ChoiceHandlerService.resolvingGainLink(gameData, perm),
                     choices -> choices.withNumber(chosen));
 
-            sagaChapterService.completeReadAheadIfPresent(gameData, perm);
-
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses " + chosen
                     + " for ", perm.getCard(), "."));
             log.info("Game {} - {} chooses number {} for {}", gameData.id, player.getUsername(), chosen,
@@ -174,6 +173,17 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         }
         // Resumes the paused upkeep may-ability resolution when present.
         return Epilogue.MAY_THEN_AUTO_PASS;
+    }
+
+    private Epilogue readAhead(GameData gameData, Player player, int chosen, ChoiceContext.ReadAheadChoice ctx) {
+        Permanent entering = ctx.entryRequest().permanent();
+        entering.updateOwnChoices(choices -> choices.withNumber(chosen));
+        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses " + chosen + " for ",
+                entering.getCard(), "."));
+        log.info("Game {} - {} chooses chapter {} for {}", gameData.id, player.getUsername(), chosen,
+                entering.getCard().getName());
+        preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
+        return Epilogue.NONE;
     }
 
     /** The choice is made: the permanent's enter abilities, and those that see it enter, are processed. */

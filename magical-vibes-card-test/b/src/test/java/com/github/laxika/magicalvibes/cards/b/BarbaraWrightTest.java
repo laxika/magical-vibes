@@ -173,8 +173,9 @@ class BarbaraWrightTest extends BaseCardTest {
         harness.castFromHand(player1, new HistoryOfBenalia(), "{1}{W}{W}");
         harness.passBothPriorities();
         harness.handleListChoice(player1, "1");
-        harness.passBothPriorities();
+        // With chapter I resolved and nothing to do, the players are passed on into the main phase.
         harness.addToBattlefield(player1, new VorinclexMonstrousRaider());
+        harness.passBothPriorities();
 
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
 

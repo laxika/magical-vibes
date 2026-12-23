@@ -2328,6 +2328,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType) {
                 return withContext(counterType.withEntryRequest(counterType.entryRequest().deepCopy()));
             }
+            if (context instanceof ChoiceContext.ReadAheadChoice readAhead) {
+                return withContext(new ChoiceContext.ReadAheadChoice(readAhead.entryRequest().deepCopy()));
+            }
             if (context instanceof ChoiceContext.TappedEntryStateChoice tapped) {
                 return withContext(new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()));
             }

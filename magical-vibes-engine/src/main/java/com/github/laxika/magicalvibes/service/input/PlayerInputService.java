@@ -1759,8 +1759,16 @@ public class PlayerInputService {
     /** As above, for a choice made as the permanent enters; {@code entry} goes on once it is answered. */
     public void beginNumberChoice(GameData gameData, UUID playerId, UUID permanentId, int min, int max,
                                   ChoiceContext.EntryAfterChoice entry) {
-        ChoiceContext.NumberChoice choiceContext = new ChoiceContext.NumberChoice(permanentId, entry);
+        beginNumberChoice(gameData, playerId, min, max, new ChoiceContext.NumberChoice(permanentId, entry));
+    }
 
+    /** Asks the read ahead number of {@code entryRequest}'s Saga (CR 702.155b), before it enters. */
+    public void beginReadAheadChoice(GameData gameData, UUID playerId, int finalChapter,
+                                     BattlefieldEntryRequest entryRequest) {
+        beginNumberChoice(gameData, playerId, 1, finalChapter, new ChoiceContext.ReadAheadChoice(entryRequest));
+    }
+
+    private void beginNumberChoice(GameData gameData, UUID playerId, int min, int max, ChoiceContext choiceContext) {
         List<String> options = java.util.stream.IntStream.rangeClosed(min, max)
                 .mapToObj(Integer::toString)
                 .toList();

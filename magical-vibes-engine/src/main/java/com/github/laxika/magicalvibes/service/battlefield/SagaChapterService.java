@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
@@ -39,10 +38,6 @@ public class SagaChapterService {
 
     @Autowired
     @Lazy
-    private PlayerInputService playerInputService;
-
-    @Autowired
-    @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     @Autowired
@@ -58,28 +53,20 @@ public class SagaChapterService {
     }
 
     /**
-     * Has an entering Saga enter with its first lore counter (CR 715.3a), or its controller choose its read ahead
-     * number, once per entry. Its enter processing calls this for every Saga however it enters
-     * ({@code EtbTriggerService.processCreatureETBEffects}); a path that needs it earlier may call it before that.
+     * Has a Saga that just entered get the lore counters it enters with, once per entry: one (CR 715.3a), or the read
+     * ahead number its controller chose before it entered (CR 715.3b, {@code PreEntryChoiceSupport}). Its enter
+     * processing calls this for every Saga however it enters ({@code EtbTriggerService.processCreatureETBEffects}); a
+     * path that needs it earlier may call it before that. Does nothing while the entry still waits for a choice.
      */
     public void initializeSaga(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId) {
-        initializeSaga(gameData, sagaPermanent, card, controllerId, null);
-    }
-
-    /**
-     * As above, for a caller that leaves the enter abilities to the read ahead choice when one is asked: {@code entry}
-     * goes on once the number is chosen (CR 603.6a).
-     */
-    public void initializeSaga(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId,
-                               ChoiceContext.EntryAfterChoice entry) {
-        if (card.isBedtimeStory() || sagaPermanent.isSagaEntryBegun()) {
+        if (card.isBedtimeStory() || sagaPermanent.isSagaEntryBegun()
+                || gameData.interaction.isAwaitingInput() && gameData.playerBattlefields.values().stream()
+                .noneMatch(battlefield -> battlefield.contains(sagaPermanent))) {
             return;
         }
         sagaPermanent.setSagaEntryBegun(true);
-        int maximumChapter = card.getSagaFinalChapter();
-        if (maximumChapter > 0 && hasReadAhead(gameData, controllerId, sagaPermanent)) {
-            playerInputService.beginNumberChoice(gameData, controllerId, sagaPermanent.getId(), 1, maximumChapter,
-                    entry);
+        if (sagaPermanent.isEntryChoiceAnswered(ReadAheadEffect.class)) {
+            initializeSagaAtChapter(gameData, sagaPermanent, card, controllerId, sagaPermanent.getChosenNumber());
             return;
         }
 
@@ -89,20 +76,6 @@ public class SagaChapterService {
             return;
         }
         initializeSagaAtChapter(gameData, sagaPermanent, card, controllerId, 1);
-    }
-
-    public void completeReadAheadIfPresent(GameData gameData, Permanent sagaPermanent) {
-        if (sagaPermanent == null || !sagaPermanent.getCard().isSaga()
-                || sagaPermanent.getChosenNumber() == null || sagaPermanent.getChosenNumber() < 1) {
-            return;
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, sagaPermanent.getId());
-        if (controllerId == null || !hasReadAhead(gameData, controllerId, sagaPermanent)) {
-            return;
-        }
-
-        initializeSagaAtChapter(gameData, sagaPermanent, sagaPermanent.getCard(), controllerId,
-                sagaPermanent.getChosenNumber());
     }
 
     private void initializeSagaAtChapter(GameData gameData, Permanent sagaPermanent, Card card,
@@ -179,11 +152,6 @@ public class SagaChapterService {
      */
     public void triggerSagaChapter(GameData gameData, Permanent sagaPermanent, Card card,
                                    UUID controllerId, int loreCount) {
-        if (sagaPermanent != null && loreCount != sagaPermanent.getCounterCount(CounterType.LORE)
-                && EntryHistory.entered(gameData.turnHistory(), card.getId())
-                && hasReadAhead(gameData, controllerId, sagaPermanent)) {
-            return;
-        }
         putChapterAbility(gameData, sagaPermanent, card, controllerId, loreCount, false);
         beginChapterChoices(gameData);
     }
@@ -200,13 +168,13 @@ public class SagaChapterService {
      * the Saga as it was when it triggered and whether the chapter was copied ({@code null} Saga for one copied from a
      * Saga card that isn't on the battlefield): the door chooses its mode, its random mode and the targets its chapter
      * declares as it goes there (CR 603.3c, 603.3d). A Saga on the battlefield triggers only the chapter abilities it
-     * has as the layers leave it (none once it lost its abilities, CR 613.1f). Reaching the final chapter triggers the
+     * has as the layers leave it (none once it lost its abilities, CR 613.1f), read ahead leaving out those it skips. Reaching the final chapter triggers the
      * "whenever the final chapter ability of a Saga you control triggers" abilities. The choices it queued are begun by
      * the caller.
      */
     public void putChapterAbility(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId,
                                   int loreCount, boolean copied) {
-        if (loreCount < 1) {
+        if (loreCount < 1 || !copied && readAheadPreventsChapter(gameData, sagaPermanent, card, controllerId, loreCount)) {
             return;
         }
         ChapterTrigger chapter = Triggers.chapter(loreCount);
@@ -242,6 +210,17 @@ public class SagaChapterService {
                     sagaPermanent == null ? gameData.manaValueOf(card)
                             : gameQueryService.getPermanentManaValue(gameData, sagaPermanent)));
         }
+    }
+
+    /**
+     * Whether read ahead keeps chapter {@code loreCount} from triggering: the turn the Saga entered, only the chapter of
+     * exactly as many lore counters as it has can (CR 702.155a).
+     */
+    private boolean readAheadPreventsChapter(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId,
+                                             int loreCount) {
+        return sagaPermanent != null && loreCount != sagaPermanent.getCounterCount(CounterType.LORE)
+                && EntryHistory.entered(gameData.turnHistory(), card.getId())
+                && hasReadAhead(gameData, controllerId, sagaPermanent);
     }
 
     /** Begins the target choices chapter abilities went to the stack door with, the chapters' own first. */

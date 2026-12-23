@@ -214,7 +214,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.NumberChoice) {
+        if (context instanceof ChoiceContext.NumberChoice || context instanceof ChoiceContext.ReadAheadChoice) {
             // Options are the numbers in range as strings; pick the middle option — a balanced pick
             // for Shapeshifter-style "power = N, toughness = max − N" cards (avoids a 0-toughness body).
             List<String> options = interaction.keys();

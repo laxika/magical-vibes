@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
-import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
@@ -491,8 +490,7 @@ class ValueChoiceContinuationsTest {
             preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
             continuation = new EnterChoiceContinuation(gameQueryService, gameLogService, playerInputService,
                     mock(BattlefieldEntryService.class), preEntryChoiceSupport,
-                    mock(ExileAndReturnTransformedService.class), mock(SagaChapterService.class),
-                    turnFaceUpCopyService);
+                    mock(ExileAndReturnTransformedService.class), turnFaceUpCopyService);
         }
 
         @Test
@@ -520,6 +518,19 @@ class ValueChoiceContinuationsTest {
                     .isEqualTo(Epilogue.NONE);
 
             assertThat(request.permanent().getChosenCardType()).isEqualTo(CardType.ARTIFACT);
+            verify(preEntryChoiceSupport).resumeEntry(gameData, request);
+        }
+
+        @Test
+        @DisplayName("A read ahead number goes onto the entering Saga and its entry resumes")
+        void readAheadNumberResumesThePausedEntry() {
+            BattlefieldEntryRequest request = entryRequest("Saga");
+            var context = new ChoiceContext.ReadAheadChoice(request);
+
+            assertThat(continuation.apply(gameData, alice, context, answer(context, "2")))
+                    .isEqualTo(Epilogue.NONE);
+
+            assertThat(request.permanent().getChosenNumber()).isEqualTo(2);
             verify(preEntryChoiceSupport).resumeEntry(gameData, request);
         }
 

@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
@@ -146,7 +147,36 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginEnterTappedChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterTypeChoice(gameData, request, controllerId)
-                || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId);
+                || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId)
+                || beginReadAheadChoice(gameData, request, controllerId, printedAbilitiesApply);
+    }
+
+    /**
+     * A Saga with read ahead (its own, or given to its controller's Sagas by a permanent already on the battlefield,
+     * never one entering with it, CR 614.12): its controller chooses its first chapter (CR 702.155b), which {@code
+     * SagaChapterService.initializeSaga} reads as its lore counters are put on it.
+     */
+    private boolean beginReadAheadChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
+                                         boolean printedAbilitiesApply) {
+        Permanent entering = request.permanent();
+        Card card = entering.getCard();
+        if (!card.isSaga() || card.isBedtimeStory() || entering.isEntryChoiceAnswered(ReadAheadEffect.class)
+                || card.getSagaFinalChapter() < 1) {
+            return false;
+        }
+        boolean readsAhead = printedAbilitiesApply && firstStaticEffect(card, ReadAheadEffect.class) != null
+                || gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
+                .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
+                .flatMap(permanent -> gameQueryService.getActiveStaticEffects(gameData, permanent).stream())
+                .anyMatch(effect -> effect instanceof ReadAheadEffect readAhead
+                        && readAhead.appliesToAllControlledSagas());
+        if (!readsAhead) {
+            return false;
+        }
+        entering.answerEntryChoice(ReadAheadEffect.class);
+        playerInputService.beginReadAheadChoice(gameData, controllerId, card.getSagaFinalChapter(),
+                request.withControllerId(controllerId));
+        return true;
     }
 
     /**

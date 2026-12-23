@@ -1500,6 +1500,12 @@ public sealed interface ChoiceContext {
     record NumberChoice(UUID permanentId, EntryAfterChoice entry) implements ChoiceContext {}
 
     /**
+     * "As this Saga enters, choose a number between one and this Saga's final chapter number" (read ahead, CR 702.155b),
+     * asked before it enters; the answer is its chosen number, and its paused entry resumes.
+     */
+    record ReadAheadChoice(BattlefieldEntryRequest entryRequest) implements ChoiceContext {}
+
+    /**
      * "As this creature enters, pay any amount of life" (Minion of the Wastes). The controller
      * picks 0..the offered maximum as {@code permanentId} enters; on the answer that much life is
      * paid, the amount is stored via {@code Permanent.setChosenNumber(Integer)}, and the deferred
