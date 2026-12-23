@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.k.KothOfTheHammer;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BarrageOgre.class, LeoninScimitar.class, LlanowarElves.class, Spellbook.class,
-        Memnite.class, KothOfTheHammer.class})
+        Memnite.class, KothOfTheHammer.class, LiquimetalCoating.class})
 class BarrageOgreTest extends BaseCardTest {
 
     @Test
@@ -244,6 +245,29 @@ class BarrageOgreTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Memnite");
         harness.assertOnBattlefield(player2, "Spellbook");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An Ogre that has become an artifact can be sacrificed to its own ability and still deals damage")
+    void canSacrificeItselfWhileAnArtifact() {
+        Permanent ogre = harness.addToBattlefieldAndReturn(player1, new BarrageOgre());
+        ogre.setSummoningSick(false);
+        harness.addToBattlefield(player1, new LiquimetalCoating());
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 1, null, ogre.getId());
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.handlePermanentChosen(player1, ogre.getId());
+
+        harness.assertInGraveyard(player1, "Barrage Ogre");
+        harness.assertOnBattlefield(player1, "Liquimetal Coating");
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 
 }
