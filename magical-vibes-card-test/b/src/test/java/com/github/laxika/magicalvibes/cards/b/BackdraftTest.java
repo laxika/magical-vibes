@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.r.RedSunsZenith;
 import com.github.laxika.magicalvibes.cards.c.ChainLightning;
 import com.github.laxika.magicalvibes.cards.c.Cleanse;
 import com.github.laxika.magicalvibes.cards.d.DAvenantArcher;
@@ -21,7 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Backdraft.class, ChainLightning.class, Cleanse.class, DAvenantArcher.class, Firebolt.class,
-        FlameRift.class, IvoryMask.class, MizzixsMastery.class})
+        FlameRift.class, IvoryMask.class, MizzixsMastery.class, RedSunsZenith.class})
 class BackdraftTest extends BaseCardTest {
 
     /** The payers have a mana source, so a "may pay" with an empty pool is still asked (CR 605.3a). */
@@ -273,5 +274,29 @@ class BackdraftTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player2, "Backdraft");
+    }
+
+    @Test
+    @DisplayName("Each sorcery to choose from is sent with its card, also one that was shuffled into its owner's library")
+    void sorceriesToChooseFromAreSentWithTheirCards() {
+        RedSunsZenith zenith = new RedSunsZenith();
+        harness.setHand(player1, List.of(new Cleanse(), zenith));
+        harness.setHand(player2, List.of(new Backdraft()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.castAndResolveSorcery(player1, 0, 4, player2.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).contains(zenith);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0);
+        harness.clearMessages();
+
+        harness.handlePermanentChosen(player2, player1.getId());
+
+        assertThat(harness.getConn2().getSentMessages()).anyMatch(message -> message.contains("Choose the sorcery")
+                && message.contains("Cleanse") && message.contains("Red Sun's Zenith"));
+        harness.handlePermanentChosen(player2, zenith.getId());
+        harness.assertLife(player1, 18);
     }
 }

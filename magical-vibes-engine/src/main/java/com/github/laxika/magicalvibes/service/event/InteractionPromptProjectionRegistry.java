@@ -1543,11 +1543,26 @@ public class InteractionPromptProjectionRegistry {
             gameData.playerGraveyards.values().stream().flatMap(List::stream)
                     .filter(card -> card.getId().equals(id))
                     .findFirst()
+                    .or(() -> spellCastThisTurnGone(gameData, id))
                     .ifPresent(card -> cards.add(cardViewFactory.create(card)));
         }
         return InteractionPromptMessage.permanentPick(
                 shownIds, cards, interaction.validPlayerIds(),
                 interaction.prompt().renderFor(recipientId));
+    }
+
+    /**
+     * The spell with the card id {@code id} that was cast this turn and is no longer on the stack, wherever its card is
+     * now (a sorcery returned to its owner's hand by its buyback): every player saw it cast.
+     */
+    private static Optional<Card> spellCastThisTurnGone(GameData gameData, UUID id) {
+        if (gameData.stack.stream().anyMatch(entry -> entry.getCard().getId().equals(id))) {
+            return Optional.empty();
+        }
+        return gameData.orderedPlayerIds.stream()
+                .flatMap(playerId -> gameData.getSpellsCastThisTurn(playerId).stream())
+                .filter(card -> card.getId().equals(id))
+                .findFirst();
     }
 
     private InteractionPromptMessage projectMaySearchLibraryChoice(

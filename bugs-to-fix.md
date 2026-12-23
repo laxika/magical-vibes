@@ -2684,31 +2684,6 @@ has not been run yet; the defect was confirmed by reading the code.
 
 ---
 
-## 606. The web client can't answer Backdraft's choice of a sorcery that has already left the stack
-
-**Found:** 2026-12-23, card review of LEG 132 (Backdraft).
-
-Backdraft (LEG 132) uses the damage dealt by one of the sorcery spells the chosen player cast this turn. Its controller
-makes that choice while the spell resolves (CR 608.2d), and by then the sorceries have usually resolved and are in a
-graveyard or in exile.
-
-When the chosen player cast more than one sorcery, ResolvingEntryChoiceContinuation.apply calls
-PlayerInputService.beginPermanentChoice with the card ids of those sorceries.
-InteractionPromptProjectionRegistry.projectPermanentChoice sends them as a PERMANENT_PICK prompt that holds only the ids
-and the prompt text, with no card data. In the web client, game-choice.service.ts keeps the ids as choosable permanents,
-but only permanents on the battlefield, stack entries and player badges can be clicked to answer. The graveyard cards in
-side-panel.component.html have no click handler for this choice, and the side prompt shows only its text. The player
-sees "Choose the sorcery whose damage to use", has nothing to click and can't decline, so the game can't go on.
-
-The likely fix is to ask this question with an interaction that carries the cards, or as a list of options naming each
-sorcery and the damage it dealt, instead of a permanent choice. That would also let two casts of the same card be shown
-separately.
-
-There is no failing test, because the harness answers the prompt directly with a card id and so doesn't go through the
-client. The defect was confirmed by reading the engine and client code.
-
----
-
 ## 607. Delirium doesn't count a card type that a graveyard card has only because of an effect, such as Grist being a creature card
 
 **Found:** 2026-12-23, card review of EMN 150 (Backwoods Survivalists).
