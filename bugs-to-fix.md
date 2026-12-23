@@ -3240,30 +3240,6 @@ abilities". It was not run during the review; the defect was confirmed by readin
 
 ---
 
-## 436. A permanent that has lost daybound or nightbound still transforms as it becomes night or day
-
-**Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
-
-Daybound and nightbound are static abilities of the permanent that has them (CR 702.145b, 702.145e). Imprisoned in the
-Moon (EMN 65) makes the enchanted permanent lose all other abilities, which applies in layer 6 (CR 613.1f). An Arlinn,
-the Pack's Hope (MID 211) enchanted with it has no daybound, so it must stay on its front face as it becomes night.
-
-The engine transforms it anyway. DayNightService.transformDayNightPermanents selects permanents by
-permanent.getCard().getKeywords() containing DAYBOUND or NIGHTBOUND, which are the printed keywords of the current face,
-and never asks whether the permanent still has the ability. Every daybound and nightbound card is affected, with any
-effect that removes all abilities. AnimationSupport.isDayNightBound reads the printed keywords in the same way, so a
-permanent without daybound is also wrongly prevented from being transformed by other effects.
-
-The likely fix is to test the effective keyword, or to skip permanents for which
-GameQueryService.hasLostPrintedAbilities is true, in both places. Because a player transforms such a permanent any time
-it has the ability on the wrong face (CR 702.145c, 702.145f), one that regains daybound at night must then transform at
-that moment.
-
-The failing test is in ArlinnThePacksHopeTest: "Arlinn doesn't transform as it becomes night after losing daybound". It
-was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 437. A daybound or nightbound permanent that phases in on the wrong face for the current day or night doesn't transform
 
 **Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).

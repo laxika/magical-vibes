@@ -135,6 +135,10 @@ public class StateBasedActionService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.turn.DayNightService dayNightService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     public void performStateBasedActions(GameData gameData) {
@@ -172,6 +176,10 @@ public class StateBasedActionService {
             ascendEffectHandler.checkPermanentAscend(gameData, playerId);
             storiedEffectHandler.checkPermanentStoried(gameData, playerId);
         }
+        // CR 702.145c, 702.145f: so do daybound and nightbound.
+        boolean alreadyAwaitingInput = gameData.interaction.isAwaitingInput();
+        dayNightService.applyDayNightRules(gameData);
+        if (!alreadyAwaitingInput && gameData.interaction.isAwaitingInput()) return;
 
         // CR 603.8 — a state trigger fires as soon as the game state matches, which can be a state
         // that state-based actions are about to destroy (e.g. a creature with toughness 0 counting

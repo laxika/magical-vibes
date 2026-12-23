@@ -142,6 +142,8 @@ class CombatDamageServiceTest {
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.StoriedEffectHandler.class));
         org.springframework.test.util.ReflectionTestUtils.setField(stateBasedActionService, "ascendEffectHandler",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(stateBasedActionService, "dayNightService",
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.turn.DayNightService.class));
         damageSupport = org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport.class);
         com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService stackService =
                 new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService,

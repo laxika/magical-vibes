@@ -101,6 +101,9 @@ class StateBasedActionServiceTest {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
             triggeredAbilityStackService;
 
+    @Mock
+    private com.github.laxika.magicalvibes.service.turn.DayNightService dayNightService;
+
     private StateBasedActionService sut;
 
     private GameData gd;
@@ -116,6 +119,7 @@ class StateBasedActionServiceTest {
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
         ReflectionTestUtils.setField(sut, "storiedEffectHandler", storiedEffectHandler);
         ReflectionTestUtils.setField(sut, "ascendEffectHandler", ascendEffectHandler);
+        ReflectionTestUtils.setField(sut, "dayNightService", dayNightService);
         ReflectionTestUtils.setField(sut, "triggeredAbilityStackService", triggeredAbilityStackService);
         // The stack door puts a delayed ability that names its object as it was made.
         lenient().doAnswer(invocation -> {

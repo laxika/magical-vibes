@@ -109,7 +109,42 @@ public class DayNightService {
         }
     }
 
-    private void transformDayNightPermanents(GameData gameData, DayNight designation) {
+    /**
+     * What the game does any time a player controls a permanent with daybound or nightbound: if it's neither day nor
+     * night it becomes day, or night when only nightbound permanents are there (CR 702.145d, 702.145g), and one that
+     * is on the wrong face for the designation is transformed (CR 702.145c, 702.145f), such as one that regained
+     * daybound during the night. Asked with the state-based actions, which it isn't one of.
+     */
+    public void applyDayNightRules(GameData gameData) {
+        if (gameData.dayNight == DayNight.NEITHER) {
+            boolean[] bound = new boolean[2];
+            gameData.forEachPermanent((controllerId, permanent) -> {
+                bound[0] |= hasAbility(gameData, permanent, Keyword.DAYBOUND);
+                bound[1] |= hasAbility(gameData, permanent, Keyword.NIGHTBOUND);
+            });
+            if (bound[0]) {
+                becomeDay(gameData);
+            } else if (bound[1]) {
+                becomeNight(gameData);
+            }
+            return;
+        }
+        if (transformDayNightPermanents(gameData, gameData.dayNight) && !gameData.interaction.isAwaitingInput()) {
+            triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
+        }
+    }
+
+    /**
+     * Whether {@code permanent} has the daybound or nightbound ability its current face prints: none once it is face
+     * down or lost its abilities (CR 613.1f).
+     */
+    private boolean hasAbility(GameData gameData, Permanent permanent, Keyword keyword) {
+        return permanent.getCard().getKeywords().contains(keyword)
+                && gameQueryService.hasKeyword(gameData, permanent, keyword);
+    }
+
+    /** Returns whether a permanent transformed. */
+    private boolean transformDayNightPermanents(GameData gameData, DayNight designation) {
         List<Permanent> toBack = new ArrayList<>();
         List<Permanent> toFront = new ArrayList<>();
         List<UUID> toBackControllers = new ArrayList<>();
@@ -117,27 +152,33 @@ public class DayNightService {
 
         gameData.forEachPermanent((controllerId, permanent) -> {
             if (designation == DayNight.NIGHT
-                && permanent.getCard().getKeywords().contains(Keyword.DAYBOUND)) {
+                && permanent.getOriginalCard().getBackFaceCard() != null
+                && hasAbility(gameData, permanent, Keyword.DAYBOUND)) {
                 toBack.add(permanent);
                 toBackControllers.add(controllerId);
             } else if (designation == DayNight.DAY
-                    && permanent.getCard().getKeywords().contains(Keyword.NIGHTBOUND)) {
+                    && hasAbility(gameData, permanent, Keyword.NIGHTBOUND)) {
                 toFront.add(permanent);
                 toFrontControllers.add(controllerId);
             }
         });
 
+        boolean anyTransformed = false;
         for (int i = 0; i < toBack.size(); i++) {
-            animationSupport.transformToBackFaceForDayNight(gameData, toBack.get(i));
+            anyTransformed |= animationSupport.transformToBackFaceForDayNight(gameData, toBack.get(i));
         }
         for (int i = 0; i < toFront.size(); i++) {
             Permanent permanent = toFront.get(i);
-            if (animationSupport.transformToFrontFaceForDayNight(gameData, permanent)
-                    && permanent.getCard().isAura()
+            if (!animationSupport.transformToFrontFaceForDayNight(gameData, permanent)) {
+                continue;
+            }
+            anyTransformed = true;
+            if (permanent.getCard().isAura()
                     && permanent.getCard().isEnchantPlayer()) {
                 gameData.queueInteraction(new PermanentChoiceContext.DayNightTransformAttachment(
                         permanent.getId(), toFrontControllers.get(i)));
             }
         }
+        return anyTransformed;
     }
 }

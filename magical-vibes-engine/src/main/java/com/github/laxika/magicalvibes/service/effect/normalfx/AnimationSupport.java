@@ -681,7 +681,7 @@ public class AnimationSupport {
         }
 
         if (!dayNightTransition && gameData.dayNight != com.github.laxika.magicalvibes.model.DayNight.NEITHER
-                && isDayNightBound(self)) {
+                && isDayNightBound(gameData, self)) {
             return false;
         }
 
@@ -723,7 +723,7 @@ public class AnimationSupport {
                     && toggleLudevicCopy(gameData, self, false);
         }
         if (!dayNightTransition && gameData.dayNight != com.github.laxika.magicalvibes.model.DayNight.NEITHER
-                && isDayNightBound(self)) {
+                && isDayNightBound(gameData, self)) {
             return false;
         }
 
@@ -744,9 +744,13 @@ public class AnimationSupport {
         return true;
     }
 
-    private boolean isDayNightBound(Permanent permanent) {
-        return permanent.getCard().getKeywords().contains(Keyword.DAYBOUND)
-                || permanent.getCard().getKeywords().contains(Keyword.NIGHTBOUND);
+    /**
+     * Whether {@code permanent} has daybound or nightbound, and so can't transform except due to it (CR 702.145b,
+     * 702.145e). One that lost its abilities can.
+     */
+    private boolean isDayNightBound(GameData gameData, Permanent permanent) {
+        return gameQueryService.hasKeyword(gameData, permanent, Keyword.DAYBOUND)
+                || gameQueryService.hasKeyword(gameData, permanent, Keyword.NIGHTBOUND);
     }
 
     /**
