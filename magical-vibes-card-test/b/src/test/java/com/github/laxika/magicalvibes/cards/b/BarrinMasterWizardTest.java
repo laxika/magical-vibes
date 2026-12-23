@@ -122,6 +122,22 @@ class BarrinMasterWizardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers every permanent you control, and none an opponent controls, for the sacrifice")
+    void sacrificeChoiceIsLimitedToOwnPermanents() {
+        Permanent barrin = harness.addToBattlefieldAndReturn(player1, new BarrinMasterWizard());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
+        harness.addToBattlefield(player2, new Island());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new CoralMerfolk());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactlyInAnyOrder(barrin.getId(), island.getId(), merfolk.getId());
+    }
+
+    @Test
     @DisplayName("Cannot activate without paying two mana")
     void cannotActivateWithInsufficientMana() {
         harness.addToBattlefield(player1, new BarrinMasterWizard());
