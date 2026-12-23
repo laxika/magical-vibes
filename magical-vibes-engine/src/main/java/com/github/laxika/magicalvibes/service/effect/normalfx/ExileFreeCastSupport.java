@@ -285,7 +285,7 @@ public class ExileFreeCastSupport {
         Card card = exiled.card();
         boolean hidden = exiled.faceDown();
         if (suspended && card.hasType(CardType.LAND)) {
-            if (!spellCastingService.playLandFromExileDuringResolution(gameData, player, card.getId())) {
+            if (!spellCastingService.playLandFromExileDuringResolution(gameData, player, card.getId(), false)) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
                         " cannot be played and stays exiled."));
             }

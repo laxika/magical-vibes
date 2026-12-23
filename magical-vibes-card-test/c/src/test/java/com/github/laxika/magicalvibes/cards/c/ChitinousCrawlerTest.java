@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -20,7 +21,8 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChitinousCrawler.class, GrizzlyBears.class, Plains.class, ThayanEvokers.class})
+@CardUsed({ChitinousCrawler.class, GrizzlyBears.class, Plains.class, ThayanEvokers.class,
+        GladeOfThePumpSpells.class})
 class ChitinousCrawlerTest extends BaseCardTest {
 
     @Test
@@ -245,5 +247,45 @@ class ChitinousCrawlerTest extends BaseCardTest {
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("your graveyard"));
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
                 player1.getUsername() + " conjures a duplicate of Grizzly Bears into their graveyard."));
+    }
+
+    @Test
+    @DisplayName("A land with a mana cost of its own is played only by paying it")
+    void descendPlayPaysTheLandsOwnManaCost() {
+        GladeOfThePumpSpells glade = exileGladeAndAcceptThePlay(true);
+
+        harness.assertOnBattlefield(player1, "Glade of the Pump Spells");
+        assertThat(gd.findExiledCard(glade.getId())).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A land whose own mana cost can't be paid stays in exile and uses no land play")
+    void descendPlayWithoutTheLandsManaCostLeavesItInExile() {
+        GladeOfThePumpSpells glade = exileGladeAndAcceptThePlay(false);
+
+        harness.assertNotOnBattlefield(player1, "Glade of the Pump Spells");
+        assertThat(gd.findExiledCard(glade.getId())).isNotNull();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
+    }
+
+    private GladeOfThePumpSpells exileGladeAndAcceptThePlay(boolean withMana) {
+        GladeOfThePumpSpells glade = new GladeOfThePumpSpells();
+        List<Card> graveyard = new ArrayList<>();
+        graveyard.add(glade);
+        IntStream.range(0, 7).mapToObj(ignored -> (Card) new Plains()).forEach(graveyard::add);
+        harness.setGraveyard(player1, graveyard);
+        harness.addToBattlefield(player1, new ChitinousCrawler());
+        if (withMana) {
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+        }
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        return glade;
     }
 }

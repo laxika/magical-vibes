@@ -9597,11 +9597,17 @@ public class SpellCastingService {
 
     /** Plays a land discarded with madness, whose alternate timing ignores normal land timing. */
     public boolean playLandFromMadness(GameData gameData, Player player, UUID exileCardId) {
-        return playLandFromExileDuringResolution(gameData, player, exileCardId);
+        return playLandFromExileDuringResolution(gameData, player, exileCardId, false);
     }
 
-    /** Plays an exiled land when a resolving effect permits it, retaining land-play restrictions. */
-    public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId) {
+    /**
+     * Plays an exiled land when a resolving effect permits it, retaining land-play restrictions, and says whether it
+     * was played. {@code payingItsCost} says the effect lets it be played for its costs, so a land with a mana cost
+     * (Glade of the Pump Spells) is played only by paying it; an effect that plays it without paying its mana cost, or
+     * for another cost already paid, asks for none.
+     */
+    public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId,
+                                                     boolean payingItsCost) {
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
         }
@@ -9613,6 +9619,15 @@ public class SpellCastingService {
         }
 
         Card card = exiledEntry.card();
+        if (payingItsCost) {
+            if (!landPlayLegality.canPayPlayCost(gameData, player.getId(), card,
+                    gameData.playerManaPools.get(player.getId()))) {
+                gameLogService.append(gameData, GameLog.textCardText(
+                        player.getUsername() + " can't pay the mana cost to play ", card, "."));
+                return false;
+            }
+            payLandPlayCost(gameData, player.getId(), card);
+        }
         boolean entersTapped = gameData.exilePlayPermission(exileCardId).filter(ExilePlayPermissionEffect::entersTapped).isPresent();
         commitExileCast(gameData, player.getId(), exileCardId,
                 false, false, false, false, false, card);

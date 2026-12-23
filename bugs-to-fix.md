@@ -85,18 +85,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 9. A land played while an effect resolves doesn't pay that land's own play cost
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77b).
-
-Glade of the Pump Spells reads "You have to pay {2}{G} to play this land", and `LandPlayLegality` now charges it for
-plays from the hand, the graveyard, exile and the library top. Land plays made while an effect resolves (madness-style
-plays, `CastCardEffect`'s "you may play that card", Djinn-style plays) still go through
-`canPlayLandDuringResolution` and never ask for or pay that cost. The fix routes those plays through
-`LandPlayLegality`'s cost check (or charges the cost there), with a test.
-
----
-
 ## 12. An additional land-drop or life cost is paid before the mana half of a "[mana] or [life]" cost
 
 **Found:** 2026-12-20, refactors entry 77 (stage 77h fix); reasoned from the code, no failing test yet.

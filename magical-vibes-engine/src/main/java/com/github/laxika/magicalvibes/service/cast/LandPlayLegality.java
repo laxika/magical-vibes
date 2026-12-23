@@ -76,7 +76,7 @@ public class LandPlayLegality {
         if (refusal != null) {
             return refusal;
         }
-        return canPayCost(gameData, candidate, pool) ? null : CANT_PAY;
+        return canPayPlayCost(gameData, candidate.playerId(), candidate.face(), pool) ? null : CANT_PAY;
     }
 
     /**
@@ -88,7 +88,8 @@ public class LandPlayLegality {
         if (refusal != null) {
             throw new GameActionException(refusal);
         }
-        if (!canPayCost(gameData, candidate, gameData.playerManaPools.get(candidate.playerId()))) {
+        if (!canPayPlayCost(gameData, candidate.playerId(), candidate.face(),
+                gameData.playerManaPools.get(candidate.playerId()))) {
             throw new NotEnoughManaException(NOT_ENOUGH_MANA);
         }
     }
@@ -186,16 +187,17 @@ public class LandPlayLegality {
     }
 
     /**
-     * Whether {@code pool} pays the mana cost {@code candidate}'s land has, paid as a special action (CR 116.2a); a land
-     * with no mana cost costs nothing to play.
+     * Whether {@code pool} pays the mana cost {@code land} has, paid by {@code playerId} as a special action
+     * (CR 116.2a); a land with no mana cost costs nothing to play. A play an effect allows while it resolves asks this
+     * alone.
      */
-    private boolean canPayCost(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        ManaCost cost = gameData.manaCostOf(candidate.face());
+    public boolean canPayPlayCost(GameData gameData, UUID playerId, Card land, ManaPool pool) {
+        ManaCost cost = gameData.manaCostOf(land);
         if (cost == null) {
             return true;
         }
         return pool != null && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData,
-                candidate.playerId(), pool, new ManaPaidFor.SpecialAction()), 0);
+                playerId, pool, new ManaPaidFor.SpecialAction()), 0);
     }
 
     private static GameText notPlayable(Zone zone) {

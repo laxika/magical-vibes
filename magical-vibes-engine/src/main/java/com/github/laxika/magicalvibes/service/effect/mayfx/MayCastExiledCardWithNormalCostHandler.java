@@ -46,7 +46,8 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
         if (accepted && ability.targetCardId() != null) {
             var exiled = gameData.findExiledCard(ability.targetCardId());
             if (exiled != null && exiled.card().hasType(com.github.laxika.magicalvibes.model.CardType.LAND)) {
-                spellCastingService.playLandFromExileDuringResolution(gameData, player, ability.targetCardId());
+                spellCastingService.playLandFromExileDuringResolution(
+                        gameData, player, ability.targetCardId(), true);
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
