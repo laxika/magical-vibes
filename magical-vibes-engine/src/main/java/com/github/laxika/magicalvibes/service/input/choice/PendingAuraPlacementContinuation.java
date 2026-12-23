@@ -80,6 +80,13 @@ public class PendingAuraPlacementContinuation
         }
         UUID auraOwnerId = gameData.interaction.pendingAuraOwnerId();
         UUID auraControllerId = auraOwnerId != null ? auraOwnerId : player.getId();
+        if (auraAttachmentService.enchantsGraveyardCard(auraCard)) {
+            if (auraAttachmentService.enchantableObjects(gameData, auraCard, auraControllerId).graveyardCards().stream()
+                    .noneMatch(card -> card.getId().equals(permanentId))) {
+                throw new IllegalStateException("Aura cannot enchant that card");
+            }
+            return;
+        }
         Permanent enchantTarget = gameQueryService.findPermanentById(gameData, permanentId);
         boolean playerTarget = gameData.playerIds.contains(permanentId);
         if (enchantTarget == null && !playerTarget) {

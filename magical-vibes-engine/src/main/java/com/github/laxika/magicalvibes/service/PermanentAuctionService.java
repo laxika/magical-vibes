@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -28,7 +29,7 @@ import java.util.UUID;
  * pool, then (starting with the controller, in turn order and wrapping) have each player choose one
  * exiled card and put it onto the battlefield tapped under their control, repeating until the pool
  * empties or no card left in it can legally enter. Each card enters as it is chosen, so its as-enters
- * choices are made before the next player picks; an Aura enters attached to a permanent its controller
+ * choices are made before the next player picks; an Aura enters attached to an object its controller
  * chooses (it does not target) and stays exiled when nothing can be enchanted. The auction state travels on the {@link PendingInteraction.PermanentAuctionChoice}
  * record; each answered pick begins a fresh record for the next chooser.
  */
@@ -45,6 +46,7 @@ public class PermanentAuctionService {
     private final AuraAttachmentService auraAttachmentService;
     private final PlayerInputService playerInputService;
     private final CreatureControlService creatureControlService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
     // @Lazy mirrors ExileSupport: the completion epilogue resumes effect resolution, which reaches
     // this service again through the effect-handler registry.
@@ -56,7 +58,8 @@ public class PermanentAuctionService {
                                    @Lazy InputCompletionService inputCompletionService,
                                    AuraAttachmentService auraAttachmentService,
                                    PlayerInputService playerInputService,
-                                   CreatureControlService creatureControlService) {
+                                   CreatureControlService creatureControlService,
+                                   BattlefieldEntryBatchSupport battlefieldEntryBatchSupport) {
         this.permanentRemovalService = permanentRemovalService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.gameLogService = gameLogService;
@@ -66,6 +69,7 @@ public class PermanentAuctionService {
         this.auraAttachmentService = auraAttachmentService;
         this.playerInputService = playerInputService;
         this.creatureControlService = creatureControlService;
+        this.battlefieldEntryBatchSupport = battlefieldEntryBatchSupport;
     }
 
     /** Exiles all nontoken permanents and begins the auction with the controller. */
@@ -148,14 +152,19 @@ public class PermanentAuctionService {
                 next = nextPick(chooserId, pool, choice);
                 if (hosts.size() > 1) {
                     gameData.pendingAuctionNext = next;
-                    gameData.interaction.setPermanentChoiceContext(
-                            new PermanentChoiceContext.PermanentAuctionAuraHost(chooserId, chosenId));
-                    playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts,
-                            gameData.interaction.permanentChoiceContext(),
-                            "Choose a permanent to enchant with " + chosen.getName() + ".");
+                    var context = new PermanentChoiceContext.PermanentAuctionAuraHost(chooserId, chosenId);
+                    if (auraAttachmentService.enchantsGraveyardCard(chosen)) {
+                        battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, chooserId, chosen,
+                                auraAttachmentService.enchantableObjects(gameData, chosen, chooserId).graveyardCards(),
+                                context);
+                        return;
+                    }
+                    gameData.interaction.setPermanentChoiceContext(context);
+                    playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts, context,
+                            "Choose what to enchant with " + chosen.getName() + ".");
                     return;
                 }
-                enterPermanent(gameData, chooserId, chosen, gameQueryHost(gameData, hosts.getFirst()));
+                enterPermanent(gameData, chooserId, chosen, hosts.getFirst());
             }
         } else {
             pool.removeIf(c -> c.getId().equals(chosenId));
@@ -170,12 +179,10 @@ public class PermanentAuctionService {
                                        PermanentChoiceContext.PermanentAuctionAuraHost context) {
         var exiledAura = gameData.findExiledCard(context.auraCardId());
         Card aura = exiledAura == null ? null : exiledAura.card();
-        Permanent host = gameQueryHost(gameData, hostId);
         PendingInteraction.PermanentAuctionChoice next = gameData.pendingAuctionNext;
         gameData.pendingAuctionNext = null;
-        if (aura != null && host != null
-                && auraAttachmentService.canEnchant(gameData, aura, context.controllerId(), host)) {
-            enterPermanent(gameData, context.controllerId(), aura, host);
+        if (aura != null && auraHosts(gameData, context.controllerId(), aura).contains(hostId)) {
+            enterPermanent(gameData, context.controllerId(), aura, hostId);
         }
         continueAfterEntry(gameData, next);
     }
@@ -189,13 +196,13 @@ public class PermanentAuctionService {
         }
     }
 
-    private void enterPermanent(GameData gameData, UUID chooserId, Card card, Permanent attachedTo) {
+    private void enterPermanent(GameData gameData, UUID chooserId, Card card, UUID attachedTo) {
         gameData.removeFromExile(card.getId());
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
         permanent.tap();
         if (attachedTo != null) {
-            permanent.setAttachedTo(attachedTo.getId());
+            permanent.setAttachedTo(attachedTo);
         }
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, chooserId, permanent);
         creatureControlService.reconcileControl(gameData);
@@ -205,22 +212,12 @@ public class PermanentAuctionService {
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, chooserId, card, null, false);
     }
 
-    private Permanent gameQueryHost(GameData gameData, UUID hostId) {
-        Permanent[] found = new Permanent[1];
-        gameData.forEachBattlefield((playerId, battlefield) -> battlefield.stream()
-                .filter(p -> p.getId().equals(hostId)).findFirst().ifPresent(p -> found[0] = p));
-        return found[0];
-    }
-
+    /** What {@code aura} could enchant as it enters: permanents, players or cards in graveyards (CR 303.4f). */
     private List<UUID> auraHosts(GameData gameData, UUID chooserId, Card aura) {
-        List<UUID> hosts = new ArrayList<>();
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent perm : battlefield) {
-                if (auraAttachmentService.canEnchant(gameData, aura, chooserId, perm)) {
-                    hosts.add(perm.getId());
-                }
-            }
-        });
+        var enchantable = auraAttachmentService.enchantableObjects(gameData, aura, chooserId);
+        List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
+        hosts.addAll(enchantable.playerIds());
+        enchantable.graveyardCards().forEach(card -> hosts.add(card.getId()));
         return hosts;
     }
 

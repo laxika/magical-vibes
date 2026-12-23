@@ -412,6 +412,20 @@ class KillingRequestAndAuraContinuationsTest {
         }
 
         @Test
+        @DisplayName("An Aura that enchants cards in graveyards accepts only a card it could enchant")
+        void graveyardHostValidated() {
+            Card creature = card("Bear");
+            when(auraAttachmentService.enchantsGraveyardCard(aura)).thenReturn(true);
+            when(auraAttachmentService.enchantableObjects(gameData, aura, bob.getId())).thenReturn(
+                    new AuraAttachmentService.EnchantableObjects(List.of(), List.of(), List.of(creature)));
+
+            continuation.validate(gameData, alice, new PermanentChoiceContext.PendingAuraPlacement(), creature.getId());
+            assertThatThrownBy(() -> continuation.validate(gameData, alice,
+                    new PermanentChoiceContext.PendingAuraPlacement(), host.getId()))
+                    .hasMessage("Aura cannot enchant that card");
+        }
+
+        @Test
         @DisplayName("An answer with no Aura pending is refused")
         void noPendingAuraRefused() {
             gameData.interaction.consumePendingAuraCard();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -81,6 +82,7 @@ public class TokenCopySupport {
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService;
     private final ObjectProvider<AnimationSupport> animationSupport;
+    private final ObjectProvider<BattlefieldEntryBatchSupport> battlefieldEntryBatchSupport;
     private final ObjectProvider<ReplacementOrderService> replacementOrderService;
     private final EsixTokenReplacementSupport esixTokenReplacementSupport;
     private final ObjectProvider<CreateTokenCopyOfChosenCreatureEffectHandler> chosenCreatureCopyHandler;
@@ -956,26 +958,24 @@ public class TokenCopySupport {
         for (int i = 0; i < tokens.size(); i++) {
             Permanent token = tokens.get(i);
             if (!token.getCard().isAura() || token.getCard().isEnchantZone() || token.isAttached()) continue;
-            List<UUID> hosts = new ArrayList<>();
-            gameData.forEachPermanent((controller, permanent) -> {
-                if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
-                        && auraAttachmentService.canEnchant(gameData, token.getCard(), tokenControllerId, permanent)) {
-                    hosts.add(permanent.getId());
-                }
-            });
-            for (UUID playerId : gameData.orderedPlayerIds) {
-                if (auraAttachmentService.canEnchantPlayer(gameData, token.getCard(), tokenControllerId, playerId)) {
-                    hosts.add(playerId);
-                }
-            }
+            var enchantable = auraAttachmentService.enchantableObjects(gameData, token.getCard(), tokenControllerId);
+            List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
+            hosts.removeIf(id -> gameQueryService.cantBeEnchantedByOtherAuras(gameData,
+                    gameQueryService.findPermanentById(gameData, id)));
+            hosts.addAll(enchantable.playerIds());
+            enchantable.graveyardCards().forEach(card -> hosts.add(card.getId()));
             if (hosts.isEmpty()) continue;
             if (hosts.size() == 1) {
                 token.setAttachedTo(hosts.getFirst());
             } else {
-                playerInputService.beginRulePermanentChoice(gameData, tokenControllerId, hosts,
-                        new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
-                                tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, i,
-                                afterEntry),
+                var context = new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
+                        tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, i, afterEntry);
+                if (!enchantable.graveyardCards().isEmpty()) {
+                    battlefieldEntryBatchSupport.getObject().beginGraveyardCardHostChoice(gameData, tokenControllerId,
+                            token.getCard(), enchantable.graveyardCards(), context);
+                    return List.of();
+                }
+                playerInputService.beginRulePermanentChoice(gameData, tokenControllerId, hosts, context,
                         GameText.builder().text("Choose what ").ref(FaceDownVisibility.ref(gameData, token))
                                 .text(" will enchant.").build());
                 return List.of();

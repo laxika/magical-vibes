@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
@@ -204,5 +205,31 @@ class OnduSpiritdancerTest extends BaseCardTest {
     private void resolveAnthemAndTrigger() {
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({AnimateDead.class})
+    @DisplayName("A token copy of Animate Dead enchants a creature card in a graveyard its controller chooses (CR 303.4f)")
+    void tokenCopyOfAnimateDeadEnchantsAGraveyardCard() {
+        harness.addToBattlefield(player1, new OnduSpiritdancer());
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setHand(player1, List.of(new AnimateDead()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castEnchantment(player1, 0, first.getId());
+        harness.passBothPriorities();
+        while (!gd.stack.isEmpty() && !gd.interaction.isAwaitingInput()) {
+            harness.passBothPriorities();
+        }
+        harness.handleMayAbilityChosen(player1, true);
+        var pool = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).cardPool();
+        assertThat(pool).hasSize(2);
+        harness.handleGraveyardCardChosen(player1, pool.get(0).getId().equals(second.getId()) ? 0 : 1);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Animate Dead")).hasSize(2)
+                .anyMatch(permanent -> permanent.getCard().isToken());
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2);
     }
 }

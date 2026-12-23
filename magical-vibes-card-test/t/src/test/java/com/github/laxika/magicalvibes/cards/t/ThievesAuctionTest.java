@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrafRats;
@@ -307,5 +308,26 @@ class ThievesAuctionTest extends BaseCardTest {
 
         assertThat(findPermanent(player2, "Raging Goblin").isTapped()).isFalse();
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({AnimateDead.class})
+    @DisplayName("An auctioned Animate Dead enters enchanting a creature card in a graveyard (CR 303.4f)")
+    void auctionedAnimateDeadEnchantsAGraveyardCard() {
+        RagingGoblin goblin = new RagingGoblin();
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        Permanent holder = harness.addToBattlefieldAndReturn(player2, new Plains());
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new AnimateDead());
+        original.setAttachedTo(holder.getId());
+        harness.setGraveyard(player2, List.of(goblin, new GrafRats()));
+
+        cast(player1);
+        harness.handleMultipleCardsChosen(player1, List.of(poolCardId("Animate Dead")));
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        Permanent animateDead = findPermanent(player1, "Animate Dead");
+        assertThat(animateDead.getAttachedTo()).isEqualTo(goblin.getId());
+        assertThat(animateDead.isTapped()).isTrue();
+        assertThat(activeAuction()).isNotNull();
     }
 }

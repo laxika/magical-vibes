@@ -677,25 +677,20 @@ public class CloneService {
         }
 
         if (perm.getCard().isAura() && !perm.isAttached()) {
-            List<UUID> hosts = new ArrayList<>();
-            gameData.forEachPermanent((ignored, permanent) -> {
-                if (auraAttachmentService.canEnchant(gameData, perm.getCard(), controllerId, permanent)) {
-                    hosts.add(permanent.getId());
-                }
-            });
-            if (perm.getCard().isEnchantPlayer()) {
-                for (UUID playerId : gameData.orderedPlayerIds) {
-                    if (auraAttachmentService.canEnchantPlayer(gameData, perm.getCard(), controllerId, playerId)) {
-                        hosts.add(playerId);
-                    }
-                }
-            }
-            if (!hosts.isEmpty()) {
+            var enchantable = auraAttachmentService.enchantableObjects(gameData, perm.getCard(), controllerId);
+            if (!enchantable.isEmpty()) {
                 gameData.interaction.setPendingAuraCard(perm.getCard());
                 gameData.interaction.setPendingAuraOriginalCard(perm.getOriginalCard());
                 gameData.interaction.setPendingAuraOwnerId(controllerId);
-                playerInputService.beginRulePermanentChoice(gameData, controllerId, hosts,
-                        new PermanentChoiceContext.PendingAuraPlacement(),
+                var context = new PermanentChoiceContext.PendingAuraPlacement();
+                if (!enchantable.graveyardCards().isEmpty()) {
+                    battlefieldEntryBatchSupport.beginGraveyardCardHostChoice(gameData, controllerId, perm.getCard(),
+                            enchantable.graveyardCards(), context);
+                    return;
+                }
+                List<UUID> hosts = new ArrayList<>(enchantable.permanentIds());
+                hosts.addAll(enchantable.playerIds());
+                playerInputService.beginRulePermanentChoice(gameData, controllerId, hosts, context,
                         "Choose what the copied Aura will enchant.");
                 return;
             }

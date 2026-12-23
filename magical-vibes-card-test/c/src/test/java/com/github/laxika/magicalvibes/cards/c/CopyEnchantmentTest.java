@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AnimateDead;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.l.LightOfSanction;
 import com.github.laxika.magicalvibes.cards.f.FaithsFetters;
@@ -129,5 +130,25 @@ class CopyEnchantmentTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(copy.getId()))
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @CardUsed({AnimateDead.class})
+    @DisplayName("Copying Animate Dead, it enchants the creature card its controller chooses in a graveyard (CR 303.4f)")
+    void copyOfAnimateDeadEnchantsAGraveyardCard() {
+        Permanent original = harness.addToBattlefieldAndReturn(player2, new AnimateDead());
+        Permanent enchanted = harness.addToBattlefieldAndReturn(player2, new AcademyDrake());
+        original.setAttachedTo(enchanted.getId());
+        harness.setGraveyard(player2, List.of(new CarvenCaryatid(), new AcademyDrake()));
+        CopyEnchantment copy = new CopyEnchantment();
+        castCopyEnchantment(copy);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, original.getId());
+
+        harness.handleGraveyardCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(findCopy(copy).getAttachedTo())
+                .isEqualTo(findPermanent(player1, "Carven Caryatid").getId());
     }
 }
