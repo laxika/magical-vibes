@@ -5498,31 +5498,6 @@ Anger". It has not been run yet.
 
 ---
 
-## 280. Ancestral Communion is copied when its caster controls only an opponent's commander
-
-**Found:** 2026-12-22, card review of MSC 64 (Ancestral Communion).
-
-Ancestral Communion (MSC 64, MSC 376) says "When you cast this spell while you control your commander, copy this spell."
-The word "your" refers to the spell's controller (CR 109.5), and being a commander is a designation of a particular card
-in a particular player's deck (CR 903.3). Controlling a commander that belongs to an opponent, for example after gaining
-control of it, must therefore not trigger the ability. This differs from cards that say "if you control a commander",
-which count any player's commander (CR 903.3d).
-
-The AncestralCommunion constructor uses ControlledCommanderAsCast as the event condition of its cast trigger.
-ConditionEvaluationService evaluates that condition with controlsCommander, which matches the caster's permanents
-against the designated commanders of every player in GameData.playerCommanders. The ability therefore triggers and
-copies the spell when the only commander its caster controls is an opponent's.
-
-The likely fix is to use the existing ControllerControlsOwnCommander condition as the event condition in
-AncestralCommunion. It checks only the controller's own designated commanders, and an event condition is already checked
-only as the ability triggers. ControlledCommanderAsCast should stay as it is, because the other cards that use it, such
-as Akroma's Will and Jeska's Will, refer to "a commander".
-
-The failing test is AncestralCommunionTest, "Controlling only an opponent's commander doesn't copy the spell". It was
-not run during the review.
-
----
-
 ## 281. Exiling any number of the looked-at cards with Ancestral Knowledge or Dimir Machinations exiles them as a separate event for each card
 
 **Found:** 2026-12-22, card review of WTH 32 (Ancestral Knowledge).
