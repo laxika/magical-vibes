@@ -1114,9 +1114,15 @@ public class DamageTriggers {
      */
     public void checkAllySourceDealtDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId,
             UUID sourceControllerId, int amount) {
+    /**
+     * "Whenever a source you control deals noncombat damage to an opponent", once for each source (CR 603.2c): the
+     * abilities of the cards in the source's controller's graveyard, then those of the permanents they control.
+     */
         checkAllySourceDealtDamageToOpponentTriggers(gameData, damagedPlayerId, sourceControllerId, null, amount);
     }
 
+        putGraveyardDamageAbilities(gameData, sourceControllerId,
+                Triggers.sourceYouControlDealsNoncombatDamageToOpponent(), null);
     public void checkAllySourceDealtNoncombatDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId,
             UUID sourceControllerId, int amount) {
         if (amount <= 0 || sourceControllerId == null || sourceControllerId.equals(damagedPlayerId)) return;
@@ -2866,11 +2872,6 @@ public class DamageTriggers {
                         null, damagedPlayerId, damagedPlayerId, damageAmount, null, sourceControllerId);
             }
         });
-
-        if (sourceControllerId == null || sourceControllerId.equals(damagedPlayerId)) return;
-
-        putGraveyardDamageAbilities(gameData, sourceControllerId,
-                Triggers.sourceYouControlDealsNoncombatDamageToOpponent(), null);
     }
 
     /**
