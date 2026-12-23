@@ -92,9 +92,8 @@ public class CounterSupport {
         }
 
         if (spell && gameQueryService.isProtectedFromCounterBySpellColor(gameData, targetEntry.getControllerId(), counterSource)) {
-            log.info("Game {} - {} cannot be countered by {} spells",
-                    gameData.id, targetEntry.getDescription(),
-                    counterSource.getCard().getColor().name().toLowerCase());
+            log.info("Game {} - {} cannot be countered by {} because of its color",
+                    gameData.id, targetEntry.getDescription(), counterSource.getDescription());
             return null;
         }
 
