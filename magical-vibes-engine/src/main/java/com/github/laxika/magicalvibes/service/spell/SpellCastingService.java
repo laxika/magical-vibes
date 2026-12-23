@@ -5884,9 +5884,11 @@ public class SpellCastingService {
         gameData.unusedSpellCostReduction = 0;
         String spliceManaCost = usingAlternateCost ? "" : spliceManaCostSuffix(pendingSpliceCosts);
         boolean spliceManaPaidWithSpellCost = false;
+        Runnable additionalCostMana = () -> payAdditionalCostMana(gameData, player, card, additionalCosts,
+                paymentCostSelection, preManaPaymentPool, !usingAlternateCost);
         if (usingAlternateCost) {
             webSlingingReturnedCreatureManaValue = payAlternativeCost(ctx, origin, alternative, face, prepared,
-                    choices, targets, resolvedXValue, castTargetIds);
+                    choices, targets, resolvedXValue, castTargetIds, additionalCostMana);
         } else if (permanentSpell) {
             // A permanent spell with {X} drops the per-target generic mana (refactors entry 100).
             phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
@@ -5940,6 +5942,9 @@ public class SpellCastingService {
                         chosenBattlefieldAlternativeManaCost);
             }
         }
+        if (!usingAlternateCost) {
+            additionalCostMana.run();
+        }
         if (kicked && kickerEffect != null) {
             payKickerCost(gameData, player, card,
                     kickerManaFoldedIntoSpellCost ? kickerEffect.withoutManaCost() : kickerEffect,
@@ -5968,7 +5973,7 @@ public class SpellCastingService {
         AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
                 gameData, player, card, additionalCosts, paymentCostSelection,
                 // A permanent spell's additional costs pay no X life (refactors entry 100).
-                permanentSpell ? 0 : resolvedXValue, preManaPaymentPool, resolvedXValue,
+                permanentSpell ? 0 : resolvedXValue, resolvedXValue,
                 collectEvidenceMinimumManaValue,
                 !usingAlternateCost);
         // A permanent spell pays casualty before its repeatable costs (refactors entry 100).
@@ -6589,12 +6594,13 @@ public class SpellCastingService {
 
     /**
      * Pays the alternative cost the spell is cast for (bestow, a granted discard, collecting evidence or a card's own
-     * alternative cost) and reports the cost increases paid with it. Returns the mana value of the creature returned
-     * for web-slinging, or {@code null}.
+     * alternative cost) and reports the cost increases paid with it. {@code additionalCostMana} pays the mana of the
+     * additional costs, after the alternative cost's mana and before what else it takes. Returns the mana value of the
+     * creature returned for web-slinging, or {@code null}.
      */
     private Integer payAlternativeCost(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative,
             CastFaceChoice face, PreparedSpell prepared, SpellChoices choices, CastTargets targets, int resolvedXValue,
-            List<UUID> castTargetIds) {
+            List<UUID> castTargetIds, Runnable additionalCostMana) {
         GameData gameData = ctx.gameData();
         Player player = ctx.player();
         UUID playerId = ctx.player().getId();
@@ -6622,11 +6628,13 @@ public class SpellCastingService {
         Integer webSlingingReturnedCreatureManaValue = null;
         if (usingBestowCost) {
             payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
+            additionalCostMana.run();
         } else if (usingGrantedDiscardAlternativeCost) {
             payFreeCastManaPortion(gameData, playerId, castFace, 0,
                     castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
                             targetingTax + (hasXCost ? 0 : perTargetCost)),
                     perTargetManaCost + escalateManaSuffix, true);
+            additionalCostMana.run();
             payGrantedDiscardAlternativeCost(gameData, player, castFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
         } else if (usingCollectEvidenceAlternativeCost) {
@@ -6634,13 +6642,14 @@ public class SpellCastingService {
                     castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
                             targetingTax + (hasXCost ? 0 : perTargetCost)),
                     perTargetManaCost + escalateManaSuffix, true);
+            additionalCostMana.run();
             payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                     alternativeObjects.graveyardExiles());
         } else {
             webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, castingFaceDown,
                     alternateHandCast, castUsingWebSlinging, alternativeObjects, handCostIndex, resolvedXValue, kicked,
                     handAlternativeCostTargetIncrease,
-                    handAlternativeCostManaSuffix, castTargetIds);
+                    handAlternativeCostManaSuffix, castTargetIds, additionalCostMana);
         }
         // An alternative cost, with mana (dash, evoke, blitz, bestow) or without (a sacrifice, a discard,
         // collecting evidence), still pays the spell's cost increases, the chosen targets' included (CR 118.9d,
@@ -7055,11 +7064,28 @@ public class SpellCastingService {
         return costs.additionalManaCost() != null ? costs.additionalManaCost().manaCost() : "";
     }
 
+    /**
+     * Pays the mana of the spell's "[A] or [B]" additional costs that its own mana payment didn't take: the mana half of
+     * a "[mana] or [life]" cost, and the mana alternative chosen of another unless {@code alternativeManaPaidWithBase}.
+     * It is paid before every cost of other kinds, so a cast its mana can't pay has paid none of them (CR 601.2h,
+     * 734.1).
+     */
+    private void payAdditionalCostMana(GameData gameData, Player player, Card card,
+                                       AdditionalSpellCostService.ExtractedCosts extractedCosts,
+                                       AdditionalSpellCostService.CostSelection selection,
+                                       ManaPool preManaPaymentPool, boolean alternativeManaPaidWithBase) {
+        AdditionalSpellCostService.ExtractedCosts costs =
+                additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
+        payManaOfLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(), selection, preManaPaymentPool);
+        if (costs.additionalManaCost() != null && !alternativeManaPaidWithBase) {
+            payAdditionalManaAfterBase(gameData, player, card, costs.additionalManaCost(), preManaPaymentPool);
+        }
+    }
+
     private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
                                                      AdditionalSpellCostService.ExtractedCosts extractedCosts,
                                                      AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue, ManaPool preManaPaymentPool,
-                                                     int announcedXValue,
+                                                     int resolvedXValue, int announcedXValue,
                                                      Integer collectEvidenceMinimumManaValue,
                                                      boolean alternativeManaPaidWithBase) {
         AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card);
@@ -7090,7 +7116,10 @@ public class SpellCastingService {
         if (costs.payLifeCost() != null) {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
         }
-        payLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(), selection, preManaPaymentPool);
+        int lifeInsteadOfMana = costs.lifeOrManaCost() == null ? 0 : costs.lifeOrManaCost().lifePaid(selection);
+        if (lifeInsteadOfMana > 0) {
+            payLifeCost(gameData, player, card, new PayLifeCost(lifeInsteadOfMana));
+        }
         // The spell's separate sacrifice costs are one sacrifice: the permanents leave as one event (CR 603.10a).
         int xBeforeSacrifices = resolvedXValue;
         SacrificeCostPayment sacrificeCostPayment = permanentSacrificePaymentSupport.together(gameData, () -> {
@@ -7135,12 +7164,9 @@ public class SpellCastingService {
             payReturnPermanentToHandCost(gameData, player, card, costs.returnPermanentToHand(),
                     selection.sacrificePermanentId());
         }
-        if (costs.additionalManaCost() != null) {
-            if (!alternativeManaPaidWithBase) {
-                payAdditionalManaAfterBase(gameData, player, card, costs.additionalManaCost(), preManaPaymentPool);
-            } else if (logsManaAlternativePaidWithBase(costs)) {
-                logAdditionalManaPayment(gameData, player, card, costs.additionalManaCost());
-            }
+        if (alternativeManaPaidWithBase && costs.additionalManaCost() != null
+                && logsManaAlternativePaidWithBase(costs)) {
+            logAdditionalManaPayment(gameData, player, card, costs.additionalManaCost());
         }
         payForageCost(gameData, player, card, costs.forageCost(), selection);
         payPutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(), selection.sacrificePermanentId(),
@@ -8172,9 +8198,11 @@ public class SpellCastingService {
         paySpellLifeCost(gameData, player, card, cost, 0);
     }
 
-    private void payLifeOrManaCost(GameData gameData, Player player, Card card,
-                                   AdditionalSpellCostService.LifeOrManaCost cost,
-                                   AdditionalSpellCostService.CostSelection selection, ManaPool preManaPaymentPool) {
+    /** Pays the mana {@code selection} owes for {@code cost}; {@link #payAdditionalCosts} pays its life. */
+    private void payManaOfLifeOrManaCost(GameData gameData, Player player, Card card,
+                                         AdditionalSpellCostService.LifeOrManaCost cost,
+                                         AdditionalSpellCostService.CostSelection selection,
+                                         ManaPool preManaPaymentPool) {
         if (cost == null) {
             return;
         }
@@ -8191,9 +8219,6 @@ public class SpellCastingService {
             }
             extra.pay(pool, context, 0);
             gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
-            if (payment.lifeAmount() > 0) {
-                payLifeCost(gameData, player, card, new PayLifeCost(payment.lifeAmount()));
-            }
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " pays " + payment.manaCost() + " for ")
                     .card(card)
@@ -15372,13 +15397,14 @@ public class SpellCastingService {
                                             AlternateHandCast alternateHandCast, boolean castUsingWebSlinging,
                                             AlternativeCostObjects objects, int spellCardIndex, int xValue,
                                             boolean kicked, int targetCostIncrease, String escalateManaSuffix,
-                                            List<UUID> castTargetIds) {
+                                            List<UUID> castTargetIds, Runnable additionalCostMana) {
         Integer returnedCreatureManaValue = castUsingWebSlinging
                 ? returnedPermanentManaValue(gameData, player.getId(), alternateHandCast, objects.returns())
                 : null;
         gameData.addSpellCastManaSpent(card.getId(),
                 computeAlternateCastingManaPayment(gameData, player, card, castingFaceDown, alternateHandCast, objects,
-                        spellCardIndex, xValue, kicked, targetCostIncrease, escalateManaSuffix, castTargetIds));
+                        spellCardIndex, xValue, kicked, targetCostIncrease, escalateManaSuffix, castTargetIds,
+                        additionalCostMana));
         return returnedCreatureManaValue;
     }
 
@@ -15837,7 +15863,7 @@ public class SpellCastingService {
                                                    AlternativeCostObjects objects,
                                                    int spellCardIndex, int xValue, boolean kicked,
                                                    int targetCostIncrease, String escalateManaSuffix,
-                                                   List<UUID> castTargetIds) {
+                                                   List<UUID> castTargetIds, Runnable additionalCostMana) {
         List<UUID> sacrificePermanentIds = objects.sacrifices();
         if (altCast == null) {
             throw new IllegalStateException("Card does not have an alternate casting cost");
@@ -15856,6 +15882,7 @@ public class SpellCastingService {
 
         int manaSpent = payAlternateCastingMana(gameData, player, card, castingFaceDown, altCast, sacrificePermanentIds,
                 xValue, kicked, targetCostIncrease, escalateManaSuffix, castTargetIds);
+        additionalCostMana.run();
 
         // Sacrifice all required permanents
         if (altCast.getCost(SacrificePermanentsCost.class).isPresent()) {

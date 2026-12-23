@@ -1951,6 +1951,17 @@ public class AdditionalSpellCostService {
             return false;
         }
 
+        /** The life {@code selection} pays: that of each unit whose life side it announces. */
+        public int lifePaid(CostSelection selection) {
+            int life = 0;
+            for (int index = 0; index < units.size(); index++) {
+                if (paysLife(selection, index)) {
+                    life += units.get(index).lifeAlternative();
+                }
+            }
+            return life;
+        }
+
         /** The life paid when every unit is paid with life. */
         public int lifeAmount() {
             return units.stream().mapToInt(AnyOfCost::lifeAlternative).sum();
@@ -1975,14 +1986,11 @@ public class AdditionalSpellCostService {
      */
     public LifeOrManaPayment chooseLifeOrManaPayment(GameData gameData, UUID playerId, Card card,
             LifeOrManaCost cost, CostSelection selection, ManaPool pool) {
-        int lifeAmount = 0;
+        int lifeAmount = cost.lifePaid(selection);
         StringBuilder manaCost = new StringBuilder();
         for (int index = 0; index < cost.units().size(); index++) {
-            AnyOfCost unit = cost.units().get(index);
-            if (cost.paysLife(selection, index)) {
-                lifeAmount += unit.lifeAlternative();
-            } else {
-                manaCost.append(unit.manaAlternative());
+            if (!cost.paysLife(selection, index)) {
+                manaCost.append(cost.units().get(index).manaAlternative());
             }
         }
         if (cost.paysLife(selection)) {

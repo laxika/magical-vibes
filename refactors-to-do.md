@@ -833,8 +833,6 @@ this entry. Some are rules bugs:
 - **Per-target generic mana** (CR 601.2f, 118.9d): a permanent spell with {X} drops it. An instant or sorcery adds it
   to X.
 - **X set by an additional cost**: a permanent spell ignores `AdditionalCostPayment.resolvedXValue()`.
-- **Repeatable hand-discard cost** (CR 601.2h, 734.1): an instant or sorcery is never pre-checked for it, so the
-  cost can be paid only in part.
 - **Converge and colors-spent snapshot**: an instant or sorcery takes it before its checks, assistance taps and
   cost-reduction sacrifices. A permanent spell takes it right before paying mana. CR 702.44a counts the mana spent to
   cast the spell.

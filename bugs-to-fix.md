@@ -22,18 +22,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 12. An additional land-drop or life cost is paid before the mana half of a "[mana] or [life]" cost
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77h fix); reasoned from the code, no failing test yet.
-
-`SpellCastingService.payAdditionalCosts` pays a land-drop cost and a "pay N life" additional cost before the mana half
-of a "[mana] or [life]" additional cost. If that mana then can't be paid, only the mana pool is restored, so the player
-keeps the earlier payments for a cast that never happened (CR 601.2h, 734.1). Only a card that combines those costs
-shows it. The fix checks and prices the mana half before paying anything, as entry 77h did for waterbend and the
-sacrifice and counter cost reductions.
-
----
-
 ## 13. A sacrifice that reduces a spell's cost may count a permanent that can't be sacrificed
 
 **Found:** 2026-12-20, refactors entry 77 (stage 77h fix); not yet checked.
