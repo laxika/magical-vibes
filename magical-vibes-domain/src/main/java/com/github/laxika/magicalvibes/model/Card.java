@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.EffectInstances;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
@@ -1132,13 +1133,47 @@ public class Card {
      * creating the copy rather than to the copied permanent.
      */
     public void appendSpellTargetingForEffectsFrom(Card source, Collection<CardEffect> effects) {
-        assertMutable();
         if (source == null || effects == null || effects.isEmpty()) {
+            assertMutable();
             return;
         }
+        Map<CardEffect, CardEffect> unchanged = new IdentityHashMap<>();
+        effects.forEach(effect -> unchanged.put(effect, effect));
+        appendSpellTargeting(source, unchanged);
+    }
 
-        Set<CardEffect> effectSet = Collections.newSetFromMap(new IdentityHashMap<>());
-        effectSet.addAll(effects);
+    /**
+     * Adds {@code ability}, one of {@code source}'s that an effect gives this card, with the target groups
+     * {@code source} declares for it. When this card already has the same ability from the same source, as a copy of a
+     * token made by an earlier cast of one card has, the added one gets its own effect instances: the two function
+     * independently (CR 113.2c), each with its own targets.
+     */
+    public void addTriggeredAbilityWithTargetingFrom(Card source, TriggeredAbility ability) {
+        assertMutable();
+        boolean alreadyBound = ability.effects().stream()
+                .anyMatch(registration -> effectTargetIndexMap.containsKey(registration.effect()));
+        TriggeredAbility added = alreadyBound
+                ? ability.withEffects(ability.effects().stream()
+                        .map(registration -> new EffectRegistration(
+                                EffectInstances.newInstanceOf(registration.effect()),
+                                registration.simultaneousWithPrevious()))
+                        .toList())
+                : ability;
+        addTriggeredAbility(added);
+        if (source == null) {
+            return;
+        }
+        Map<CardEffect, CardEffect> addedEffects = new IdentityHashMap<>();
+        for (int i = 0; i < ability.effects().size(); i++) {
+            addedEffects.put(ability.effects().get(i).effect(), added.effects().get(i).effect());
+        }
+        appendSpellTargeting(source, addedEffects);
+    }
+
+    /** Appends the target groups of the effects of {@code source} that are {@code effects}' keys, bound to its values. */
+    private void appendSpellTargeting(Card source, Map<CardEffect, CardEffect> effects) {
+        assertMutable();
+        Set<CardEffect> effectSet = effects.keySet();
         Set<Integer> sourceTargetIndices = new java.util.HashSet<>();
         for (CardEffect effect : effectSet) {
             List<Integer> targetIndices = source.targetIndicesForEffect(effect);
@@ -1179,7 +1214,7 @@ public class Card {
             targetIndices.forEach(sourceTargetIndex -> {
                 Integer targetIndex = targetIndexMap.get(sourceTargetIndex);
                 if (targetIndex != null) {
-                    bindEffectToTargetGroup(effect, targetIndex);
+                    bindEffectToTargetGroup(effects.get(effect), targetIndex);
                 }
             });
         }

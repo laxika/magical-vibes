@@ -19,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -60,12 +59,6 @@ public class BecomeCopyOfTargetCreaturePermanentlyEffectHandler implements Norma
                 .flatMap(trigger -> originalCard.getTriggeredAbilities().stream()
                         .filter(ability -> ability.hasTrigger(trigger)))
                 .toList();
-        List<CardEffect> retainedTargetingEffects = new ArrayList<>();
-        if (retainedAbility != null) {
-            retainedAbility.effects().forEach(registration -> retainedTargetingEffects.add(registration.effect()));
-        }
-        additionalRetainedAbilities.forEach(ability ->
-                ability.effects().forEach(registration -> retainedTargetingEffects.add(registration.effect())));
         String originalName = FaceDownVisibility.ref(gameData, source).renderPublic();
         permanentCopierService.applyCloneCopy(source, target, null, null);
         // The copied abilities are new abilities, so "choose a mode that hasn't been chosen" starts over.
@@ -79,10 +72,10 @@ public class BecomeCopyOfTargetCreaturePermanentlyEffectHandler implements Norma
             source.getCard().setKeywords(Set.copyOf(keywords));
         }
         if (retainedAbility != null) {
-            source.getCard().addTriggeredAbility(retainedAbility);
+            source.getCard().addTriggeredAbilityWithTargetingFrom(originalCard, retainedAbility);
         }
-        additionalRetainedAbilities.forEach(source.getCard()::addTriggeredAbility);
-        source.getCard().appendSpellTargetingForEffectsFrom(originalCard, retainedTargetingEffects);
+        additionalRetainedAbilities.forEach(ability ->
+                source.getCard().addTriggeredAbilityWithTargetingFrom(originalCard, ability));
         log.info("Game {} - {} becomes a copy of {}", gameData.id, originalName, target.getCard().getName());
     }
 

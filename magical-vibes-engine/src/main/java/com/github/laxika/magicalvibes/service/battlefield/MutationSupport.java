@@ -156,11 +156,10 @@ public class MutationSupport {
         merged.addCastingCostsAndSpellEffectsFrom(underlying, effect -> true);
         merged.addStaticAbilitiesFrom(underlying, effect -> true);
         inheritedEffects.addAll(underlying.getStaticEffects());
-        for (TriggeredAbility ability : underlying.getTriggeredAbilities()) {
-            merged.addTriggeredAbility(ability);
-            ability.effects().forEach(registration -> inheritedEffects.add(registration.effect()));
-        }
         merged.appendSpellTargetingForEffectsFrom(underlying, inheritedEffects);
+        for (TriggeredAbility ability : underlying.getTriggeredAbilities()) {
+            merged.addTriggeredAbilityWithTargetingFrom(underlying, ability);
+        }
         String topText = top.getCardText() == null ? "" : top.getCardText();
         String underlyingText = underlying.getCardText() == null ? "" : underlying.getCardText();
         merged.setCardText(topText + (underlyingText.isBlank() ? "" : "\n" + underlyingText));

@@ -1323,6 +1323,7 @@ public class TokenCopySupport {
                 tokenCard.addTriggeredAbility(ability);
             }
         }
+        tokenCard.copyTargetingFrom(sourceCard);
         if (effect.additionalAbilities() != null) {
             for (Ability ability : effect.additionalAbilities()) {
                 if (ability instanceof StaticAbility statik) {
@@ -1330,23 +1331,18 @@ public class TokenCopySupport {
                     continue;
                 }
                 if (deathGrantsOnPermanent && isDeathAbility(ability)) {
+                    tokenCard.appendSpellTargetingForEffectsFrom(targetingSourceCard, AbilityEffects.effectsOf(ability));
                     continue;
                 }
                 if (ability instanceof TriggeredAbility triggered) {
                     // The token's added abilities are its own objects on the stack, as every triggered ability is,
                     // not part of the copied card's abilities (CR 603.3).
-                    tokenCard.addTriggeredAbility(triggered);
+                    tokenCard.addTriggeredAbilityWithTargetingFrom(targetingSourceCard, triggered);
                 }
             }
         }
         for (ActivatedAbility ability : sourceCard.getActivatedAbilities(Zone.BATTLEFIELD)) {
             tokenCard.addActivatedAbility(ability);
-        }
-        tokenCard.copyTargetingFrom(sourceCard);
-        if (targetingSourceCard != null && effect.additionalAbilities() != null) {
-            List<CardEffect> additionalEffects = effect.additionalAbilities().stream()
-                    .flatMap(ability -> AbilityEffects.effectsOf(ability).stream()).toList();
-            tokenCard.appendSpellTargetingForEffectsFrom(targetingSourceCard, additionalEffects);
         }
         applyCopyExceptions(tokenCard, effect.exceptions());
         return tokenCard;
