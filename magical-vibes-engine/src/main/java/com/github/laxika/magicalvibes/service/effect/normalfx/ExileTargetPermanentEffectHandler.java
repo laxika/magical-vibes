@@ -65,12 +65,14 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
         // nothing — do not fall back to List.of(null) when targetId is unset.
         // "Exile that creature" (triggering()): the triggering permanent, if it is still on the battlefield.
         boolean triggering = subject instanceof PermanentSubject.Triggering;
+        // "Target creature and target land" is one effect bound to both groups, whose targets leave together.
+        List<UUID> boundTargets = triggering ? null : entry.targetsOfEveryBoundGroup(effect);
         List<UUID> targetIds = triggering
                 ? java.util.Collections.singletonList(entry.getTriggeringPermanentId())
-                : entry.targetsForEffect(effect);
+                : boundTargets != null ? boundTargets : entry.targetsForEffect(effect);
         if (triggering) {
             targetIds = targetIds.get(0) == null ? List.of() : targetIds;
-        } else if (targetIds.isEmpty() && entry.getTargetId() != null) {
+        } else if (targetIds.isEmpty() && boundTargets == null && entry.getTargetId() != null) {
             targetIds = List.of(entry.getTargetId());
         } else if (targetIds.isEmpty() && entry.getCard().getTargetGroups().size() == 1) {
             targetIds = entry.getTargetIds();

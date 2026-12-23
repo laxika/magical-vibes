@@ -23,10 +23,11 @@ public class LavaballTrap extends Card {
                 new OpponentPermanentEnteredThisTurn(new CardTypePredicate(CardType.LAND), 2),
                 false));
 
+        DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect();
         target(landFilter("First target must be a land"))
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .addSpellEffect(destroy);
         target(landFilter("Second target must be a land"))
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .bindEffect(destroy);
         addSpellEffect(DealDamageEffect.toEachCreature(4));
     }
 

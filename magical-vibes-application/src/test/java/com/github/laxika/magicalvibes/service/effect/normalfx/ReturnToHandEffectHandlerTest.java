@@ -103,6 +103,10 @@ class ReturnToHandEffectHandlerTest {
             invocation.<Runnable>getArgument(2).run();
             return null;
         }).when(permanentRemovalService).performSimultaneousRemovals(any(), any(), any());
+        lenient().doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(2).run();
+            return null;
+        }).when(permanentRemovalService).removeTogether(any(), any(), any());
 
         bounceSupport = new BounceSupport(gameQueryService, gameLogService,
                 permanentRemovalService, stateTriggerService);

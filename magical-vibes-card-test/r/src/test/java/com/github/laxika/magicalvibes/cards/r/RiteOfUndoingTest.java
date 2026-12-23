@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.w.WarpedDevotion;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -19,8 +20,23 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RiteOfUndoing.class, GrizzlyBears.class, LlanowarElves.class, Forest.class})
+@CardUsed({RiteOfUndoing.class, GrizzlyBears.class, LlanowarElves.class, Forest.class, WarpedDevotion.class})
 class RiteOfUndoingTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Both permanents return together, so Warped Devotion returned with another permanent sees both")
+    void returnsBothAtOnce() {
+        harness.addToBattlefield(player1, new WarpedDevotion());
+        harness.addToBattlefield(player2, new LlanowarElves());
+        harness.setHand(player1, List.of(new RiteOfUndoing()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castAndResolveInstant(player1, 0, List.of(harness.getPermanentId(player1, "Warped Devotion"),
+                harness.getPermanentId(player2, "Llanowar Elves")));
+
+        assertThat(gd.stack).hasSize(2)
+                .allSatisfy(entry -> assertThat(entry.getCard().getName()).isEqualTo("Warped Devotion"));
+    }
 
     @Test
     @DisplayName("Returns a nonland permanent controlled by each player to its owner's hand")

@@ -30,12 +30,13 @@ public class VolcanicOffering extends Card {
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
         ));
 
+        DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect();
         target(new PermanentPredicateTargetFilter(nonbasicLand,
                 "Target must be a nonbasic land you don't control"))
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .addSpellEffect(destroy);
         target(new PermanentPredicateTargetFilter(nonbasicLand,
                 "Target must be a nonbasic land you don't control"))
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .bindEffect(destroy);
         DealDamageEffect firstCreatureDamage = DealDamageEffect.toTargetCreature(7);
         DealDamageEffect secondCreatureDamage = DealDamageEffect.toTargetCreature(7);
         target(new PermanentPredicateTargetFilter(opposingCreature,

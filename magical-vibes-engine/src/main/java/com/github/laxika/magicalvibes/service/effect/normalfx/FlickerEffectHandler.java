@@ -542,29 +542,13 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return chosen;
         }
         if (e.subject() instanceof PermanentSubject.Target) {
-            List<UUID> boundGroups = targetsOfEveryBoundGroup(entry, e);
-            if (boundGroups != null) {
+            // Don and Leo exiles its targets of every group before any of them returns, so they enter together.
+            List<UUID> boundGroups = entry.targetsOfEveryBoundGroup(e);
+            if (boundGroups != null && !boundGroups.isEmpty()) {
                 return boundGroups;
             }
         }
         return subjectResolutionService.permanentIds(gameData, entry, e, e.subject());
-    }
-
-    /**
-     * The distinct targets of every group the effect instance is bound to, or {@code null} when it is
-     * bound to at most one group or none of those groups holds a target. One flicker bound to several groups (Don and Leo) must exile all of
-     * its targets before any of them returns, so they enter the battlefield simultaneously.
-     */
-    private List<UUID> targetsOfEveryBoundGroup(StackEntry entry, FlickerEffect e) {
-        Card targeting = entry.getTargetingCard();
-        if (targeting == null || targeting.getEffectTargetIndex(e, 1) < 0) {
-            return null;
-        }
-        Set<UUID> targets = new LinkedHashSet<>();
-        for (int occurrence = 0; targeting.getEffectTargetIndex(e, occurrence) >= 0; occurrence++) {
-            targets.addAll(entry.targetsForGroup(targeting.getEffectTargetIndex(e, occurrence)));
-        }
-        return targets.isEmpty() ? null : List.copyOf(targets);
     }
 
     /** A permanent that has already been exiled by an immediate flicker, with the state its return needs. */

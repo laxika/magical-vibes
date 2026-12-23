@@ -17,10 +17,11 @@ import java.util.List;
 public class RelicCrush extends Card {
 
     public RelicCrush() {
+        DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect();
         target(artifactOrEnchantmentFilter("First target must be an artifact or enchantment"))
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .addSpellEffect(destroy);
         target(artifactOrEnchantmentFilter("Second target must be an artifact or enchantment"), 0, 1)
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .bindEffect(destroy);
     }
 
     private static PermanentPredicateTargetFilter artifactOrEnchantmentFilter(String description) {

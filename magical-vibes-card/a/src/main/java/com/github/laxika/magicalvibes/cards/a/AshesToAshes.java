@@ -22,11 +22,12 @@ public class AshesToAshes extends Card {
     public AshesToAshes() {
         // Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you.
         // Two distinct target groups (shared targets not allowed) so the two
-        // nonartifact creatures must differ, each exiled by its own effect.
+        // nonartifact creatures must differ, both exiled by the one effect.
+        ExileTargetPermanentEffect exile = new ExileTargetPermanentEffect();
         target(nonartifactCreatureFilter("First target must be a nonartifact creature"))
-                .addSpellEffect(new ExileTargetPermanentEffect());
+                .addSpellEffect(exile);
         target(nonartifactCreatureFilter("Second target must be a nonartifact creature"))
-                .addSpellEffect(new ExileTargetPermanentEffect());
+                .bindEffect(exile);
 
         addSpellEffect(DealDamageEffect.to(Subjects.you(), 5));
     }

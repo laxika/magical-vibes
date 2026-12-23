@@ -14,11 +14,12 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class AetherTradewinds extends Card {
 
     public AetherTradewinds() {
+        ReturnToHandEffect bounce = ReturnToHandEffect.target();
         target(TargetFilters.permanentYouControl())
-                .addSpellEffect(ReturnToHandEffect.target());
+                .addSpellEffect(bounce);
         target(new PermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
                 "Target must be a permanent you don't control"
-        )).addSpellEffect(ReturnToHandEffect.target());
+        )).bindEffect(bounce);
     }
 }

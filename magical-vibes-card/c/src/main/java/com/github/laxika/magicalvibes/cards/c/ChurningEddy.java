@@ -11,7 +11,8 @@ public class ChurningEddy extends Card {
     public ChurningEddy() {
         setAllowSharedTargets(true);
 
-        target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
-        target(TargetFilters.land()).addSpellEffect(ReturnToHandEffect.target());
+        ReturnToHandEffect bounce = ReturnToHandEffect.target();
+        target(TargetFilters.creature()).addSpellEffect(bounce);
+        target(TargetFilters.land()).bindEffect(bounce);
     }
 }

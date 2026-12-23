@@ -19,10 +19,11 @@ import java.util.List;
 public class PeelFromReality extends Card {
 
     public PeelFromReality() {
+        ReturnToHandEffect bounce = ReturnToHandEffect.target();
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "First target must be a creature you control"
-        )).addSpellEffect(ReturnToHandEffect.target());
+        )).addSpellEffect(bounce);
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
@@ -30,6 +31,6 @@ public class PeelFromReality extends Card {
                         new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
                 )),
                 "Second target must be a creature you don't control"
-        )).addSpellEffect(ReturnToHandEffect.target());
+        )).bindEffect(bounce);
     }
 }

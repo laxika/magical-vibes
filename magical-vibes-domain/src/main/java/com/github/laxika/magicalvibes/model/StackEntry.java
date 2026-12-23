@@ -3724,6 +3724,33 @@ public class StackEntry {
     }
 
     /**
+     * The distinct targets of every target group the effect instance is bound to, in group order, or {@code null} when
+     * it is bound to at most one. One instruction that acts on targets of several descriptions ("destroy target
+     * artifact and target land", "return target permanent you control and target permanent you don't control") is one
+     * effect bound to each of their groups ({@link SpellTarget#bindEffect}), so it acts on all of them at once. An
+     * instance this entry resolves more than once (a mode chosen again) has a group for each time instead, so it is
+     * {@code null} there.
+     */
+    public List<UUID> targetsOfEveryBoundGroup(CardEffect effect) {
+        Card targeting = getTargetingCard();
+        if (targeting == null) {
+            return null;
+        }
+        Set<Integer> groups = new LinkedHashSet<>();
+        for (int occurrence = 0; targeting.getEffectTargetIndex(effect, occurrence) >= 0; occurrence++) {
+            groups.add(targeting.getEffectTargetIndex(effect, occurrence));
+        }
+        CardEffect printed = TextChangedEffects.printed(effect);
+        if (groups.size() < 2 || effectsToResolve.stream()
+                .filter(listed -> TextChangedEffects.printed(listed) == printed).count() > 1) {
+            return null;
+        }
+        Set<UUID> targets = new LinkedHashSet<>();
+        groups.forEach(group -> targets.addAll(targetsForGroup(group)));
+        return List.copyOf(targets);
+    }
+
+    /**
      * The targets chosen for the target group the given effect is bound to, or {@code null} when the
      * effect is not bound to any group; in a {@code RepeatEffect.forEachTarget} repetition an unbound step is bound to
      * the repetition's target ({@link #boundTargetId}).

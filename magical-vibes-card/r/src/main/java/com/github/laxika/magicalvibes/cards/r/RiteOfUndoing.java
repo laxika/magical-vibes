@@ -15,11 +15,12 @@ public class RiteOfUndoing extends Card {
     public RiteOfUndoing() {
         addCastingCost(new DelveCost());
 
+        ReturnToHandEffect bounce = ReturnToHandEffect.target();
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 "First target must be a nonland permanent you control"))
-                .addSpellEffect(ReturnToHandEffect.target());
+                .addSpellEffect(bounce);
         target(TargetFilters.nonlandPermanentAnOpponentControls())
-                .addSpellEffect(ReturnToHandEffect.target());
+                .bindEffect(bounce);
     }
 }

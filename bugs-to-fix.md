@@ -491,35 +491,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 110. A spell that returns several target permanents to hand judges each one after the earlier ones have left, so a creature returned with an ability-removing Aura still triggers its leaves-the-battlefield ability
-
-**Found:** 2026-12-22, card review of E02 7 (Aether Gale).
-
-Aether Gale (E02 7) says "Return six target nonland permanents to their owners' hands." An action taken on multiple
-objects is in most cases processed simultaneously (CR 608.2f), and leaves-the-battlefield abilities look back in time,
-using the existence of those abilities and the appearance of objects immediately prior to the event (CR 603.10,
-603.10a). If Darksteel Mutation enchants Thragtusk and Aether Gale returns both, Thragtusk had no abilities immediately
-before the event, so its "When this creature leaves the battlefield" ability must not trigger.
-
-The engine creates a Beast when the Aura was chosen as a target before the creature.
-ReturnToHandEffectHandler.resolveTarget loops over the targets and calls bounceTarget for each, which calls
-PermanentRemovalService.removePermanentToHand without first taking a snapshot of all the departing permanents. The event
-batch that EffectResolutionService opens around the handler only delays trigger matching.
-PermanentRemovalService.hadPrintedAbilitiesBeforeRemoval finds no entry in GameData.simultaneousDyingPermanents and
-reads the live battlefield, where the Aura is already gone, so the departure is recorded as having had its printed
-abilities. Other characteristics recorded at departure, such as power, toughness and card types, are read from the live
-battlefield in the same way. The handler's subjects that return a whole set, such as the one Hubris uses, don't have
-this problem because BounceSupport.applyReturnPermanentsToHand wraps its loop in performSimultaneousRemovals.
-
-A likely fix is to collect the target permanents that will be returned in resolveTarget and run the loop of returns
-inside PermanentRemovalService.removeTogether, which takes the snapshots and opens the leave batch. The life loss and
-card draw riders and the return of target spells should keep working as they do now.
-
-The failing test is AetherGaleTest, "Returning an ability-removing Aura with its creature does not restore the
-creature's leave trigger".
-
----
-
 ## 113. "You may pay {E}{E}" is still offered to a player who doesn't have enough energy on cards that build the payment from MayEffect and a negative EnergyCountersEffect
 
 **Found:** 2026-12-22, card review of AER 51 (Aether Poisoner).
@@ -571,39 +542,6 @@ layered pass is running, and otherwise from gameQueryService.isToken(gameData, p
 and no static evaluation is active, as the PermanentHasSubtypePredicate case does for subtypes.
 
 The failing test is in AetherSnapTest: "Exiles nontoken creatures that Intangible Vibes makes tokens".
-
----
-
-## 118. Aether Tradewinds returns its two targets as two separate events, so a permanent returned first does not see the second one return
-
-**Found:** 2026-12-22, card review of KLD 38 (Aether Tradewinds).
-
-Aether Tradewinds (KLD 38) says "Return target permanent you control and target permanent you don't control to their
-owners' hands." This is one action taken on two objects, which is in most cases processed simultaneously (CR 608.2f).
-Leaves-the-battlefield abilities and abilities that trigger when an object all players can see is put into a hand look
-back in time, using the existence of those abilities immediately prior to the event (CR 603.10, 603.10a). If the caster
-returns their own Warped Devotion together with an opponent's permanent, Warped Devotion must trigger twice, once for
-each permanent.
-
-The engine triggers it only for its own return. The AetherTradewinds constructor adds a separate
-ReturnToHandEffect.target() to each of its two target groups, without marking them as simultaneous.
-EffectResolutionService resolves each effect in its own rules-event batch, and ReturnToHandEffectHandler.resolveTarget
-moves one permanent per effect. The first permanent's departure is therefore matched and finished before the second
-permanent leaves, when Warped Devotion is no longer on the battlefield. For the same reason, an opponent's creature
-returned with the caster's ability-removing Aura is judged after the Aura has gone.
-
-This is not the same cause as the Aether Gale entry, where one effect loops over all its targets. Wrapping that loop in
-PermanentRemovalService.removeTogether would not join two separate effects. Peel from Reality, Run Away Together and
-Withdraw also contain two separate targeted return effects, and should be checked against their wording at the same
-time.
-
-The likely fix is to return the targets of both groups in one step that collects every still-legal target and removes
-them inside PermanentRemovalService.removeTogether. Marking the two effects as simultaneous would share the event batch,
-but the snapshots of both permanents must also be taken before the first one leaves. An illegal target must still be
-skipped while the other one is returned.
-
-The failing test is AetherTradewindsTest, "Warped Devotion returned together with an opponent's permanent triggers for
-both".
 
 ---
 
@@ -2000,37 +1938,6 @@ for a choice.
 
 The failing test is AshenPowderTest, "The creature stays under the control of an opponent whose Gather Specimens takes
 it as it enters". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 492. Ashes to Ashes exiles its two targets as two separate events, so a creature exiled first does not see the second one leave
-
-**Found:** 2026-12-22, card review of 4ED 119 (Ashes to Ashes).
-
-Ashes to Ashes (4ED 119) says "Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you." The exile
-is one action taken on two objects, which is in most cases processed simultaneously (CR 608.2f). Leaves-the-battlefield
-abilities look back in time, using the existence of those abilities immediately prior to the event (CR 603.10, 603.10a).
-If the caster exiles their own Dour Port-Mage together with another creature they control, Dour Port-Mage's "Whenever
-one or more other creatures you control leave the battlefield without dying" ability must trigger and draw a card.
-
-The engine draws no card when Dour Port-Mage is the first target. The AshesToAshes constructor declares two target
-groups and adds a separate ExileTargetPermanentEffect to each. EffectResolutionService resolves each effect in its own
-rules-event batch, and ExileTargetPermanentEffectHandler.resolve only finds the one target of the group it is resolving,
-so its exileTogether method never joins the two departures. The Mage is already gone when the second creature is exiled.
-No snapshot of the departing pair is taken either, so the second creature's abilities and characteristics are read after
-the first permanent has left.
-
-This resembles the Aether Tradewinds entry (118), but it is a different card and a different handler, and a fix to the
-return-to-hand effects would not correct it. The handler here already exiles several targets of one group together.
-
-The likely fix is to declare a single target group of exactly two nonartifact creatures with one
-ExileTargetPermanentEffect, as Divergent Transformations does. The handler then calls
-PermanentRemovalService.removeTogether for both, and the 5 damage stays a separate effect after it. Dust to Dust has the
-same construction with two artifact targets and should be changed at the same time. Grip of Desolation also uses two
-separate exile effects, for a creature and a land, and needs a step that covers both groups.
-
-The failing test is AshesToAshesTest, "Both creatures are exiled simultaneously, so Dour Port-Mage targeted first sees
-the other leave". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

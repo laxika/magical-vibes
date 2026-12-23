@@ -9,9 +9,10 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class PeaceAndQuiet extends Card {
 
     public PeaceAndQuiet() {
+        DestroyTargetPermanentEffect destroy = new DestroyTargetPermanentEffect();
         target(TargetFilters.enchantment())
-                .addSpellEffect(new DestroyTargetPermanentEffect());
+                .addSpellEffect(destroy);
         target(TargetFilters.enchantment())
-                .addSpellEffect(DestroyTargetPermanentEffect.forTargetGroup(1));
+                .bindEffect(destroy);
     }
 }

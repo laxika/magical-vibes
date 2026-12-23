@@ -27,6 +27,28 @@ class StackEntryTargetGroupsTest {
     }
 
     @Test
+    @DisplayName("An effect bound to several groups names the legal targets of all of them, one bound to a single group none")
+    void targetsOfEveryBoundGroup() {
+        Card card = new Card();
+        CardEffect both = BoostEffect.target(1, 1);
+        CardEffect single = BoostEffect.target(-1, -1);
+        card.target(1, 1).addSpellEffect(both);
+        card.target(1, 1).bindEffect(both);
+        card.target(1, 1).addSpellEffect(single);
+
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        StackEntry entry = spellEntry(card, List.of(a, b, UUID.randomUUID()));
+
+        assertThat(entry.targetsOfEveryBoundGroup(both)).containsExactly(a, b);
+        assertThat(entry.targetsOfEveryBoundGroup(single)).isNull();
+
+        entry.markTargetIllegal(0);
+        entry.markTargetIllegal(1);
+        assertThat(entry.targetsOfEveryBoundGroup(both)).isEmpty();
+    }
+
+    @Test
     @DisplayName("Two single-target groups slice into one target each")
     void twoSingleTargetGroups() {
         Card card = new Card();

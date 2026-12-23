@@ -25,13 +25,12 @@ public class SwordOfSinewAndSteel extends Card {
         addStaticEffect(new ProtectionFromColorsEffect(Set.of(CardColor.BLACK, CardColor.RED), Subjects.attachedCreature()));
 
         setAllowSharedTargets(true);
-        CardEffect destroyPlaneswalker = new DestroyTargetPermanentEffect();
-        CardEffect destroyArtifact = new DestroyTargetPermanentEffect();
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), destroyPlaneswalker, destroyArtifact);
+        CardEffect destroy = new DestroyTargetPermanentEffect();
+        addTrigger(Triggers.dealsCombatDamageToPlayer(), destroy);
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsPlaneswalkerPredicate(), "Target must be a planeswalker"), 0, 1)
-                .bindEffect(destroyPlaneswalker);
-        target(TargetFilters.artifact(), 0, 1).bindEffect(destroyArtifact);
+                .bindEffect(destroy);
+        target(TargetFilters.artifact(), 0, 1).bindEffect(destroy);
 
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

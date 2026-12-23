@@ -15,8 +15,9 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class RunAwayTogether extends Card {
 
     public RunAwayTogether() {
-        target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
-        target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
+        ReturnToHandEffect bounce = ReturnToHandEffect.target();
+        target(TargetFilters.creature()).addSpellEffect(bounce);
+        target(TargetFilters.creature()).bindEffect(bounce);
         setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
     }
 }

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -218,20 +217,9 @@ public class DestroyTargetPermanentEffectHandler implements NormalEffectHandlerB
      */
     private boolean destroyEveryBoundGroupSimultaneously(GameData gameData, StackEntry entry,
                                                           DestroyTargetPermanentEffect destroy) {
-        Card targeting = entry.getTargetingCard();
-        if (targeting == null) {
+        List<UUID> targetIds = entry.targetsOfEveryBoundGroup(destroy);
+        if (targetIds == null) {
             return false;
-        }
-        Set<Integer> groups = new LinkedHashSet<>();
-        for (int occurrence = 0; targeting.getEffectTargetIndex(destroy, occurrence) >= 0; occurrence++) {
-            groups.add(targeting.getEffectTargetIndex(destroy, occurrence));
-        }
-        if (groups.size() < 2) {
-            return false;
-        }
-        Set<UUID> targetIds = new LinkedHashSet<>();
-        for (int group : groups) {
-            targetIds.addAll(entry.targetsForGroup(group));
         }
         List<Permanent> toDestroy = new ArrayList<>();
         for (UUID targetId : targetIds) {

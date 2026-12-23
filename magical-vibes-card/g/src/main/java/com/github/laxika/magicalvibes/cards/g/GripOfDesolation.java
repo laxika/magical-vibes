@@ -11,7 +11,8 @@ public class GripOfDesolation extends Card {
     public GripOfDesolation() {
         setAllowSharedTargets(true);
 
-        target(TargetFilters.creature()).addSpellEffect(new ExileTargetPermanentEffect());
-        target(TargetFilters.land()).addSpellEffect(new ExileTargetPermanentEffect());
+        ExileTargetPermanentEffect exile = new ExileTargetPermanentEffect();
+        target(TargetFilters.creature()).addSpellEffect(exile);
+        target(TargetFilters.land()).bindEffect(exile);
     }
 }

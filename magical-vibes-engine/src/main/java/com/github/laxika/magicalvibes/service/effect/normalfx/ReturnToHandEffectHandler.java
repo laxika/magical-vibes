@@ -41,9 +41,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Handler for {@link ReturnToHandEffect}. The permanents are the effect's subject, found by
- * {@link SubjectResolutionService}. A target or the triggering permanent is returned one at a time with the optional
- * controller rider (Vapor Snag's life loss, Call to Heel's draw) and the last-known card recorded; the source is
- * returned as itself; every other subject's permanents leave as one simultaneous batch. The subjectless
+ * {@link SubjectResolutionService} and leave as one event; the targets or the triggering permanent with the optional
+ * controller rider (Vapor Snag's life loss, Call to Heel's draw) and the last-known card recorded, the source as
+ * itself. The subjectless
  * {@link ReturnToHandEffect#selfSpell()} returns the resolving spell, a target suspended card returns from exile, and a
  * target spell leaves the stack for its owner's hand. Every card that went to a hand is the RETURN step's.
  */
@@ -138,9 +138,8 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
         switch (e.subject()) {
             case PermanentSubject.Target ignored -> resolveTarget(gameData, entry, e, leaves, spellReturned);
             case PermanentSubject.Triggering ignored -> {
-                for (UUID permanentId : subjectResolutionService.permanentIds(gameData, entry, e, e.subject())) {
-                    bounceTarget(gameData, entry, e, permanentId, leaves);
-                }
+                bounceTogether(gameData, entry, e,
+                        subjectResolutionService.permanents(gameData, entry, e, e.subject()), leaves);
                 permanentRemovalService.removeOrphanedAuras(gameData);
             }
             case PermanentSubject.Source ignored -> {
@@ -176,7 +175,8 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
     /**
      * Each target of this effect (its target group's slice for an effect bound through
      * {@code target(...).addEffect(...)}, e.g. Leave's "any number of target permanents you own", else the entry's
-     * targets) is returned on its own; none chosen returns nothing. With {@link ReturnToHandEffect#ofChosenCreatureType()}
+     * targets; the targets of every group of an effect bound to several, "return target permanent you control and
+     * target permanent you don't control") is returned, all as one event; none chosen returns nothing. With {@link ReturnToHandEffect#ofChosenCreatureType()}
      * only a creature of the type chosen while casting returns. A target that is a spell
      * ({@link ReturnToHandEffect#spellFilter()}) leaves the stack for its owner's hand.
      */
@@ -196,20 +196,23 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                     .withSourceControllerId(entry.getControllerId())
                     .withXValue(entry.getXValue());
         }
-        for (UUID targetId : subjectResolutionService.permanentIds(gameData, entry, e, e.subject())) {
+        List<UUID> boundTargets = entry.targetsOfEveryBoundGroup(e);
+        List<UUID> targetIds = boundTargets != null ? boundTargets
+                : subjectResolutionService.permanentIds(gameData, entry, e, e.subject());
+        List<Permanent> targets = new ArrayList<>();
+        for (UUID targetId : targetIds) {
             if (e.spellFilter() != null && gameQueryService.findPermanentById(gameData, targetId) == null) {
                 spellReturned.accept(bounceSupport.returnSpellToOwnerHand(gameData, entry, targetId));
                 continue;
             }
-            if (chosenTypeFilter != null) {
-                Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-                if (target == null || !predicateEvaluationService.matchesPermanentPredicate(
-                        target, chosenTypeFilter, filterContext)) {
-                    continue;
-                }
+            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
+            if (target != null && !targets.contains(target)
+                    && (chosenTypeFilter == null || predicateEvaluationService.matchesPermanentPredicate(
+                    target, chosenTypeFilter, filterContext))) {
+                targets.add(target);
             }
-            bounceTarget(gameData, entry, e, targetId, leaves);
         }
+        bounceTogether(gameData, entry, e, targets, leaves);
 
         permanentRemovalService.removeOrphanedAuras(gameData);
 
@@ -237,32 +240,44 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                 entry.getDescription() + " returns ", exiled.card(), " from exile to its owner's hand."));
     }
 
-    private void bounceTarget(GameData gameData, StackEntry entry, ReturnToHandEffect e, UUID targetId,
-                              Consumer<Permanent> leaves) {
-        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (target == null) {
+    /**
+     * Returns {@code permanents} as one event ({@link PermanentRemovalService#removeTogether}), then performs the
+     * controller rider for each, by the controller it had before any of them left.
+     */
+    private void bounceTogether(GameData gameData, StackEntry entry, ReturnToHandEffect e, List<Permanent> permanents,
+                                Consumer<Permanent> leaves) {
+        if (permanents.isEmpty()) {
             return;
         }
-
-        UUID controllerId = (e.lifeLoss() > 0 || e.drawCount() > 0)
-                ? gameQueryService.findPermanentController(gameData, target.getId())
-                : null;
-
-        UUID returnedControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        leaves.accept(target);
-        boolean returned = permanentRemovalService.removePermanentToHand(gameData, target);
-        if (returned) {
-            entry.rememberRemovedPermanentController(target.getId(), returnedControllerId);
-            entry.rememberLastKnownPermanentCard(target.getId(), target.getCard());
-            gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
-            log.info("Game {} - {} returned to owner's hand by {}", gameData.id, target.getCard().getName(), entry.getCard().getName());
+        Map<Permanent, UUID> controllerIds = new LinkedHashMap<>();
+        for (Permanent permanent : permanents) {
+            controllerIds.put(permanent, gameQueryService.findPermanentController(gameData, permanent.getId()));
+            leaves.accept(permanent);
         }
+        permanentRemovalService.removeTogether(gameData, permanents, () -> controllerIds.forEach(
+                (permanent, controllerId) -> {
+                    if (permanentRemovalService.removePermanentToHand(gameData, permanent)) {
+                        entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
+                        entry.rememberLastKnownPermanentCard(permanent.getId(), permanent.getCard());
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(permanent.getCard(), " is returned to its owner's hand."));
+                        log.info("Game {} - {} returned to owner's hand by {}", gameData.id,
+                                permanent.getCard().getName(), entry.getCard().getName());
+                    }
+                }));
+        for (UUID controllerId : controllerIds.values()) {
+            if (controllerId != null) {
+                applyControllerRider(gameData, entry, e, controllerId);
+            }
+        }
+    }
 
-        if (controllerId != null && e.drawCount() > 0) {
+    private void applyControllerRider(GameData gameData, StackEntry entry, ReturnToHandEffect e, UUID controllerId) {
+        if (e.drawCount() > 0) {
             playerInteractionSupport.applyDrawCards(gameData, controllerId, e.drawCount());
         }
 
-        if (controllerId != null && e.lifeLoss() > 0) {
+        if (e.lifeLoss() > 0) {
             // CR 608.2c: "its controller loses N life" follows the bounce, which can take away a replacement the
             // Lich's Duel Mastery sacrifice replacing the loss would have. As a step of its own, that sacrifice asks
             // its CR 616.1 questions without bouncing again.

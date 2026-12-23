@@ -15,11 +15,12 @@ public class DustToDust extends Card {
     public DustToDust() {
         // Exile two target artifacts.
         // Two distinct target groups (shared targets not allowed) so the two
-        // artifacts must differ, each exiled by its own effect.
+        // artifacts must differ, both exiled by the one effect.
+        ExileTargetPermanentEffect exile = new ExileTargetPermanentEffect();
         target(artifactFilter("First target must be an artifact"))
-                .addSpellEffect(new ExileTargetPermanentEffect());
+                .addSpellEffect(exile);
         target(artifactFilter("Second target must be an artifact"))
-                .addSpellEffect(new ExileTargetPermanentEffect());
+                .bindEffect(exile);
     }
 
     private static PermanentPredicateTargetFilter artifactFilter(String description) {

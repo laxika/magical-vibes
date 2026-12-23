@@ -16,15 +16,12 @@ import java.util.List;
 public class Petradon extends Card {
 
     public Petradon() {
-        var exileFirstLand = new ExileTargetPermanentEffect().withSource();
+        var exileLands = new ExileTargetPermanentEffect().withSource();
         target(TargetFilters.land())
-                .bindEffect(exileFirstLand);
-        var exileSecondLand = new ExileTargetPermanentEffect().withSource();
+                .bindEffect(exileLands);
         target(TargetFilters.land())
-                .bindEffect(exileSecondLand);
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                exileFirstLand,
-                exileSecondLand);
+                .bindEffect(exileLands);
+        addTrigger(Triggers.enters(ObjectRelation.THIS), exileLands);
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 new ReturnAllCardsExiledWithSourceEffect());
         addActivatedAbility(new ActivatedAbility(
