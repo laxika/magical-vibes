@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.PunkFrogs;
 import com.github.laxika.magicalvibes.model.Card;
@@ -150,5 +151,34 @@ class KaraiFutureOfTheFootTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(target.getId());
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
+    }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("The token a copy of the sneak-cast spell becomes enters tapped and attacking the same player")
+    void copyOfSneakSpellEntersAttacking() {
+        Permanent attacker = addCreatureReady(player1, new PunkFrogs());
+        attacker.setAttacking(true);
+        attacker.setAttackTarget(player2.getId());
+        KaraiFutureOfTheFoot karai = new KaraiFutureOfTheFoot();
+        harness.setHand(player1, List.of(karai, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.castWithAlternateCost(player1, 0, List.of(attacker.getId()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, karai.getId());
+
+        harness.passBothPriorities();
+
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
+        assertThat(token.isTapped()).isTrue();
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
     }
 }

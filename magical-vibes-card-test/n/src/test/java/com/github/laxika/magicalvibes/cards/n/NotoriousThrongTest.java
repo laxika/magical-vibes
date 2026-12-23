@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.m.MothdustChangeling;
 import com.github.laxika.magicalvibes.cards.p.PricklyBoggart;
@@ -241,5 +242,22 @@ class NotoriousThrongTest extends BaseCardTest {
 
         assertThat(faerieRogueTokens()).hasSize(1);
         assertThat(gd.extraTurns).containsExactly(player1.getId());
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy of the spell cast for prowl gives its controller an extra turn too")
+    void copyOfProwlSpellQueuesExtraTurn() {
+        setupProwl();
+        NotoriousThrong throng = new NotoriousThrong();
+        harness.setHand(player1, List.of(throng, new Twincast()));
+        harness.addMana(player1, ManaColor.BLUE, 8);
+        harness.castWithProwl(player1, 0, null);
+        harness.castAndResolveInstant(player1, 0, throng.getId());
+
+        harness.passBothPriorities();
+        assertThat(gd.extraTurns).containsExactly(player1.getId());
+        harness.passBothPriorities();
+        assertThat(gd.extraTurns).containsExactly(player1.getId(), player1.getId());
     }
 }

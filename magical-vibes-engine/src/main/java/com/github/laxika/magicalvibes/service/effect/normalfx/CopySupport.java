@@ -458,12 +458,37 @@ public class CopySupport {
         copy.setSacrificedPermanentSnapshot(source.getSacrificedPermanentSnapshot() == null
                 ? null : new com.github.laxika.magicalvibes.model.Permanent(source.getSacrificedPermanentSnapshot()));
         copy.setSacrificedColorCount(source.getSacrificedColorCount());
+        copy.setSacrificedPower(source.getSacrificedPower());
+        copy.setSacrificedToughness(source.getSacrificedToughness());
+        copy.setSacrificedCard(source.getSacrificedCard());
+        copy.setSacrificedCardId(source.getSacrificedCardId());
+        copy.setSacrificedCardSnapshot(source.getSacrificedCardSnapshot());
+        copy.setSacrificedCardIds(source.getSacrificedCardIds());
+        copy.setSacrificedCardGraveyardVersions(source.getSacrificedCardGraveyardVersions());
+        copy.setSacrificedAttachedEquipmentIds(source.getSacrificedAttachedEquipmentIds());
+        // ... the cards discarded, exiled, milled or revealed for them.
+        copy.setDiscardedCardSnapshot(source.getDiscardedCardSnapshot());
+        copy.setExiledCostCardId(source.getExiledCostCardId());
+        copy.setExiledCostCardSnapshot(source.getExiledCostCardSnapshot());
+        copy.setActivatedAbilityExiledCardIds(source.getActivatedAbilityExiledCardIds());
+        copy.setCardsMilledAsActivationCost(source.getCardsMilledAsActivationCost());
+        copy.setDelvedCardIds(source.getDelvedCardIds());
+        copy.setDelvedCards(source.getDelvedCards());
+        copy.setRevealedPowerCostCard(source.getRevealedPowerCostCard());
+        copy.setRevealedPowerCostCardLastKnownPower(source.getRevealedPowerCostCardLastKnownPower());
         // ... and the permanents its costs tapped or exiled ("the creature tapped to pay this spell's additional cost").
         copy.setChosenCostPermanentIds(source.getChosenCostPermanentIds());
+        copy.setChosenCostPermanentSnapshots(source.getChosenCostPermanentSnapshots());
         // ... the creatures that convoked it and the permanent chosen for it, how its targets were chosen (their filter,
         // their groups' sizes, none at all), and the object that deals its damage.
         copy.setConvokeCreatureIds(source.getConvokeCreatureIds());
         copy.setChosenPermanentId(source.getChosenPermanentId());
+        copy.setChosenPermanentPowerAtLastKnown(source.getChosenPermanentPowerAtLastKnown());
+        copy.setChosenPermanentToughnessAtLastKnown(source.getChosenPermanentToughnessAtLastKnown());
+        copy.setTriggeringPermanentPowerAtTrigger(source.getTriggeringPermanentPowerAtTrigger());
+        // ... the creature type and the number of modes chosen as it was cast.
+        copy.setChosenSubtype(source.getChosenSubtype());
+        copy.setModalModeCount(source.getModalModeCount());
         copy.setTargetFilter(source.getTargetFilter());
         copy.setTargetGroupSizes(List.copyOf(source.getTargetGroupSizes()));
         copy.setPrimaryTargetStoredSeparately(source.isPrimaryTargetStoredSeparately());
@@ -478,8 +503,27 @@ public class CopySupport {
         copy.setGiftPromised(source.isGiftPromised());
         copy.setAlternativeCost(source.getAlternativeCost());
         copy.setGrantedAlternativeCost(source.isGrantedAlternativeCost());
-        copy.setWaterbendCostPaid(source.isWaterbendCostPaid());
+        // Which alternative cost was paid (CR 707.10), and what was recorded as it was.
+        copy.setEvoked(source.isEvoked());
+        copy.setProwl(source.isProwl());
+        copy.setSpectacle(source.isSpectacle());
+        copy.setMadness(source.isMadness());
+        copy.setOverloaded(source.isOverloaded());
+        copy.setCastWithWarp(source.isCastWithWarp());
+        copy.setWebSlingingReturnedCreatureManaValue(source.getWebSlingingReturnedCreatureManaValue());
+        if (source.isSneak()) {
+            // The permanent enters tapped and attacking what the creature returned for the original attacked
+            // (CR 702.190b).
+            copy.setSneak(true);
+            copy.setEntersTapped(true);
+            copy.setAttackedTargetId(source.getAttackedTargetId());
+        }
         copy.setCastForForetell(source.isCastForForetell());
+        copy.setForetellControllerTurnsAtExile(source.getForetellControllerTurnsAtExile());
+        copy.setForetellTurnsTakenAtExile(source.getForetellTurnsTakenAtExile());
+        copy.setBuyback(source.isBuyback());
+        copy.setCasualtyCostPaid(source.isCasualtyCostPaid());
+        copy.setWaterbendCostPaid(source.isWaterbendCostPaid());
         copy.setRepeatedAdditionalCosts(source.getRepeatedAdditionalCosts());
         copy.setRevealCardFromHandCostPaid(source.isRevealCardFromHandCostPaid());
         copy.setCollectEvidenceCostPaid(source.isCollectEvidenceCostPaid());

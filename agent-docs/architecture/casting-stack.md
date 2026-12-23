@@ -382,6 +382,11 @@ A changed target is judged at its own position (`isLegalNewTarget`); the list on
 Owner: `PsychicBattleSupport` (`GroupRetarget`), `TargetLegalityService.newTargetLegality` and `isLegalNewTarget`.
 Why: judging the raw card lost the X, the modes and all but one kind of target; whole-list validation refused every change beside an illegal unchanged target, and without the start a player could stop after a change that broke a constraint.
 
+### A copy of a spell keeps the costs paid for the original (CR 707.10)
+`CopySupport.createCopyStackEntry` copies each cast decision and each object used to pay: the alternative cost and its own flag (evoke, prowl, spectacle, madness, overload, warp, sneak with what it attacks), kicker and the other optional costs, and the sacrificed, exiled, delved and revealed cards. A `StackEntry` field recording how a spell was cast belongs there too, unless it is about mana (no object) or about the moment of casting (a copy isn't cast).
+Owner: `CopySupport`, `ResolvedPermanentSpellEntrySupport`.
+Why: a copy of a spell cast for spectacle, prowl or evoke acted as one cast for its mana cost.
+
 ### Copies one effect puts on the stack at once are ordered by their controller
 "Copy it for each other creature it could target" stacks its copies in the order their controller chooses, through the trigger-order prompt (`ChoiceContext.TriggerOrder`).
 Owner: `CopyTriggeringSpellEffectHandler` (`copyOntoEachPermanent`).

@@ -152,4 +152,29 @@ class DawnflukeTest extends BaseCardTest {
         assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
         assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
     }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("The token a copy of the evoked spell becomes is sacrificed as it enters")
+    void copyOfEvokedSpellIsSacrificed() {
+        Permanent target = addTargetCreature(player1);
+        Dawnfluke dawnfluke = new Dawnfluke();
+        harness.setHand(player1, List.of(dawnfluke, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castCreatureWithEvoke(player1, 0, target.getId());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, dawnfluke.getId());
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Dawnfluke");
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handlePermanentChosen(player1, target.getId());
+        }
+        while (gd.stack.size() > 1) {
+            harness.passBothPriorities();
+        }
+
+        harness.assertNotOnBattlefield(player1, "Dawnfluke");
+    }
 }

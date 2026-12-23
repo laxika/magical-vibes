@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
@@ -162,5 +163,29 @@ class CapsizeTest extends BaseCardTest {
 
     private List<String> graveyardNames(Player player) {
         return gd.playerGraveyards.get(player.getId()).stream().map(c -> c.getName()).toList();
+    }
+
+    @Test
+    @CardUsed(Twincast.class)
+    @DisplayName("A copy of Capsize with buyback puts no card into a hand")
+    void copyWithBuybackLeavesNoCard() {
+        harness.addToBattlefield(player2, new TrainedArmodon());
+        Capsize capsize = new Capsize();
+        harness.setHand(player1, List.of(capsize, new Twincast()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.castInstantWithBuyback(player1, 0, harness.getPermanentId(player2, "Trained Armodon"));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player1, 0, capsize.getId());
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+
+        harness.passBothPriorities();
+
+        harness.assertInHand(player2, "Trained Armodon");
+        assertThat(handNames(player1)).isEmpty();
+        assertThat(graveyardNames(player1)).containsExactly("Twincast");
+        assertThat(gd.stack).hasSize(1);
     }
 }

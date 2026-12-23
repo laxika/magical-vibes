@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.b.BurningTreeVandal;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Scorchmark;
@@ -163,5 +164,34 @@ class RixMaadiRevelerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discardedCard);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("A copy of the spell cast for spectacle also discards the hand and draws three cards")
+    void copyOfSpectacleSpellDrawsThree() {
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
+        List<Island> library = List.of(new Island(), new Island(), new Island(),
+                new Island(), new Island(), new Island());
+        harness.setLibrary(player1, library);
+        RixMaadiReveler reveler = new RixMaadiReveler();
+        harness.setHand(player1, List.of(reveler, new DoubleMajor(), new Scorchmark()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, reveler.getId());
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        harness.assertInGraveyard(player1, "Scorchmark");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 }

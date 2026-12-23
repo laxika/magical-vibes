@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -111,5 +112,28 @@ class ScarletSpiderBenReillyTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(scarletSpider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("A copy of the web-slinging spell wasn't cast, so its token enters without Sensational Save counters")
+    void copyOfWebSlingingSpellGetsNoCounters() {
+        Permanent returned = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        returned.tap();
+        ScarletSpiderBenReilly spider = new ScarletSpiderBenReilly();
+        harness.setHand(player1, List.of(spider, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castCreatureWithAlternateCost(player1, 0, List.of(returned.getId()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, spider.getId());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token -> {
+            assertThat(token.getCard().isToken()).isTrue();
+            assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        });
     }
 }

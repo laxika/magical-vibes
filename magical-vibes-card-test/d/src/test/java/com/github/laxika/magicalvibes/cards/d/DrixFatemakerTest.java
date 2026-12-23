@@ -152,4 +152,34 @@ class DrixFatemakerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Drix Fatemaker");
     }
+
+    @Test
+    @CardUsed(DoubleMajor.class)
+    @DisplayName("The token a copy of the warped spell becomes is exiled at the next end step and ceases to exist")
+    void copyOfWarpedSpellIsExiledAtNextEndStep() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Hullcarver());
+        DrixFatemaker drixCard = new DrixFatemaker();
+        harness.setHand(player1, List.of(drixCard, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castWithAlternateCost(player1, 0, target.getId());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, drixCard.getId());
+        while (!gd.stack.isEmpty()) {
+            if (gd.interaction.isAwaitingInput()) {
+                harness.handlePermanentChosen(player1, target.getId());
+            } else {
+                harness.passBothPriorities();
+            }
+        }
+        assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+
+        harness.passUntil(TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Drix Fatemaker");
+        assertThat(gd.exiledCards).singleElement()
+                .satisfies(exiled -> assertThat(exiled.card().getId()).isEqualTo(drixCard.getId()));
+    }
 }

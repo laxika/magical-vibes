@@ -90,7 +90,10 @@ public class ResolvedPermanentSpellEntrySupport {
             entry.getEscapeExiledCardIds().forEach(cardId ->
                     gameData.associateExiledCardWithSource(cardId, permanent.getId()));
         }
-        if (entry.isAlternateCost() && entry.getAttackedTargetId() != null) {
+        // It never attacks under the control of a player who isn't attacking (CR 506.3b): a copy or a spell another
+        // player gained control of.
+        if (entry.isAlternateCost() && entry.getAttackedTargetId() != null
+                && controllerId.equals(gameData.activePlayerId)) {
             permanent.setAttacking(true);
             permanent.setAttackTarget(entry.getAttackedTargetId());
         }
