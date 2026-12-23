@@ -198,4 +198,25 @@ class WallOfStolenIdentityTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
+
+    @Test
+    @DisplayName("Copying another Wall of Stolen Identity and then a creature taps both copied permanents")
+    void copyingAnotherWallTapsBothCopiedPermanents() {
+        Permanent bears = addBears();
+        Permanent otherWall = harness.addToBattlefieldAndReturn(player2, new WallOfStolenIdentity());
+        otherWall.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE, 1);
+
+        harness.castFromHand(player1, new WallOfStolenIdentity(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, otherWall.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        resolveAllTriggers();
+
+        assertThat(copiedWall().getCard().getName()).isEqualTo("Grizzly Bears");
+        assertThat(otherWall.isTapped()).isTrue();
+        assertThat(bears.isTapped()).isTrue();
+    }
 }

@@ -11153,7 +11153,6 @@ public class GameData {
         copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;
         copy.cloneOperation.exileCopiedGraveyardCardAfterEntry =
                 this.cloneOperation.exileCopiedGraveyardCardAfterEntry;
-        copy.cloneOperation.graveyardCardToExileAfterEntry = this.cloneOperation.graveyardCardToExileAfterEntry;
         copy.cloneOperation.exileTwoAndAddOtherPowerCounters =
                 this.cloneOperation.exileTwoAndAddOtherPowerCounters;
         copy.cloneOperation.selectedGraveyardCopyCardIds = this.cloneOperation.selectedGraveyardCopyCardIds;
@@ -11174,7 +11173,7 @@ public class GameData {
         copy.cloneOperation.graveyardCopyEffect = this.cloneOperation.graveyardCopyEffect;
         copy.cloneOperation.exileCopiedGraveyardCardAfterEntry =
                 this.cloneOperation.exileCopiedGraveyardCardAfterEntry;
-        copy.cloneOperation.graveyardCardToExileAfterEntry = this.cloneOperation.graveyardCardToExileAfterEntry;
+        copy.cloneOperation.owedReflexiveAbilities = this.cloneOperation.owedReflexiveAbilities;
         copy.cloneOperation.exileTwoAndAddOtherPowerCounters =
                 this.cloneOperation.exileTwoAndAddOtherPowerCounters;
         copy.cloneOperation.selectedGraveyardCopyCardIds = this.cloneOperation.selectedGraveyardCopyCardIds;

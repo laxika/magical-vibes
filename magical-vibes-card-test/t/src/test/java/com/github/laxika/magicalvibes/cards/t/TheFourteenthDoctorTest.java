@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ class TheFourteenthDoctorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering as a Doctor put into the graveyard from the library this turn gives haste until end of turn")
     void mayEnterAsDoctorPutIntoGraveyardFromLibraryAndGainsHasteUntilEndOfTurn() {
         Card doctor = new TheFourteenthDoctor();
         Card bears = new GrizzlyBears();
@@ -52,6 +54,8 @@ class TheFourteenthDoctorTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(doctor.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(doctor.getId()));
+        // The copied Doctor's own copy ability applies as it enters too (CR 707.5).
+        harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
 
         Permanent entered = gd.playerBattlefields.get(player1.getId()).stream()
@@ -68,6 +72,7 @@ class TheFourteenthDoctorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copying a Doctor gives haste as it enters, with no triggered ability")
     void copyingGrantsHasteImmediatelyWithoutAnEtbTrigger() {
         Card doctor = new TheFourteenthDoctor();
         harness.setLibrary(player1, List.of(doctor, new GrizzlyBears()));
@@ -76,6 +81,8 @@ class TheFourteenthDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(doctor.getId()));
+        // The copied Doctor's own copy ability applies as it enters too (CR 707.5).
+        harness.handleMayAbilityChosen(player1, false);
 
         Permanent entered = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gqs.hasKeyword(gd, entered, Keyword.HASTE)).isTrue();

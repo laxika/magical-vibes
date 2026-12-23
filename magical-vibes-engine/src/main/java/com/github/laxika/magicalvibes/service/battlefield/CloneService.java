@@ -534,9 +534,12 @@ public class CloneService {
         UUID ninjutsuAttackTargetId = gameData.cloneOperation.ninjutsuAttackTargetId;
         boolean landPlay = gameData.cloneOperation.landPlay;
         int xValue = gameData.cloneOperation.xValue;
-        Card graveyardCardToExile = exileCopiedGraveyardCard ? targetCard
-                : gameData.cloneOperation.graveyardCardToExileAfterEntry;
-        gameData.cloneOperation.graveyardCardToExileAfterEntry = null;
+        List<CloneOperationState.OwedReflexiveAbility> owedAbilities =
+                new ArrayList<>(gameData.cloneOperation.owedReflexiveAbilities);
+        if (exileCopiedGraveyardCard && targetCard != null) {
+            owedAbilities.add(new CloneOperationState.OwedReflexiveAbility(card.getName(), null, List.of(), targetCard));
+        }
+        gameData.cloneOperation.owedReflexiveAbilities = List.of();
 
         gameData.cloneOperation.card = null;
         gameData.cloneOperation.physicalCard = null;
@@ -682,15 +685,18 @@ public class CloneService {
 
         gameData.cloneOperation.entryRequest = entryRequest;
         gameData.cloneOperation.copyablePermanentIds = copyablePermanentIds;
-        // A graveyard copy whose card has been chosen is completed here; its own copy-from-graveyard
-        // choice must not be offered again.
-        boolean graveyardCopyAlreadyChosen = copiedCard != null && findGraveyardCopyEffect(perm.getCard()) != null;
-        if (copiedCard != null && !graveyardCopyAlreadyChosen && prepareCloneReplacementEffect(gameData, controllerId,
+        if (targetPerm != null && !reflexiveEffects.isEmpty()) {
+            owedAbilities.add(new CloneOperationState.OwedReflexiveAbility(card.getName(), targetPerm.getId(),
+                    reflexiveEffects, null));
+        }
+        // The copied text's own "enter as a copy" ability, on a battlefield or in a graveyard, applies to this entry too
+        // (CR 707.5, 616.1f); the one just used was overwritten by the copy.
+        if (copiedCard != null && prepareCloneReplacementEffect(gameData, controllerId,
                 perm.getCard(), etbTargetId, xValue, filterX(entryRequest, xValue), perm.getOriginalCard(),
                 transformed)) {
             gameData.cloneOperation.preparedPermanent = perm;
             gameData.cloneOperation.battlefieldEntryBatch = battlefieldEntryBatch;
-            gameData.cloneOperation.graveyardCardToExileAfterEntry = graveyardCardToExile;
+            gameData.cloneOperation.owedReflexiveAbilities = List.copyOf(owedAbilities);
             return;
         }
         gameData.cloneOperation.entryRequest = null;
@@ -699,12 +705,7 @@ public class CloneService {
 
         if (battlefieldEntryBatch != null) {
             List<StackEntry> triggers = new ArrayList<>();
-            if (graveyardCardToExile != null) {
-                triggers.add(exileCopiedCardAbility(gameData, perm, controllerId, graveyardCardToExile));
-            }
-            if (targetPerm != null && !reflexiveEffects.isEmpty()) {
-                triggers.add(copiedPermanentAbility(card, perm, controllerId, targetPerm, reflexiveEffects));
-            }
+            owedAbilities.forEach(owed -> triggers.add(owedReflexiveAbility(gameData, perm, controllerId, owed)));
             battlefieldEntryBatchSupport.completeClonePreparation(gameData, perm, triggers, battlefieldEntryBatch);
             return;
         }
@@ -791,20 +792,21 @@ public class CloneService {
             }
         }
 
-        if (graveyardCardToExile != null) {
-            triggeredAbilityStackService.putMade(gameData,
-                    exileCopiedCardAbility(gameData, perm, controllerId, graveyardCardToExile));
-        }
-
-        if (targetPerm != null && !reflexiveEffects.isEmpty()) {
-            triggeredAbilityStackService.putMade(gameData,
-                    copiedPermanentAbility(card, perm, controllerId, targetPerm, reflexiveEffects));
+        for (CloneOperationState.OwedReflexiveAbility owed : owedAbilities) {
+            triggeredAbilityStackService.putMade(gameData, owedReflexiveAbility(gameData, perm, controllerId, owed));
         }
 
         if (!gameData.interaction.isAwaitingInput()) {
             legendRuleService.checkLegendRule(gameData, enteredControllerId);
         }
         beginNextQueuedEntryCopyChoice(gameData);
+    }
+
+    private static StackEntry owedReflexiveAbility(GameData gameData, Permanent perm, UUID controllerId,
+                                                   CloneOperationState.OwedReflexiveAbility owed) {
+        return owed.exiledGraveyardCard() != null
+                ? exileCopiedCardAbility(gameData, perm, controllerId, owed.exiledGraveyardCard())
+                : copiedPermanentAbility(owed.sourceName(), perm, controllerId, owed.copiedPermanentId(), owed.effects());
     }
 
     /**
@@ -826,11 +828,11 @@ public class CloneService {
      * The reflexive ability the copy's entering makes about the permanent it copied ("when you do, tap the copied
      * creature", Wall of Stolen Identity, CR 603.12), which acts on that permanent without targeting it.
      */
-    private static StackEntry copiedPermanentAbility(Card card, Permanent perm, UUID controllerId,
-                                                     Permanent copiedPermanent, List<CardEffect> effects) {
+    private static StackEntry copiedPermanentAbility(String sourceName, Permanent perm, UUID controllerId,
+                                                     UUID copiedPermanentId, List<CardEffect> effects) {
         StackEntry ability = TriggeredAbilityStackService.madeAbility(perm.getCard(), controllerId,
-                card.getName() + "'s reflexive ability", effects, 0, perm.getId());
-        ability.setTargetId(copiedPermanent.getId());
+                sourceName + "'s reflexive ability", effects, 0, perm.getId());
+        ability.setTargetId(copiedPermanentId);
         ability.setNonTargeting(true);
         return ability;
     }

@@ -183,4 +183,25 @@ class SuperiorSpiderManTest extends BaseCardTest {
                 .containsExactly(CardSubtype.BEAR);
         assertThat(gd.findExiledCard(clone.getId())).isNotNull();
     }
+
+    @Test
+    @DisplayName("Copying a dead Superior Spider-Man offers its own copy ability, and both copied cards are exiled")
+    void copiedSpiderManOffersItsOwnGraveyardCopyAndBothCardsAreExiled() {
+        SuperiorSpiderMan deadSpider = new SuperiorSpiderMan();
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(deadSpider, bears));
+        harness.castFromHand(player1, new SuperiorSpiderMan(), "{2}{U}{B}");
+        resolveAllTriggers();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(deadSpider.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        resolveAllTriggers();
+
+        Permanent superior = findPermanent(player1, "Superior Spider-Man");
+        assertThat(superior.getCard().getSubtypes()).contains(CardSubtype.BEAR, CardSubtype.SPIDER);
+        assertThat(gd.findExiledCard(deadSpider.getId())).isNotNull();
+        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+    }
 }

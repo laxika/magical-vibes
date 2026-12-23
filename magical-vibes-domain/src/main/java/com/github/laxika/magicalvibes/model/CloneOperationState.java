@@ -72,8 +72,19 @@ public class CloneOperationState {
     public boolean graveyardCopyChoicePending;
     public CopyCreatureCardInGraveyardOnEnterEffect graveyardCopyEffect;
     public boolean exileCopiedGraveyardCardAfterEntry;
-    /** The copied graveyard card whose exile is still owed while the copy's own copy replacement is being answered. */
-    public com.github.laxika.magicalvibes.model.Card graveyardCardToExileAfterEntry;
+    /**
+     * The reflexive abilities ("when you do, exile that card") of the copy effects the entry already used, made once
+     * it has entered: a permanent that enters as a copy of one with a copy effect of its own may use that one too.
+     */
+    public List<OwedReflexiveAbility> owedReflexiveAbilities = List.of();
     public boolean exileTwoAndAddOtherPowerCounters;
     public List<UUID> selectedGraveyardCopyCardIds = List.of();
+
+    /**
+     * A reflexive ability a used copy effect of {@code sourceName} owes: about the permanent it copied, with {@code
+     * effects}, or, when {@code exiledGraveyardCard} is set, exiling the card in a graveyard it copied.
+     */
+    public record OwedReflexiveAbility(String sourceName, UUID copiedPermanentId, List<CardEffect> effects,
+                                       Card exiledGraveyardCard) {
+    }
 }

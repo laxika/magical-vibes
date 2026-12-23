@@ -447,34 +447,6 @@ The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's abili
 
 ---
 
-## 73. A creature that enters as a copy of a card with its own graveyard copy ability is never offered that copied ability
-
-**Found:** 2026-12-22, card review of DMC 24 (Activated Sleeper).
-
-Activated Sleeper may enter as a copy of any creature card in a graveyard that was put there from the battlefield this
-turn. If the chosen card is another Activated Sleeper, Superior Spider-Man or The Mimeoplasm, the copied text includes
-an ability that replaces the enters-the-battlefield event. CR 707.5 says such abilities take effect, and CR 616.1f
-repeats the replacement process with the effects that are now applicable. The controller should therefore be offered the
-copied card's own graveyard copy choice before the permanent enters.
-
-CloneService.completeCloneEntry handles this chaining for a copied Clone by calling prepareCloneReplacementEffect again
-on the copied card. It skips that call when the local variable graveyardCopyAlreadyChosen is true, and that variable is
-true whenever the card as copied has a CopyCreatureCardInGraveyardOnEnterEffect. By then the permanent's card is already
-the copied one, so the effect found is the newly copied ability and not the one already used. The second choice is never
-offered. A Sleeper copying a dead Sleeper enters as a 0/0 and dies, and a Sleeper copying a dead Superior Spider-Man
-can't use Spider-Man's copy ability. The same guard also applies when a Clone copies a permanent whose copiable values
-include such an ability.
-
-The likely fix is to remove the graveyardCopyAlreadyChosen guard, so the copied card's graveyard copy replacement is
-prepared like any other. The original ability is not offered twice, because the copy has already overwritten it. The
-deferred graveyardCardToExileAfterEntry handling should be checked for a chain in which more than one copied card has to
-be exiled.
-
-The failing test is ActivatedSleeperTest, "Copying another Activated Sleeper that died offers the copied card's own
-graveyard copy".
-
----
-
 ## 75. Choosing a creature type offers Junk, Bobblehead, Vibranium, Outlaw and "Assassin or Freerunning", and never offers Toy
 
 **Found:** 2026-12-22, card review of M12 201 (Adaptive Automaton).
