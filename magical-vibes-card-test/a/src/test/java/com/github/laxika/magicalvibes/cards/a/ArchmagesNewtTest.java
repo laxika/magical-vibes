@@ -233,7 +233,9 @@ class ArchmagesNewtTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
-        harness.castFlashback(player1, 0, 3, player2.getId());
+        // One flashback at the mana cost and one at {0}: the player names the one they pay.
+        harness.castFromGraveyardThrough("granted-flashback:mana-cost",
+                () -> harness.castFlashback(player1, 0, 3, player2.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);

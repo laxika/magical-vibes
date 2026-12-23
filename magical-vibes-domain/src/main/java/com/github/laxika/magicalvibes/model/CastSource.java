@@ -384,6 +384,11 @@ public sealed interface CastSource {
             this(ownerId, cardId, permissionId, null, null);
         }
 
+        /** The kind of the permission it is cast through, or {@code null} for an unknown id. */
+        public GraveyardCastPermission.Kind permissionKind() {
+            return GraveyardCastPermission.Kind.fromId(permissionId).orElse(null);
+        }
+
         /** This source, cast as the card's back face. */
         public Graveyard asBackFace() {
             return new Graveyard(ownerId, cardId, permissionId, grantSourceId, grant, true);

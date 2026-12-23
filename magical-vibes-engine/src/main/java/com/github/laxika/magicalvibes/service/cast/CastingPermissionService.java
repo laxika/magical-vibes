@@ -136,7 +136,8 @@ public class CastingPermissionService {
     private static final int UNCHOSEN_X_FOR_PERMISSION_CHECK = 1_000;
 
     public record FilteredGraveyardPermission(UUID sourcePermanentId,
-                                               CastSpellsFromGraveyardPermission permission) {
+                                               CastSpellsFromGraveyardPermission permission,
+                                               String key, String sourceName) {
     }
 
     public record GraveyardLandPermission(UUID sourcePermanentId,
@@ -1830,85 +1831,97 @@ public class CastingPermissionService {
         return findFilteredGraveyardPermission(gameData, playerId, card).isPresent();
     }
 
-    /**
-     * Returns the matching graveyard-cast permission, including its additional cast costs: a permanent's, then an
-     * effect's, a plane's and an emblem's. The source id is the permanent's or plane's ({@code null} for an effect or
-     * an emblem); it keys the once-per-turn tracking, which no emblem permission has.
-     */
+    /** The first of {@link #filteredGraveyardPermissions}, or empty when none lets {@code card} be cast. */
     public Optional<FilteredGraveyardPermission> findFilteredGraveyardPermission(
             GameData gameData, UUID playerId, Card card) {
+        return filteredGraveyardPermissions(gameData, playerId, card).stream().findFirst();
+    }
+
+    /** The one of {@link #filteredGraveyardPermissions} that {@code permission} stands for, if it still applies. */
+    public Optional<FilteredGraveyardPermission> filteredGraveyardPermission(
+            GameData gameData, UUID playerId, Card card, GraveyardCastPermission permission) {
+        return filteredGraveyardPermissions(gameData, playerId, card).stream()
+                .filter(filtered -> permission.key() == null || filtered.key().equals(permission.key()))
+                .findFirst();
+    }
+
+    /**
+     * The matching graveyard-cast permissions, with their additional cast costs, one for each thing that gives one: the
+     * permanents', then the effects', the planes' and the emblems'. The permissions of different sources are separate,
+     * so the player chooses which one a cast uses, and with it which once-each-turn permission is spent. An unlimited
+     * permission equal to an earlier one offers nothing to choose and is left out.
+     */
+    public List<FilteredGraveyardPermission> filteredGraveyardPermissions(
+            GameData gameData, UUID playerId, Card card) {
         if (!isCastableSpellCard(card)) {
-            return Optional.empty();
+            return List.of();
         }
-        // The filter judges the card as it is in its owner's graveyard (a "milled this turn" or "put there from a
-        // library this turn" card is tracked by that graveyard).
-        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        UUID cardOwnerId = graveyardOwnerId != null ? graveyardOwnerId : playerId;
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null) {
-            for (Permanent perm : battlefield) {
-                if (gameQueryService.hasLostAllAbilities(gameData, perm)) {
-                    continue;
-                }
-                for (CardEffect effect : gameQueryService.asTextChanged(
-                        gameData, perm, perm.getCard().getStaticEffects())) {
-                    CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
-                    if (!(resolved instanceof CastSpellsFromGraveyardPermission permission)
-                            || !predicateEvaluationService.matchesCardPredicate(
-                            card, permission.filter(), perm.getOriginalCard().getId(), gameData, cardOwnerId)
-                            || !matchesGraveyardPermission(gameData, playerId, card, permission)) {
-                        continue;
-                    }
-                    if (!isGraveyardPermissionAvailable(gameData, playerId, perm.getId(), permission)) {
-                        continue;
-                    }
-                    return Optional.of(new FilteredGraveyardPermission(perm.getId(), permission));
-                }
+        List<FilteredGraveyardPermission> permissions = new ArrayList<>();
+        for (Permanent perm : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (gameQueryService.hasLostAllAbilities(gameData, perm)) {
+                continue;
+            }
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, perm, perm.getCard().getStaticEffects())) {
+                addFilteredPermission(permissions, gameData, playerId, card,
+                        staticEffectConditionResolver.resolve(gameData, perm, playerId, effect), perm.getId(),
+                        perm.getOriginalCard().getId(), perm.getId().toString(), perm.getCard().getName());
             }
         }
-
-        for (CardEffect effect : gameData.floatingPlayerEffects(playerId, CastSpellsFromGraveyardPermission.class)) {
-            if (effect instanceof CastSpellsFromGraveyardPermission permission
-                    && predicateEvaluationService.matchesCardPredicate(
-                    card, permission.filter(), null, gameData, cardOwnerId)) {
-                return Optional.of(new FilteredGraveyardPermission(null, permission));
-            }
+        for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(
+                playerId, CastSpellsFromGraveyardPermission.class)) {
+            addFilteredPermission(permissions, gameData, playerId, card, floating.effect(), null, null,
+                    floating.id().toString(), floating.sourceCardName());
         }
-
         if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof CastSpellsFromGraveyardPermission permission
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, permission.filter(), null, gameData, cardOwnerId)
-                            && matchesGraveyardPermission(gameData, playerId, card, permission)
-                            && isGraveyardPermissionAvailable(gameData, playerId, planar.getId(), permission)) {
-                        return Optional.of(new FilteredGraveyardPermission(planar.getId(), permission));
-                    }
+                    addFilteredPermission(permissions, gameData, playerId, card, effect, planar.getId(), null,
+                            planar.getId().toString(), planar.getCard().getName());
                 }
             }
         }
-
         // An emblem's static ability works from the command zone (CR 114.4); it is the emblem's, not the card's,
         // so it still applies while cards in graveyards have lost all abilities.
-        for (Emblem emblem : gameData.emblems) {
+        for (int i = 0; i < gameData.emblems.size(); i++) {
+            Emblem emblem = gameData.emblems.get(i);
             if (!emblem.controllerId().equals(playerId)) {
                 continue;
             }
-            UUID emblemSourceId = emblem.sourceCard() != null ? emblem.sourceCard().getId() : null;
+            Card source = emblem.sourceCard();
             for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof CastSpellsFromGraveyardPermission permission
-                        && predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), emblemSourceId, gameData, cardOwnerId)
-                        && matchesGraveyardPermission(gameData, playerId, card, permission)
-                        && isGraveyardPermissionAvailable(gameData, playerId, null, permission)) {
-                    return Optional.of(new FilteredGraveyardPermission(null, permission));
-                }
+                addFilteredPermission(permissions, gameData, playerId, card, effect, null,
+                        source == null ? null : source.getId(), "emblem-" + i,
+                        source == null ? "Emblem" : source.getName());
             }
         }
+        return permissions;
+    }
 
-        return Optional.empty();
+    /**
+     * Adds {@code effect} to {@code permissions} when it lets {@code playerId} cast {@code card} from a graveyard now.
+     * The filter judges the card as it is in its owner's graveyard (a "milled this turn" or "put there from a library
+     * this turn" card is tracked by that graveyard), for the source card {@code filterSourceCardId}. The source
+     * {@code sourceId} is the permanent's or plane's ({@code null} for an effect or an emblem) and keys the
+     * once-per-turn tracking, which no emblem permission has.
+     */
+    private void addFilteredPermission(List<FilteredGraveyardPermission> permissions, GameData gameData,
+                                       UUID playerId, Card card, CardEffect effect, UUID sourceId,
+                                       UUID filterSourceCardId, String key, String sourceName) {
+        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+        if (!(effect instanceof CastSpellsFromGraveyardPermission permission)
+                || !predicateEvaluationService.matchesCardPredicate(card, permission.filter(), filterSourceCardId,
+                gameData, graveyardOwnerId != null ? graveyardOwnerId : playerId)
+                || !matchesGraveyardPermission(gameData, playerId, card, permission)
+                || !isGraveyardPermissionAvailable(gameData, playerId, sourceId, permission)) {
+            return;
+        }
+        boolean limited = permission.oncePerControllerTurn() || permission.oncePerControllerTurnForSpell();
+        boolean known = permissions.stream().anyMatch(other -> other.key().equals(key)
+                || !limited && other.permission().equals(permission));
+        if (!known) {
+            permissions.add(new FilteredGraveyardPermission(sourceId, permission, key, sourceName));
+        }
     }
 
     private boolean isGraveyardPermissionAvailable(GameData gameData, UUID playerId,
@@ -2197,27 +2210,25 @@ public class CastingPermissionService {
     }
 
     /**
-     * The mana cost of the flashback an effect granted {@code card} for a while (CR 702.34a): {0} for flashback {0}
-     * (a saddled Archmage's Newt's), the cost the grant fixes (The Fugitive Doctor's {2}{R}{G}), else the card's mana
-     * cost.
+     * The mana cost of the granted flashback the permission id {@code permissionId} names, for a cast of {@code spell}
+     * (CR 702.34a): the cost its key gives ({0}, The Fugitive Doctor's {2}{R}{G}), else {@code spell}'s mana cost, that
+     * of the half being cast for a split card (CR 709.3a).
      */
-    public String grantedFlashbackManaCost(GameData gameData, Card card) {
-        if (gameData.hasFlashbackGrantWithoutPayingManaCost(card.getId())) {
-            return "{0}";
-        }
-        String fixedCost = gameData.grantedFlashbackCost(card.getId());
-        return fixedCost != null ? fixedCost : gameData.baseManaCostOf(card);
+    public String grantedFlashbackManaCost(GameData gameData, String permissionId, Card spell) {
+        String key = GraveyardCastPermission.keyOf(permissionId);
+        return key == null || key.equals(GraveyardCastPermission.MANA_COST_KEY)
+                ? gameData.baseManaCostOf(spell) : key;
     }
 
-    /** The flashback a permanent or plane grants {@code card} in {@code playerId}'s graveyard, with its cost. */
-    public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card) {
-        if (!isCastableSpellCard(card)) {
-            return Optional.empty();
-        }
-        if (!playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
-            return Optional.empty();
-        }
-        return findStaticGrantedFlashback(gameData, playerId, card);
+    /**
+     * The flashback of kind {@code kind} at {@code cost}, or at the card's {@code manaCost} when {@code cost} is
+     * {@code null}. Each cost a card's flashbacks have is a separate alternative cost its caster chooses between (CR
+     * 113.2c, 118.9a).
+     */
+    private static GraveyardCastPermission grantedFlashback(GraveyardCastPermission.Kind kind, String cost,
+                                                            String manaCost) {
+        return new GraveyardCastPermission(kind, cost != null ? cost : manaCost,
+                cost != null ? cost : GraveyardCastPermission.MANA_COST_KEY, null);
     }
 
     /**
@@ -2256,14 +2267,15 @@ public class CastingPermissionService {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.RETRACE, manaCost));
             }
         }
-        if ((!abilitiesLost || gameData.hasFlashbackGrantDespiteLostAbilities(card.getId()))
-                && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)) {
-            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_FLASHBACK,
-                    grantedFlashbackManaCost(gameData, card)));
-        }
+        gameData.grantedCardAbilities(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK).stream()
+                .filter(grant -> !abilitiesLost || grant.despiteLostAbilities())
+                .map(grant -> grant.withoutPayingManaCost() ? "{0}" : grant.cost())
+                .distinct()
+                .forEach(cost -> permissions.add(grantedFlashback(
+                        GraveyardCastPermission.Kind.GRANTED_FLASHBACK, cost, manaCost)));
         if (!abilitiesLost) {
-            findGrantedFlashback(gameData, playerId, card).ifPresent(flashback -> permissions.add(
-                    new GraveyardCastPermission(GraveyardCastPermission.Kind.STATIC_FLASHBACK, manaCostOf(flashback))));
+            staticFlashbackCosts(gameData, playerId, card).forEach(cost -> permissions.add(grantedFlashback(
+                    GraveyardCastPermission.Kind.STATIC_FLASHBACK, cost, manaCost)));
         }
         if (hasGrantedGraveyardCardCastPermission(gameData, card, playerId)) {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.CARD_PERMISSION, manaCost));
@@ -2282,8 +2294,10 @@ public class CastingPermissionService {
         if (findGraveyardCastSourcePermanentId(gameData, playerId, card).isPresent()) {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.PERMANENT_CAST, manaCost));
         }
-        if (findFilteredGraveyardPermission(gameData, playerId, card).isPresent()) {
-            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, manaCost));
+        for (FilteredGraveyardPermission filtered : filteredGraveyardPermissions(gameData, playerId, card)) {
+            String alternateManaCost = filtered.permission().alternateManaCost();
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION,
+                    alternateManaCost != null ? alternateManaCost : manaCost, filtered.key(), filtered.sourceName()));
         }
         if (canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card)) {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.TOP_OF_GRAVEYARD, manaCost));
@@ -2322,7 +2336,7 @@ public class CastingPermissionService {
                             .orElse(null), null);
             case FILTERED_PERMISSION -> {
                 CastingPermissionService.FilteredGraveyardPermission filtered =
-                        findFilteredGraveyardPermission(gameData, playerId, card).orElse(null);
+                        filteredGraveyardPermission(gameData, playerId, card, permission).orElse(null);
                 yield new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
                         filtered == null ? null : filtered.sourcePermanentId(),
                         filtered == null ? null : filtered.permission());
@@ -2336,42 +2350,44 @@ public class CastingPermissionService {
     }
 
     /**
-     * The flashback a permanent or plane grants {@code card} as a card in {@code playerId}'s graveyard, with its cost,
-     * whether or not the card is there now (a cast from there has already taken it out, CR 601.2a).
+     * The different costs of the flashbacks permanents and planes grant {@code card} in {@code playerId}'s graveyard,
+     * {@code null} for one that is the card's mana cost, left out for a card that has none.
      */
-    public Optional<FlashbackCast> findStaticGrantedFlashback(GameData gameData, UUID playerId, Card card) {
+    private Set<String> staticFlashbackCosts(GameData gameData, UUID playerId, Card card) {
+        Set<String> costs = new LinkedHashSet<>();
+        if (!isCastableSpellCard(card)
+                || !playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
+            return costs;
+        }
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
+            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(sourceControllerId, List.of())) {
                 if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
                     continue;
                 }
                 for (CardEffect effect : gameQueryService.asTextChanged(
                         gameData, permanent, permanent.getCard().getStaticEffects())) {
-                    CardEffect resolved = staticEffectConditionResolver.resolve(
-                            gameData, permanent, sourceControllerId, effect);
-                    if (resolved instanceof GrantAbilityToGraveyardCardsEffect grant
+                    if (staticEffectConditionResolver.resolve(gameData, permanent, sourceControllerId, effect)
+                            instanceof GrantAbilityToGraveyardCardsEffect grant
                             && staticGrantNames(gameData, permanent, sourceControllerId, playerId, card, grant)) {
-                        Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
-                        if (option.isPresent()) return option;
+                        costs.add(grant.cost());
                     }
                 }
             }
         }
         if (gameData.planechase != null) {
-            UUID sourceControllerId = gameData.planechase.controllerId;
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
-                            && staticGrantNames(gameData, null, sourceControllerId, playerId, card, grant)) {
-                        Optional<FlashbackCast> option = flashbackOption(gameData, card, grant);
-                        if (option.isPresent()) return option;
+                    if (effect instanceof GrantAbilityToGraveyardCardsEffect grant && staticGrantNames(gameData, null,
+                            gameData.planechase.controllerId, playerId, card, grant)) {
+                        costs.add(grant.cost());
                     }
                 }
             }
         }
-        return Optional.empty();
+        if (gameData.baseManaCostOf(card) == null) {
+            costs.remove(null);
+        }
+        return costs;
     }
 
     /**
@@ -2386,12 +2402,6 @@ public class CastingPermissionService {
                 && SubjectResolutionService.namesPlayer(gameData, source, sourceControllerId, ownerId, in.owners())
                 && (in.filter() == null || predicateEvaluationService.matchesCardPredicate(
                 card, in.filter(), null, gameData, ownerId));
-    }
-
-    private Optional<FlashbackCast> flashbackOption(GameData gameData, Card card,
-                                                    GrantAbilityToGraveyardCardsEffect grant) {
-        String flashbackCost = grant.cost() != null ? grant.cost() : gameData.baseManaCostOf(card);
-        return flashbackCost == null ? Optional.empty() : Optional.of(new FlashbackCast(flashbackCost));
     }
 
     /**

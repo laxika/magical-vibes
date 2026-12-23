@@ -9952,7 +9952,8 @@ public class SpellCastingService {
     }
 
     /**
-     * The graveyard cast permission {@code request}'s cast of {@code card} uses: the one it names
+     * The graveyard cast permission {@code request}'s cast of {@code card} uses: the one it names, by its id or by
+     * its kind's when only one of that kind applies
      * ({@link GameData#announcedCastPermissionId}; a permanent type it chooses for a slot names the permanent's
      * "cast a permanent spell of each type" permission, Muldrotha's), else the only one that applies. A cast that names
      * none when several apply is refused before anything is paid, as the player chooses which one they use and only one
@@ -9986,9 +9987,10 @@ public class SpellCastingService {
             if (GraveyardCastPermission.Kind.fromId(id).isEmpty()) {
                 throw new IllegalArgumentException("Unknown graveyard cast permission: " + id);
             }
-            return permissions.stream().filter(candidate -> candidate.id().equals(id)).findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "That permission doesn't let this card be cast from the graveyard"));
+            permissions = permissions.stream().filter(candidate -> candidate.isNamedBy(id)).toList();
+            if (permissions.isEmpty()) {
+                throw new IllegalStateException("That permission doesn't let this card be cast from the graveyard");
+            }
         }
         if (permissions.isEmpty()) {
             throw new IllegalStateException(request.adventure()
@@ -10119,8 +10121,7 @@ public class SpellCastingService {
         GraveyardCastPermission.Kind kind = permission.kind();
         Optional<FlashbackCast> flashback = switch (kind) {
             case FLASHBACK -> card.effectiveFlashbackCast();
-            case STATIC_FLASHBACK -> castingPermissionService.findGrantedFlashback(gameData, playerId, card);
-            case GRANTED_FLASHBACK -> Optional.ofNullable(permission.manaCost()).map(FlashbackCast::new);
+            case STATIC_FLASHBACK, GRANTED_FLASHBACK -> Optional.ofNullable(permission.manaCost()).map(FlashbackCast::new);
             default -> Optional.empty();
         };
         if (paysFlashbackCost(kind) && flashback.isEmpty()
@@ -10215,7 +10216,7 @@ public class SpellCastingService {
             throw new IllegalStateException("Card can't be cast from the graveyard");
         }
         if (castingPermissionService.graveyardCastPermissions(gameData, playerId, face).stream()
-                .noneMatch(permission -> permission.id().equals(source.permissionId()))) {
+                .noneMatch(permission -> permission.isNamedBy(source.permissionId()))) {
             throw new IllegalStateException("That permission doesn't let this card be cast from the graveyard");
         }
     }
@@ -10226,7 +10227,7 @@ public class SpellCastingService {
      */
     private static boolean castsAftermathHalf(GameData gameData, UUID playerId, Card card) {
         return gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
-                && GraveyardCastPermission.Kind.FLASHBACK.id().equals(graveyard.permissionId())
+                && graveyard.permissionKind() == GraveyardCastPermission.Kind.FLASHBACK
                 && card.graveyardCastHalf() != card;
     }
 
@@ -11446,8 +11447,10 @@ public class SpellCastingService {
         }
         face = selectedSplitModeCharacteristics(face, request.xValue());
         checkCastLegality.run();
-        GraveyardCastPermission.Kind kind = GraveyardCastPermission.Kind.fromId(source.permissionId())
-                .orElseThrow(() -> new IllegalStateException("Unknown graveyard cast permission"));
+        GraveyardCastPermission.Kind kind = source.permissionKind();
+        if (kind == null) {
+            throw new IllegalStateException("Unknown graveyard cast permission");
+        }
         FlashbackCast flashback = kind == GraveyardCastPermission.Kind.FLASHBACK
                 ? card.effectiveFlashbackCast().filter(option -> !option.costs().stream()
                         .allMatch(ManaCastingCost.class::isInstance)).orElse(null)
@@ -12919,7 +12922,7 @@ public class SpellCastingService {
                                  List<UUID> castTargetIds, String replacementManaCost) {
         additionalGenericCost += graveyardGrantCostIncrease(gameData, playerId, castTargetIds);
         if (!(gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
-                && GraveyardCastPermission.Kind.FILTERED_PERMISSION.id().equals(graveyard.permissionId())
+                && graveyard.permissionKind() == GraveyardCastPermission.Kind.FILTERED_PERMISSION
                 && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission
                 && permission.requiresLifeLossAbilityMana())) {
             return payManaCostFromPool(gameData, playerId, card, castFace, effectiveXValue, convokeContributions,
@@ -15466,7 +15469,7 @@ public class SpellCastingService {
             costs.addAll(exileAlternativeCosts(gameData, playerId, exile.cardId(), card, xValue));
         }
         if (source instanceof CastSource.Graveyard graveyard) {
-            graveyardFlashbackManaCost(gameData, playerId, graveyard, card).ifPresent(manaCost -> costs.add(
+            graveyardFlashbackManaCost(gameData, graveyard, card, xValue).ifPresent(manaCost -> costs.add(
                     HandAlternativeCost.exileMana(HandAlternativeCost.Source.FLASHBACK, manaCost)));
             graveyardDisturbManaCost(gameData, graveyard).ifPresent(manaCost -> costs.add(
                     HandAlternativeCost.exileMana(HandAlternativeCost.Source.DISTURB, manaCost)));
@@ -15526,23 +15529,21 @@ public class SpellCastingService {
 
     /**
      * The mana flashback cost of the card cast from a graveyard through {@code source}'s permission (CR 702.34a): the
-     * card's own ({0} for one whose cost has no mana, Dread Return's), the one a permanent grants it, or the one of the
-     * flashback an effect granted it ({@link CastingPermissionService#grantedFlashbackManaCost}); empty for a permission
-     * that isn't a flashback.
+     * card's own ({0} for one whose cost has no mana, Dread Return's), or the granted one the permission names, which
+     * for a flashback at the card's mana cost is that of {@code card} as {@code xValue} chooses its split half
+     * (CR 709.3a); empty for a permission that isn't a flashback.
      */
-    private Optional<String> graveyardFlashbackManaCost(GameData gameData, UUID playerId, CastSource.Graveyard source,
-                                                        Card card) {
-        Card graveyardCard = gameData.castSourceGraveyardCard != null
-                && gameData.castSourceGraveyardCard.getId().equals(source.cardId())
-                ? gameData.castSourceGraveyardCard : card;
-        return switch (GraveyardCastPermission.Kind.fromId(source.permissionId()).orElse(null)) {
-            case FLASHBACK -> graveyardCard.effectiveFlashbackCast()
+    private Optional<String> graveyardFlashbackManaCost(GameData gameData, CastSource.Graveyard source, Card card,
+                                                        int xValue) {
+        return switch (source.permissionKind()) {
+            case FLASHBACK -> (gameData.castSourceGraveyardCard != null
+                    && gameData.castSourceGraveyardCard.getId().equals(source.cardId())
+                    ? gameData.castSourceGraveyardCard : card).effectiveFlashbackCast()
                     .map(flashback -> flashback.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost)
                             .orElse("{0}"));
-            case STATIC_FLASHBACK -> castingPermissionService.findStaticGrantedFlashback(gameData, playerId, graveyardCard)
-                    .flatMap(flashback -> flashback.getCost(ManaCastingCost.class)).map(ManaCastingCost::manaCost);
-            case GRANTED_FLASHBACK -> Optional.ofNullable(
-                    castingPermissionService.grantedFlashbackManaCost(gameData, graveyardCard));
+            case STATIC_FLASHBACK, GRANTED_FLASHBACK -> Optional.ofNullable(
+                    castingPermissionService.grantedFlashbackManaCost(gameData, source.permissionId(),
+                            selectedSplitModeCharacteristics(card, xValue)));
             case null, default -> Optional.empty();
         };
     }
@@ -15554,7 +15555,7 @@ public class SpellCastingService {
     private static Optional<String> graveyardDisturbManaCost(GameData gameData, CastSource.Graveyard source) {
         Card graveyardCard = gameData.castSourceGraveyardCard;
         if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())
-                || !GraveyardCastPermission.Kind.DISTURB.id().equals(source.permissionId())) {
+                || source.permissionKind() != GraveyardCastPermission.Kind.DISTURB) {
             return Optional.empty();
         }
         return graveyardCard.getCastingOption(DisturbCast.class)
@@ -15571,10 +15572,10 @@ public class SpellCastingService {
         if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())) {
             return Optional.empty();
         }
-        if (GraveyardCastPermission.Kind.GRANTED_HARMONIZE.id().equals(source.permissionId())) {
+        if (source.permissionKind() == GraveyardCastPermission.Kind.GRANTED_HARMONIZE) {
             return Optional.ofNullable(gameData.baseManaCostOf(graveyardCard));
         }
-        if (!GraveyardCastPermission.Kind.HARMONIZE.id().equals(source.permissionId())) {
+        if (source.permissionKind() != GraveyardCastPermission.Kind.HARMONIZE) {
             return Optional.empty();
         }
         return graveyardCard.getCastingOption(HarmonizeCast.class)
@@ -15594,7 +15595,7 @@ public class SpellCastingService {
     private Optional<String> ownGraveyardCastManaCost(GameData gameData, UUID playerId, CastSource.Graveyard source) {
         Card graveyardCard = gameData.castSourceGraveyardCard;
         if (graveyardCard == null || !graveyardCard.getId().equals(source.cardId())
-                || !GraveyardCastPermission.Kind.GRAVEYARD_CAST.id().equals(source.permissionId())) {
+                || source.permissionKind() != GraveyardCastPermission.Kind.GRAVEYARD_CAST) {
             return Optional.empty();
         }
         return ownGraveyardCastOption(gameData, playerId, graveyardCard)
@@ -15633,7 +15634,7 @@ public class SpellCastingService {
      */
     private static Zone costChangeZone(GameData gameData, UUID playerId, Card card) {
         if (gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
-                && !GraveyardCastPermission.Kind.GRAVEYARD_CAST.id().equals(graveyard.permissionId())
+                && graveyard.permissionKind() != GraveyardCastPermission.Kind.GRAVEYARD_CAST
                 && card.getCastingOption(GraveyardCast.class).isPresent()) {
             return null;
         }
@@ -15687,7 +15688,7 @@ public class SpellCastingService {
             return true;
         }
         if (gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
-                && GraveyardCastPermission.Kind.FILTERED_PERMISSION.id().equals(graveyard.permissionId())
+                && graveyard.permissionKind() == GraveyardCastPermission.Kind.FILTERED_PERMISSION
                 && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission && permission.sneak()) {
             return true;
         }

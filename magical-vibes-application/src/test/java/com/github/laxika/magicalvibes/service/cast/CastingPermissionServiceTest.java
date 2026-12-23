@@ -249,6 +249,7 @@ class CastingPermissionServiceTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                 new GrantEscapeToGraveyardCardsEffect(filter, "{3}{B}", 4), player1Id,
                 Duration.UNTIL_END_OF_TURN));
+        when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player1Id);
         when(predicateEvaluationService.matchesCardPredicate(spell, filter, null, gd, player1Id)).thenReturn(true);
 
         var permission = svc.findFilteredGraveyardPermission(gd, player1Id, spell).orElseThrow();
@@ -344,18 +345,27 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
-    @DisplayName("grantedFlashbackManaCost")
-    class GrantedFlashbackManaCost {
+    @DisplayName("graveyardCastPermissions — granted flashback")
+    class GrantedFlashbackPermissions {
 
-        private Card grantedFlashback(GrantedCardAbilityEffect grant) {
+        private Card grantedFlashback(GrantedCardAbilityEffect... grants) {
             Card card = new Card();
             card.setType(CardType.INSTANT);
             card.setManaCost("{1}{R}");
-            Card source = new Card();
-            gd.addCardEffect(new StackEntry(com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL,
-                            source, player1Id, "Grant", List.of(), 0),
-                    grant, card.getId(), Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);
+            for (GrantedCardAbilityEffect grant : grants) {
+                gd.addCardEffect(new StackEntry(com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL,
+                                new Card(), player1Id, "Grant", List.of(), 0),
+                        grant, card.getId(), Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);
+            }
             return card;
+        }
+
+        private String onlyCost(Card card) {
+            List<GraveyardCastPermission> permissions = svc.graveyardCastPermissions(gd, player1Id, card);
+            assertThat(permissions).hasSize(1);
+            String cost = permissions.getFirst().manaCost();
+            assertThat(svc.grantedFlashbackManaCost(gd, permissions.getFirst().id(), card)).isEqualTo(cost);
+            return cost;
         }
 
         @Test
@@ -363,7 +373,7 @@ class CastingPermissionServiceTest {
         void grantAtManaCostCostsManaCost() {
             Card card = grantedFlashback(GrantedCardAbilityEffect.of(GrantedCardAbilityEffect.Ability.FLASHBACK));
 
-            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{1}{R}");
+            assertThat(onlyCost(card)).isEqualTo("{1}{R}");
         }
 
         @Test
@@ -372,7 +382,7 @@ class CastingPermissionServiceTest {
             Card card = grantedFlashback(new GrantedCardAbilityEffect(GrantedCardAbilityEffect.Ability.FLASHBACK,
                     "{2}{R}{G}", false, false));
 
-            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{2}{R}{G}");
+            assertThat(onlyCost(card)).isEqualTo("{2}{R}{G}");
         }
 
         @Test
@@ -381,7 +391,32 @@ class CastingPermissionServiceTest {
             Card card = grantedFlashback(new GrantedCardAbilityEffect(GrantedCardAbilityEffect.Ability.FLASHBACK,
                     null, true, false));
 
-            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{0}");
+            assertThat(onlyCost(card)).isEqualTo("{0}");
+        }
+
+        @Test
+        @DisplayName("Flashbacks with different costs are separate permissions, two with the same cost are one")
+        void eachDifferentCostIsAPermission() {
+            GrantedCardAbilityEffect atManaCost =
+                    GrantedCardAbilityEffect.of(GrantedCardAbilityEffect.Ability.FLASHBACK);
+            Card card = grantedFlashback(atManaCost, atManaCost, new GrantedCardAbilityEffect(
+                    GrantedCardAbilityEffect.Ability.FLASHBACK, null, true, false));
+
+            assertThat(svc.graveyardCastPermissions(gd, player1Id, card))
+                    .extracting(GraveyardCastPermission::id, GraveyardCastPermission::manaCost)
+                    .containsExactlyInAnyOrder(
+                            org.assertj.core.groups.Tuple.tuple("granted-flashback:mana-cost", "{1}{R}"),
+                            org.assertj.core.groups.Tuple.tuple("granted-flashback:{0}", "{0}"));
+        }
+
+        @Test
+        @DisplayName("Flashback at the mana cost costs the mana cost of the characteristics the spell is cast with")
+        void manaCostFlashbackReadsTheSpellCast() {
+            Card half = new Card();
+            half.setManaCost("{1}{U}");
+
+            assertThat(svc.grantedFlashbackManaCost(gd, "static-flashback:mana-cost", half)).isEqualTo("{1}{U}");
+            assertThat(svc.grantedFlashbackManaCost(gd, "granted-flashback:{2}{R}{G}", half)).isEqualTo("{2}{R}{G}");
         }
     }
 
@@ -1260,7 +1295,36 @@ class CastingPermissionServiceTest {
                     .thenReturn(true);
 
             assertThat(svc.graveyardCastPermissions(gd, player1Id, spell)).containsExactly(
-                    new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, "{1}{R}"));
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, "{1}{R}",
+                            "emblem-0", emblemSource.getName()));
+        }
+
+        @Test
+        @DisplayName("Each permanent with a limited permission is one of its own, unlimited equal ones are one")
+        void separateSourcesAreSeparatePermissions() {
+            when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player1Id);
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), eq(filter), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+            giveEmblem(player1Id);
+            giveEmblem(player1Id);
+            gd.activePlayerId = player1Id;
+            gd.planechase = new PlanechaseState();
+            gd.planechase.controllerId = player1Id;
+            for (int i = 0; i < 2; i++) {
+                Card plane = new Card();
+                plane.addStaticEffect(new com.github.laxika.magicalvibes.model.effect
+                        .CastSpellFromGraveyardOncePerYourTurnEffect(filter));
+                gd.planechase.faceUp.add(new PlanarObject(plane, gd.nextTimestamp()));
+            }
+
+            List<GraveyardCastPermission> permissions = svc.graveyardCastPermissions(gd, player1Id, spell);
+
+            assertThat(permissions).extracting(GraveyardCastPermission::id).containsExactly(
+                    "filtered-permission:" + gd.planechase.faceUp.get(0).getId(),
+                    "filtered-permission:" + gd.planechase.faceUp.get(1).getId(),
+                    "filtered-permission:emblem-0");
+            assertThat(svc.filteredGraveyardPermission(gd, player1Id, spell, permissions.get(1)).orElseThrow()
+                    .sourcePermanentId()).isEqualTo(gd.planechase.faceUp.get(1).getId());
         }
     }
 

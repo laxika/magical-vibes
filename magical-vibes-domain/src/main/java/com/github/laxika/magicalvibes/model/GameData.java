@@ -4928,27 +4928,11 @@ public class GameData {
         return Optional.empty();
     }
 
-    /** The fixed cost of the newest flashback grant on the card {@code cardId} that fixes one, or {@code null}. */
-    public final String grantedFlashbackCost(UUID cardId) {
-        List<GrantedCardAbilityEffect> grants = cardEffects(cardId, GrantedCardAbilityEffect.class);
-        for (int i = grants.size() - 1; i >= 0; i--) {
-            if (grants.get(i).ability() == GrantedCardAbilityEffect.Ability.FLASHBACK && grants.get(i).cost() != null) {
-                return grants.get(i).cost();
-            }
-        }
-        return null;
-    }
-
-    /** Whether a flashback grant on the card {@code cardId} lets it be cast without paying its mana cost. */
-    public final boolean hasFlashbackGrantWithoutPayingManaCost(UUID cardId) {
-        return cardEffects(cardId, GrantedCardAbilityEffect.class).stream().anyMatch(grant ->
-                grant.ability() == GrantedCardAbilityEffect.Ability.FLASHBACK && grant.withoutPayingManaCost());
-    }
-
-    /** Whether a flashback grant on the card {@code cardId} was made while graveyard cards had lost all abilities. */
-    public final boolean hasFlashbackGrantDespiteLostAbilities(UUID cardId) {
-        return cardEffects(cardId, GrantedCardAbilityEffect.class).stream().anyMatch(grant ->
-                grant.ability() == GrantedCardAbilityEffect.Ability.FLASHBACK && grant.despiteLostAbilities());
+    /** The grants of {@code ability} the card {@code cardId} has for a while, newest first. */
+    public final List<GrantedCardAbilityEffect> grantedCardAbilities(UUID cardId,
+                                                                     GrantedCardAbilityEffect.Ability ability) {
+        return cardEffects(cardId, GrantedCardAbilityEffect.class).stream()
+                .filter(grant -> grant.ability() == ability).toList().reversed();
     }
 
     /** Whether the card {@code cardId} was granted {@code ability} for a while and still has it. */

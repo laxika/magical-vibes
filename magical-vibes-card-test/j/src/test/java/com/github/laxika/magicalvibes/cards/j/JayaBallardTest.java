@@ -329,7 +329,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castFromGraveyardThrough("filtered-permission",
+        harness.castFromGraveyardThrough("filtered-permission:emblem-0",
                 () -> harness.castFromGraveyard(player1, 0));
 
         assertThat(gd.stack).singleElement()
@@ -350,7 +350,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyardThrough(player1, 0, "filtered-permission");
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission:emblem-0");
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isFalse());
@@ -406,7 +406,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castFromGraveyardThrough("filtered-permission",
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough("filtered-permission:emblem-0",
                 () -> harness.castFromGraveyardThrough(player1, 0, "flashback")))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
@@ -426,7 +426,7 @@ class JayaBallardTest extends BaseCardTest {
 
         assertThat(graveyard.get(0).castPermissions())
                 .extracting(CastPermissionView::id, CastPermissionView::manaCost)
-                .containsExactly(tuple("flashback", "{2}{U}"), tuple("filtered-permission", "{1}{U}"));
+                .containsExactly(tuple("flashback", "{2}{U}"), tuple("filtered-permission:emblem-0", "{1}{U}"));
         assertThat(graveyard.get(1).castPermissions()).isEmpty();
     }
 
@@ -443,7 +443,7 @@ class JayaBallardTest extends BaseCardTest {
 
         assertThat(graveyard.getFirst().castPermissions())
                 .extracting(CastPermissionView::id)
-                .containsExactly("filtered-permission");
+                .containsExactly("filtered-permission:emblem-0");
     }
 
     @Test

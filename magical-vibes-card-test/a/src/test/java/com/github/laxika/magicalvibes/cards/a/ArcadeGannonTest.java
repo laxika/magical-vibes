@@ -257,7 +257,7 @@ class ArcadeGannonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         prepareMainPhase(player1);
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission:" + arcade.getId());
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Elite Vanguard");
 

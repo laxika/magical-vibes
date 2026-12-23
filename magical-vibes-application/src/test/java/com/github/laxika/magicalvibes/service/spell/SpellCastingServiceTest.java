@@ -1163,10 +1163,6 @@ class SpellCastingServiceTest {
         void appliesSpellCastingRestrictionsToGraveyardSpells() {
             Card instant = createInstant("Test Instant", "{R}");
             gd.playerGraveyards.get(player1Id).add(instant);
-            var permission = mock(CastSpellsFromGraveyardPermission.class);
-            when(castingPermissionService.findFilteredGraveyardPermission(gd, player1Id, instant))
-                    .thenReturn(Optional.of(new CastingPermissionService.FilteredGraveyardPermission(
-                            UUID.randomUUID(), permission)));
             when(castingPermissionService.spellProhibition(gd, player1Id, instant))
                     .thenReturn(GameText.plain("Card is not playable: you can't cast spells now"));
             permitGraveyardCast(GraveyardCastPermission.Kind.FILTERED_PERMISSION);

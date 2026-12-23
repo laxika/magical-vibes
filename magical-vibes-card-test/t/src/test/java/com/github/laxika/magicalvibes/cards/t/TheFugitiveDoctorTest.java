@@ -50,7 +50,7 @@ class TheFugitiveDoctorTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.grantedFlashbackCost(shock.getId())).isEqualTo("{2}{R}{G}");
+        assertThat(flashbackCosts(shock)).containsExactly("{2}{R}{G}");
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -133,10 +133,10 @@ class TheFugitiveDoctorTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(preordain.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.grantedFlashbackCost(preordain.getId())).isEqualTo("{2}{R}{G}");
-        assertThat(gd.grantedFlashbackCost(shock.getId())).isNull();
-        assertThat(gd.grantedFlashbackCost(bears.getId())).isNull();
-        assertThat(gd.grantedFlashbackCost(opposingPreordain.getId())).isNull();
+        assertThat(flashbackCosts(preordain)).containsExactly("{2}{R}{G}");
+        assertThat(flashbackCosts(shock)).isEmpty();
+        assertThat(flashbackCosts(bears)).isEmpty();
+        assertThat(flashbackCosts(opposingPreordain)).isEmpty();
     }
 
     @Test
@@ -210,7 +210,7 @@ class TheFugitiveDoctorTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Shock");
         assertThat(grantedCards(GrantedCardAbilityEffect.Ability.FLASHBACK)).doesNotContain(shock.getId());
-        assertThat(gd.grantedFlashbackCost(shock.getId())).isNull();
+        assertThat(flashbackCosts(shock)).isEmpty();
     }
 
     private void grantFlashback(Shock shock) {
@@ -233,5 +233,10 @@ class TheFugitiveDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "The Fugitive Doctor");
+    }
+
+    private List<String> flashbackCosts(com.github.laxika.magicalvibes.model.Card card) {
+        return gd.grantedCardAbilities(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK).stream()
+                .map(GrantedCardAbilityEffect::cost).toList();
     }
 }

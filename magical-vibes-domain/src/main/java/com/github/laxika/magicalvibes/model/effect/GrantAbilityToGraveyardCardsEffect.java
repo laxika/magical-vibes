@@ -17,7 +17,7 @@ import java.util.Objects;
  * resolves (CR 611.2c, so a card put into the graveyard later gains nothing) and each gains the ability until end of
  * turn or until it leaves the graveyard (CR 400.7). In a static slot (Lier, Return the Past, Iroh, Otaria) it grants
  * flashback to every card an {@link CardSubject.InGraveyards} subject names while the source is active; the casting
- * path reads it there ({@code CastingPermissionService.findGrantedFlashback}). A card keeps its own flashback; the
+ * path reads it there ({@code CastingPermissionService.staticFlashbackCosts}). A card keeps its own flashback; the
  * grant is another one, and either cost may be paid.</p>
  *
  * @param cards                 the graveyard cards that gain the ability

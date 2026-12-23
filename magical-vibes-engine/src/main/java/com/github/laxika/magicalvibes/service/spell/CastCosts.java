@@ -1104,7 +1104,7 @@ public class CastCosts {
 
     private List<PayableCost> graveyardPermissionCosts(GameData gameData, UUID playerId,
                                                        CastSource.Graveyard source) {
-        GraveyardCastPermission.Kind kind = GraveyardCastPermission.Kind.fromId(source.permissionId()).orElse(null);
+        GraveyardCastPermission.Kind kind = source.permissionKind();
         Card card = graveyardCard(gameData, source);
         if (kind == null || card == null) {
             return List.of();

@@ -217,6 +217,7 @@ class BackdraftHellkiteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shock));
         harness.setHand(player2, List.of(new ManaDrain()));
         attackAndResolveTrigger();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.BLUE, 2);

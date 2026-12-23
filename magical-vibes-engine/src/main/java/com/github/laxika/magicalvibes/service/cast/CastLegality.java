@@ -142,7 +142,7 @@ public class CastLegality {
         Card face = candidate.face();
         if (candidate.duringResolution() || castByWordOfCommand(gameData, playerId, face)
                 || candidate.source() instanceof CastSource.Graveyard graveyard
-                && GraveyardCastPermission.Kind.FILTERED_PERMISSION.id().equals(graveyard.permissionId())
+                && graveyard.permissionKind() == GraveyardCastPermission.Kind.FILTERED_PERMISSION
                 && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission && permission.sneak()) {
             return true;
         }
@@ -1202,8 +1202,8 @@ public class CastLegality {
         }
         CastingPermissionService.FilteredGraveyardPermission filtered =
                 kind == GraveyardCastPermission.Kind.FILTERED_PERMISSION
-                        ? castingPermissionService.findFilteredGraveyardPermission(gameData, playerId, card)
-                        .orElse(null)
+                        ? castingPermissionService.filteredGraveyardPermission(gameData, playerId, card,
+                        permission).orElse(null)
                         : null;
         if (kind == GraveyardCastPermission.Kind.FILTERED_PERMISSION && filtered == null) {
             return false;

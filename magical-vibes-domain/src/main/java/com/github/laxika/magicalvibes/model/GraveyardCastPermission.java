@@ -7,13 +7,22 @@ import java.util.Optional;
 /**
  * One way a card can be cast from a graveyard, under the identity a cast request names it by: the player announces which
  * permission or alternative cost they use as the spell is cast (CR 601.2b), and only one alternative cost can be applied
- * (CR 118.9a). The id is the {@link Kind}'s, so it stays the same while the card stays in the graveyard.
+ * (CR 118.9a). The id is the {@link Kind}'s, followed by {@code key} when a card can have several of that kind at once:
+ * one filtered permission for each permanent, plane, emblem or effect that gives it, and one granted flashback for each
+ * different cost (CR 113.2c). It stays the same while the card stays in the graveyard and the permission lasts.
  *
  * @param kind     what lets the card be cast
  * @param manaCost the mana cost this way pays before cost changes, or {@code null} when it pays none or decides it as
  *                 the cast is made
+ * @param key      what tells this permission from others of its kind, or {@code null} for a kind a card has only once
+ * @param source   what gives it, named for the player choosing among several, or {@code null}
  */
-public record GraveyardCastPermission(Kind kind, String manaCost) {
+public record GraveyardCastPermission(Kind kind, String manaCost, String key, String source) {
+
+    /** The key of a granted flashback whose cost is the card's mana cost; another's key is its cost. */
+    public static final String MANA_COST_KEY = "mana-cost";
+
+    private static final String KEY_SEPARATOR = ":";
 
     /** What lets a card be cast from a graveyard, in the order the view lists them. */
     public enum Kind {
@@ -75,9 +84,10 @@ public record GraveyardCastPermission(Kind kind, String manaCost) {
             return label;
         }
 
-        /** The kind named {@code id}, or empty when no kind has it. */
+        /** The kind of the permission named {@code id}, with or without a key, or empty when no kind has it. */
         public static Optional<Kind> fromId(String id) {
-            return Arrays.stream(values()).filter(kind -> kind.id.equals(id)).findFirst();
+            String kindId = id == null ? null : id.split(KEY_SEPARATOR, 2)[0];
+            return Arrays.stream(values()).filter(kind -> kind.id.equals(kindId)).findFirst();
         }
     }
 
@@ -85,13 +95,29 @@ public record GraveyardCastPermission(Kind kind, String manaCost) {
         Objects.requireNonNull(kind, "kind");
     }
 
+    /** The only permission of its kind a card has. */
+    public GraveyardCastPermission(Kind kind, String manaCost) {
+        this(kind, manaCost, null, null);
+    }
+
+    /** The key in the permission id {@code id}, or {@code null} when it has none. */
+    public static String keyOf(String id) {
+        String[] parts = id.split(KEY_SEPARATOR, 2);
+        return parts.length < 2 ? null : parts[1];
+    }
+
     /** The identity a cast request names this permission by. */
     public String id() {
-        return kind.id();
+        return key == null ? kind.id() : kind.id() + KEY_SEPARATOR + key;
+    }
+
+    /** Whether {@code id} names this permission: its own id, or its kind's alone, which names every one of that kind. */
+    public boolean isNamedBy(String id) {
+        return id().equals(id) || kind.id().equals(id);
     }
 
     /** A short name for this permission, for the player choosing among them. */
     public String label() {
-        return kind.label();
+        return source == null ? kind.label() : kind.label() + " (" + source + ")";
     }
 }

@@ -5518,35 +5518,6 @@ combat" and "Deals no damage if the equipped attacker is removed from combat in 
 
 ---
 
-## 381. When two permanents each let a player cast the same card from their graveyard, the engine picks which once-per-turn permission is spent
-
-**Found:** 2026-12-22, card review of PIP 92 (Arcade Gannon).
-
-Arcade Gannon (PIP 92) and Lurrus of the Dream-Den each let their controller cast one matching spell from their
-graveyard during each of their turns. A ruling on Arcade Gannon (2024-03-08) says that if you cast an artifact or Human
-spell from your graveyard using another permission, Arcade Gannon's effect doesn't apply and you can still cast another
-such spell. The permissions are therefore separate, and the player decides which one a cast uses. With Lurrus and an
-Arcade Gannon with one quest counter, a player can cast Elite Vanguard through Arcade Gannon and then Grizzly Bears
-through Lurrus.
-
-The engine doesn't offer that choice. CastingPermissionService.findFilteredGraveyardPermission returns the first
-matching permission in battlefield order, and graveyardCastPermissions adds only one entry of the kind
-FILTERED_PERMISSION, whose id is the same for every source. A cast therefore can't name the permanent it uses, and
-SpellCastingService.graveyardCastPermission doesn't see that several permissions apply. If Lurrus entered first, casting
-Elite Vanguard marks Lurrus's permission as used, and Grizzly Bears, which only Lurrus allows, can no longer be cast
-that turn. All cards using CastSpellFromGraveyardOncePerYourTurnEffect are affected, and so are other filtered graveyard
-permissions with different costs or riders.
-
-The likely fix is to list one filtered permission for each granting source, with the source's id as part of the
-permission's identity, and to have graveyardCastSource use the named one. The graveyard view and the client would then
-show the permissions separately.
-
-The failing test is ArcadeGannonTest, "A Human cast through Arcade Gannon leaves Lurrus's own permission available for
-another spell". If the fix makes the player name the permission when several apply, the test's first cast must name
-Arcade Gannon's. It has not been run yet; the defect was found by reading the code.
-
----
-
 ## 383. A creature spell controlled by a player who doesn't own it is judged by its owner's creature type grants instead of its controller's when an effect checks the spell's subtype
 
 **Found:** 2026-12-22, card review of XLN 46 (Arcane Adaptation).
@@ -6198,36 +6169,6 @@ the two fields can't disagree.
 
 The failing test is ArchfiendsVesselTest, "Returning it from your graveyard with undying exiles it and creates a Demon".
 It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 416. A card granted flashback several times by effects can only be cast for one of its flashback costs, with {0} always chosen
-
-**Found:** 2026-12-22, card review of OTJ 39 (Archmage's Newt).
-
-Archmage's Newt (OTJ 39) gives an instant or sorcery card in its controller's graveyard flashback at its mana cost, or
-flashback {0} if the Newt is saddled. A ruling on the card (2024-04-12) says that if a card has multiple instances of
-flashback, you may choose any of its flashback costs to pay. Each instance of an ability functions independently (CR
-113.2c), and the player announces which alternative cost they pay as they cast the spell (CR 601.2b, 118.9a). This
-matters for a card such as Blaze ({X}{R}): with flashback {0} X must be 0, but with the flashback at its mana cost the
-player can choose and pay for X = 3. A card can get both in one turn when an unsaddled and a saddled Newt deal combat
-damage, when one Newt connects in two combats, or when another effect such as Snapcaster Mage's also targets the card.
-
-The engine doesn't offer that choice. Each grant is stored as its own floating GrantedCardAbilityEffect, but
-CastingPermissionService.graveyardCastPermissions adds only one entry of the kind GRANTED_FLASHBACK. Its cost comes from
-grantedFlashbackManaCost, which returns {0} as soon as any grant is without paying the mana cost, then the newest fixed
-cost, and the card's mana cost only when neither exists. SpellCastingService.graveyardFlashbackManaCost reads the same
-method, so the cast pays {0}, and choosing X = 3 is refused with "X must be 0 when paying an alternative cost without
-X". A fixed cost, such as the one The Fugitive Doctor grants, hides a grant at the card's mana cost in the same way.
-
-The likely fix is to list one granted flashback permission for each distinct granted cost, with something that
-identifies the grant or cost as part of the permission's id, and to have the cast pay the cost of the named permission.
-The graveyard view and the client would then show the costs separately. Entry 381 describes the same kind of missing
-choice for filtered graveyard permissions, but that comes from a different lookup.
-
-The failing test is ArchmagesNewtTest, "A card granted flashback at its mana cost and then flashback {0} can still be
-cast for its mana cost with X = 3". If the fix makes the player name the permission when several apply, the test's cast
-must name the one at the mana cost. It has not been run yet; the defect was found by reading the code.
 
 ---
 
@@ -9144,35 +9085,6 @@ given by Auras, other permanents and resolved abilities are read separately and 
 
 The failing test is in BackstreetBruiserTest: "Cannot attack when it has defender from Deep Freeze but lost its own
 attack permission". It was not run during the review.
-
----
-
-## 603. A split card granted flashback at its mana cost is always charged its first half's mana cost, even when the second half is cast
-
-**Found:** 2026-12-23, card review of 2X2 103 (Backdraft Hellkite).
-
-Backdraft Hellkite (2X2 103) gives each instant and sorcery card in its controller's graveyard flashback until end of
-turn, with a flashback cost equal to the card's mana cost. A ruling on the card (2021-03-19) says that if a split card
-gains flashback, you pay only the cost of the half you're casting. This fits CR 709.3a, under which only the chosen half
-is evaluated to see if it can be cast. Ice from Fire // Ice must therefore cost {1}{U}, and Fire {1}{R}.
-
-The engine charges {1}{R} for either half. SpellCastingService.graveyardFlashbackManaCost takes the whole card from
-GameData.castSourceGraveyardCard and passes it to CastingPermissionService.grantedFlashbackManaCost, which returns
-GameData.baseManaCostOf(card). For a split card that is the stored cost of the first half. The result becomes the
-FLASHBACK alternative cost and replaces the mana cost of the half chosen by applyModeManaCost, so Ice can't be cast with
-two blue mana and can be cast with {1}{R}. CastLegality.graveyardSpellFaces does judge each half separately, so the card
-is offered as playable for {1}{U} and the cast is then refused.
-
-Every effect that grants flashback at the card's mana cost through GrantAbilityToGraveyardCardsEffect is affected, such
-as Past in Flames. The STATIC_FLASHBACK branch of the same method has the same problem, because
-findStaticGrantedFlashback and flashbackOption also read the whole card's stored cost.
-
-The likely fix is for graveyardFlashbackManaCost to use the characteristics of the half the cast chooses, from
-selectedSplitModeCharacteristics with the announced mode, when the granted flashback cost is the card's mana cost. Fixed
-granted costs, free grants and printed flashback costs should stay as they are.
-
-The failing test is BackdraftHellkiteTest, "A split card cast with the granted flashback pays only the mana cost of the
-half being cast". It has not been run yet; the defect was found by reading the code.
 
 ---
 
