@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.z.ZodiacGoat;
+import com.github.laxika.magicalvibes.cards.p.PriestOfYawgmoth;
+import com.github.laxika.magicalvibes.cards.h.Haruspex;
+import com.github.laxika.magicalvibes.cards.p.PetalmaneBaku;
+import com.github.laxika.magicalvibes.cards.s.SpringjackPasture;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BirdsOfParadise;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
@@ -31,7 +38,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @CardUsed({BloodPet.class, AshnodsAltar.class, GrizzlyBears.class, BirdsOfParadise.class, Spellbook.class,
         SimicSignet.class, UnknownShores.class, FireLitThicket.class, SkyshroudElf.class, BorosGuildgate.class,
-        PriestOfTitania.class, Plains.class, Swamp.class})
+        PriestOfTitania.class, Plains.class, Swamp.class, SpringjackPasture.class, PetalmaneBaku.class,
+        Haruspex.class, PriestOfYawgmoth.class, ZodiacGoat.class, Millstone.class})
 class ManaWindowPoolTest extends BaseCardTest {
 
     private VirtualManaPool pool() {
@@ -163,6 +171,61 @@ class ManaWindowPoolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PriestOfTitania());
 
         assertThat(canPay("{G}{G}")).isTrue();
+        assertThat(canPay("{3}")).isFalse();
+    }
+
+    @Test
+    @DisplayName("X mana for the X Goats sacrificed counts with every Goat instead of the land's {C}")
+    void sacrificedXCountsEveryCandidate() {
+        harness.addToBattlefield(player1, new SpringjackPasture());
+        assertThat(canPay("{1}")).isTrue();
+        assertThat(canPay("{2}")).isFalse();
+
+        harness.addToBattlefield(player1, new ZodiacGoat());
+        harness.addToBattlefield(player1, new ZodiacGoat());
+
+        assertThat(canPay("{G}{G}")).isTrue();
+        assertThat(canPay("{3}")).isFalse();
+    }
+
+    @Test
+    @DisplayName("X mana for the X counters removed counts every counter on the source")
+    void removedXCountsEveryCounter() {
+        Permanent haruspex = harness.addToBattlefieldAndReturn(player1, new Haruspex());
+        haruspex.setSummoningSick(false);
+        assertThat(pool().getTotal()).isZero();
+
+        haruspex.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        assertThat(canPay("{B}{B}{B}")).isTrue();
+        assertThat(canPay("{4}")).isFalse();
+
+        haruspex.tap();
+        assertThat(pool().getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("X mana for counters removed at a price of {1} counts once the {1} can be paid")
+    void removedXWithAManaCost() {
+        Permanent baku = harness.addToBattlefieldAndReturn(player1, new PetalmaneBaku());
+        baku.setCounterCount(CounterType.KI, 3);
+        assertThat(pool().getTotal()).isZero();
+
+        harness.addToBattlefield(player1, new Plains());
+
+        assertThat(canPay("{R}{R}{R}")).isTrue();
+        assertThat(canPay("{4}")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Mana equal to the sacrificed permanent's mana value counts the greatest one")
+    void sacrificedManaValueCountsTheGreatest() {
+        Permanent priest = harness.addToBattlefieldAndReturn(player1, new PriestOfYawgmoth());
+        priest.setSummoningSick(false);
+        assertThat(pool().getTotal()).isZero();
+
+        harness.addToBattlefield(player1, new Millstone());
+
+        assertThat(canPay("{B}{B}")).isTrue();
         assertThat(canPay("{3}")).isFalse();
     }
 }

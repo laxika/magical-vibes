@@ -169,11 +169,11 @@ public class PotentialManaService {
      * activated then (CR 605.3a), so this is the {@link #buildVirtualManaPool} pool plus the mana of their mana
      * abilities that don't tap and can be activated now, such as a sacrifice-for-mana ability (Blood Pet, Ashnod's
      * Altar), and of those that cost mana the rest of the pool can pay ({@link #addConversionToVirtualPool}). A
-     * question bounded by this pool never leaves out mana the player could make, except of an ability that adds X mana
-     * for an X its cost chooses. An ability whose cost sacrifices other permanents counts once for each set of
-     * permanents the cost could take. The pool may overcount (a creature fed to two such abilities, or sacrificed after
-     * its own mana was counted; the mana of the color a conversion was paid with); the payment itself is checked
-     * against the real pool.
+     * question bounded by this pool never leaves out mana the player could make: an ability that adds X mana for an X
+     * its cost gives it (Springjack Pasture) counts with the most X that cost could take. An ability whose cost
+     * sacrifices other permanents counts once for each set of permanents the cost could take. The pool may overcount (a
+     * creature fed to two such abilities, or sacrificed after its own mana was counted; the mana of the color a
+     * conversion was paid with); the payment itself is checked against the real pool.
      */
     public VirtualManaPool buildManaWindowPool(GameData gameData, UUID playerId) {
         return buildManaWindowPool(gameData, playerId, false);
@@ -216,12 +216,18 @@ public class PotentialManaService {
                         }
                         continue;
                     }
+                    int mostX = abilityActivationService.mostXOfCosts(gameData, playerId, permanent, ability);
+                    if (ability.isRequiresTap() && mostX > 0) {
+                        // The pool counted it for an X of 0: it is the source's other way to be tapped, for more.
+                        paidTapAbilities.add(abilityIndex);
+                        continue;
+                    }
                     if (ability.isRequiresTap() || !abilityActivationService.canActivateAbility(
                             gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE)) {
                         continue;
                     }
                     List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
-                            specialAction);
+                            specialAction, mostX);
                     for (int activation = activationsPayable(gameData, playerId, permanent, ability, 1);
                          activation > 0; activation--) {
                         addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);
@@ -243,8 +249,9 @@ public class PotentialManaService {
     }
 
     /**
-     * The mana abilities of {@code source} at {@code abilityIndexes} of its {@code abilities} that cost mana, of which
-     * one can be used: all that also tap it, or a single one that doesn't.
+     * The mana abilities of {@code source} at {@code abilityIndexes} of its {@code abilities} that cost mana, or that
+     * tap it for an X their other costs give them, of which one can be used: all that tap it, or a single one that
+     * doesn't.
      */
     private record ManaConversion(Permanent source, boolean isCreature, List<ActivatedAbility> abilities,
                                   List<Integer> abilityIndexes) {
@@ -271,7 +278,8 @@ public class PotentialManaService {
             if (!abilityActivationService.canActivateAbility(gameData, playerId, source, abilityIndex, virtual)) {
                 continue;
             }
-            int price = Math.max(0, new ManaCost(ability.getManaCost()).getManaValue()
+            int price = Math.max(0, (ability.getManaCost() == null ? 0
+                    : new ManaCost(ability.getManaCost()).getManaValue())
                     + abilityActivationService.getActivatedAbilityAdditionalGenericCost(gameData, playerId, source,
                     abilityIndex, null, null));
             int activations = 1;
@@ -287,7 +295,8 @@ public class PotentialManaService {
                         price == 0 ? 1 : virtual.getTotal() / price);
             }
             for (EnumMap<ManaColor, Integer> option : landReplacedOptions(gameData, playerId, source, ability,
-                    manaOptionsFor(ability, source, gameData, playerId, specialAction))) {
+                    manaOptionsFor(ability, source, gameData, playerId, specialAction,
+                            abilityActivationService.mostXOfCosts(gameData, playerId, source, ability)))) {
                 int optionTotal = 0;
                 EnumMap<ManaColor, Integer> output = new EnumMap<>(ManaColor.class);
                 for (Map.Entry<ManaColor, Integer> mana : option.entrySet()) {
@@ -844,7 +853,7 @@ public class PotentialManaService {
     public List<EnumMap<ManaColor, Integer>> manaOutputs(List<CardEffect> effects, ScopedChoices choices,
                                                          Permanent permanent, GameData gameData, UUID playerId) {
         List<EnumMap<ManaColor, Integer>> outputs = new ArrayList<>(
-                manaOptionsFor(effects, choices, permanent, gameData, playerId, false));
+                manaOptionsFor(effects, choices, permanent, gameData, playerId, false, 0));
         outputs.removeIf(Map::isEmpty);
         List<ManaProducingEffect> producers = effects.stream()
                 .filter(ManaProducingEffect.class::isInstance).map(ManaProducingEffect.class::cast).toList();
@@ -891,9 +900,15 @@ public class PotentialManaService {
 
     private List<EnumMap<ManaColor, Integer>> manaOptionsFor(ActivatedAbility ability, Permanent permanent,
                                                              GameData gameData, UUID playerId, boolean specialAction) {
+        return manaOptionsFor(ability, permanent, gameData, playerId, specialAction, 0);
+    }
+
+    private List<EnumMap<ManaColor, Integer>> manaOptionsFor(ActivatedAbility ability, Permanent permanent,
+                                                             GameData gameData, UUID playerId, boolean specialAction,
+                                                             int xValue) {
         return manaOptionsFor(ability.getEffects(),
                 permanent == null ? null : permanent.choicesFor(ability.getGainLink()),
-                permanent, gameData, playerId, specialAction);
+                permanent, gameData, playerId, specialAction, xValue);
     }
 
     /**
@@ -908,19 +923,19 @@ public class PotentialManaService {
      */
     private List<EnumMap<ManaColor, Integer>> manaOptionsFor(List<CardEffect> effects, ScopedChoices choices,
                                                              Permanent permanent, GameData gameData, UUID playerId,
-                                                             boolean specialAction) {
+                                                             boolean specialAction, int xValue) {
         EnumMap<ManaColor, Integer> fixed = new EnumMap<>(ManaColor.class);
         int anyColorAmount = 0;
         List<EnumMap<ManaColor, Integer>> conditionalOptions = new ArrayList<>();
         for (CardEffect effect : effects) {
             if (effect instanceof AwardManaEffect manaEffect) {
-                int amount = estimateManaAmount(manaEffect.amount(), permanent, gameData);
+                int amount = estimateManaAmount(manaEffect.amount(), permanent, gameData, xValue);
                 if (amount > 0) {
                     fixed.merge(manaEffect.color(), amount, Integer::sum);
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor
                     && anyColor.restriction() == ManaSpendRestriction.CHOSEN_COLORS) {
-                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData);
+                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData, xValue);
                 if (amount > 0 && permanent != null) {
                     for (ManaColor color : ManaColor.COLORS) {
                         if (permanent.getChosenColors().contains(CardColor.valueOf(color.name()))) {
@@ -934,7 +949,7 @@ public class PotentialManaService {
                     && anyColor.restriction().readsObjectColors()) {
                 // One of the colours its objects have now (the source's, a graveyard's cards'), none when they have
                 // none (CR 106.5).
-                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData);
+                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData, xValue);
                 if (amount > 0 && permanent != null && gameData != null) {
                     for (ManaColor color : AnyColorManaChoiceSupport.objectColors(
                             gameQueryService, gameData, playerId, anyColor, permanent)) {
@@ -945,7 +960,7 @@ public class PotentialManaService {
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor
                     && anyColor.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY) {
-                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData);
+                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData, xValue);
                 if (amount > 0) {
                     List<ManaColor> colors = ManaProductionSupport.commanderColorIdentity(gameData, playerId);
                     for (ManaColor color : colors) {
@@ -958,13 +973,13 @@ public class PotentialManaService {
                     && (restricted.restriction() instanceof ManaRestriction.Powerstone
                     || restricted.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited
                     || restricted.restriction() instanceof ManaRestriction.SpellsProhibited)) {
-                int amount = estimateManaAmount(restricted.amount(), permanent, gameData);
+                int amount = estimateManaAmount(restricted.amount(), permanent, gameData, xValue);
                 if (amount > 0) fixed.merge(restricted.color(), amount, Integer::sum);
             } else if (effect instanceof ManaProducingEffect mana
                     && !mana.estimatedMutuallyExclusiveManaColors().isEmpty()) {
                 DynamicAmount amountDefinition = mana.estimatedManaAmount();
                 if (amountDefinition != null) {
-                    int amount = estimateManaAmount(amountDefinition, permanent, gameData);
+                    int amount = estimateManaAmount(amountDefinition, permanent, gameData, xValue);
                     if (amount > 0) {
                         List<ManaColor> availableColors = mana.estimatedMutuallyExclusiveManaColors();
                         ManaAbilityEffectHandler handler = manaAbilityEffectHandlerRegistry == null
@@ -987,7 +1002,7 @@ public class PotentialManaService {
             } else if (effect instanceof ManaProducingEffect mana && mana.estimatedCountsAllColors()) {
                 anyColorAmount += permanent == null || gameData == null
                         ? mana.estimatedWildcardMana()
-                        : estimateManaAmount(mana.estimatedManaAmount(), permanent, gameData);
+                        : estimateManaAmount(mana.estimatedManaAmount(), permanent, gameData, xValue);
             } else if (effect instanceof AwardChosenColorManaEffect chosen
                     && chosen.restriction() == null && choices != null && choices.color() != null) {
                 fixed.merge(ManaColor.valueOf(choices.color().name()), 1, Integer::sum);
@@ -1296,10 +1311,14 @@ public class PotentialManaService {
      * The mana quantity a mana ability of {@code permanent} adding {@code amount} would produce now, evaluated as the
      * ability's resolution evaluates it. A flat {@link Fixed} amount and those read from the permanent alone —
      * counters ({@link CountersOnSource}) and power ({@link SourcePower}) — are answered without the evaluator, since
-     * mana is estimated often. An X the cost chooses counts 0, and {@code null} permanent/game data (hypothetical card
-     * evaluation) yields the fixed value or 0.
+     * mana is estimated often. An X the cost chooses counts {@code xValue}, 0 when not given, and
+     * {@code null} permanent/game data (hypothetical card evaluation) yields the fixed value or 0.
      */
     public int estimateManaAmount(DynamicAmount amount, Permanent permanent, GameData gameData) {
+        return estimateManaAmount(amount, permanent, gameData, 0);
+    }
+
+    private int estimateManaAmount(DynamicAmount amount, Permanent permanent, GameData gameData, int xValue) {
         if (amount instanceof Fixed fixed) {
             return fixed.value();
         }
@@ -1317,7 +1336,7 @@ public class PotentialManaService {
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         return Math.max(0, amountEvaluationService.evaluate(gameData, amount,
-                AmountContext.forManaAbility(permanent, controllerId)));
+                AmountContext.forManaAbility(permanent, controllerId, xValue)));
     }
 
     /** What mana a creature (when {@code isCreature}) or a basic land (when {@code basicLandSource}) adds records. */

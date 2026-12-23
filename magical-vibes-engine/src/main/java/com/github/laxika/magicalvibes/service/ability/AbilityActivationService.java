@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
@@ -79,6 +80,7 @@ import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayMulticoloredSourceManaCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -3091,6 +3093,47 @@ public class AbilityActivationService {
             }
         }
         return xValue;
+    }
+
+    /**
+     * The most X the costs of {@code ability} of {@code source} could give it if {@code playerId} activated it now: the
+     * counters they remove, the permanents they sacrifice or tap, or the most a permanent they sacrifice or exile has
+     * of what X is ("X is the sacrificed artifact's mana value"). 0 when no cost gives it an X.
+     */
+    public int mostXOfCosts(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
+        CostContext context = activationCostContext(gameData, playerId, source.getCard(), source.getId());
+        int mostX = Integer.MAX_VALUE;
+        for (CostEffect cost : ActivationCosts.costsOf(ability)) {
+            Integer costX = switch (cost) {
+                case RemoveXCountersFromSourceCost counters when !counters.fromGrantingEquipment() ->
+                        source.getCounterCount(counters.counterType());
+                case RemoveOneOrMoreCountersFromSourceCost counters -> source.getCounterCount(counters.counterType());
+                case TapMultiplePermanentsCost tap when tap.count() instanceof XValue ->
+                        costCandidates(context, tap).size();
+                case SacrificePermanentCost sacrifice when sacrifice.xForm() -> costCandidates(context, sacrifice).size();
+                case SacrificePermanentCost sacrifice when sacrifice.anyNumberForm() -> Math.min(sacrifice.count(),
+                        costCandidates(context, sacrifice).size());
+                case SacrificePermanentCost sacrifice when sacrifice.tracksSacrificedValue() ->
+                        costCandidates(context, sacrifice).stream()
+                                .mapToInt(chosen -> trackedSacrificeValue(gameData, sacrifice, chosen)).max().orElse(0);
+                case ExilePermanentCost exile when exile.trackExiledManaValue() ->
+                        costCandidates(context, exile).stream()
+                                .mapToInt(chosen -> gameQueryService.getPermanentManaValue(gameData, chosen))
+                                .max().orElse(0);
+                default -> null;
+            };
+            if (costX != null) {
+                mostX = Math.min(mostX, costX);
+            }
+        }
+        return mostX == Integer.MAX_VALUE ? 0 : Math.max(0, mostX);
+    }
+
+    private <C extends CostEffect> List<Permanent> costCandidates(CostContext context, C cost) {
+        return costHandlerRegistry.handlerFor(cost).candidates(context, cost, 0).permanentIds().stream()
+                .map(permanentId -> gameQueryService.findPermanentById(context.gameData(), permanentId))
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     /**
