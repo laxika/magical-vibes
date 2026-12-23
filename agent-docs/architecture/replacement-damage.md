@@ -76,6 +76,11 @@ Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, 
 Owner: `CombatDamageService` (`processCollectedCombatDamage`).
 Why: a step's combat damage is dealt at once; a myriad copy may damage another opponent.
 
+### A prevention that also does something else applies to unpreventable damage (CR 615.12)
+"Prevent that damage and [put that many counters]" acts on all the damage and prevents only the preventable part: give its rule the `WHOLE_INCLUDING_UNPREVENTABLE` scope (a creature step: `PermanentDamagePreventions.STEPS_INCLUDING_UNPREVENTABLE`) and read `DamageEvent.preventableAmount()`. "For each 1 damage prevented this way" is a plain prevention.
+Owner: `DamageCandidateSource` (`wholeView`), `DamagePreventionService` (`buildCreatureDamageSteps`).
+Why: one combat event can mix both kinds of damage.
+
 ### Redirected damage runs through the new recipient's pool (CR 614.9)
 Source-side and global effects already applied, and every redirection effect that already moved the damage, stay spent (CR 614.5); the new recipient's own effects still apply. A fought or bitten permanent's damage sent to a player is dealt through that permanent's own entry (CR 120.1).
 Owner: `RedirectedDamageRules` (`staysSpent`), `DamageEvent` (`redirectedTo`, `dealtThrough`).

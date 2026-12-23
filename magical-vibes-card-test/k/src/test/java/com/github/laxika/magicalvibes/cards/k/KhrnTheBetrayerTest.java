@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import java.util.Map;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -154,5 +158,28 @@ class KhrnTheBetrayerTest extends BaseCardTest {
         assertThat(kharn.getMarkedDamage()).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+    }
+
+    @Test
+    @CardUsed({Excruciator.class})
+    @DisplayName("Preventable and unpreventable combat damage together make an opponent gain control of Khârn once")
+    void mixedCombatDamageTransfersKharnOnce() {
+        Permanent attacker = addCreatureReady(player1, new KhrnTheBetrayer());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 12);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent excruciator = addCreatureReady(player2, new Excruciator());
+
+        declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, attackerIndex), new BlockerAssignment(1, attackerIndex)));
+        resolveCombat();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCombatDamageAssigned(player1, attackerIndex,
+                    Map.of(bears.getId(), 2, excruciator.getId(), 15));
+        }
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(attacker);
+        assertThat(attacker.getMarkedDamage()).isEqualTo(7);
     }
 }

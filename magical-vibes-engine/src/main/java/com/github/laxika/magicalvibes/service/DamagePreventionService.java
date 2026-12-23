@@ -117,7 +117,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -569,9 +568,8 @@ public class DamagePreventionService {
 
     /**
      * The replacement and prevention effects that can apply to damage dealt to a permanent; the CR 616.1 ordering
-     * offers each one that applies to the permanent's controller as an option. Counter and destruction replacements
-     * are listed first and apply even to damage that can't be prevented; every step after "can't be prevented" is a
-     * prevention effect.
+     * offers each one that applies to the permanent's controller as an option. A replacement applies even to damage
+     * that can't be prevented, and so does a prevention whose other instructions don't depend on the damage prevented.
      */
     public List<CreatureDamageStep> creatureDamageSteps() {
         List<CreatureDamageStep> steps = creatureDamageSteps;
@@ -611,59 +609,58 @@ public class DamagePreventionService {
     }
 
     /**
-     * The step for {@link PreventDamageAndAddPlusCountersEffect}s of one counter type, the creature's own or an attached
-     * Equipment's: it puts that many counters on the creature and stops the damage. A replacement ("instead") applies
-     * to damage that can't be prevented too; "prevent that damage and put that many" still puts the counters on damage
-     * that can't be prevented but deals it (CR 615.12); "for each 1 damage prevented this way" doesn't apply to it.
+     * The steps for {@link PreventDamageAndAddPlusCountersEffect}s of one counter type, the creature's own or an
+     * attached Equipment's, one per kind: each puts that many counters on the creature and stops the damage. A
+     * replacement ("instead") applies to damage that can't be prevented too; "prevent that damage and put that many"
+     * still puts the counters for damage that can't be prevented but deals it (CR 615.12); "for each 1 damage prevented
+     * this way" doesn't apply to it.
      */
-    private CreatureDamageStep damageToCountersStep(String family, String label, CounterType counterType) {
-        return step(family, label, ReplacementOption.Kind.REPLACEMENT, false,
-                (gd, c, damage) -> damage > 0 && damageToCountersKind(gd, c, counterType) != null,
-                (gd, c, damage) -> {
-                    PreventDamageAndAddPlusCountersEffect.Kind kind = damageToCountersKind(gd, c, counterType);
-                    if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-                        putPlusOneCountersFor(gd, c.permanent(), damage);
-                    } else {
-                        putMinusOneCountersForDamage(gd, c.permanent(), damage);
-                    }
-                    return kind == PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_AND_PUT
-                            && !preventable(gd, c) ? damage : 0;
-                });
+    private List<CreatureDamageStep> damageToCountersSteps(String counters, String text, CounterType counterType) {
+        return List.of(
+                step("DamageTo" + counters, "Put " + text + " counters on it instead",
+                        ReplacementOption.Kind.REPLACEMENT, false,
+                        (gd, c, damage) -> damage > 0 && turnsDamageToCounters(gd, c.permanent(), counterType,
+                                PreventDamageAndAddPlusCountersEffect.Kind.REPLACE),
+                        (gd, c, damage) -> {
+                            putCountersForDamage(gd, c.permanent(), counterType, damage);
+                            return 0;
+                        }),
+                step("PreventTo" + counters, "Prevent the damage and put that many " + text + " counters on it",
+                        ReplacementOption.Kind.PREVENTION, false,
+                        (gd, c, damage) -> damage > 0 && turnsDamageToCounters(gd, c.permanent(), counterType,
+                                PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_AND_PUT),
+                        (gd, c, damage) -> {
+                            putCountersForDamage(gd, c.permanent(), counterType, damage);
+                            return preventable(gd, c) ? 0 : damage;
+                        }),
+                step("PreventedTo" + counters, "Prevent the damage and put a " + text
+                                + " counter on it for each 1 prevented",
+                        ReplacementOption.Kind.PREVENTION, false,
+                        (gd, c, damage) -> damage > 0 && preventable(gd, c)
+                                && turnsDamageToCounters(gd, c.permanent(), counterType,
+                                PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_PUT_PER_PREVENTED),
+                        (gd, c, damage) -> {
+                            putCountersForDamage(gd, c.permanent(), counterType, damage);
+                            return 0;
+                        }));
     }
 
-    /**
-     * Which damage-to-counters effect of {@code counterType} applies to this damage: a replacement first, then a
-     * prevention that puts counters anyway, then one counting only prevented damage, which needs preventable damage.
-     */
-    private PreventDamageAndAddPlusCountersEffect.Kind damageToCountersKind(GameData gameData,
-                                                                           CreatureDamageStep.Context context,
-                                                                           CounterType counterType) {
-        Permanent permanent = context.permanent();
-        Set<PreventDamageAndAddPlusCountersEffect.Kind> kinds = EnumSet.noneOf(PreventDamageAndAddPlusCountersEffect.Kind.class);
-        if (!permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof PreventDamageAndAddPlusCountersEffect counters
-                        && counters.counterType() == counterType) {
-                    kinds.add(counters.kind());
-                }
-            }
+    private void putCountersForDamage(GameData gameData, Permanent permanent, CounterType counterType, int damage) {
+        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
+            putPlusOneCountersFor(gameData, permanent, damage);
+        } else {
+            putMinusOneCountersForDamage(gameData, permanent, damage);
         }
-        for (PreventDamageAndAddPlusCountersEffect.Kind kind : PreventDamageAndAddPlusCountersEffect.Kind.values()) {
-            if (gameQueryService.hasAuraWithEffect(gameData, permanent,
-                    effect -> effect instanceof PreventDamageAndAddPlusCountersEffect counters
-                            && counters.counterType() == counterType && counters.kind() == kind)) {
-                kinds.add(kind);
-            }
-        }
-        if (kinds.contains(PreventDamageAndAddPlusCountersEffect.Kind.REPLACE)) {
-            return PreventDamageAndAddPlusCountersEffect.Kind.REPLACE;
-        }
-        if (kinds.contains(PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_AND_PUT)) {
-            return PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_AND_PUT;
-        }
-        return kinds.contains(PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_PUT_PER_PREVENTED)
-                && preventable(gameData, context)
-                ? PreventDamageAndAddPlusCountersEffect.Kind.PREVENT_PUT_PER_PREVENTED : null;
+    }
+
+    /** Whether {@code permanent} or an attachment turns damage to it into {@code counterType} counters this way. */
+    private boolean turnsDamageToCounters(GameData gameData, Permanent permanent, CounterType counterType,
+                                          PreventDamageAndAddPlusCountersEffect.Kind kind) {
+        Predicate<CardEffect> matches = effect -> effect instanceof PreventDamageAndAddPlusCountersEffect counters
+                && counters.counterType() == counterType && counters.kind() == kind;
+        return !permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)
+                && permanent.getCard().getStaticEffects().stream().anyMatch(matches)
+                || gameQueryService.hasAuraWithEffect(gameData, permanent, matches);
     }
 
     private void putMinusOneCountersForDamage(GameData gameData, Permanent permanent, int damage) {
@@ -696,28 +693,26 @@ public class DamagePreventionService {
                 (gd, c, damage) -> damage > 0 && gameQueryService.isCreature(gd, c.permanent())
                         && applyControlledCreaturesDamageReduction(gd, c.permanent(), damage) < damage,
                 (gd, c, damage) -> applyControlledCreaturesDamageReduction(gd, c.permanent(), damage)));
-        steps.add(damageToCountersStep("DamageToPlusOneCounters", "Put +1/+1 counters on it instead",
-                CounterType.PLUS_ONE_PLUS_ONE));
-        steps.add(damageToCountersStep("DamageToMinusOneCounters", "Put -1/-1 counters on it instead",
-                CounterType.MINUS_ONE_MINUS_ONE));
+        steps.addAll(damageToCountersSteps("PlusOneCounters", "+1/+1", CounterType.PLUS_ONE_PLUS_ONE));
+        steps.addAll(damageToCountersSteps("MinusOneCounters", "-1/-1", CounterType.MINUS_ONE_MINUS_ONE));
         steps.add(step("CombatDamageToPlusOneCounter", "Put a +1/+1 counter on it instead", replacement, false,
                 (gd, c, damage) -> damage > 0 && c.combatDamage()
                         && hasActiveCombatDamageToSelfAndAddPlusOneCounterEffect(gd, c.permanent(), c.damageSource()),
                 (gd, c, damage) -> applyCombatDamageToSelfAndAddPlusOneCounter(gd, c.permanent(), c.damageSource(), damage)));
-        steps.add(step("PlusOneCounterShieldUnpreventable", "Put +1/+1 counters on it equal to the damage (can't be prevented)", replacement, false,
-                (gd, c, damage) -> damage > 0 && !preventable(gd, c)
-                        && gd.hasPreventionOnPermanent(c.permanent().getId(),
+        steps.add(step("ThatManyCountersShield", "Prevent the damage and put that many +1/+1 counters on it", prevention,
+                false,
+                (gd, c, damage) -> damage > 0 && gd.hasPreventionOnPermanent(c.permanent().getId(),
                         PreventionScope.ALL_TO_TARGET_CREATURES_REPLACED_BY_PLUS_ONE_PLUS_ONE_COUNTERS),
                 (gd, c, damage) -> {
                     putShieldPlusOneCounters(gd, c.permanent(), damage);
-                    return damage;
+                    return preventable(gd, c) ? 0 : damage;
                 }));
         steps.add(step("ShieldCounter", "Remove a shield counter to prevent the damage", prevention, false,
                 (gd, c, damage) -> damage > 0 && c.permanent().getCounterCount(CounterType.SHIELD) > 0,
                 (gd, c, damage) -> {
-                    boolean unpreventable = isDamageUnpreventable(gd, c);
+                    boolean preventable = preventable(gd, c);
                     consumeShieldCounter(gd, c.permanent());
-                    return unpreventable ? damage : 0;
+                    return preventable ? 0 : damage;
                 }));
         steps.add(preventAll("ProtectedUntilNextTurn", "Prevent all damage to it until your next turn",
                 (gd, c, damage) -> gameQueryService.isDamagePreventable(gd, c.combatDamage())
@@ -768,26 +763,24 @@ public class DamagePreventionService {
                         .applyDamageToPermanentByRemovingCountersOrSacrificing(gd, c.permanent(), damage) ? 0 : damage,
                 (gd, c, damage) -> damagePreventionReplacementSupport.sacrificesForDamage(
                         gd, c.permanent(), damage) ? DepartureIntent.sacrifice(c.permanent().getId()) : null));
-        steps.add(new CreatureDamageStep("RemovePlusOneCounters", "Remove +1/+1 counters from it instead",
-                replacement, false,
-                (gd, c, damage) -> {
-                    var effect = preventRemovePlusOneCountersEffect(gd, c.permanent());
-                    boolean hasCounter = c.permanent().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0;
-                    return damage > 0 && effect != null && (!effect.requiresCounter() || hasCounter)
-                            && (!effect.preventOnlyIfCounterAvailable() || hasCounter);
-                },
+        steps.add(step("RemovePlusOneCounters", "Remove +1/+1 counters from it instead", replacement, false,
+                (gd, c, damage) -> removesPlusOneCountersForDamage(gd, c.permanent(), damage, false),
                 this::removePlusOneCountersForDamage));
-        steps.add(step("SelfDamageControlChangeUnpreventable",
-                "Have an opponent gain control of it (the damage can't be prevented)", prevention, false,
-                (gd, c, damage) -> damage > 0 && !preventable(gd, c)
-                        && hasControlChangeOnPrevention(gd, c.permanent())
+        steps.add(step("PreventAndRemovePlusOneCounters", "Prevent the damage and remove +1/+1 counters from it",
+                prevention, false,
+                (gd, c, damage) -> removesPlusOneCountersForDamage(gd, c.permanent(), damage, true),
+                this::removePlusOneCountersForDamage));
+        steps.add(step("SelfDamageControlChange", "Prevent the damage and have an opponent gain control of it",
+                prevention, false,
+                (gd, c, damage) -> damage > 0 && hasControlChangeOnPrevention(gd, c.permanent())
                         && selfDamagePrevented(gd, c.permanent(), damage) > 0,
                 (gd, c, damage) -> {
+                    int prevented = preventable(gd, c) ? selfDamagePrevented(gd, c.permanent(), damage) : 0;
                     makeOpponentGainControl(gd, c.permanent());
-                    return damage;
+                    return damage - Math.min(damage, prevented);
                 }));
         steps.add(step("SelfDamagePrevention", "Prevent damage to it", prevention, false,
-                (gd, c, damage) -> preventable(gd, c)
+                (gd, c, damage) -> preventable(gd, c) && !hasControlChangeOnPrevention(gd, c.permanent())
                         && applySelfDamagePreventionAmount(gd, c.permanent(), damage) > 0,
                 (gd, c, damage) -> applySelfDamagePreventionShield(gd, c.permanent(), damage)));
         steps.add(step("ControllerAndCreaturesPerSource", "Prevent some of the damage from this source", prevention,
@@ -845,24 +838,22 @@ public class DamagePreventionService {
                 (gd, c, damage) -> applyHalfDamagePrevention(gd, controllerOf(gd, c.permanent()), damage)));
         steps.add(step("OtherCreatureToCounters", "Prevent the damage and put +1/+1 counters on it", prevention, false,
                 (gd, c, damage) -> preventable(gd, c)
-                        && hasOtherCreatureDamagePreventionSource(gd, c.permanent(), c.combatDamage()),
+                        && hasOtherCreatureDamagePreventionSource(gd, c.permanent(), c.combatDamage(), false),
                 (gd, c, damage) -> {
                     putPlusOneCountersFor(gd, c.permanent(), damage);
                     return 0;
                 }));
-        steps.add(step("OtherCreatureToCountersUnpreventable", "Put +1/+1 counters on it (damage can't be prevented)",
-                replacement, false,
-                (gd, c, damage) -> damage > 0 && !preventable(gd, c)
+        steps.add(step("ThatManyCounters", "Prevent the damage and put that many +1/+1 counters on it", prevention, false,
+                (gd, c, damage) -> damage > 0
                         && hasOtherCreatureDamagePreventionSource(gd, c.permanent(), c.combatDamage(), true),
                 (gd, c, damage) -> {
                     putPlusOneCountersFor(gd, c.permanent(), damage);
-                    return damage;
+                    return preventable(gd, c) ? 0 : damage;
                 }));
         steps.add(step("PlusOneCounterShield", "Prevent the damage and put +1/+1 counters on it", prevention, false,
                 (gd, c, damage) -> preventable(gd,
                         c) && gd.hasPreventionOnPermanent(c.permanent().getId(),
-                        PreventionScope.ALL_TO_TARGET_CREATURES_AND_ADD_PLUS_ONE_PLUS_ONE_COUNTERS,
-                        PreventionScope.ALL_TO_TARGET_CREATURES_REPLACED_BY_PLUS_ONE_PLUS_ONE_COUNTERS),
+                        PreventionScope.ALL_TO_TARGET_CREATURES_AND_ADD_PLUS_ONE_PLUS_ONE_COUNTERS),
                 (gd, c, damage) -> {
                     putShieldPlusOneCounters(gd, c.permanent(), damage);
                     return 0;
@@ -925,6 +916,16 @@ public class DamagePreventionService {
                 .findFirst().orElse(null);
     }
 
+    /** Whether {@code permanent} loses +1/+1 counters for damage to it, preventing that damage or replacing it. */
+    private boolean removesPlusOneCountersForDamage(GameData gameData, Permanent permanent, int damage,
+                                                    boolean preventing) {
+        var effect = preventRemovePlusOneCountersEffect(gameData, permanent);
+        boolean hasCounter = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0;
+        return damage > 0 && effect != null && effect.preventsDamage() == preventing
+                && (!effect.requiresCounter() || hasCounter)
+                && (!effect.preventOnlyIfCounterAvailable() || hasCounter);
+    }
+
     /**
      * Protean Hydra / Unbreathing Horde / Rock Hydra / Ugin's Conjurant / Magma Pummeler: removes
      * +1/+1 counters for the damage. Counters are removed whether or not damage can be prevented;
@@ -949,7 +950,7 @@ public class DamagePreventionService {
             }
         }
         int amount = effect.preventOnlyIfCounterAvailable() ? countersToRemove : damage;
-        boolean preventable = gameQueryService.isDamagePreventable(gameData, context.combatDamage());
+        boolean preventable = preventable(gameData, context);
         CreateTokenEffect tokenTemplate = effect.tokenTemplate();
         if (tokenTemplate != null) {
             UUID controllerId = controllerOf(gameData, permanent);
@@ -1296,22 +1297,13 @@ public class DamagePreventionService {
     }
 
     /**
-     * Vigor-style protection: returns true when the given creature's controller controls some other
-     * permanent (i.e. not the creature itself — "another creature you control") carrying
-     * {@link PreventDamageToOtherCreaturesAndAddPlusCountersEffect}. Such damage is fully prevented and
-     * replaced with +1/+1 counters by the caller.
+     * Whether a +1/+1-counter prevention source applies to {@code creature}: one that puts that many counters whether
+     * or not the damage can be prevented when {@code countersForUnpreventable}, otherwise one that puts them for each 1
+     * damage prevented.
      */
     private boolean hasOtherCreatureDamagePreventionSource(GameData gameData, Permanent creature,
-                                                            boolean isCombatDamage) {
-        return hasOtherCreatureDamagePreventionSource(gameData, creature, isCombatDamage, false);
-    }
-
-    /**
-     * Whether a +1/+1-counter prevention source applies to {@code creature}; with
-     * {@code unpreventableOnly} only sources that still add counters for unpreventable damage count.
-     */
-    private boolean hasOtherCreatureDamagePreventionSource(GameData gameData, Permanent creature,
-                                                            boolean isCombatDamage, boolean unpreventableOnly) {
+                                                            boolean isCombatDamage,
+                                                            boolean countersForUnpreventable) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         if (controllerId == null) return false;
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
@@ -1321,7 +1313,7 @@ public class DamagePreventionService {
                         .filter(PreventDamageToOtherCreaturesAndAddPlusCountersEffect.class::isInstance)
                         .map(PreventDamageToOtherCreaturesAndAddPlusCountersEffect.class::cast)
                         .anyMatch(effect -> (!isCombatDamage || !effect.noncombatOnly())
-                                && (!unpreventableOnly || effect.countersForUnpreventableDamage())
+                                && effect.countersForUnpreventableDamage() == countersForUnpreventable
                                 && (effect.sourceOnly()
                                 ? source.getId().equals(creature.getId())
                                 : effect.includeSource() || !source.getId().equals(creature.getId()))));

@@ -42,6 +42,11 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
             "SelfDamagePrevention", "ControlledCreaturesReduction", "HalfDamage",
             "ControlledCreatureDamageLimit", "ChosenSourceControlledPermanentRedirectShield");
 
+    /** Preventions whose other instructions also apply to the damage that can't be prevented (CR 615.12). */
+    private static final Set<String> STEPS_INCLUDING_UNPREVENTABLE = Set.of("PreventToPlusOneCounters",
+            "PreventToMinusOneCounters", "ThatManyCounters", "ThatManyCountersShield", "ShieldCounter",
+            "PreventAndRemovePlusOneCounters", "SelfDamageControlChange");
+
     PermanentDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
                                DamagePreventionService prevention, ObjectProvider<DamageSupport> damageSupport,
                                ObjectProvider<CombatDamageService> combatDamageService) {
@@ -308,7 +313,10 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                     return new ApplyResult.Applied<>(ctx.event().withAmount(
                             step.apply().apply(ctx.gameData(), stepContext(ctx), ctx.amount())));
                 });
-        return PER_SOURCE_STEPS.contains(step.family()) ? rule : rule.whole();
+        if (PER_SOURCE_STEPS.contains(step.family())) {
+            return rule;
+        }
+        return STEPS_INCLUDING_UNPREVENTABLE.contains(step.family()) ? rule.wholeIncludingUnpreventable() : rule.whole();
     }
 
     private static CreatureDamageStep.Context stepContext(PermanentDamageContext ctx) {

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import java.util.Map;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.v.VampireHexmage;
@@ -317,5 +320,28 @@ class ProteanHydraTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(p -> p.getCard().getName().equals("Protean Hydra"))
                 .findFirst().orElse(null);
+    }
+
+    @Test
+    @CardUsed({Excruciator.class})
+    @DisplayName("Simultaneous unpreventable combat damage is dealt and still removes that many counters")
+    void removesCountersForUnpreventablePartOfCombatDamage() {
+        Permanent attacker = addCreatureReady(player1, new ProteanHydra());
+        attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 20);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent excruciator = addCreatureReady(player2, new Excruciator());
+
+        declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, attackerIndex), new BlockerAssignment(1, attackerIndex)));
+        resolveCombat();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCombatDamageAssigned(player1, attackerIndex,
+                    Map.of(bears.getId(), 2, excruciator.getId(), 18));
+        }
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(11);
+        assertThat(attacker.getMarkedDamage()).isEqualTo(7);
     }
 }

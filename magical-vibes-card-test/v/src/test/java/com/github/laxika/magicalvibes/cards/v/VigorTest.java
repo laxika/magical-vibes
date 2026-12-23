@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.AncientBrontodon;
+import java.util.Map;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 
@@ -230,5 +234,28 @@ class VigorTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Vigor");
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AncientBrontodon.class, Excruciator.class})
+    @DisplayName("Simultaneous unpreventable combat damage is dealt and adds no counters")
+    void addsCountersOnlyForThePreventablePartOfCombatDamage() {
+        harness.addToBattlefield(player1, new Vigor());
+        Permanent attacker = addCreatureReady(player1, new AncientBrontodon());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent excruciator = addCreatureReady(player2, new Excruciator());
+
+        declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, attackerIndex), new BlockerAssignment(1, attackerIndex)));
+        resolveCombat();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCombatDamageAssigned(player1, attackerIndex,
+                    Map.of(bears.getId(), 2, excruciator.getId(), 7));
+        }
+
+        assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(attacker.getMarkedDamage()).isEqualTo(7);
     }
 }

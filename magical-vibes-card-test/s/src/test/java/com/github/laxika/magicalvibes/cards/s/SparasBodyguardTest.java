@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AncientBrontodon;
+import java.util.Map;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.e.Excruciator;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DapperShieldmate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -104,5 +108,28 @@ class SparasBodyguardTest extends BaseCardTest {
 
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Grizzly Bears"));
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().contains("perpetually gains"));
+    }
+
+    @Test
+    @CardUsed({AncientBrontodon.class, Excruciator.class, GrizzlyBears.class})
+    @DisplayName("A shield counter prevents only the preventable part of simultaneous combat damage")
+    void shieldCounterPreventsOnlyPreventablePartOfCombatDamage() {
+        Permanent attacker = addCreatureReady(player1, new AncientBrontodon());
+        attacker.setCounterCount(CounterType.SHIELD, 1);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent excruciator = addCreatureReady(player2, new Excruciator());
+
+        declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
+        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, attackerIndex), new BlockerAssignment(1, attackerIndex)));
+        resolveCombat();
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handleCombatDamageAssigned(player1, attackerIndex,
+                    Map.of(bears.getId(), 2, excruciator.getId(), 7));
+        }
+
+        assertThat(attacker.getCounterCount(CounterType.SHIELD)).isZero();
+        assertThat(attacker.getMarkedDamage()).isEqualTo(7);
     }
 }
