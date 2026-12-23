@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.cards.c.CreepingMold;
 import com.github.laxika.magicalvibes.cards.e.EbonyCharm;
 import com.github.laxika.magicalvibes.cards.e.EmeraldCharm;
@@ -344,5 +345,25 @@ class NecromancyTest extends BaseCardTest {
         harness.castFromHand(player1, new Necromancy(), "{2}{B}");
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+    }
+
+    @Test
+    @CardUsed(SongOfTheDryads.class)
+    @DisplayName("Necromancy is put into the graveyard and the permanent is sacrificed when it stops being a creature")
+    void fallsOffWhenEnchantedPermanentStopsBeingACreature() {
+        Python python = new Python();
+        harness.setGraveyard(player1, List.of(python));
+        castAndChooseReanimate(python);
+        Permanent creature = findPermanent(player1, "Python");
+
+        harness.setHand(player1, List.of(new SongOfTheDryads()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castEnchantment(player1, 0, creature.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Necromancy");
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player1, "Python");
+        harness.assertInGraveyard(player1, "Python");
     }
 }

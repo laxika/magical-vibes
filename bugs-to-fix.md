@@ -3556,30 +3556,6 @@ defect was confirmed by reading the code.
 
 ---
 
-## 317. Animate Dead and Dance of the Dead stay attached to a permanent that is no longer a creature
-
-**Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
-
-Once its enters ability has resolved, Animate Dead (5ED 140) has "enchant creature put onto the battlefield with this
-Aura." If the enchanted permanent stops being a creature, for example because Song of the Dryads makes it a Forest land,
-it is an illegal object for that enchant ability. CR 303.4c and CR 704.5m then put the Aura into its owner's graveyard,
-and its delayed ability has the permanent's controller sacrifice it.
-
-Instead nothing happens. AuraAttachmentService.illegalAttachmentReason checks an Aura's enchant restriction only through
-the target filter its card declares. The AnimateDead and DanceOfTheDead constructors declare no target group, because
-the spell targets a graveyard card through ReturnCardFromGraveyardEffect, so getDeclaredTargetFilter returns null and
-the method reports the attachment as legal. canEnchant in the same class does treat a missing filter as "enchant
-creature", so the two methods disagree.
-
-The likely fix is for illegalAttachmentReason to require a creature host when the Aura has
-LinkedChoice.PUT_ONTO_BATTLEFIELD set by its enters ability, and to require that host to be the linked permanent, as
-canEnchant already does.
-
-The failing test is AnimateDeadTest, "Animate Dead is put into the graveyard and the permanent is sacrificed when it
-stops being a creature".
-
----
-
 ## 319. Animate Dead's and Dance of the Dead's sacrifice ability is a printed ability instead of a delayed one, so it is lost with the Aura's abilities and triggers before it should exist
 
 **Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).

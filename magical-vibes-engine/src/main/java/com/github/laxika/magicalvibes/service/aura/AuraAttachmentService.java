@@ -719,6 +719,13 @@ public class AuraAttachmentService {
         if (gameQueryService.cantBeEnchantedByOtherAurasRemovingExisting(gameData, host, attachment.getCard().getId())) {
             return GameText.plain("enchanted permanent can't be enchanted by other Auras");
         }
+        // "Enchant creature put onto the battlefield with this Aura" (Animate Dead, Necromancy).
+        UUID returnedCreatureId = attachment.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD);
+        if (returnedCreatureId != null
+                && (!returnedCreatureId.equals(host.getId()) || !gameQueryService.isCreature(gameData, host))) {
+            return GameText.builder().text("it can no longer enchant ").ref(FaceDownVisibility.ref(gameData, host))
+                    .build();
+        }
         TargetFilter filter = attachment.getCard().getDeclaredTargetFilter();
         if (filter instanceof PermanentPredicateTargetFilter
                 || filter instanceof ControlledPermanentPredicateTargetFilter

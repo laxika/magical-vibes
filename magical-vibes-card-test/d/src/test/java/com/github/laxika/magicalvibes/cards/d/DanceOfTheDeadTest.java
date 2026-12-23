@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.c.CrownOfTheAges;
@@ -238,5 +239,22 @@ class DanceOfTheDeadTest extends BaseCardTest {
         Permanent bears = findPermanent(player1, "Balduvian Bears");
         assertThat(bears).isNotNull();
         return bears;
+    }
+
+    @Test
+    @CardUsed(SongOfTheDryads.class)
+    @DisplayName("Dance of the Dead is put into the graveyard and the permanent is sacrificed when it stops being a creature")
+    void fallsOffWhenEnchantedPermanentStopsBeingACreature() {
+        Permanent creature = reanimateBears();
+
+        harness.setHand(player1, List.of(new SongOfTheDryads()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castEnchantment(player1, 0, creature.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Dance of the Dead");
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player1, "Balduvian Bears");
+        harness.assertInGraveyard(player1, "Balduvian Bears");
     }
 }
