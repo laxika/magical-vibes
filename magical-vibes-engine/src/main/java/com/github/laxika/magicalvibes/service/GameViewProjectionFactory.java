@@ -190,7 +190,8 @@ public class GameViewProjectionFactory {
                     List.of(),
                     getDelayedTriggerPayments(gameData, playerId),
                     playableOpponentHandIndices,
-                    offers.barredAbilityIndices()
+                    offers.barredAbilityIndices(),
+                    offers.abilityXMaximums()
             ));
         }
         return Collections.unmodifiableMap(messages);
@@ -198,8 +199,8 @@ public class GameViewProjectionFactory {
 
     /**
      * What a game state offers its viewer to do, computed for the player they act for ({@link ActingSeat#viewSeat}):
-     * the cards they may play from each zone, the plays they could make with mana they can still produce, and the
-     * activated abilities shown but barred to them.
+     * the cards they may play from each zone, the plays they could make with mana they can still produce, the
+     * activated abilities shown but barred to them and the greatest X they could announce for each.
      */
     private record Offers(
             List<Integer> playableCardIndices,
@@ -208,13 +209,14 @@ public class GameViewProjectionFactory {
             int potentialManaTotal,
             Map<UUID, List<Integer>> potentialPayableAbilityIndices,
             Map<UUID, List<Integer>> barredAbilityIndices,
+            Map<UUID, Map<Integer, Integer>> abilityXMaximums,
             List<Integer> playableGraveyardLandIndices,
             List<CardView> playableExileCards,
             List<Integer> playableFlashbackIndices,
             List<CardView> playableLibraryTopCards) {
 
         /** Nothing to do: what a player another player controls is offered (CR 724.5). */
-        static final Offers NONE = new Offers(List.of(), List.of(), List.of(), 0, Map.of(), Map.of(), List.of(),
+        static final Offers NONE = new Offers(List.of(), List.of(), List.of(), 0, Map.of(), Map.of(), Map.of(), List.of(),
                 List.of(), List.of(), List.of());
     }
 
@@ -228,6 +230,7 @@ public class GameViewProjectionFactory {
                 actionAvailabilityService.getPotentialManaTotal(gameData, seatId),
                 actionAvailabilityService.getPotentialPayableAbilityIndices(gameData, seatId),
                 actionAvailabilityService.getBarredAbilityIndices(gameData, seatId),
+                actionAvailabilityService.getAbilityXMaximums(gameData, seatId),
                 actionAvailabilityService.getPlayableGraveyardLandIndices(gameData, seatId),
                 getPlayableExileCards(gameData, seatId),
                 actionAvailabilityService.getPlayableFlashbackIndices(gameData, seatId),

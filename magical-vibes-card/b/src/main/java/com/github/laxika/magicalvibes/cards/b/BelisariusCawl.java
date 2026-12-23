@@ -58,6 +58,6 @@ public class BelisariusCawl extends Card {
                 "{T}, Tap X untapped creatures you control: Look at the top X cards of your library. "
                         + "You may reveal an artifact card from among them and put it into your hand. "
                         + "Put the rest on the bottom of your library in a random order."
-        ));
+        ).withXValue());
     }
 }

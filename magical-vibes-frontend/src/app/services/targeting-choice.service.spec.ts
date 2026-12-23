@@ -676,3 +676,38 @@ describe('TargetingChoiceService targets of an ability that divides an amount', 
     expect(sent[1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0, targetId: 'a' });
   });
 });
+
+describe('TargetingChoiceService X of a cost that isn\'t mana', () => {
+  const service = (ability: ActivatedAbilityView, game: Partial<Game>, sent: any[], potentialMana = 0) => {
+    const ws = { currentUser: { userId: ME }, send: (m: any) => sent.push(m) } as unknown as WebsocketService;
+    const targeting = new TargetingChoiceService(ws);
+    targeting.init(signal({ ...gameWithPool({}), ...game } as Game), () => [abilitySource('source', [ability])], () => [],
+      () => 0, () => potentialMana, () => ({ source: [0] }));
+    return targeting;
+  };
+
+  it('asks for X, bounded by what the server says the cost allows, before the target', () => {
+    const sent: any[] = [];
+    const targeting = service(abilityView({ manaCost: '{B}', requiresXValue: true, xValueMin: 0, needsTarget: true }),
+      { abilityXMaximums: { source: { 0: 3 } } }, sent, 1);
+
+    targeting.tapPermanent(0);
+
+    expect(targeting.choosingXValue).toBe(true);
+    expect(targeting.xValueMaximum).toBe(3);
+    targeting.xValueInput = 2;
+    targeting.confirmXValue();
+    expect(sent[0].xValue).toBe(2);
+  });
+
+  it('asks for no more than the mana of a cost with {X} allows', () => {
+    const cost = { manaCost: '{X}', requiresXValue: true, xValueMin: 0 };
+    const unbounded = service(abilityView(cost), {}, [], 4);
+    unbounded.tapPermanent(0);
+    expect(unbounded.xValueMaximum).toBe(4);
+
+    const bounded = service(abilityView(cost), { abilityXMaximums: { source: { 0: 2 } } }, [], 4);
+    bounded.tapPermanent(0);
+    expect(bounded.xValueMaximum).toBe(2);
+  });
+});

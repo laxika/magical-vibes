@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.cards.b.BlessedLight;
 import com.github.laxika.magicalvibes.cards.g.GiftOfGrowth;
 import com.github.laxika.magicalvibes.cards.k.KnightOfNewBenalia;
@@ -391,4 +394,23 @@ class AryelKnightOfWindgraceTest extends BaseCardTest {
         return perm;
     }
 
+    @Test
+    @DisplayName("The client is asked for X, up to the untapped Knights that can be tapped beside Aryel")
+    void greatestXIsTheOtherUntappedKnights() {
+        Permanent aryel = addCreatureReady(player1, new AryelKnightOfWindgrace());
+        harness.addToBattlefield(player1, new AryelKnightOfWindgrace());
+        harness.addToBattlefield(player1, new AryelKnightOfWindgrace());
+        harness.addToBattlefieldAndReturn(player1, new AryelKnightOfWindgrace()).tap();
+        harness.addToBattlefield(player2, new AryelKnightOfWindgrace());
+        GameActionAvailabilityService availability =
+                GameTestEngineContext.get().getBean(GameActionAvailabilityService.class);
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, aryel).get(1).isRequiresXValue()).isTrue();
+        assertThat(availability.getAbilityXMaximums(gd, player1.getId()).get(aryel.getId()))
+                .isEqualTo(java.util.Map.of(1, 2));
+        assertThat(availability.getAbilityXMaximums(gd, player2.getId())).doesNotContainKey(aryel.getId());
+        assertThat(GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                .createGameStateMessages(gd, java.util.List.of(), java.util.List.of(player1.getId()))
+                .get(player1.getId()).abilityXMaximums().get(aryel.getId())).isEqualTo(java.util.Map.of(1, 2));
+    }
 }

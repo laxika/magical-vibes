@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -201,5 +204,20 @@ class BlightedNightmareTest extends BaseCardTest {
         assertThat(gd.perpetualCardPowerToughnessModifiers)
                 .containsEntry(bears.getId(), new CardPowerToughnessModifier(1, 1))
                 .doesNotContainKey(laterGiant.getId());
+    }
+
+    @Test
+    @DisplayName("The greatest X the client offers is what the ability allows")
+    void greatestXOffered() {
+        Permanent nightmare = addCreatureReady(player1, new BlightedNightmare());
+        int index = -1;
+        var abilities = gs.getEffectiveActivatedAbilities(gd, nightmare);
+        for (int i = 0; i < abilities.size(); i++) {
+            if (abilities.get(i).isRequiresXValue()) index = i;
+        }
+
+        assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
+                .getAbilityXMaximums(gd, player1.getId()).get(nightmare.getId()))
+                .containsEntry(index, gqs.getEffectiveToughness(gd, nightmare));
     }
 }

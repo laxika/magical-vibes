@@ -37,7 +37,7 @@ public class SecludedStarforge extends Card {
                 null,
                 null,
                 ActivationTimingRestriction.SORCERY_SPEED
-        ));
+        ).withXValue());
 
         addActivatedAbility(new ActivatedAbility(
                 true,

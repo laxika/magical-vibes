@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -127,5 +130,15 @@ class SphinxOfTheRevelationTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("The greatest X the client offers is the energy the player has")
+    void greatestXIsTheEnergy() {
+        Permanent sphinx = addCreatureReady(player1, new SphinxOfTheRevelation());
+        gd.playerEnergyCounters.put(player1.getId(), 5);
+
+        assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
+                .getAbilityXMaximums(gd, player1.getId()).get(sphinx.getId())).containsValue(5);
     }
 }

@@ -101,6 +101,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -194,6 +195,37 @@ public class ActivationCosts {
             if (!paidOutsideHandlers(cost) && costHandlerRegistry.find(cost).isPresent()) {
                 requirePayable(context, ability, cost, xValue, manaAbility);
             }
+        }
+    }
+
+    /**
+     * The greatest X {@code ability}'s costs other than mana could be paid with now, 0 when they can't be paid at all,
+     * or empty when none of them depends on X.
+     */
+    public OptionalInt greatestPayableX(CostContext context, ActivatedAbility ability) {
+        List<CostEffect> costs = costsOf(ability);
+        int unpayable = 1 << 20;
+        if (canPayAll(context, ability, costs, unpayable)) {
+            return OptionalInt.empty();
+        }
+        int payable = 0;
+        while (unpayable - payable > 1) {
+            int middle = (payable + unpayable) / 2;
+            if (canPayAll(context, ability, costs, middle)) {
+                payable = middle;
+            } else {
+                unpayable = middle;
+            }
+        }
+        return OptionalInt.of(payable);
+    }
+
+    private boolean canPayAll(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue) {
+        try {
+            requirePayable(context, ability, costs, xValue);
+            return true;
+        } catch (IllegalStateException cannotPay) {
+            return false;
         }
     }
 

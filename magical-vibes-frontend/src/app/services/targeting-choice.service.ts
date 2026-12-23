@@ -1035,9 +1035,7 @@ export class TargetingChoiceService {
       if (perm.summoningSick && isPermanentCreature(perm)) return false;
     }
     if (ability.requiresXValue) {
-      const available = ability.xValueFromWaterbendCost
-        ? this.availableWaterbendXValue(perm, ability)
-        : this.availableXValue(perm, ability);
+      const available = this.maximumXValue(perm, ability);
       const minimum = ability.xValueMin
         ?? (ability.xValueFromCardsInHandColor ? 0 : 1);
       if (available < minimum) return false;
@@ -1054,6 +1052,24 @@ export class TargetingChoiceService {
     return this.myBattlefieldFn()
       .filter(p => isPermanentCreature(p))
       .reduce((sum, p) => sum + (p.counters?.['PLUS_ONE_PLUS_ONE'] ?? 0), 0);
+  }
+
+  /** The greatest X this player could announce for an ability that asks for one: no more than the server says
+      its costs other than mana allow, and no more than the potential mana when the mana cost has {X}. */
+  private maximumXValue(perm: Permanent, ability: ActivatedAbilityView): number {
+    if (ability.xValueFromWaterbendCost) return this.availableWaterbendXValue(perm, ability);
+    const otherCosts = this.gameSignal()?.abilityXMaximums?.[perm.id]?.[perm.card.activatedAbilities.indexOf(ability)];
+    if (ability.manaCost?.includes('{X}')) {
+      return Math.min(otherCosts ?? Infinity, this.potentialManaForX(ability.manaCost));
+    }
+    return otherCosts ?? this.availableXValue(perm, ability);
+  }
+
+  /** X can be paid MTGO-style by tapping more lands after announcing, so the cap is the potential mana
+      (pool + untapped sources), not just what's floating now. */
+  private potentialManaForX(manaCost: string): number {
+    return Math.max(0,
+      Math.max(this.totalManaFn(), this.potentialTotalManaFn()) - manaSymbolsBesideX(manaCost));
   }
 
   private availableXValue(perm: Permanent, ability: ActivatedAbilityView): number {
@@ -1141,9 +1157,7 @@ export class TargetingChoiceService {
     if (ability.requiresXValue) {
       this.openAbilityX(permanentIndex, abilityIndex, perm,
         ability.xValueFromCardsInHandColor ? 0 : (ability.xValueMin ?? 1),
-        ability.xValueFromWaterbendCost
-          ? this.availableWaterbendXValue(perm, ability)
-          : this.availableXValue(perm, ability));
+        this.maximumXValue(perm, ability));
       return;
     }
 
@@ -1162,10 +1176,8 @@ export class TargetingChoiceService {
     }
 
     if (ability.manaCost?.includes('{X}')) {
-      // X can be paid MTGO-style by tapping more lands after announcing, so the cap is
-      // the potential mana (pool + untapped sources), not just what's floating now.
       this.openAbilityX(permanentIndex, abilityIndex, perm, ability.xValueMin ?? 0,
-        Math.max(0, Math.max(this.totalManaFn(), this.potentialTotalManaFn()) - manaSymbolsBesideX(ability.manaCost)));
+        this.potentialManaForX(ability.manaCost));
       return;
     }
 

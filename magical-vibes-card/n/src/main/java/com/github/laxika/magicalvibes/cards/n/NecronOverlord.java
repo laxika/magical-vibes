@@ -30,6 +30,6 @@ public class NecronOverlord extends Card {
                         new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                         "Target must be an opponent"
                 )
-        ));
+        ).withXValue());
     }
 }

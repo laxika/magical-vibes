@@ -159,6 +159,11 @@ Why: each zone ran its own subset, so locks, limits and timing missed graveyard,
 Owner: `AbilityActivationPipeline.canActivate`, `GameViewProjectionFactory` (exile view).
 Why: the view kept its own sorcery-speed-plus-raw-mana check and offered a suspended card unconditionally, so it offered abilities the activation then refused (locks, taxes, limits, missing targets or sacrifices).
 
+### The board names the greatest X each ability can pay (CR 107.3a, 601.2b via 602.2b)
+`GameStateMessage.abilityXMaximums` maps a permanent's id to its {X} abilities' indices and the greatest X their costs can pay, found by asking the same cost checks the activation does. The client bounds its X input by it.
+Owner: `ActivationCosts.greatestPayableX`, `GameActionAvailabilityService.getAbilityXMaximums`.
+Why: the client guessed the limit from the pool or from the source's +1/+1 counters.
+
 ### Activation limits count the object in its zone (CR 602.5b, 602.5c, 400.7)
 A restriction on an ability's use counts the activations of its object whoever controls it, named by `ActivationUseKey`: a permanent by id, a card elsewhere by card id, zone and its stay there (graveyard, exile and hand keep entry versions; stack, library and command zone are version 0), so a card that left and came back may activate again. Each ability counts under its own use index; an acquired one as acquired from its source. The use is recorded once the activation can no longer be refused.
 Owner: `ActivationUseLedger`, `ActivationLegality.recordUse`.

@@ -51,6 +51,6 @@ public class AryelKnightOfWindgrace extends Card {
                         )),
                         "Target must be a creature with power X or less"
                 )
-        ));
+        ).withXValue());
     }
 }

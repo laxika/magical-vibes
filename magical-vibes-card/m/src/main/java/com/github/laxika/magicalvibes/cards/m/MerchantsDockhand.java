@@ -24,6 +24,6 @@ public class MerchantsDockhand extends Card {
                 ),
                 "{3}{U}, {T}, Tap X untapped artifacts you control: Look at the top X cards of your library. "
                         + "Put one of them into your hand and the rest on the bottom of your library in any order."
-        ));
+        ).withXValue());
     }
 }

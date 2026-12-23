@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service;
 
 
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
@@ -17,6 +20,7 @@ import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.ability.ActivationCosts;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +58,14 @@ public class GameActionAvailabilityService {
     @Autowired
     @Lazy
     private ActivationSources activationSources;
+
+    @Autowired
+    @Lazy
+    private ActivationCosts activationCosts;
+
+    @Autowired
+    @Lazy
+    private AmountEvaluationService amountEvaluationService;
 
     @Autowired
     public GameActionAvailabilityService(GameQueryService gameQueryService,
@@ -427,6 +439,44 @@ public class GameActionAvailabilityService {
      */
     public Map<UUID, List<Integer>> getBarredAbilityIndices(GameData gameData, UUID playerId) {
         return activationLegality.getBarredAbilityIndices(gameData, playerId);
+    }
+
+    /**
+     * For each battlefield permanent, by the index of its abilities, the greatest X {@code playerId} could announce for
+     * an ability whose player chooses its X ({@link ActivatedAbility#isRequiresXValue}): what its costs other than mana
+     * can be paid with now ("Tap X untapped Knights you control") and no more than the ability allows. An ability
+     * neither of these bounds is left out, and so is one {@code playerId} is never offered.
+     */
+    public Map<UUID, Map<Integer, Integer>> getAbilityXMaximums(GameData gameData, UUID playerId) {
+        Map<UUID, Map<Integer, Integer>> maximums = new HashMap<>();
+        Player player = new Player(playerId, gameData.playerIdToName.get(playerId));
+        gameData.playerBattlefields.forEach((controllerId, battlefield) -> {
+            for (Permanent permanent : List.copyOf(battlefield)) {
+                List<ActivatedAbility> abilities = activationSources.battlefieldAbilities(gameData, permanent);
+                Map<Integer, Integer> byIndex = new HashMap<>();
+                for (int i = 0; i < abilities.size(); i++) {
+                    ActivatedAbility ability = abilities.get(i);
+                    if (!ability.isRequiresXValue()
+                            || !controllerId.equals(playerId) && !ability.isActivatableByAnyPlayer()) {
+                        continue;
+                    }
+                    OptionalInt payable = activationCosts.greatestPayableX(CostContext.activation(gameData, player,
+                            permanent.getCard(), permanent.getId()), ability);
+                    int maximum = payable.orElse(Integer.MAX_VALUE);
+                    if (ability.getMaximumXValue() != null) {
+                        maximum = Math.min(maximum, Math.max(0, amountEvaluationService.evaluate(gameData,
+                                ability.getMaximumXValue(), new AmountContext(playerId, permanent, null, 0, 0))));
+                    }
+                    if (maximum != Integer.MAX_VALUE) {
+                        byIndex.put(i, maximum);
+                    }
+                }
+                if (!byIndex.isEmpty()) {
+                    maximums.put(permanent.getId(), Map.copyOf(byIndex));
+                }
+            }
+        });
+        return maximums;
     }
 
     private String effectiveAbilityManaCost(GameData gameData, Permanent source, ActivatedAbility ability) {

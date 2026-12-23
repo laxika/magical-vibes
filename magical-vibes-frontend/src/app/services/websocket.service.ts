@@ -629,6 +629,9 @@ export interface Game {
   /** Per permanent ID, indices of offered abilities this player may not activate because of who
       may activate them (Soul Ransom to its controller, an owner-only ability to a non-owner). */
   barredAbilityIndices?: Record<string, number[]>;
+  /** Per permanent ID and ability index, the greatest X this player could announce, for abilities whose
+      costs other than mana or whose text bound the X they choose ("Tap X untapped Knights you control"). */
+  abilityXMaximums?: Record<string, Record<string, number>>;
   monarchPlayerId: string | null;
   id: string;
   gameName: string;
@@ -765,6 +768,9 @@ export interface GameStateNotification {
   /** Per permanent ID, indices of offered abilities this player may not activate because of who
       may activate them (Soul Ransom to its controller, an owner-only ability to a non-owner). */
   barredAbilityIndices?: Record<string, number[]>;
+  /** Per permanent ID and ability index, the greatest X this player could announce, for abilities whose
+      costs other than mana or whose text bound the X they choose ("Tap X untapped Knights you control"). */
+  abilityXMaximums?: Record<string, Record<string, number>>;
   monarchPlayerId: string | null;
   type: MessageType;
   status: GameStatus;

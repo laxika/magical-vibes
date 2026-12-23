@@ -38,7 +38,7 @@ public class HazelOfTheRootbloom extends Card {
                                 new XValue(), ManaSpendRestriction.NONE, null, false, true)
                 ),
                 "{T}, Pay 2 life, Tap X untapped tokens you control: Add X mana in any combination of colors."
-        ));
+        ).withXValue());
 
         PermanentIsTokenPredicate token = new PermanentIsTokenPredicate();
         PermanentHasSubtypePredicate squirrel = new PermanentHasSubtypePredicate(CardSubtype.SQUIRREL);
