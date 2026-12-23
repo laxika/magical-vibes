@@ -18375,3 +18375,37 @@ declared blocks. Effects that swap blocks must not add the same pair twice.
 The failing test is BatteringRamTest, "An effect that makes a Wall block another member of Battering Ram's band also
 makes it block the Ram". It has not been run yet; the defect was found by reading the code. The entering-blocking and
 blocked-without-a-blocker cases have no test yet.
+
+---
+
+## 672. A "for each player, exile up to one target permanent that player controls" Saga chapter exiles nothing when one of its targets changes controller, and still exiles a lone target that did
+
+**Found:** 2026-12-23, card review of CMM 719 (Battle at the Helvault).
+
+Battle at the Helvault (CMM 719) says "For each player, exile up to one target non-Saga, nonland permanent that player
+controls until this Saga leaves the battlefield." Each target is tied to the player who controlled it when it was
+chosen. The official ruling for Decoy Gambit, which uses the same kind of wording, says that a targeted creature that
+changes controller is no longer a legal target. Under CR 608.2b an illegal target isn't affected, but the ability still
+resolves for its other targets. If the Saga's controller targets their own creature and an opponent's creature and then
+takes control of the second one with Ray of Command, the first must be exiled and the second must stay. If the
+opponent's creature was the only target, nothing is exiled.
+
+The engine gets both cases wrong. TargetLegalityService.isTargetIllegalOnResolutionInScope first compares the current
+controllers of all targets when the card has MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER. If two targets now have
+the same controller it returns true for the whole entry, so the chapter doesn't resolve and the target that is still
+legal isn't exiled. With a single target that comparison finds no duplicate. The later check against
+StackEntry.getTargetControllersAtCast has nothing to compare, so the creature that changed controller is exiled anyway.
+That map is filled only by SpellCastingService for cards with targetControllersFixedAtCast, which only Decoy Gambit
+sets, and by CastStepMultiChoiceContinuation. TriggeredAbilityQueueService.processNextSagaChapterMultiTarget never fills
+it when it finishes a chapter ability.
+
+The likely fix is to record each chosen permanent's controller in getTargetControllersAtCast when a chapter ability with
+this wording is finished, and to set the card's targetControllersFixedAtCast flag. The early duplicate-controller check
+must then be skipped for entries whose target controllers are fixed, so that only the moved target is marked illegal.
+Decoy Gambit itself goes through the same early check. The other cards with the constraint should be sorted by wording:
+"for each player" or "for each opponent" needs the fixed controllers, while "controlled by different players", such as
+Run Away Together, should keep the current comparison.
+
+The failing tests are in BattleAtTheHelvaultTest: "A target that changed controller isn't exiled, but the other player's
+target still is" and "A single target that changed controller before resolution isn't exiled". They were not run during
+the review; the defect was confirmed by reading the code.
