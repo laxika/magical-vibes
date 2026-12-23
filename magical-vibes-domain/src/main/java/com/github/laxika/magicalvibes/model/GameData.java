@@ -88,6 +88,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -8535,6 +8536,20 @@ public class GameData {
             if (battlefield == null) continue;
             action.accept(playerId, battlefield);
         }
+    }
+
+    /**
+     * How often the permanent {@code permanentId} has transformed or converted so far
+     * ({@link Permanent#getTransformationSequence()}), or {@code null} when there is none on the battlefield.
+     */
+    public Integer transformationsOf(UUID permanentId) {
+        AtomicReference<Integer> transformations = new AtomicReference<>();
+        forEachPermanent((playerId, permanent) -> {
+            if (permanent.getId().equals(permanentId)) {
+                transformations.set(permanent.getTransformationSequence());
+            }
+        });
+        return transformations.get();
     }
 
     /**

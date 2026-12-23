@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
+import com.github.laxika.magicalvibes.cards.m.Moonmist;
 import com.github.laxika.magicalvibes.cards.w.WitchbaneOrb;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -91,6 +93,29 @@ class SlicerHiredMuscleTest extends BaseCardTest {
 
         assertThat(slicer.isTransformed()).isFalse();
         assertThat(slicer.getCard()).isInstanceOf(SlicerHiredMuscle.class);
+    }
+
+    @Test
+    @CardUsed({SlicerHiredMuscle.class, SlicerHighSpeedAntagonist.class, MaskwoodNexus.class, Moonmist.class})
+    @DisplayName("The end-of-combat conversion does nothing if Slicer converted twice since the delayed ability was created")
+    void delayedConversionIgnoredAfterConvertingBothWays() {
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        Permanent slicer = castConvertedSlicer();
+        declareAttackersAndPrepareBlockers(List.of(1));
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> gs.declareBlockers(gd, player2, List.of()));
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveAllTriggers();
+            harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+            harness.passBothPriorities();
+            assertThat(slicer.isTransformed()).isFalse();
+            harness.castFromHand(player1, new Moonmist(), "{1}{G}");
+            harness.passBothPriorities();
+            assertThat(slicer.isTransformed()).isTrue();
+        });
+
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(slicer.isTransformed()).isTrue();
     }
 
     @Test

@@ -39,6 +39,7 @@ public class DelayedEndOfCombatEffectHandler implements NormalEffectHandlerBean 
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.endOfCombat(), delayedEffect.effect()),
-                entry.getSourcePermanentId(), thatCreatureId, null, referents));
+                entry.getSourcePermanentId(), thatCreatureId, null,
+                        referents.madeNowBy(gameData, entry.getSourcePermanentId())));
     }
 }

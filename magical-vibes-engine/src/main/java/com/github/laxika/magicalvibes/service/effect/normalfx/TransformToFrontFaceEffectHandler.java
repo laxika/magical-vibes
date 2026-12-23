@@ -24,7 +24,7 @@ public class TransformToFrontFaceEffectHandler implements NormalEffectHandlerBea
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null || !source.isTransformed()) {
+        if (source == null || !source.isTransformed() || entry.sourceTransformedSince(source)) {
             return;
         }
         if (gameQueryService.isTransformPrevented(gameData, source)) {

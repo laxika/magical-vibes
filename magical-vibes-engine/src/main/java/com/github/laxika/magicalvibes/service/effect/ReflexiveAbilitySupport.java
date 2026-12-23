@@ -71,6 +71,9 @@ public final class ReflexiveAbilitySupport {
                 && Objects.equals(record.getSourcePermanentId(), resolving.getSourcePermanentId())) {
             record.setSourcePermanentSnapshot(sourceSnapshot);
         }
+        // It follows the rules of delayed triggered abilities (CR 603.12): it may transform its source unless that has
+        // transformed since this resolution made it (CR 701.27g), whatever happened before.
+        record.setSourceTransformationsAsCreated(gameData.transformationsOf(record.getSourcePermanentId()));
         record.setActivePlayerId(resolving.getActivePlayerId());
         record.setAlternateCost(resolving.isAlternateCost());
         if (resolving.getTargetId() != null && gameData.playerIds.contains(resolving.getTargetId())) {

@@ -190,9 +190,14 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
                 entry.getSourcePermanentId(), null, playerId, referents));
     }
 
-    /** Creates {@code delayed}, keeping the number this resolution noted, if any ("where X is the noted number"). */
+    /**
+     * Creates {@code delayed}, keeping the number this resolution noted, if any ("where X is the noted number"), and how
+     * often its source had transformed by now (CR 701.27g).
+     */
     private static void register(GameData gameData, StackEntry entry, TemporaryGlobalTriggeredAbility delayed) {
-        gameData.temporaryGlobalTriggeredAbilities.add(delayed.keepingNotedAmount(entry.getResolutionResults()));
+        DelayedReferents referents = delayed.referents().madeNowBy(gameData, entry.getSourcePermanentId());
+        gameData.temporaryGlobalTriggeredAbilities.add(delayed.withReferents(referents)
+                .keepingNotedAmount(entry.getResolutionResults()));
     }
 
     /** The permanents the step made that are still there; one that left is a new object (CR 400.7). */

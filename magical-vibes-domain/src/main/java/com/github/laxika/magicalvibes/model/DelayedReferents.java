@@ -45,11 +45,15 @@ import java.util.UUID;
  *                         ability that more permanents the same resolution schedules for the same step join, as it is
  *                         one delayed triggered ability (CR 603.7a), while another resolution makes another; {@code 0}
  *                         for none
+ * @param sourceTransformations how often the permanent that is its source had transformed or converted as it was
+ *                         created ({@link Permanent#getTransformationSequence()}): an instruction of it to transform
+ *                         that permanent is ignored once it has done so since (CR 701.27g); {@code null} for an
+ *                         ability that transforms nothing or has no permanent as its source
  */
 public record DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, Map<UUID, Long> cardEntryVersions, int afterTurn,
                                long extraTurnSequence, DepartedAttachments permanentAttachments,
                                UUID triggeringPermanentId, int combatPhase, ResolutionResults stepResults,
-                               long madeByResolution) {
+                               long madeByResolution, Integer sourceTransformations) {
 
     /** No objects and no turn to wait past. */
     public static final DelayedReferents NONE = new DelayedReferents(List.of(), List.of(), Map.of(), -1, -1,
@@ -68,7 +72,7 @@ public record DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, Map<
                             long extraTurnSequence, DepartedAttachments permanentAttachments,
                             UUID triggeringPermanentId, int combatPhase, ResolutionResults stepResults) {
         this(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence, permanentAttachments,
-                triggeringPermanentId, combatPhase, stepResults, 0);
+                triggeringPermanentId, combatPhase, stepResults, 0, null);
     }
 
     /** About the permanents {@code permanentIds}. */
@@ -104,48 +108,66 @@ public record DelayedReferents(List<UUID> permanentIds, List<UUID> cardIds, Map<
     /** These referents, waiting past the turn {@code turnNumber}. */
     public DelayedReferents afterTurn(int turnNumber) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, turnNumber, extraTurnSequence,
-                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
+                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents, about the extra turn {@code sequence} alone ("that turn's end step"). */
     public DelayedReferents duringExtraTurn(long sequence) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, sequence,
-                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
+                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents about the permanents {@code newPermanentIds} instead. */
     public DelayedReferents withPermanentIds(List<UUID> newPermanentIds) {
         return new DelayedReferents(newPermanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
+                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents with {@code attachments} as what was attached to the first permanent as it left. */
     public DelayedReferents withPermanentAttachments(DepartedAttachments attachments) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                attachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution);
+                attachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents with the permanent {@code permanentId} as the one their entry records as triggering. */
     public DelayedReferents withTriggeringPermanent(UUID permanentId) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                permanentAttachments, permanentId, combatPhase, stepResults, madeByResolution);
+                permanentAttachments, permanentId, combatPhase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents, about the combat phase {@code phase} of the turn alone ("at the beginning of that combat"). */
     public DelayedReferents duringCombatPhase(int phase) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                permanentAttachments, triggeringPermanentId, phase, stepResults, madeByResolution);
+                permanentAttachments, triggeringPermanentId, phase, stepResults, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents, with {@code results} as what the step the ability was made after did. */
     public DelayedReferents withStepResults(ResolutionResults results) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                permanentAttachments, triggeringPermanentId, combatPhase, results, madeByResolution);
+                permanentAttachments, triggeringPermanentId, combatPhase, results, madeByResolution,
+                sourceTransformations);
     }
 
     /** These referents, made by the resolution {@code resolution}. */
     public DelayedReferents madeBy(long resolution) {
         return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
-                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, resolution);
+                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, resolution,
+                sourceTransformations);
+    }
+
+    /**
+     * These referents of an ability made now whose source is the permanent {@code sourcePermanentId}, or none: with how
+     * often that permanent has transformed so far ({@link GameData#transformationsOf}).
+     */
+    public DelayedReferents madeNowBy(GameData gameData, UUID sourcePermanentId) {
+        return new DelayedReferents(permanentIds, cardIds, cardEntryVersions, afterTurn, extraTurnSequence,
+                permanentAttachments, triggeringPermanentId, combatPhase, stepResults, madeByResolution,
+                gameData.transformationsOf(sourcePermanentId));
     }
 }

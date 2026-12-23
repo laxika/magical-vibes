@@ -224,32 +224,6 @@ resolves all of them.
 
 ---
 
-## 22. A delayed "transform this" ability transforms a permanent that already transformed and transformed back since the ability was created
-
-**Found:** 2026-12-22, card review of TLA 203 (Aang, at the Crossroads // Aang, Destined Savior).
-
-CR 701.27g says that if a delayed triggered ability of a permanent tries to transform that permanent, the permanent does
-so only if it hasn't transformed or converted since that delayed triggered ability was created. Aang, at the Crossroads
-(TLA 203) creates such an ability: "When another creature you control leaves the battlefield, transform Aang at the
-beginning of the next upkeep." If Aang transforms and then transforms back before that upkeep, for example through two
-Moonmists with Maskwood Nexus making his back face a Human, the delayed ability must do nothing.
-
-TransformToBackFaceEffectHandler.resolve only returns early when the source is gone or isTransformed() is true at that
-moment. A permanent that is front face up again passes that check and is transformed once more.
-RegisterDelayedStepTriggerEffectHandler does not record the permanent's transformation sequence when it creates the
-delayed ability, so the handler has nothing to compare. Archangel Avacyn's delayed transform uses the same
-TransformToBackFaceEffect and is affected the same way.
-
-The likely fix is to store the source's Permanent.getTransformationSequence() with the delayed ability as it is created,
-for example in DelayedReferents, and have the transform instruction do nothing when the sequence has changed.
-TransformSelfEffectHandler already makes this comparison against the stack entry's source snapshot, but for a delayed
-ability the reference point has to be its creation, not the time it is put on the stack.
-
-Failing test: AangAtTheCrossroadsTest, "The delayed trigger does nothing if Aang transformed and transformed back since
-it was created".
-
----
-
 ## 23. Airbending a copy of a spell doesn't trigger "whenever you airbend" abilities
 
 **Found:** 2026-12-22, card review of TLA 204 (Aang, Swift Savior // Aang and La, Ocean's Fury).
@@ -5685,37 +5659,6 @@ recomputeControls for both permanents, which reports every change before any per
 No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
 card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
 first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
-
----
-
-## 557. Avatar Aang's bend trigger transforms him although he transformed and transformed back while it was on the stack
-
-**Found:** 2026-12-22, card review of TLA 207 (Avatar Aang // Aang, Master of Elements).
-
-CR 701.27g says that if an activated or triggered ability of a permanent that isn't a delayed triggered ability tries to
-transform it, the permanent does so only if it hasn't transformed or converted since the ability was put onto the stack.
-Avatar Aang (TLA 207) has such an ability: "Whenever you waterbend, earthbend, firebend, or airbend, draw a card. Then
-if you've done all four this turn, transform Avatar Aang." If that trigger is on the stack and Aang transforms and then
-transforms back, for example through two Moonmists with Maskwood Nexus making his back face a Human, the trigger must
-draw the card and leave him on his front face.
-
-The engine transforms him again. The AvatarAang constructor uses TransformToBackFaceEffect, and
-TransformToBackFaceEffectHandler.resolve returns early only when the source is gone or isTransformed() is true at that
-moment. It never compares the permanent's transformation sequence with the one in the stack entry's source snapshot, so
-a permanent that is front face up again passes the check.
-
-Entry 22 describes the delayed abilities that use the same effect. Those must be compared with the moment the delayed
-ability was created, which needs a value recorded at that time. Avatar Aang's ability is an ordinary triggered ability,
-and the value it needs is already in the stack entry's source snapshot, so the fix described there does not cover it.
-
-The likely fix is to make the comparison TransformSelfEffectHandler already makes, between
-StackEntry.getSourcePermanentSnapshot() and the current Permanent.getTransformationSequence(), in
-TransformToBackFaceEffectHandler for abilities that aren't delayed. Using TransformSelfEffect in AvatarAang would also
-work, because that handler ignores the instruction once the source has transformed. That also keeps a second pending
-trigger from turning him back.
-
-The failing test is AvatarAangTest, "A bend trigger doesn't transform Aang if he transformed and transformed back while
-it was on the stack". It was added without being run.
 
 ---
 

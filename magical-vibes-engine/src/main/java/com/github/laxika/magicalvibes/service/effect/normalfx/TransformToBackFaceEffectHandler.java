@@ -31,7 +31,7 @@ public class TransformToBackFaceEffectHandler implements NormalEffectHandlerBean
         }
         if (((TransformToBackFaceEffect) effect).flip()) {
             animationSupport.flipToBackFace(gameData, self);
-        } else {
+        } else if (!entry.sourceTransformedSince(self)) {
             animationSupport.transformToBackFace(gameData, self);
         }
     }

@@ -139,8 +139,8 @@ Owner: `LayerSystemService`, `GameQueryService`.
 Why: the setter follows the card and orders correctly against other layer 7b effects.
 
 ### Stale transform instructions are rejected
-`Permanent.transformationSequence` changes with every face change; an ability whose source snapshot holds another value does not transform.
-Owner: `TransformSelfEffectHandler`.
+`Permanent.transformationSequence` changes with every face change; an ability whose source snapshot holds another value does not transform it. A delayed ability compares with the value as it was created (`DelayedReferents.madeNowBy`, stamped as `StackEntry.sourceTransformationsAsCreated`), as does a reflexive one (CR 701.27g).
+Owner: `StackEntry.sourceTransformedSince`, read by the transform handlers. A new handler creating delayed abilities that may transform their source calls `madeNowBy`.
 Why: two triggers from one face must not flip the permanent twice.
 
 ## Unverified

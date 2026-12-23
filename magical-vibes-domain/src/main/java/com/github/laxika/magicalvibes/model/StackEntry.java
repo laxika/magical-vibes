@@ -958,6 +958,20 @@ public class StackEntry {
     }
 
     /**
+     * Whether {@code permanent} is this ability's source and has transformed or converted since the ability was put on
+     * the stack or, for a delayed triggered ability, since it was created: this ability's instructions to transform or
+     * convert it are then ignored (CR 701.27g).
+     */
+    public boolean sourceTransformedSince(Permanent permanent) {
+        if (sourceTransformationsAsCreated != null) {
+            return permanent.getId().equals(sourcePermanentId)
+                    && permanent.getTransformationSequence() != sourceTransformationsAsCreated;
+        }
+        return sourcePermanentSnapshot != null && permanent.getId().equals(sourcePermanentSnapshot.getId())
+                && permanent.getTransformationSequence() != sourcePermanentSnapshot.getTransformationSequence();
+    }
+
+    /**
      * Gives this entry, a delayed triggered ability, what the step it was made after did
      * ({@link DelayedReferents#stepResults()}): "those cards" are that step's cards, each only in the stay it was bound
      * to, "those tokens" the permanents it created and "those creatures" the permanents it put onto the battlefield
@@ -996,6 +1010,11 @@ public class StackEntry {
      * dealt damage to it this turn, which handlers read when the live source is gone.
      */
     @Setter private Permanent sourcePermanentSnapshot;
+    /**
+     * For a delayed triggered ability, how often its source had transformed or converted as the ability was created
+     * ({@link DelayedReferents#sourceTransformations()}); {@code null} for any other ability.
+     */
+    @Setter private Integer sourceTransformationsAsCreated;
     /**
      * The Auras and Equipment attached to the source as it last existed on the battlefield (CR 608.2h), by permanent id:
      * recorded with {@link #sourcePermanentSnapshot} as the source leaves, whatever the effects are, for "for each Aura
@@ -1941,6 +1960,7 @@ public class StackEntry {
         this.cardsLookedAtWhileScrying = source.cardsLookedAtWhileScrying;
         this.producedManaColors = source.producedManaColors;
         this.grantingPermanentId = source.grantingPermanentId;
+        this.sourceTransformationsAsCreated = source.sourceTransformationsAsCreated;
         this.gainLink = source.gainLink;
         this.dyingPermanentManaValue = source.dyingPermanentManaValue;
         this.graveyardTargetMaxManaValue = source.graveyardTargetMaxManaValue;

@@ -34,19 +34,16 @@ public class TransformSelfEffectHandler implements NormalEffectHandlerBean {
     /**
      * Transforms each permanent the subject names and records a {@link StepKind#TRANSFORM} step ("transform it. If you
      * do"): those that transformed, and their controllers; nothing for one that is gone, a source that transformed since
-     * the ability was put on the stack (CR 701.27g), one that can't transform or has no other face.
+     * the ability was put on the stack or, if delayed, created (CR 701.27g), one that can't transform or has no other face.
      */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         entry.recordStep(StepKind.TRANSFORM, StepOutcome.NONE);
         PermanentSubject subject = ((TransformSelfEffect) effect).subject();
-        Permanent snapshot = entry.getSourcePermanentSnapshot();
         List<UUID> transformedIds = new ArrayList<>();
         List<UUID> controllers = new ArrayList<>();
         for (Permanent self : subjectResolutionService.permanents(gameData, entry, effect, subject)) {
-            if (subject instanceof PermanentSubject.Source && snapshot != null
-                    && snapshot.getId().equals(self.getId())
-                    && snapshot.getTransformationSequence() != self.getTransformationSequence()) {
+            if (entry.sourceTransformedSince(self)) {
                 continue;
             }
             if (gameQueryService.isTransformPrevented(gameData, self)) {
