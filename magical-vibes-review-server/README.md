@@ -93,6 +93,14 @@ The dashboard combines all files. IDs are unique across them and a card keeps it
 
 The files are deliberately **not** in `.gitignore`, and the service and workers never commit them. Stop the server before staging and committing a snapshot. Files of finished runs don't change when you switch runs or restart, so each needs committing only once, unless you requeue its tasks or a new migration is added. Startup applies Liquibase migrations to each file and preserves runs, results, and running claims.
 
+To back up a run without stopping the server, on Linux:
+
+```bash
+./scripts/snapshot-review-runs.sh
+```
+
+It saves a consistent copy of every changed run to `review-snapshots` in your downloads folder every 15 minutes and keeps the last 8 per run (`--minutes`, `--keep`, `--target`, `--once`). To restore one, stop the server and copy the snapshot back as `review-run-<id>.sqlite`. Don't copy or stage the live file itself while the server runs, because the copy can be torn.
+
 Tests and smoke checks use temporary databases or paths under `build`; no initial production database is shipped.
 
 ## HTTP API
