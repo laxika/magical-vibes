@@ -55,6 +55,8 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
+        // The "up to one" trigger goes on the stack without a target, above the cycling draw.
+        harness.passBothPriorities();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Agonasaur Rex");
@@ -96,13 +98,8 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, target.getId());
-        }
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isTrue();
         harness.assertNotInHand(player1, "Forest");
@@ -178,10 +175,7 @@ class AgonasaurRexTest extends BaseCardTest {
         addCyclingMana();
 
         harness.activateHandAbility(player1, 0, null);
-        harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -21,18 +21,14 @@ import java.util.Set;
 public class AgonasaurRex extends Card {
 
     public AgonasaurRex() {
-        PermanentPredicate creatureOrVehicle = new PermanentAnyOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.VEHICLE)));
-
         addCycling("{2}{G}");
-        addTrigger(Triggers.youCycleThisCard(),
-                new com.github.laxika.magicalvibes.model.effect.MayEffect(
-                        com.github.laxika.magicalvibes.model.effect.SequenceEffect.of(
-                                PutCountersEffect.withTargetRestriction(
-                                        CounterType.PLUS_ONE_PLUS_ONE, 2, creatureOrVehicle),
-                                new GrantKeywordEffect(Set.of(Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE),
-                                        Subjects.target(), creatureOrVehicle)),
-                        "Put two +1/+1 counters on target creature or Vehicle and grant trample and indestructible?"));
+        target(new PermanentPredicateTargetFilter(
+                new PermanentAnyOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentHasSubtypePredicate(CardSubtype.VEHICLE))),
+                "Target must be a creature or Vehicle"), 0, 1)
+                .addTrigger(Triggers.youCycleThisCard(),
+                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2),
+                        new GrantKeywordEffect(Set.of(Keyword.TRAMPLE, Keyword.INDESTRUCTIBLE), Subjects.target()));
     }
 }
