@@ -316,10 +316,11 @@ public class DamageTriggers {
 
     /**
      * Damage a spell or ability dealt to a player: the abilities of the Auras and Equipment of the creature that dealt
-     * it, then those that see the player dealt damage, in the order below; the stack object's controller is the damage
-     * source's (its caster or activator). Of damage several sources dealt at once, "whenever enchanted player is dealt
-     * damage", "whenever you're dealt damage" and "whenever an opponent is dealt noncombat damage" trigger on the
-     * player's {@link DamageDealtEvent.Part#RECIPIENT} event, the others on each source's (CR 603.2c).
+     * it, then those that see the player dealt damage, in the order below; whose source it is depends on who controls
+     * the source as it deals the damage (CR 120.1), not on who activated the ability. Of damage several sources dealt at
+     * once, "whenever enchanted player is dealt damage", "whenever you're dealt damage" and "whenever an opponent is
+     * dealt noncombat damage" trigger on the player's {@link DamageDealtEvent.Part#RECIPIENT} event, the others on each
+     * source's (CR 603.2c).
      */
     private void toPlayer(GameData gameData, DamageDealtEvent.ToPlayer dealt) {
         UUID playerId = dealt.playerId();
@@ -340,8 +341,8 @@ public class DamageTriggers {
         checkDamageDealtToControllerTriggers(gameData, playerId, entry.getSourcePermanentId(), false);
         checkEnchantedCreatureDealtDamageToControllerReflectTriggers(gameData, playerId,
                 entry.getSourcePermanentId(), damage);
-        checkControllerDealtDamageTriggers(gameData, playerId, entry.getControllerId(), damage, whole);
-        checkAllySourceDealtDamageToOpponentTriggers(gameData, playerId, entry.getControllerId(),
+        checkControllerDealtDamageTriggers(gameData, playerId, sourceControllerId, damage, whole);
+        checkAllySourceDealtDamageToOpponentTriggers(gameData, playerId, sourceControllerId,
                 entry.getSourcePermanentId(), damage);
         if (dealt.creatureSource() != null) {
             checkAllyCreaturesDealDamageToPlayerTriggers(gameData, sourceControllerId, playerId,

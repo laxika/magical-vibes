@@ -175,4 +175,42 @@ class AwakenTheSkyTyrantTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactlyInAnyOrder(tyrant, sorcerer);
     }
+
+    @Test
+    @DisplayName("Damage from your creature an opponent gained control of after you activated it triggers")
+    void sourceAnOpponentControlsAsItDealsDamageTriggers() {
+        var tyrant = harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        var sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+        harness.setHand(player2, List.of(new RayOfCommand()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+
+        harness.activateAbility(player1, 1, null, player1.getId());
+        harness.castAndResolveInstant(player2, 0, sorcerer.getId());
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(sorcerer);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(tyrant);
+    }
+
+    @Test
+    @DisplayName("Damage from a creature that left the battlefield counts as its last controller's")
+    void departedSourceCountsAsItsLastControllers() {
+        harness.addToBattlefieldAndReturn(player1, new AwakenTheSkyTyrant());
+        var sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
+        harness.setHand(player2, List.of(new RayOfCommand(), new LightningBolt()));
+        harness.addMana(player2, ManaColor.BLUE, 4);
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 1, null, player1.getId());
+        harness.castAndResolveInstant(player2, 0, sorcerer.getId());
+        harness.castAndResolveInstant(player2, 0, sorcerer.getId());
+        harness.assertInGraveyard(player1, "Prodigal Sorcerer");
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.stack).hasSize(1);
+    }
 }

@@ -885,8 +885,8 @@ public class DamageSupport {
 
     /**
      * The controller of a {@link #dealerAsItIsOrWas dealer}: its current one, else the one it last had (CR 608.2h): as
-     * {@code entry} recorded it (a permanent it remembers, the permanent its trigger event was about, its source), as
-     * the game recorded it leaving, else, for an attacker, the active player.
+     * {@code entry} recorded it (a permanent it remembers, the permanent its trigger event was about), as the game
+     * recorded it leaving, as its ability was activated, else, for an attacker, the active player.
      */
     public UUID dealerControllerId(GameData gameData, StackEntry entry, Permanent dealer) {
         UUID dealerId = dealer.getId();
@@ -896,6 +896,9 @@ public class DamageSupport {
         }
         if (controllerId == null && dealerId.equals(entry.getTriggeringPermanentId())) {
             controllerId = entry.getTriggeringPermanentControllerId();
+        }
+        if (controllerId == null && ConditionEvaluationService.lastKnownPermanent(gameData, dealerId) != null) {
+            controllerId = gameData.departedPermanentControllerIds.get(dealer.getCard().getId());
         }
         if (controllerId == null && dealerId.equals(entry.getSourcePermanentId())) {
             controllerId = entry.getSourcePermanentControllerId();
@@ -1644,6 +1647,25 @@ public class DamageSupport {
     }
 
     /**
+     * Who controls the source of {@code entry}'s damage to a player as it deals it (CR 120.1): the source permanent's
+     * controller, the one it last had once it left the battlefield (CR 608.2h), and otherwise, for a spell or another
+     * object that deals the damage, the entry's controller.
+     */
+    private UUID damageSourceController(GameData gameData, StackEntry entry, Permanent sourcePermanent) {
+        UUID controllerId = null;
+        if (sourcePermanent != null) {
+            controllerId = gameQueryService.findPermanentController(gameData, sourcePermanent.getId());
+        } else if (entry.getSourcePermanentId() != null) {
+            Permanent departed = dealerAsItIsOrWas(gameData, entry, entry.getSourcePermanentId());
+            if (departed != null && (entry.getDamageSourceCard() == null
+                    || entry.getDamageSourceCard() == departed.getCard())) {
+                controllerId = dealerControllerId(gameData, entry, departed);
+            }
+        }
+        return controllerId != null ? controllerId : entry.getControllerId();
+    }
+
+    /**
      * Deals {@code event}'s damage once every replacement and prevention effect has been applied to
      * it: poison or life loss, the damage records, and the triggers damage causes (CR 120.3).
      */
@@ -1654,9 +1676,7 @@ public class DamageSupport {
         Card source = entry.getEffectiveDamageSourceCard();
         Permanent sourcePermanent = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        UUID sourceControllerId = sourcePermanent == null ? entry.getControllerId()
-                : gameQueryService.findPermanentController(gameData, sourcePermanent.getId());
-        if (sourceControllerId == null) sourceControllerId = entry.getControllerId();
+        UUID sourceControllerId = damageSourceController(gameData, entry, sourcePermanent);
         UUID damageSourceId = entry.getSourcePermanentId() != null
                 ? entry.getSourcePermanentId() : source.getId();
         boolean sourceHasInfect = gameQueryService.sourceHasKeyword(gameData, entry, null, Keyword.INFECT);
@@ -1711,7 +1731,7 @@ public class DamageSupport {
         finishLifeLossDeparture(gameData, playerId);
 
         if (effectiveDamage > 0) {
-            accumulateSourceDamageForReflection(gameData, source, entry.getControllerId(),
+            accumulateSourceDamageForReflection(gameData, source, sourceControllerId,
                     entry.getSourcePermanentId(), effectiveDamage, playerId, null, null, entry);
             Permanent sourceCreature = entry.getSourcePermanentId() == null
                     ? null

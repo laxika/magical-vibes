@@ -12924,39 +12924,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 573. "Whenever a source an opponent controls deals damage to you" looks at the controller of the resolving ability instead of the controller of the permanent that deals the damage
-
-**Found:** 2026-12-23, card review of C15 24 (Awaken the Sky Tyrant).
-
-Awaken the Sky Tyrant (C15 24) says "When a source an opponent controls deals damage to you, sacrifice this enchantment.
-If you do, create a 5/5 red Dragon creature token with flying." The object that deals damage is the source of that
-damage (CR 120.1), and when an ability says that an object does something, it's the object as it exists that does it,
-not the ability (CR 608.2h). So what matters is who controls the source as it deals the damage. If an opponent activates
-Prodigal Sorcerer targeting you and you respond with Ray of Command to gain control of it, a source you control deals
-you the damage and the enchantment must not trigger.
-
-The engine triggers it. DamageSupport.finishPlayerDamage finds the source permanent's current controller and passes it
-in DamageDealtEvent.ToPlayer as sourceControllerId, but DamageTriggers.toPlayer calls checkControllerDealtDamageTriggers
-with entry.getControllerId(), the player who activated the ability. That method then treats the damage as coming from an
-opponent and collects the abilities watching Triggers.youAreDealtDamageBySourceOpponentControls(). In the reverse case,
-where an opponent gains control of your creature while its ability is on the stack, those abilities don't trigger
-although they should. Damage dealt through DealDamageEffect.dealtBy is not affected, because its carrier entry already
-has the dealing permanent's controller.
-
-The same argument decides Triggers.youAreDealtDamageBySourceYouControl(), and toPlayer also passes
-entry.getControllerId() to checkAllySourceDealtDamageToOpponentTriggers, so "whenever a source you control deals damage
-to an opponent" and "to a player" have the same defect for noncombat damage. Other cards with the opponent-source
-trigger include Retaliator Griffin and Michiko Konda, Truth Seeker.
-
-The likely fix is to pass the event's sourceControllerId instead of entry.getControllerId() in both calls. When the
-source has already left the battlefield, finishPlayerDamage falls back to the entry's controller, so it should use the
-controller the source last had there, which DamageSupport.dealerControllerId already finds.
-
-The failing test is AwakenTheSkyTyrantTest, "Damage from a creature you gained control of after an opponent activated it
-does not trigger". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 574. Awakener Druid's animation adds green to the Forest's existing colors instead of replacing them
 
 **Found:** 2026-12-23, card review of M10 167 (Awakener Druid).
