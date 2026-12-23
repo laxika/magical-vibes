@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.PowerArtifact;
+import com.github.laxika.magicalvibes.cards.r.RosheenMeanderer;
+import com.github.laxika.magicalvibes.cards.u.UnboundFlourishing;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BargainingTable.class, Forest.class})
+@CardUsed({BargainingTable.class, Forest.class, PowerArtifact.class, RosheenMeanderer.class,
+        UnboundFlourishing.class})
 class BargainingTableTest extends BaseCardTest {
 
     @Test
@@ -131,6 +135,66 @@ class BargainingTableTest extends BaseCardTest {
 
         assertThat(table.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({PowerArtifact.class})
+    @DisplayName("Power Artifact lowers the mana paid for X")
+    void costReductionAppliesToX() {
+        Permanent table = addTable();
+        harness.setHand(player1, List.of(new PowerArtifact()));
+        harness.setHand(player2, List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castEnchantment(player1, 0, table.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({RosheenMeanderer.class})
+    @DisplayName("Mana that can be spent only on costs that contain {X} can pay for the ability")
+    void xCostOnlyManaPaysForAbility() {
+        Permanent table = addTable();
+        Permanent rosheen = harness.addToBattlefieldAndReturn(player1, new RosheenMeanderer());
+        rosheen.setSummoningSick(false);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(table.isTapped()).isTrue();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({UnboundFlourishing.class})
+    @DisplayName("Unbound Flourishing copies the ability because its activation cost contains {X}")
+    void unboundFlourishingCopiesAbility() {
+        addTable();
+        harness.addToBattlefield(player1, new UnboundFlourishing());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 
     private Permanent addTable() {
