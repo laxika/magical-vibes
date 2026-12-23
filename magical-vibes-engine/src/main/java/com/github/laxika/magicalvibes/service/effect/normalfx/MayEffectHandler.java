@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileWithSourceEffect;
@@ -152,6 +153,13 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 insertElseEffect(entry, e);
                 return;
             }
+        }
+        if (leadingEffect instanceof CastExiledCardWithoutPayingManaCostEffect suspendCast && suspendCast.suspendHaste()
+                && gameQueryService.isHeldToSorceryTiming(gameData, entry.getControllerId())) {
+            // Suspend's "you may play it ... if able" (CR 702.62a) while an opponent's Teferi, Mage of Zhalfir keeps the
+            // owner from casting it now: an impossible option isn't offered (CR 608.2d), and the card remains exiled.
+            insertElseEffect(entry, e);
+            return;
         }
         if (picksNameNothing(gameData, entry, leadingEffect)) {
             // "If it's a double-faced card, you may transform it", "if an Equipment is put onto the battlefield this

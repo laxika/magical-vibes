@@ -7,33 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 96. Suspend's last-counter cast ability doesn't trigger at all while an opponent's Teferi holds the owner to sorcery timing
-
-**Found:** 2026-12-22, card review of PLC 32 (Aeon Chronicler).
-
-Suspend's third ability triggers whenever the last time counter is removed from the exiled card, and its only condition
-is that the card is exiled (CR 702.62a). An ability triggers automatically when its trigger event happens (CR 603.2) and
-is then put on the stack (CR 603.3). Teferi, Mage of Zhalfir restricts when opponents can cast spells. According to its
-rulings, the owner of a suspended card can't cast it as the suspend ability resolves, but nothing stops the ability from
-triggering. If Teferi leaves the battlefield while the ability is on the stack, the owner may cast the card as it
-resolves.
-
-RemoveTimeCounterFromExiledCardEffectHandler.queueCastTrigger returns early when suspendHaste is true and
-GameQueryService.isHeldToSorceryTiming is true for the owner, so the ability is never put on the stack. Nobody can
-respond to it, and the card stays exiled for good even if Teferi leaves right afterwards. For Aeon Chronicler only the
-draw ability is put on the stack instead of both abilities. Every suspend card goes through the same method.
-
-The likely fix is to remove that early return from queueCastTrigger.
-CastExiledCardWithoutPayingManaCostEffectHandler.resolve already makes the same isHeldToSorceryTiming check as the
-ability resolves, so the cast stays prohibited while Teferi is still there.
-TeferiMageOfZhalfirTest.opponentCannotCastSuspendedSpellWhenLastCounterIsRemoved asserts after one resolution that no
-stack entry comes from the suspended card. It will need to resolve the cast ability before making that assertion.
-
-The failing test is in AeonChroniclerTest: "Suspend's cast trigger still goes on the stack under an opponent's Teferi
-and works if Teferi leaves first".
-
----
-
 ## 240. Aluren's flash permission lets a creature spell be cast at instant speed while its mana cost or another alternative cost is paid
 
 **Found:** 2026-12-22, card review of TMP 213 (Aluren).

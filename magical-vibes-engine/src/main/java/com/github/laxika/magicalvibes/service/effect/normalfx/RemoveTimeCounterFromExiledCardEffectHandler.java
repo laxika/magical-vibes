@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingMa
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromExiledCardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -34,14 +33,11 @@ import org.springframework.stereotype.Component;
 public class RemoveTimeCounterFromExiledCardEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final GameQueryService gameQueryService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
 
     public RemoveTimeCounterFromExiledCardEffectHandler(GameLogService gameLogService,
-            GameQueryService gameQueryService,
             @Lazy TriggeredAbilityStackService triggeredAbilityStackService) {
         this.gameLogService = gameLogService;
-        this.gameQueryService = gameQueryService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
     }
 
@@ -111,12 +107,6 @@ public class RemoveTimeCounterFromExiledCardEffectHandler implements NormalEffec
     }
 
     public void queueCastTrigger(GameData gameData, ExiledCardEntry exiledEntry, boolean suspendHaste) {
-        // A suspend cast is still a cast: an owner locked to sorcery timing by an opponent's static
-        // effect (Teferi, Mage of Zhalfir) is never offered it outside sorcery timing, so the card stays exiled.
-        if (suspendHaste && gameQueryService.isHeldToSorceryTiming(
-                gameData, exiledEntry.ownerId())) {
-            return;
-        }
         // "When the last time counter is removed from this card, if it's exiled, you may cast it without paying its
         // mana cost": suspend's (CR 702.62a) or the one the card gained (Alaundo the Seer), the card's own ability.
         Card card = exiledEntry.card();
