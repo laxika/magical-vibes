@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
-
 @CardRegistration(set = "MH2", collectorNumber = "148")
 public class AeveProgenitorOoze extends Card {
 
@@ -26,7 +24,6 @@ public class AeveProgenitorOoze extends Card {
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, otherOozes));
         addStaticEffect(LoseAllLandTypesEffect.supertype(
                 CardSupertype.LEGENDARY, Subjects.source(), new PermanentIsTokenPredicate()));
-        addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm().permanentSpellCopiesAreTokens()
-                .withoutSupertypes(Set.of(CardSupertype.LEGENDARY)));
+        addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm().permanentSpellCopiesAreTokens());
     }
 }
