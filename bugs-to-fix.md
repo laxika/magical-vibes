@@ -4627,28 +4627,6 @@ enter untapped". It has not been run; the defect was confirmed by reading the co
 
 ---
 
-## 284. Damage marked on a phased-out permanent isn't removed during the cleanup step
-
-**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
-
-During the cleanup step all damage marked on permanents, including phased-out permanents, is removed (CR 514.2). Ancient
-Adamantoise's official ruling confirms that this also happens to it while it is phased out, because its ability that
-keeps damage from being removed doesn't apply then.
-
-TurnCleanupService.resetEndOfTurnModifiers removes marked damage and the deathtouch mark only inside
-gameData.forEachPermanent, which visits playerBattlefields. PhasingService keeps phased-out permanents in
-GameData.phasedOutPermanents, so the cleanup never reaches them, and phasing out or in doesn't clear the damage either.
-A creature that is damaged and then phases out, for example to Reality Ripple, phases in on a later turn with the old
-damage still marked and can die to a small amount of further damage.
-
-The likely fix is for resetEndOfTurnModifiers to also go through phasedOutPermanents and call healDamage on each
-permanent, without consulting any damage-persistence effect.
-
-The failing test is in AncientAdamantoiseTest: "Damage marked on a phased-out Ancient Adamantoise is removed during
-cleanup".
-
----
-
 ## 286. Ancient Ooze doesn't count the mana value of a noncreature permanent that has become a creature
 
 **Found:** 2026-12-22, card review of SCG 112 (Ancient Ooze).

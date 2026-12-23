@@ -203,6 +203,16 @@ public class TurnCleanupService {
             }
         });
 
+        // CR 514.2 names phased-out permanents too. An ability that keeps damage on them doesn't apply to them (CR 702.26b).
+        gameData.phasedOutPermanents.values().forEach(permanents -> permanents.forEach(permanent -> {
+            permanent.healDamage();
+            if (!phaseSequence) {
+                permanent.setTimesRegeneratedThisTurn(0);
+                permanent.resetModifiers();
+                permanent.clearTappedPermanentsForAbilityThisTurn();
+            }
+        }));
+
         gameData.combatDamageExemptPredicate = null;
         gameData.combatDamageExemptControllerId = null;
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
