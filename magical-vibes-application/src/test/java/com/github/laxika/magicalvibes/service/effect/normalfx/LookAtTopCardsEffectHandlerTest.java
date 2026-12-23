@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -67,6 +68,7 @@ class LookAtTopCardsEffectHandlerTest {
     @Mock private GraveyardService graveyardService;
     @Mock private LifeSupport lifeSupport;
     @Mock private ExileService exileService;
+    @Mock private CardRevealService cardRevealService;
 
     private LibraryRevealSupport libraryRevealSupport;
     private final com.github.laxika.magicalvibes.service.aura.AuraAttachmentService auraAttachmentService =
@@ -128,7 +130,8 @@ class LookAtTopCardsEffectHandlerTest {
                 .thenAnswer(inv -> inv.getArgument(3));
         handler = new LookAtTopCardsEffectHandler(gameLogService, libraryRevealSupport, auraAttachmentService, gameQueryService,
                 predicateEvaluationService, amountEvaluationService, interactionHandlerRegistry, lifeSupport,
-                subjectResolutionService, exileService);
+                subjectResolutionService, exileService,
+                cardRevealService);
         ReflectionTestUtils.setField(handler, "graveyardService", graveyardService);
     }
 
@@ -206,6 +209,36 @@ class LookAtTopCardsEffectHandlerTest {
             assertThat(choice.remainingToGraveyard()).isFalse();
             assertThat(choice.maxCount()).isEqualTo(1);
             verifyNoInteractions(sessionManager);
+        }
+
+        @Test
+        @DisplayName("With no eligible card, the cards looked at are shown to the player before they go to the bottom")
+        void showsLookedAtCardsWhenNoneIsEligible() {
+            Card single = createCard("Grizzly Bears");
+            gd.playerDecks.get(player1Id).add(single);
+            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
+                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(
+                            com.github.laxika.magicalvibes.model.CardType.LAND),
+                    LookDestination.BOTTOM_OF_LIBRARY, false);
+
+            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
+
+            verify(cardRevealService).showLookedAt(gd, player1Id, List.of(single));
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(single);
+        }
+
+        @Test
+        @DisplayName("Revealed cards aren't shown again when none is eligible")
+        void revealedCardsAreNotShownAgain() {
+            gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
+            LookAtTopCardsEffect effect = new LookAtTopCardsEffect(new Fixed(2), new Fixed(1),
+                    new com.github.laxika.magicalvibes.model.filter.CardTypePredicate(
+                            com.github.laxika.magicalvibes.model.CardType.LAND),
+                    LookDestination.BOTTOM_OF_LIBRARY, true);
+
+            handler.resolve(gd, entryFor("Stress Dream", effect), effect);
+
+            verifyNoInteractions(cardRevealService);
         }
 
         @Test

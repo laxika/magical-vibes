@@ -90,7 +90,7 @@ class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandlerTest {
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService));
         lookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler = new LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler(predicateEvaluationService, gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService),
-                amountEvaluationService);
+                amountEvaluationService, mock(com.github.laxika.magicalvibes.service.CardRevealService.class));
         lenient().when(amountEvaluationService.evaluate(any(), any(), any()))
                 .thenAnswer(invocation -> ((AmountContext) invocation.getArgument(2)).xValue());
 

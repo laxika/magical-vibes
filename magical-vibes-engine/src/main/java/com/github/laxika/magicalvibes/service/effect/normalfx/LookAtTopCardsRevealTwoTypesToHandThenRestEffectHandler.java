@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -51,6 +52,7 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -96,6 +98,7 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
 
         if (!e.subtypePicks().isEmpty()) {
             if (!beginSubtypePick(gameData, controllerId, topCards, e.subtypePicks())) {
+                showUnlessRevealed(gameData, controllerId, topCards, e, true);
                 disposeRest(gameData, controllerId, playerName, topCards, false, true);
             }
             return;
@@ -119,6 +122,9 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
 
         // Nothing eligible — dispose everything.
         if (firstEligible.isEmpty() && secondEligible.isEmpty()) {
+            if (!toGraveyard) {
+                showUnlessRevealed(gameData, controllerId, topCards, e, randomBottom);
+            }
             disposeRest(gameData, controllerId, playerName, topCards, toGraveyard, randomBottom);
             return;
         }
@@ -201,6 +207,17 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
             }
         }
         return false;
+    }
+
+    /**
+     * Shows the player who looked at {@code cards} the ones that go to the bottom without a choice that shows them: in
+     * a random order, or the only one.
+     */
+    private void showUnlessRevealed(GameData gameData, UUID controllerId, List<Card> cards,
+                                    LookAtTopCardsRevealTwoTypesToHandThenRestEffect effect, boolean randomBottom) {
+        if (!effect.reveal() && (randomBottom || cards.size() == 1)) {
+            cardRevealService.showLookedAt(gameData, controllerId, cards);
+        }
     }
 
     private void disposeRest(GameData gameData, UUID controllerId, String playerName,

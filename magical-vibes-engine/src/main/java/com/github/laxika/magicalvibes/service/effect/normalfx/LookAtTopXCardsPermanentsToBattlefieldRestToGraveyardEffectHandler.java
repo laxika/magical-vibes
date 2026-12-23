@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -30,6 +31,7 @@ public class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler 
     private final GameLogService gameLogService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final AmountEvaluationService amountEvaluationService;
+    private final CardRevealService cardRevealService;
     @Autowired
     @Lazy
     private GraveyardService graveyardService;
@@ -80,6 +82,9 @@ public class LookAtTopXCardsPermanentsToBattlefieldRestToGraveyardEffectHandler 
         if (eligibleCards.isEmpty()) {
             if (toBottomRandom) {
                 // No eligible cards — put all on bottom in random order
+                if (!e.reveals()) {
+                    cardRevealService.showLookedAt(gameData, controllerId, revealedCards);
+                }
                 Collections.shuffle(revealedCards);
                 deck.addAll(revealedCards);
                 String noEligibleLog = playerName + " finds no eligible cards. All cards are put on the bottom of their library in a random order.";

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.e.EchoingDeeps;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ZimonesExperiment.class, Forest.class, GrizzlyBears.class, LlanowarElves.class,
-        Shock.class, DryadArbor.class, GrafdiggersCage.class, EchoingDeeps.class})
+        Shock.class, DryadArbor.class, GrafdiggersCage.class, EchoingDeeps.class, MindRot.class})
 class ZimonesExperimentTest extends BaseCardTest {
 
     @Test
@@ -266,5 +268,19 @@ class ZimonesExperimentTest extends BaseCardTest {
 
     private void setLibrary(Card... cards) {
         harness.setLibrary(player1, List.of(cards));
+    }
+
+    @Test
+    @DisplayName("With no creature or land among them, the looked-at cards are shown to the controller only")
+    void nonmatchingCardsAreShownToControllerOnly() {
+        harness.setHand(player1, List.of(new ZimonesExperiment()));
+        harness.setLibrary(player1, List.of(new MindRot(), new MindRot(), new MindRot(), new MindRot(), new MindRot()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.clearMessages();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(harness.getConn1().getMessagesContaining("Mind Rot")).isNotEmpty();
+        assertThat(harness.getConn2().getMessagesContaining("Mind Rot")).isEmpty();
     }
 }

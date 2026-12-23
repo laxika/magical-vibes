@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -69,6 +70,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     private final LifeSupport lifeSupport;
     private final SubjectResolutionService subjectResolutionService;
     private final ExileService exileService;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -234,14 +236,17 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 gameLogService.append(gameData, GameLog.text(
                         playerName + " puts the revealed cards into their graveyard."));
             } else if (randomBottom) {
-                bottomInRandomOrder(gameData, controllerId, playerName, topCards);
+                bottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
             } else if (shuffleIntoLibrary) {
+                if (!e.reveal()) {
+                    cardRevealService.showLookedAt(gameData, controllerId, topCards);
+                }
                 gameData.playerDecks.get(controllerId).addAll(topCards);
                 LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
                 gameLogService.append(gameData, GameLog.text(
                         playerName + " finds no eligible cards. The revealed cards are shuffled into their library."));
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -337,6 +342,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         if (topCards.size() == 1 && !e.optional()) {
             // Only one card looked at — it goes back on top, nothing to put on the bottom.
+            cardRevealService.showLookedAt(gameData, controllerId, topCards);
             gameData.playerDecks.get(controllerId).addFirst(topCards.getFirst());
             gameLogService.append(gameData, GameLog.text(playerName + " puts a card on top of their library."));
             return;
@@ -347,9 +353,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 : filterEligibleCards(topCards, e.choosePredicate(), e, entry, gameData, controllerId);
         if (matchingCards.isEmpty()) {
             if (e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM) {
-                bottomInRandomOrder(gameData, controllerId, playerName, topCards);
+                bottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -503,9 +509,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 topCards.forEach(card -> gameData.addCardToHand(controllerId, card));
                 gameLogService.append(gameData, GameLog.text(result.playerName() + " puts the cards into their hand."));
             } else if (randomBottom) {
-                bottomInRandomOrder(gameData, controllerId, result.playerName(), topCards);
+                bottomInRandomOrder(gameData, controllerId, result.playerName(), topCards, e.reveal());
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -579,9 +585,23 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 false));
     }
 
+    /**
+     * {@link LibraryRevealSupport#reorderRemainingToBottom}, showing {@code controllerId} the only card looked at, which
+     * goes to the bottom without an order to choose, unless every player saw it {@code revealed}.
+     */
+    private void bottomInChosenOrder(GameData gameData, UUID controllerId, List<Card> cards, boolean revealed) {
+        if (cards.size() == 1 && !revealed) {
+            cardRevealService.showLookedAt(gameData, controllerId, cards);
+        }
+        libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, cards);
+    }
+
     /** No eligible card was found: every looked-at card goes to the bottom in a random order. */
     private void bottomInRandomOrder(GameData gameData, UUID controllerId, String playerName,
-            List<Card> topCards) {
+            List<Card> topCards, boolean revealed) {
+        if (!revealed) {
+            cardRevealService.showLookedAt(gameData, controllerId, topCards);
+        }
         java.util.Collections.shuffle(topCards);
         gameData.playerDecks.get(controllerId).addAll(topCards);
         gameLogService.append(gameData, GameLog.text(playerName
@@ -589,7 +609,10 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void putOnBottomInRandomOrder(GameData gameData, UUID controllerId, String playerName,
-            List<Card> topCards) {
+            List<Card> topCards, boolean revealed) {
+        if (!revealed) {
+            cardRevealService.showLookedAt(gameData, controllerId, topCards);
+        }
         java.util.Collections.shuffle(topCards);
         gameData.playerDecks.get(controllerId).addAll(topCards);
         gameLogService.append(gameData, GameLog.text(playerName
@@ -640,9 +663,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 restBuilder.text(" into their graveyard.");
                 gameLogService.append(gameData, restBuilder.build());
             } else if (randomBottom) {
-                bottomInRandomOrder(gameData, controllerId, playerName, topCards);
+                bottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -652,9 +675,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 entry.setEventValue(0);
             }
             if (randomBottom) {
-                putOnBottomInRandomOrder(gameData, controllerId, playerName, topCards);
+                putOnBottomInRandomOrder(gameData, controllerId, playerName, topCards, e.reveal());
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -853,12 +876,15 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
 
         if (eligibleCards.isEmpty()) {
             if (randomRemaining) {
+                if (!e.reveal()) {
+                    cardRevealService.showLookedAt(gameData, controllerId, topCards);
+                }
                 java.util.Collections.shuffle(topCards);
                 gameData.playerDecks.get(controllerId).addAll(topCards);
                 gameLogService.append(gameData, GameLog.text(playerName
                         + " puts the rest on the bottom of their library in a random order."));
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, topCards);
+                bottomInChosenOrder(gameData, controllerId, topCards, e.reveal());
             }
             return;
         }
@@ -894,12 +920,15 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         remainingCards.removeAll(eligibleCards);
         if (!remainingCards.isEmpty()) {
             if (randomRemaining) {
+                if (!e.reveal()) {
+                    cardRevealService.showLookedAt(gameData, controllerId, remainingCards);
+                }
                 java.util.Collections.shuffle(remainingCards);
                 gameData.playerDecks.get(controllerId).addAll(remainingCards);
                 gameLogService.append(gameData, GameLog.text(playerName
                         + " puts the rest on the bottom of their library in a random order."));
             } else {
-                libraryRevealSupport.reorderRemainingToBottom(gameData, controllerId, remainingCards);
+                bottomInChosenOrder(gameData, controllerId, remainingCards, e.reveal());
             }
         }
     }

@@ -116,6 +116,15 @@ public class CardRevealService {
         revealToPlayers(gameData, subjectPlayerId, zone, cards, Set.of(recipientId));
     }
 
+    /**
+     * Shows {@code playerId} alone the cards of their library they look at when no choice does (CR 701.20e): none of
+     * them can be chosen, so they go where the effect puts them unasked. {@code cards} are shown in the order given, so
+     * call it before they are shuffled.
+     */
+    public void showLookedAt(GameData gameData, UUID playerId, List<Card> cards) {
+        revealToPlayer(gameData, playerId, GameEventFact.RevealZone.LIBRARY, cards, playerId);
+    }
+
     public void revealToAllPlayers(
             GameData gameData,
             UUID subjectPlayerId,

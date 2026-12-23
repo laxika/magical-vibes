@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -36,6 +37,7 @@ public class LookAtTopCardsMayCastExiledNonlandCardEffectHandler implements Norm
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -80,6 +82,7 @@ public class LookAtTopCardsMayCastExiledNonlandCardEffectHandler implements Norm
                         entry.getSourcePermanentId(), null, null, sourceSnapshot))
                 .toList();
         if (nonlandCards.isEmpty()) {
+            cardRevealService.showLookedAt(gameData, controllerId, topCards);
             Collections.shuffle(topCards);
             deck.addAll(topCards);
             return;

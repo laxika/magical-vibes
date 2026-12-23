@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DruidOfTheAnima;
@@ -19,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GiftOfTheGargantuan.class, CylianElf.class, DruidOfTheAnima.class, BranchingBolt.class, Forest.class, Plains.class})
+@CardUsed({GiftOfTheGargantuan.class, CylianElf.class, DruidOfTheAnima.class, BranchingBolt.class, Forest.class, Plains.class, MindRot.class})
 class GiftOfTheGargantuanTest extends BaseCardTest {
 
     @Test
@@ -236,5 +237,19 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
 
     private void setupTopFour(Card... cards) {
         harness.setLibrary(player1, List.of(cards));
+    }
+
+    @Test
+    @DisplayName("A single looked-at card that can't be chosen is shown to the controller only")
+    void onlyCardIsShownToControllerOnly() {
+        harness.setHand(player1, List.of(new GiftOfTheGargantuan()));
+        harness.setLibrary(player1, List.of(new MindRot()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.clearMessages();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(harness.getConn1().getMessagesContaining("Mind Rot")).isNotEmpty();
+        assertThat(harness.getConn2().getMessagesContaining("Mind Rot")).isEmpty();
     }
 }

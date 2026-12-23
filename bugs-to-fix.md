@@ -1707,34 +1707,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 384. A player who looks at the top cards of their library and finds no eligible card is never shown those cards
-
-**Found:** 2026-12-22, card review of MID 210 (Arcane Infusion).
-
-Arcane Infusion (MID 210) says "Look at the top four cards of your library. You may reveal an instant or sorcery card
-from among them and put it into your hand. Put the rest on the bottom of your library in a random order." CR 701.20e
-says that looking at a card follows the same rules as revealing it, except that the card is shown only to the specified
-player. The controller must therefore see all four cards even when none of them can be taken.
-
-LookAtTopCardsEffectHandler.resolveMayRevealToHand shows the looked-at cards only through the choice prompt it opens
-when at least one card matches. When matchingCards is empty and the rest go to the bottom in a random order, it calls
-bottomInRandomOrder and returns. That method shuffles the cards onto the bottom and logs that no eligible cards were
-found. No prompt and no private reveal is sent, so the controller never learns which cards they looked at. Every card
-using LookAtTopCardsEffect.mayRevealOneToHandRestOnBottomRandom goes through the same path. The no-match branches of
-resolvePutOneOnTop and resolveMayPutOntoBattlefield call bottomInRandomOrder in the same way when the cards were only
-looked at.
-
-The likely fix is to send the looked-at cards to the controller with CardRevealService.revealToPlayer and
-RevealZone.LIBRARY when nothing matches and the effect doesn't reveal the cards publicly. The cards should be listed in
-the order they were looked at, not in their shuffled order, so that the random order on the bottom stays unknown.
-PrivateInformationProjectionFactory looks the cards up in the authoritative game state, so they must be back in the
-library when the message is built.
-
-The failing test is ArcaneInfusionTest, "With no instant or sorcery among them, the four cards are shown to their
-controller only".
-
----
-
 ## 413. A permanent returned by persist, undying and several other graveyard returns doesn't count as having entered from a graveyard for its own "if it entered from your graveyard" ability
 
 **Found:** 2026-12-22, card review of M21 88 (Archfiend's Vessel).

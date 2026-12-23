@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -25,6 +26,7 @@ public class LookAtTopCardsChooseCreaturesAndLandsEffectHandler implements Norma
     private final LibraryRevealSupport libraryRevealSupport;
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -48,6 +50,7 @@ public class LookAtTopCardsChooseCreaturesAndLandsEffectHandler implements Norma
                 .toList();
 
         if (eligibleCards.isEmpty()) {
+            cardRevealService.showLookedAt(gameData, controllerId, topCards);
             Collections.shuffle(topCards);
             gameData.playerDecks.get(controllerId).addAll(topCards);
             gameLogService.append(gameData, GameLog.text(result.playerName()

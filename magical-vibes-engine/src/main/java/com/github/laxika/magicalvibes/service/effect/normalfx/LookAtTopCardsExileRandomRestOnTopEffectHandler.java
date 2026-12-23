@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -32,6 +33,7 @@ public class LookAtTopCardsExileRandomRestOnTopEffectHandler implements NormalEf
     private final ExileService exileService;
     private final LibraryRevealSupport libraryRevealSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,6 +64,7 @@ public class LookAtTopCardsExileRandomRestOnTopEffectHandler implements NormalEf
             return;
         }
         if (looked.size() == 1) {
+            cardRevealService.showLookedAt(gameData, controllerId, looked);
             gameData.playerDecks.get(controllerId).addFirst(looked.getFirst());
             return;
         }
