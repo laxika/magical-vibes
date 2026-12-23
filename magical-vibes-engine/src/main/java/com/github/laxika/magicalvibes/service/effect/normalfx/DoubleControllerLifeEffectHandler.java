@@ -43,8 +43,11 @@ public class DoubleControllerLifeEffectHandler implements NormalEffectHandlerBea
         if (playerId == null) return;
 
         int currentLife = gameData.getLife(playerId);
-        int newLife = currentLife * MaroGoneNutsSupport.apply(gameData, effect, 2);
-        if (lifeSupport.applySetLifeTotal(gameData, playerId, newLife)) {
+        lifeSupport.applySetLifeTotal(gameData, playerId,
+                currentLife * MaroGoneNutsSupport.apply(gameData, effect, 2));
+        // A replacement effect may have changed the gain or loss, or its order may still be asked (CR 616.1).
+        int newLife = gameData.getLife(playerId);
+        if (newLife != currentLife) {
             String playerName = gameData.playerIdToName.get(playerId);
             gameLogService.append(gameData,
                     GameLog.text(playerName + "'s life total is doubled from " + currentLife + " to " + newLife + "."));

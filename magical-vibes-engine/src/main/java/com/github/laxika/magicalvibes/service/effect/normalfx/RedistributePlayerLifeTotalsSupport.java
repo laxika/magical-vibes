@@ -79,6 +79,10 @@ public class RedistributePlayerLifeTotalsSupport {
             }
             if (lifeSupport.applySetLifeTotal(gameData, playerId, newLife)) {
                 changed = true;
+                if (gameData.getLife(playerId) == oldLife) {
+                    // The gain was replaced, or waits for the order of its replacement effects (CR 616.1).
+                    continue;
+                }
                 String playerName = gameData.playerIdToName.get(playerId);
                 gameLogService.append(gameData, GameLog.text(
                         playerName + "'s life total becomes " + gameData.getLife(playerId) + " (was " + oldLife + ")."));

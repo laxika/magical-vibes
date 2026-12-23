@@ -2201,32 +2201,6 @@ enters as a token". It has not been run yet.
 
 ---
 
-## 202. Setting a life total to a higher number applies life-gain replacements in a fixed order instead of letting the player choose
-
-**Found:** 2026-12-22, card review of ORI 221 (Alhammarret's Archive).
-
-CR 119.5 says that when an effect sets a player's life total to a specific number, the player gains or loses the
-necessary amount of life. That gain can be replaced like any other, and when several replacement effects apply, CR 616.1
-has the affected player choose one, with the process repeated for the rest (CR 616.1f). Alhammarret's Archive (ORI 221)
-doubles life gained, and Nefarious Lich (ODY 153) says "If you would gain life, draw that many cards instead." A player
-at 20 life who controls both and whose life total becomes 21 may apply the Archive first, turning the gain into 2 life,
-and then the Lich, for two draws that the Archive's second ability doubles to four cards.
-
-LifeSupport.applySetLifeTotal does not use ReplacementOrderService. It checks for Nefarious Lich first and at once draws
-one card for each point of the original difference, so no choice is offered and the player draws two cards instead of
-four. The same method also fixes the order for the effects that turn life gain into life loss, and for additional life
-against multipliers, which it always applies in that order. An ordinary gain through LifeSupport.applyGainLife does ask
-the player.
-
-The likely fix is to run the gain part of applySetLifeTotal as a LifeGainEvent through ReplacementOrderService and
-complete it with completeGainLife, as applyGainLife does. The callers that use its boolean result or change another life
-total straight afterwards must then handle a pending choice.
-
-The failing test is AlhammarretsArchiveTest, "When a set life total would gain life, the controller can double the gain
-before Nefarious Lich replaces it".
-
----
-
 ## 204. Combat damage doubled by Bloodletter of Aclazotz can reduce a player below the life floor of Ali from Cairo or Worship.
 
 **Found:** 2026-12-22, card review of ME4 107 (Ali from Cairo).
@@ -6096,36 +6070,6 @@ of a single one.
 
 The failing test is in AxebaneGuardianTest: "Kinnan's additional mana can be of any type among the combination the
 Guardian produced". It has not been run yet; the defect was found by reading the code.
-
----
-
-## 584. Setting or exchanging life totals ignores Flames of the Blood Hand's replacement of life gain with no life
-
-**Found:** 2026-12-23, card review of XLN 3 (Axis of Mortality).
-
-Flames of the Blood Hand (BOK 101) says "If that player or that planeswalker's controller would gain life this turn,
-that player gains no life instead." This is a replacement effect (CR 614.1a), not a prohibition on gaining life. When an
-effect sets a life total, the player gains or loses the necessary amount of life (CR 119.5). When life totals are
-exchanged, each player gains or loses the necessary amount and replacement effects may modify those gains and losses (CR
-701.12c). If Axis of Mortality (XLN 3) exchanges the totals of a player at 11 life affected by Flames and a player at 20
-life, the exchange happens: the first player gains nothing and stays at 11, and the second loses 9 life and goes to 11.
-
-The engine raises the affected player to 20. LifeSupport.applyGainLife checks for the floating
-TargetPlayerCantGainLifeThisTurnEffect, but LifeSupport.applySetLifeTotal never does.
-ExchangeTargetPlayersLifeTotalsEffectHandler changes both totals through applySetLifeTotal, as do the other
-life-exchange handlers, SetLifeTotalEffectHandler, DoubleControllerLifeEffectHandler and
-RedistributePlayerLifeTotalsSupport, so they share the defect. GameQueryService.canPlayerGainLife correctly stays true
-for that player, because the gain is replaced and not forbidden, so it doesn't stop the gain either.
-
-The likely fix is to apply this replacement in the gain branch of applySetLifeTotal, leaving that player's total
-unchanged while the rest of the exchange continues. LifeSupport.lifeLossOfSettingLifeTotal, which predicts the losses of
-such a change, should take it into account too. The effect must not be added to canPlayerGainLife, since that would
-wrongly stop the whole exchange. Entry 202 concerns the order of the replacements that applySetLifeTotal does apply.
-Routing the gain through ReplacementOrderService for that entry fixes this defect only if the Flames replacement is
-included.
-
-The failing test is AxisOfMortalityTest, "A player whose life gain is replaced with nothing gains no life while the
-other player still loses life". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

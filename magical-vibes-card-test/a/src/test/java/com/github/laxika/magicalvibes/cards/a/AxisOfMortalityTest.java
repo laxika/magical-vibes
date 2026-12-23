@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.n.NefariousLich;
 import java.util.List;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.o.OrbsOfWarding;
@@ -246,6 +248,28 @@ class AxisOfMortalityTest extends BaseCardTest {
 
         harness.assertLife(player1, 11);
         harness.assertLife(player2, 11);
+    }
+
+    @Test
+    @DisplayName("The gaining player chooses among the replacements of their gain while the other player loses life")
+    void exchangeAsksForTheOrderOfLifeGainReplacements() {
+        harness.addToBattlefield(player1, new AxisOfMortality());
+        harness.addToBattlefield(player1, new AlhammarretsArchive());
+        harness.addToBattlefield(player1, new NefariousLich());
+        harness.setLife(player1, 5);
+        harness.setLife(player2, 7);
+        triggerAndTargetBothPlayers(player1, player1, player2, true);
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        harness.handleListChoice(player1, choice.options().stream()
+                .filter(option -> option.startsWith("Alhammarret's Archive")).findFirst().orElseThrow());
+
+        harness.assertLife(player1, 5);
+        harness.assertLife(player2, 5);
+        // The gain of 2 becomes 4, then four draws, each of them doubled.
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 8);
     }
 
     @Test

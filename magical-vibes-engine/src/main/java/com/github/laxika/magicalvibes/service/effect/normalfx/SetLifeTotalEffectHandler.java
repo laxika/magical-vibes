@@ -100,8 +100,10 @@ public class SetLifeTotalEffectHandler implements NormalEffectHandlerBean, AsksD
 
     private void applyAndLog(GameData gameData, UUID playerId, int newLife) {
         int currentLife = gameData.getLife(playerId);
-        newLife = gameData.capLifeTotal(playerId, newLife);
-        if (lifeSupport.applySetLifeTotal(gameData, playerId, newLife) && currentLife != newLife) {
+        lifeSupport.applySetLifeTotal(gameData, playerId, newLife);
+        // A replacement effect may have changed the gain or loss, or its order may still be asked (CR 616.1).
+        newLife = gameData.getLife(playerId);
+        if (currentLife != newLife) {
             String playerName = gameData.playerIdToName.get(playerId);
             gameLogService.append(gameData, GameLog.text(
                     playerName + "'s life total becomes " + newLife + " (was " + currentLife + ")."));

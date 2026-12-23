@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderServic
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.LichDuelMasteryLifeLossReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.LifeGainReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NefariousLichLifeGainReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnduringAngelLifeTotalReplacementEffect;
@@ -194,26 +193,49 @@ public class LifeSupport {
             gameLogService.append(gameData, GameLog.text(playerName + " can't gain life."));
             return;
         }
-        if (gameData.hasFloatingEffectOnPlayer(controllerId, TargetPlayerCantGainLifeThisTurnEffect.class)) {
-            String playerName = gameData.playerIdToName.get(controllerId);
+        replaceAndGainLife(gameData, new LifeGainEvent(controllerId, amount, Set.of(), source, sourceCard,
+                sourceEntryType, sourceControllerId, false, false));
+    }
+
+    /** Lets the life gain {@code event} happen as the replacement effects that apply to it leave it. */
+    private void replaceAndGainLife(GameData gameData, LifeGainEvent event) {
+        if (lifeGainReplacedWithNothing(gameData, event.playerId())) {
+            String playerName = gameData.playerIdToName.get(event.playerId());
             gameLogService.append(gameData, GameLog.text(playerName + " gains no life."));
-            return;
-        }
-        if (amount > 0 && hasNefariousLichLifeGainReplacement(gameData, controllerId)
-                && !hasOtherLifeGainReplacement(gameData, controllerId)) {
-            for (int i = 0; i < amount; i++) {
-                drawService.resolveDrawCard(gameData, controllerId);
-            }
             return;
         }
         // Life-gain replacement effects (Heron of Hope, Boon Reflection, Rain of Gore, Tainted Remedy) replace
         // the event before it is applied, in the order the gaining player chooses when that order matters (CR 616.1).
-        ReplacementOrderService.Outcome<LifeGainEvent> outcome = replacementOrderService.run(gameData,
-                new LifeGainEvent(controllerId, amount, Set.of(), source, sourceCard, sourceEntryType,
-                        sourceControllerId, false, false));
+        ReplacementOrderService.Outcome<LifeGainEvent> outcome = replacementOrderService.run(gameData, event);
         if (outcome instanceof ReplacementOrderService.Outcome.Completed<LifeGainEvent> completed) {
             completeGainLife(gameData, completed.event());
         }
+    }
+
+    /**
+     * Whether an effect replaces life {@code playerId} would gain with no life (Flames of the Blood Hand): unlike
+     * "can't gain life" it stops no exchange or other effect that would give them life (CR 614.1a).
+     */
+    private boolean lifeGainReplacedWithNothing(GameData gameData, UUID playerId) {
+        return gameData.hasFloatingEffectOnPlayer(playerId, TargetPlayerCantGainLifeThisTurnEffect.class);
+    }
+
+    /**
+     * How much life {@code playerId} ends up with more when they would gain {@code amount} now, without changing the
+     * game: none while they can't gain life, and the least of what their choices among the replacement effects that
+     * apply leave. A gain replaced with cards or with a loss of life counts as none.
+     */
+    public int expectedLifeGain(GameData gameData, UUID playerId, int amount) {
+        if (amount <= 0 || !gameQueryService.canPlayerLifeChange(gameData, playerId)
+                || !gameQueryService.canPlayerGainLife(gameData, playerId)
+                || lifeGainReplacedWithNothing(gameData, playerId)) {
+            return 0;
+        }
+        LifeGainEvent event = new LifeGainEvent(playerId, amount, Set.of(), null, null, null,
+                resolveSpellOrAbilityControllerId(gameData), false, false);
+        return replacementOrderService.possibleOutcomes(gameData, event).stream()
+                .mapToInt(outcome -> outcome.drawInstead() || outcome.loseInstead() ? 0 : outcome.amount())
+                .min().orElse(0);
     }
 
     /** Gains the life of an event whose replacement effects have all been applied. */
@@ -224,9 +246,7 @@ public class LifeSupport {
         Card sourceCard = event.sourceCard();
         StackEntryType sourceEntryType = event.sourceEntryType();
         if (event.drawInstead()) {
-            for (int i = 0; i < amount; i++) {
-                drawService.resolveDrawCard(gameData, controllerId);
-            }
+            drawService.resolveDrawCards(gameData, controllerId, amount);
             return;
         }
         if (event.loseInstead()) {
@@ -255,10 +275,12 @@ public class LifeSupport {
     }
 
     /**
-     * Sets a player's life total per CR 119.5: the change is applied as gaining or losing
-     * the necessary amount. Respects canPlayerLifeChange, canPlayerGainLife, and fires triggers.
+     * Sets a player's life total per CR 119.5: the change is applied as gaining or losing the necessary amount,
+     * which the replacement effects that apply to it may modify. When their order matters the player chooses it
+     * (CR 616.1), and a gain then happens only once they have.
      *
-     * @return true if the life total was changed, false if blocked
+     * @return true unless the player can't gain or lose the life; the life total may be another one than
+     *         {@code newLife}, or not have changed yet
      */
     public boolean applySetLifeTotal(GameData gameData, UUID playerId, int newLife) {
         if (!gameQueryService.canPlayerLifeChange(gameData, playerId)) {
@@ -277,30 +299,8 @@ public class LifeSupport {
                 gameLogService.append(gameData, GameLog.text(playerName + " can't gain life."));
                 return false;
             }
-            if (hasNefariousLichLifeGainReplacement(gameData, playerId)) {
-                for (int i = currentLife; i < newLife; i++) {
-                    drawService.resolveDrawCard(gameData, playerId);
-                }
-                return true;
-            }
-            if (gameQueryService.lifeGainBecomesLifeLoss(gameData, playerId)
-                    || gameQueryService.lifeGainFromSpellOrAbilityBecomesLifeLoss(
-                            gameData, playerId, resolveSpellOrAbilityControllerId(gameData))) {
-                applyLifeLoss(gameData, playerId, newLife - currentLife, "replaced life gain");
-                return true;
-            }
-            int gained = newLife - currentLife;
-            gained += gameQueryService.additionalLifeGain(gameData, playerId);
-            gained *= gameQueryService.lifeGainMultiplier(gameData, playerId);
-            gained = (int) Math.min((long) gained,
-                    Math.max(0L, (long) gameData.getMaximumLifeTotal(playerId) - currentLife));
-            if (gained <= 0) {
-                return true;
-            }
-            gameData.playerLifeTotals.put(playerId, currentLife + gained);
-            closeDeathReplacementRerunWindow(gameData);
-            emitLifeCue(gameData, VisualCueType.LIFE_GAINED, playerId, gained, null);
-            gameData.rulesEvents.occur(new LifeEvent.Gained(playerId, gained, null, null));
+            replaceAndGainLife(gameData, new LifeGainEvent(playerId, newLife - currentLife, Set.of(), null, null, null,
+                    resolveSpellOrAbilityControllerId(gameData), false, false));
         } else {
             if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
                 String playerName = gameData.playerIdToName.get(playerId);
@@ -540,6 +540,7 @@ public class LifeSupport {
         }
         boolean gainBecomesLoss = newLife > currentLife
                 && gameQueryService.canPlayerGainLife(gameData, playerId)
+                && !lifeGainReplacedWithNothing(gameData, playerId)
                 && !hasNefariousLichLifeGainReplacement(gameData, playerId)
                 && (gameQueryService.lifeGainBecomesLifeLoss(gameData, playerId)
                 || gameQueryService.lifeGainFromSpellOrAbilityBecomesLifeLoss(
@@ -850,10 +851,6 @@ public class LifeSupport {
     private boolean hasNefariousLichLifeGainReplacement(GameData gameData, UUID playerId) {
         return !gameQueryService.activeStaticEffects(gameData, playerId, NefariousLichLifeGainReplacementEffect.class)
                 .isEmpty();
-    }
-
-    private boolean hasOtherLifeGainReplacement(GameData gameData, UUID playerId) {
-        return !gameQueryService.activeStaticEffects(gameData, playerId, LifeGainReplacementEffect.class).isEmpty();
     }
 
     /**

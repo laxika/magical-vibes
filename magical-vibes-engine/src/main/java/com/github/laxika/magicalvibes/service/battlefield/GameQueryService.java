@@ -2807,33 +2807,6 @@ public class GameQueryService {
     }
 
     /**
-     * Returns the multiplier applied to life the given player gains, per any static life-gain
-     * replacement effects they control. Multiple replacements stack multiplicatively.
-     */
-    public int lifeGainMultiplier(GameData gameData, UUID playerId) {
-        int multiplier = 1;
-        for (ActiveStaticEffect<LifeGainReplacementEffect> active
-                : activeStaticEffects(gameData, playerId, LifeGainReplacementEffect.class)) {
-            multiplier *= MaroGoneNutsSupport.apply(
-                    gameData, active.effect(), active.effect().lifeGainMultiplier());
-        }
-        return multiplier;
-    }
-
-    /**
-     * Returns the additional life applied to each positive life-gain event by static replacement
-     * effects controlled by the player.
-     */
-    public int additionalLifeGain(GameData gameData, UUID playerId) {
-        int additional = 0;
-        for (ActiveStaticEffect<LifeGainReplacementEffect> active
-                : activeStaticEffects(gameData, playerId, LifeGainReplacementEffect.class)) {
-            additional += active.effect().additionalLifeGain();
-        }
-        return additional;
-    }
-
-    /**
      * Returns the multiplier applied to life loss by an opponent of the active player. Multiple
      * replacement effects stack multiplicatively.
      */
