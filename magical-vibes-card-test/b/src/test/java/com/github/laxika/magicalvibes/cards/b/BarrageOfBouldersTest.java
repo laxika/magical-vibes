@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -153,6 +154,35 @@ class BarrageOfBouldersTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Ferocious also stops the caster's own creatures from blocking this turn")
+    void ferociousAffectsCastersCreatures() {
+        addCreatureReady(player1, new AlpineGrizzly());
+        Permanent attacker = addCreatureReady(player2, new SummitProwler());
+
+        castBarrage();
+        attacker.setAttacking(true);
+        prepareDeclareBlockers(player2);
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0))))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Creatures can block again on the next turn")
+    void restrictionEndsWithTheTurn() {
+        Permanent blocker = addCreatureReady(player1, new AlpineGrizzly());
+        Permanent attacker = addCreatureReady(player2, new SummitProwler());
+
+        castBarrage();
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+        attacker.setAttacking(true);
+        prepareDeclareBlockers(player2);
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
     }
 
     private Card makeCreature(String name, int power, int toughness) {
