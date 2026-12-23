@@ -10484,11 +10484,11 @@ public class SpellCastingService {
 
     private void payFreeCastManaPortion(GameData gameData, UUID playerId, ManaPaidFor.Spell spell,
                                        int additionalCost, String manaSuffix, boolean pay) {
-        if (additionalCost <= 0 && manaSuffix.isEmpty()) return;
-
         Card card = spell.card();
+        ManaCost freeCost = castingCostService.costWithoutOwnMana(gameData, playerId, card, manaSuffix);
+        if (additionalCost <= 0 && freeCost.getManaValue() == 0) return;
+
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaCost freeCost = new ManaCost("{0}" + manaSuffix);
         ManaSpendContext spendContext = spellContext(gameData, playerId, spell);
         if (!freeCost.canPay(pool, spendContext, 0, additionalCost)) {
             throw new NotEnoughManaException("Not enough mana to pay spell cost increase");
@@ -13303,21 +13303,7 @@ public class SpellCastingService {
         if (alternativeCost.nonManaCost() instanceof AlternativeSpellCost nonManaCost
                 && nonManaCost.kind()
                 == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE) {
-            ManaCost additionalCostMana = additionalCostsMana.isEmpty()
-                    ? null
-                    : castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(additionalCostsMana));
-            if (additionalCostMana != null
-                    && !additionalCostMana.canPay(pool, spendContext, 0, additionalCost)) {
-                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
-            }
-            if (additionalCostMana != null) {
-                additionalCostMana.pay(pool, spendContext, 0, additionalCost);
-            } else if (!canPayAdditionalGenericCost(pool, additionalCost)) {
-                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
-            } else if (additionalCost > 0) {
-                new ManaCost("{0}").pay(pool, spendContext, 0, additionalCost);
-            }
+            payCostWithoutOwnMana(gameData, playerId, card, pool, spendContext, additionalCost, additionalCostsMana);
             lifeSupport.applyLifePayment(gameData, playerId, gameData.manaValueOf(card),
                     card.getName());
             castingCostService.consumeAlternativeCost(alternativeCost, gameData);
@@ -13325,21 +13311,7 @@ public class SpellCastingService {
         }
         if (alternativeCost.nonManaCost() instanceof AlternativeSpellCost nonManaCost
                 && nonManaCost.kind() == AlternativeSpellCost.Kind.PAY_ENERGY) {
-            ManaCost additionalCostMana = additionalCostsMana.isEmpty()
-                    ? null
-                    : castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(additionalCostsMana));
-            if (additionalCostMana != null
-                    && !additionalCostMana.canPay(pool, spendContext, 0, additionalCost)) {
-                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
-            }
-            if (additionalCostMana != null) {
-                additionalCostMana.pay(pool, spendContext, 0, additionalCost);
-            } else if (!canPayAdditionalGenericCost(pool, additionalCost)) {
-                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
-            } else if (additionalCost > 0) {
-                new ManaCost("{0}").pay(pool, spendContext, 0, additionalCost);
-            }
+            payCostWithoutOwnMana(gameData, playerId, card, pool, spendContext, additionalCost, additionalCostsMana);
             int currentEnergy = gameData.playerEnergyCounters.getOrDefault(playerId, 0);
             if (currentEnergy < nonManaCost.fixedAmount()) {
                 throw new IllegalStateException("Not enough energy to pay alternative spell cost");
@@ -13362,6 +13334,19 @@ public class SpellCastingService {
         altCost.pay(pool, spendContext, 0, additionalCost);
         castingCostService.consumeAlternativeCost(alternativeCost, gameData);
         return new SpellManaPayment(before - pool.getTotalAllMana(), 0);
+    }
+
+    /**
+     * Pays the mana of the total cost of {@code card} cast for life or energy: its additional mana costs and its cost
+     * increases, less its reductions (CR 118.9d, 601.2f).
+     */
+    private void payCostWithoutOwnMana(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                       ManaSpendContext spendContext, int additionalCost, String additionalCostsMana) {
+        ManaCost cost = castingCostService.costWithoutOwnMana(gameData, playerId, card, additionalCostsMana);
+        if (!cost.canPay(pool, spendContext, 0, additionalCost)) {
+            throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
+        }
+        cost.pay(pool, spendContext, 0, additionalCost);
     }
 
     private SpellManaPayment computeSpellManaPaymentInternal(GameData gameData, UUID playerId, Card card, int effectiveXValue,
@@ -13610,10 +13595,6 @@ public class SpellCastingService {
         // A creature tapped for convoke pays for the spell rather than mana being paid, so it adds no mana spent
         // (CR 702.51a).
         return new SpellManaPayment(before - pool.getTotalAllMana(), phyrexianLifeCost / 2);
-    }
-
-    private boolean canPayAdditionalGenericCost(ManaPool pool, int additionalCost) {
-        return additionalCost <= 0 || pool.getTotalAllMana() >= additionalCost;
     }
 
     private SpellManaPayment payBaseManaCostWithPendingAnyManaType(

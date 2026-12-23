@@ -366,7 +366,8 @@ public class CastPayability {
         }
         int total = totalCost(gameData, casterId, card, zone, baseGenericCost, targetIds);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
-        return new ManaCost("{0}").canPay(potential, spellContext(gameData, casterId, potential,
+        return castingCostService.costWithoutOwnMana(gameData, casterId, card, "").canPay(potential, spellContext(
+                gameData, casterId, potential,
                 freeCast(gameData, casterId, card, false, 0, zone)), 0, total);
     }
 
@@ -376,9 +377,9 @@ public class CastPayability {
      */
     private int totalCost(GameData gameData, UUID casterId, Card card, Zone zone, int baseGenericCost,
                           List<UUID> targetIds) {
-        return baseGenericCost + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone)
-                + (targetIds.isEmpty() ? 0
-                : castingCostService.getTargetingSpellCostModifier(gameData, casterId, card, null, targetIds));
+        return baseGenericCost + castingCostService.getTotalCostChange(gameData, casterId, card, 0, zone,
+                baseGenericCost > 0 ? "{" + baseGenericCost + "}" : "", targetIds.isEmpty() ? 0
+                        : castingCostService.getTargetingSpellCostModifier(gameData, casterId, card, null, targetIds));
     }
 
     /**

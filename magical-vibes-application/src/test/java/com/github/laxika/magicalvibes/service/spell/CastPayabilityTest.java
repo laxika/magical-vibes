@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -28,6 +29,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -57,6 +61,8 @@ class CastPayabilityTest {
         card = new Card();
         card.setName("Revealed sorcery");
         card.setType(CardType.SORCERY);
+        lenient().when(castingCostService.costWithoutOwnMana(any(), any(), any(), anyString()))
+                .thenAnswer(invocation -> new ManaCost("{0}" + invocation.getArgument(3)));
     }
 
     @Nested
@@ -78,7 +84,7 @@ class CastPayabilityTest {
         void reductionLowersTheBaseCost() {
             when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1, List.of()))
                     .thenReturn(false);
-            when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(-1);
+            when(castingCostService.getTotalCostChange(gd, casterId, card, 0, Zone.LIBRARY, "{1}", 0)).thenReturn(-1);
             when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(new VirtualManaPool());
 
             assertThat(payability.payableWithManaAbilities(gd, casterId, card, Zone.LIBRARY, 1)).isTrue();

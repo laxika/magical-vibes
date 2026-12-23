@@ -1,14 +1,17 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.cards.a.AlabasterLeech;
 import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.DogWalker;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DefiantStand;
+import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
 import com.github.laxika.magicalvibes.cards.s.StressDream;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VeneratedLoxodon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -198,6 +201,46 @@ class LibraryTopCastAvailabilityTest extends BaseCardTest {
         assertThat(playableLibraryTopNames()).isEmpty();
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Offers a spell cast for life only when its cost increases can be paid with mana")
+    void castForLifePaysCostIncreases() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.setLibrary(player1, List.of(new Divination()));
+        assertThat(playableLibraryTopNames()).containsExactly("Divination");
+
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        assertThat(playableLibraryTopNames()).isEmpty();
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThat(playableLibraryTopNames()).containsExactly("Divination");
+        harness.castFromLibraryTop(player1);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A spell cast for life pays a colored cost increase with mana of that color")
+    void castForLifePaysColoredCostIncrease() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.addToBattlefield(player1, new AlabasterLeech());
+        harness.setLibrary(player1, List.of(new SavannahLions()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        assertThat(playableLibraryTopNames()).isEmpty();
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        assertThat(playableLibraryTopNames()).containsExactly("Savannah Lions");
+        harness.castFromLibraryTop(player1);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
     private List<String> playableLibraryTopNames() {

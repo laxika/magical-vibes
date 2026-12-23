@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.DefiantStand;
+import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DjinnOfFoolsFall;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.OakshadeStalker;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
 import com.github.laxika.magicalvibes.cards.t.TalarasBattalion;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VeneratedLoxodon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -190,6 +192,26 @@ class ExileCastAvailabilityTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(playableExileNames()).containsExactly("Djinn of Fool's Fall");
+    }
+
+    @Test
+    @DisplayName("Offers a free cast from exile only when its cost increases can be paid")
+    void freeCastPaysCostIncreases() {
+        Card divination = exileWithPlayPermission(player1, new Divination());
+        gd.setExilePlayWithoutPayingManaCost(divination.getId(), true);
+        assertThat(playableExileNames()).containsExactly("Divination");
+
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        assertThat(playableExileNames()).isEmpty();
+        assertThatThrownBy(() -> harness.castFromExile(player1, divination.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThat(playableExileNames()).containsExactly("Divination");
+        harness.castFromExile(player1, divination.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private List<String> playableExileNames() {

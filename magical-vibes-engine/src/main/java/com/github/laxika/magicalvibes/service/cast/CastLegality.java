@@ -759,33 +759,6 @@ public class CastLegality {
                                int additionalGenericCost, SpellPlayabilityContext ctx) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
-        if (gameData.baseManaCostOf(card) == null) {
-            // Card with no mana cost but has alternate cost (e.g. some future cards)
-            return castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                    || castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
-                    || castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)
-                    || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card)
-                    || castingCostService.canPayGrantedWebSlingingCost(
-                            gameData, playerId, card, pool, additionalGenericCost);
-        }
-
-        // Alternative zero cost (e.g. Rooftop Storm for Zombie creature spells)
-        if (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)) {
-            return true;
-        }
-
-        if (castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card)) {
-            return true;
-        }
-
-        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)) {
-            return true;
-        }
-
-        // A split card with fuse offers several mutually exclusive costs (each half, plus the fused
-        // total) — it is castable if any one of them is payable, so every candidate is tried below.
-        List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
-        boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         // The chosen targets' changes count toward a minimum total cost, as the cast prices them (CR 601.2f), and so
         // does the card's own "as though it had flash if you pay {N} more" when it is what lets it be cast now; a cast
         // in progress through it already prices it ({@code GameData#flashSurchargeCardId()}).
@@ -808,6 +781,27 @@ public class CastLegality {
                         gameData, playerId, validTargets.minTargets());
             }
         }
+
+        // A free cast (Rooftop Storm for Zombie creature spells) or a collect evidence cost pays the cost increases.
+        if ((castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+                || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card))
+                && affordableWithoutOwnMana(gameData, playerId, card, Zone.HAND, pool, changeOutsideModifiers)) {
+            return true;
+        }
+        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)) {
+            return true;
+        }
+        if (gameData.baseManaCostOf(card) == null) {
+            // Card with no mana cost but has alternate cost (e.g. some future cards)
+            return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
+                    || castingCostService.canPayGrantedWebSlingingCost(
+                            gameData, playerId, card, pool, additionalGenericCost);
+        }
+
+        // A split card with fuse offers several mutually exclusive costs (each half, plus the fused
+        // total) — it is castable if any one of them is payable, so every candidate is tried below.
+        List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
+        boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
                 collectEvidenceCostPaid, null, changeOutsideModifiers);
         int permanentCostChangeOutsideModifiers = changeOutsideModifiers;
@@ -950,6 +944,28 @@ public class CastLegality {
         }
         return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
                 || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card, pool);
+    }
+
+    /**
+     * Whether {@code pool} pays for {@code card} cast from {@code sourceZone} for a cost without mana of its own (a cast
+     * without paying its mana cost, life, evidence): every cost increase, less the reductions, those a legal target
+     * choice gives included (CR 118.9d, 601.2f). {@code changeOutsideModifiers} is as in
+     * {@link CastingCostService#getTotalCostChange}.
+     */
+    private boolean affordableWithoutOwnMana(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                             ManaPool pool, int changeOutsideModifiers) {
+        if (castingCostService.canPayWithoutOwnMana(gameData, playerId, card, pool, sourceZone,
+                changeOutsideModifiers)) {
+            return true;
+        }
+        return (castingCostService.hasTargetBasedCastCostReduction(card)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
+                && canAffordWithTargetingReduction(gameData, playerId, card,
+                castingCostService.costWithoutOwnMana(gameData, playerId, card, ""), pool,
+                spellContext(gameData, playerId, pool,
+                        new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(sourceZone))),
+                castingCostService.getTotalCostChange(gameData, playerId, card, 0, sourceZone, "",
+                        changeOutsideModifiers));
     }
 
     /**
@@ -1287,7 +1303,8 @@ public class CastLegality {
                 ? gameData.getLife(playerId) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData)
-                && new ManaCost("{0}").canPay(paymentPool, graveyardContext, 0, additionalCost)
+                && affordableWithoutOwnMana(gameData, playerId, card, Zone.GRAVEYARD, paymentPool,
+                castingPermissionService.flashSurcharge(gameData, playerId, card))
                 : card.isRequiresNoMana()
                 ? (card.hasKeyword(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, Zone.GRAVEYARD))
@@ -1298,7 +1315,9 @@ public class CastLegality {
                 : cost.canPay(paymentPool, graveyardContext, 0, additionalCost);
         if (!card.isRequiresNoMana()
                 && !cardHasFlashback && !isDisturb && !isHarmonize && graveyardAlternateManaCost == null) {
-            canPayMana |= castingCostService.canPayDiscardAlternativeCostFromBattlefield(gameData, playerId, castHalf);
+            canPayMana |= castingCostService.canPayDiscardAlternativeCostFromBattlefield(gameData, playerId, castHalf)
+                    && affordableWithoutOwnMana(gameData, playerId, castHalf, Zone.GRAVEYARD, paymentPool,
+                    castingPermissionService.flashSurcharge(gameData, playerId, card));
         }
         if (isHarmonize && !canPayMana) {
             canPayMana = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
@@ -1648,8 +1667,9 @@ public class CastLegality {
                 || gameData.exilePlayWithoutPayingManaCost(cardId))
                 || lifePayable && castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
                 gameData, playerId, cardId);
-        if (manaCostUnpaid) {
-            return surcharge == 0 || new ManaCost("{0}").canPay(pool, context, surcharge);
+        if (manaCostUnpaid && affordableWithoutOwnMana(gameData, playerId, face,
+                gameData.findExiledCard(cardId) == null ? Zone.OUTSIDE_GAME : Zone.EXILE, pool, surcharge)) {
+            return true;
         }
         ManaCost baseCost = foretold ? foretoldCost
                 : flashforward != null ? new ManaCost(flashforward.getCost(ManaCastingCost.class)
@@ -1828,19 +1848,21 @@ public class CastLegality {
             return cost.canPay(pool, spellContext(gameData, playerId, pool, ManaSpendRules.faceDownSpell(topCard)),
                     castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, face, Zone.LIBRARY));
         }
-        if (freePlay || lifePermission && gameData.getLife(playerId) >= gameData.manaValueOf(face)
+        int surcharge = flashGrant || face.getId().equals(gameData.flashSurchargeCardId()) ? 0
+                : castingPermissionService.flashSurcharge(gameData, playerId, face);
+        boolean manaCostUnpaid = freePlay || lifePermission
+                && gameData.getLife(playerId) >= gameData.manaValueOf(face)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeForCosts(gameData)) {
+                && gameQueryService.canPayLifeForCosts(gameData)
+                || costPermission && castingCostService.hasAlternativeZeroCostFromBattlefield(
+                gameData, playerId, face, Zone.LIBRARY);
+        if (manaCostUnpaid
+                && affordableWithoutOwnMana(gameData, playerId, face, Zone.LIBRARY, pool, surcharge)) {
             return true;
         }
         if (!costPermission) {
             return false;
         }
-        if (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, Zone.LIBRARY)) {
-            return true;
-        }
-        int surcharge = flashGrant || face.getId().equals(gameData.flashSurchargeCardId()) ? 0
-                : castingPermissionService.flashSurcharge(gameData, playerId, face);
         ManaSpendContext context = spellContext(gameData, playerId, pool,
                 new ManaPaidFor.Spell(face).withCast(ManaPaidFor.CastFacts.from(Zone.LIBRARY)));
         ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,

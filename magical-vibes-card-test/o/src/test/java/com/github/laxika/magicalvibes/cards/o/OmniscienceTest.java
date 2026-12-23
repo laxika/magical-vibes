@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.cards.w.WildGuess;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -228,6 +229,25 @@ class OmniscienceTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Divination");
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class})
+    @DisplayName("A free cast from hand is offered only when its cost increases can be paid")
+    void freeCastIsOfferedOnlyWhenIncreasesArePayable() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(new Divination()));
+        harness.ensurePriority(player1);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId())).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .containsExactly(0);
+        harness.castSorcery(player1, 0, 0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

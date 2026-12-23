@@ -512,6 +512,8 @@ class SpellCastingServiceTest {
         lenient().when(castingCostService.applyColoredManaCostReductions(
                         any(GameData.class), any(UUID.class), any(Card.class), any(ManaCost.class), anyList()))
                 .thenAnswer(invocation -> invocation.getArgument(3));
+        lenient().when(castingCostService.costWithoutOwnMana(any(), any(), any(), anyString()))
+                .thenAnswer(invocation -> new ManaCost("{0}" + invocation.getArgument(3)));
         gd.playerManaPools.put(player2Id, new ManaPool());
         gd.playerLifeTotals.put(player1Id, 20);
         gd.playerLifeTotals.put(player2Id, 20);
