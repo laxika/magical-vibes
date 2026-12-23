@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.m.MoonsilverKey;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -244,5 +246,19 @@ class ZameckGuildmageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({ZameckGuildmage.class, MarchOfTheMachines.class, MoonsilverKey.class})
+    @DisplayName("An artifact that enters as a creature because of March of the Machines gets the additional counter")
+    void artifactEnteringAsCreatureGetsCounter() {
+        addReadyGuildmage(player1);
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        activateCounterAbility();
+
+        Permanent key = harness.enterBattlefieldAndReturn(player1, new MoonsilverKey());
+
+        assertThat(gqs.isCreature(gd, key)).isTrue();
+        assertThat(key.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

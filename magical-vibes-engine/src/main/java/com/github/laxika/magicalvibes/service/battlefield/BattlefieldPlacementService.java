@@ -2655,15 +2655,20 @@ public class BattlefieldPlacementService {
      * (Zameck Guildmage): each creature entering under {@code controllerId}'s control gets the
      * recorded number of additional +1/+1 counters. Unlike the battlefield-static variant this
      * keeps working after the source leaves, and applies to every creature — not just "other" ones.
+     * Whether the permanent is a creature is judged as it would exist on the battlefield (CR 614.12),
+     * through {@link #isCreatureAsEntering}.
      */
     private void applyAdditionalEnterCountersThisTurn(GameData gameData, UUID controllerId, Permanent permanent,
                                                       EntryCounters entryCounters) {
-        if (!permanent.getCard().hasType(CardType.CREATURE)) return;
+        List<FloatingContinuousEffect> effects = gameData.floatingEffectsOnPlayer(controllerId,
+                ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class);
+        if (effects.isEmpty()
+                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)
+                || !isCreatureAsEntering(gameData, controllerId, permanent)) {
+            return;
+        }
 
-        if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
-
-        int additionalCounters = gameData.floatingEffectsOnPlayer(controllerId,
-                        ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect.class).stream()
+        int additionalCounters = effects.stream()
                 .mapToInt(fe -> ((ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect) fe.effect()).count())
                 .sum();
         entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, additionalCounters);

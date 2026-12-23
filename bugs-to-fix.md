@@ -8392,30 +8392,6 @@ abilities". It was not run during the review; the defect was confirmed by readin
 
 ---
 
-## 435. "Each creature you control enters with an additional +1/+1 counter" from a resolved ability ignores a noncreature card that enters as a creature
-
-**Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
-
-Arlinn, the Pack's Hope (MID 211) says "Until your next turn, ... each creature you control enters with an additional
-+1/+1 counter on it." This is a replacement effect (CR 614.1c). CR 614.12 says to determine which such effects apply by
-checking the characteristics of the permanent as it would exist on the battlefield, including continuous effects that
-already exist and would apply to it. With March of the Machines on the battlefield, Moonsilver Key would enter as an
-artifact creature, so it must get the counter.
-
-The engine gives it none. BattlefieldPlacementService.applyAdditionalEnterCountersThisTurn returns early unless
-permanent.getCard().hasType(CardType.CREATURE), which reads only the card's own types. For the same reason a creature
-card that wouldn't be a creature on the battlefield passes the check and gets a counter it shouldn't have. Zameck
-Guildmage uses the same effect and is affected too. The sibling method for static abilities,
-applyControlledCreaturesEnterWithAdditionalCounters, already uses isCreatureAsEntering.
-
-The likely fix is to replace the printed type check with isCreatureAsEntering(gameData, controllerId, permanent), made
-only when a matching floating effect exists so that ordinary entries don't pay for the extra query.
-
-The failing test is in ArlinnThePacksHopeTest: "+1 gives a counter to an artifact that enters as a creature because of
-March of the Machines". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 436. A permanent that has lost daybound or nightbound still transforms as it becomes night or day
 
 **Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
