@@ -641,7 +641,7 @@ Reasoning behind the non-obvious mappings:
   setter (Lignify/Diminish) overrides the MV-based base P/T. Its filter is judged once, in layer 4; the 7b
   (and Titania's Song's layer 6) part applies to the permanents that instance animated there (CR 613.6), so a
   second March that found an already animated artifact sets no base P/T on it. The 7b part keeps applying to that set
-  after the source loses its abilities in layer 6 (CR 613.6: the effect is its own `sameAbilityLayer4Part`). A count
+  after the source loses its abilities in layer 6 (CR 613.6: the effect is its own `sameAbilityEarlierPart`). A count
   threshold (Starfield of Nyx) is a `ConditionalEffect` around it: the condition is judged once, in layer 4, and the
   wrapper's 7b part applies to what it animated there (the set is keyed by the wrapped effect, so the assembly's handler
   finds it).
