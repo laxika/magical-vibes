@@ -858,35 +858,6 @@ creature while attached".
 
 ---
 
-## 72. Act of Authority's upkeep ability changes control of the enchantment before it exiles the target
-
-**Found:** 2026-12-22, card review of C13 1 (Act of Authority).
-
-Act of Authority says "At the beginning of your upkeep, you may exile target artifact or enchantment. If you do, its
-controller gains control of this enchantment." CR 608.2c has the ability's controller follow its instructions in the
-order written, so the target is exiled while Act of Authority is still under its old controller, and only then does
-control change. Who the target's controller was is then last-known information (CR 608.2h).
-
-The constructor of ActOfAuthority builds the upkeep ability as a SequenceEffect with
-TargetPlayerGainsControlOfSourceCreatureEffect first and ExileTargetPermanentEffect second.
-TargetPlayerGainsControlOfSourceCreatureEffectHandler.resolve therefore moves Act of Authority to the target's
-controller while the target is still on the battlefield, and PermanentRemovalService.removePermanentToExile then records
-the target's last-known characteristics with Act of Authority already counted among that player's permanents. If an
-opponent with devotion to white of four controls Heliod, God of the Sun and Ninth Bridge Patrol, Heliod is not a
-creature and exiling him must not trigger the Patrol. The engine first raises that devotion to six, so Heliod leaves as
-a creature and the Patrol wrongly gets a +1/+1 counter.
-
-The likely fix is to swap the two steps in ActOfAuthority, with ExileTargetPermanentEffect first.
-ExileTargetPermanentEffectHandler already records the exiled permanent's controller on the stack entry, and Starke of
-Rath uses the same controllerOf(target()) subject after its destroy step, so the later control step should still find
-the right player.
-
-The failing test is in ActOfAuthorityTest, with the display name "The upkeep target is exiled before control changes, so
-Act of Authority's devotion doesn't make Heliod leave as a creature". It has not been run; the failure is expected from
-reading the code.
-
----
-
 ## 73. A creature that enters as a copy of a card with its own graveyard copy ability is never offered that copied ability
 
 **Found:** 2026-12-22, card review of DMC 24 (Activated Sleeper).

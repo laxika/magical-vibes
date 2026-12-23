@@ -35,8 +35,8 @@ public class ActOfAuthority extends Card {
                                 "Exile target artifact or enchantment?"))
                 .addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                         new MayEffect(SequenceEffect.of(
-                                new TargetPlayerGainsControlOfSourceCreatureEffect(Subjects.controllerOf(Subjects.target())),
-                                new ExileTargetPermanentEffect()
+                                new ExileTargetPermanentEffect(),
+                                new TargetPlayerGainsControlOfSourceCreatureEffect(Subjects.controllerOf(Subjects.target()))
                         ), "Exile target artifact or enchantment?"));
     }
 }
