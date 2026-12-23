@@ -129,43 +129,6 @@ casting".
 
 ---
 
-## 53. A permanent returned from a graveyard "with" a granted keyword gets the keyword only after it has entered, and never gets it if it makes a card name or card type choice as it enters
-
-**Found:** 2026-12-22, card review of LCI 1 (Abuelo's Awakening).
-
-Abuelo's Awakening (LCI 1) returns an artifact or non-Aura enchantment card and says "It's a 1/1 Spirit creature with
-flying in addition to its other types." When a resolving spell both puts a nontoken permanent onto the battlefield and
-states that the permanent is or has a characteristic, that continuous effect applies simultaneously with the permanent
-entering (CR 611.2e). The returned permanent must therefore have flying as it enters, just as it is already a 1/1 Spirit
-creature then.
-
-GraveyardReturnSupport's pre-targeted return adds the battlefieldEffectGrants to the permanent before entry only when
-they are GrantColorEffect, SetCardTypesEffect, GrantCardTypeEffect, GrantSubtypeEffect or SetBasePowerToughnessEffect. A
-GrantKeywordEffect is left to applyBattlefieldReturnRiders, which runs after putCardOntoBattlefield has finished. By
-then handleCreatureEtbAndLegendRule has already matched the enters triggers through
-RulesEventPipeline.triggerEnteringObservers, which judges the trigger filters on the permanent's characteristics at that
-moment. With Watcher of the Spheres on the battlefield ("Whenever another creature you control with flying enters, this
-creature gets +1/+1 until end of turn"), returning Charcoal Diamond doesn't trigger it.
-
-The same gap loses the keyword completely for a card with ChooseCardNameOnEnterEffect or ChooseCardTypeOnEnterEffect,
-such as Sorcerous Spyglass. putCardOntoBattlefield begins the choice and returns before the permanent is on the
-battlefield. applyBattlefieldReturnRiders then finds no permanent with that card and returns early. For a card name,
-CardNameContinuation.enterWithName later puts the prepared permanent onto the battlefield without applying the remaining
-riders, so it is a 1/1 Spirit creature that never has flying.
-
-The likely fix is to add the keyword grants that a card words as "is" or "with" to the permanent in the same pre-entry
-step as the type, subtype and base power and toughness grants, and to skip them in applyBattlefieldReturnRiders when
-they are already there. The same list also carries keywords for cards worded "it gains haste", which CR 611.2e applies
-only after the permanent is on the battlefield, so the two wordings have to be told apart. The riders that stay after
-entry also need to be applied once a pending entry choice is answered.
-
-The failing tests are in AbuelosAwakeningTest: "The returned permanent has flying as it enters, so a
-creature-with-flying enters trigger sees it (CR 611.2e)", whose expected power was corrected from 2 to 3 because Watcher
-of the Spheres is a 2/2, and the new "An artifact that has its controller choose a card name as it enters still has
-flying". Neither has been run yet.
-
----
-
 ## 58. Outlast abilities other than Herald of Anafenza's own are not marked as outlast, so Herald does not trigger when it activates one it gained
 
 **Found:** 2026-12-22, card review of KTK 2 (Abzan Falconer).

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
+import java.util.Set;
 
 @CardRegistration(set = "MSH", collectorNumber = "170")
 public class HellcatUndyingVigilante extends Card {
@@ -27,9 +27,8 @@ public class HellcatUndyingVigilante extends Card {
                 .returnAll(true)
                 .underOwnersControl(true)
                 .plusOneCounterCount(1)
-                .battlefieldEffectGrants(List.of(
-                        new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT),
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target(), Duration.PERMANENT)))
+                .battlefieldEffectGrants(List.of(new LosesAllAbilitiesEffect(Subjects.target(), Duration.PERMANENT)))
+                .grantKeywords(Set.of(Keyword.HASTE))
                 .build());
     }
 }

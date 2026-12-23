@@ -286,7 +286,10 @@ import lombok.Builder;
  *                             unearth returns specially
  * @param grantOnDeathEffect   when non-null, the returned permanent gains this persistent
  *                             "when this dies" ability
- * @param battlefieldEffectGrants static effects continuously granted to each returned battlefield permanent
+ * @param battlefieldEffectGrants static effects continuously granted to each returned battlefield permanent: what it
+ *                             "is" or "has" (color, types, base power and toughness, a keyword without a duration) as
+ *                             it enters (CR 611.2e), the others once it is on the battlefield. A keyword it "gains"
+ *                             indefinitely is {@link #grantKeywords}
  * @param perpetualBattlefieldEffectGrants static effects perpetually granted to each returned card's
  *                                          battlefield object, reapplied whenever that physical card enters
  *                                          the battlefield

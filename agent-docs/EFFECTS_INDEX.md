@@ -2453,6 +2453,8 @@ ReturnCardFromGraveyardEffect.builder()
     .grantHaste(boolean)                       // true = grant haste to the returned permanent (default: false)
     .grantKeywords(Set<Keyword>)                // non-empty = grant these keywords indefinitely to the returned permanent
     .battlefieldEffectGrants(List<CardEffect>)  // static effects continuously granted to each returned battlefield permanent;
+                                               // color, types, base P/T and keywords without a duration ("it's a 1/1 Spirit with flying") as it enters;
+                                               // a keyword it "gains" indefinitely is grantKeywords;
                                                // a loses-all-abilities grant is applied before entry as well
     .perpetuallySetBasePowerToSourcePower(boolean) // true = perpetually set each returned battlefield card's base power
                                                // to the resolving source permanent's effective power (Forgefire Automaton)
