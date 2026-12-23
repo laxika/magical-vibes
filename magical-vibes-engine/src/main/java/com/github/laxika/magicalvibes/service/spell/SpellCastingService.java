@@ -3818,6 +3818,18 @@ public class SpellCastingService {
                 mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
             }
         }
+        if (chosenAlternativeCostSource == HandAlternativeCost.Source.GRAVEYARD_CAST
+                && card.getCastingOption(GraveyardCast.class).filter(GraveyardCast::mutate).isPresent()) {
+            // Cast from a graveyard using its mutate ability (Brokkos, Apex of Forever): a mutating creature spell with
+            // the target of its mutate cost (CR 702.140a).
+            if (!targetIds.isEmpty()) {
+                throw new IllegalStateException("Mutate requires exactly one target creature");
+            }
+            card.getCastingOption(AlternateHandCast.class).filter(AlternateHandCast::mutate)
+                    .map(AlternateHandCast::alternateTargetFilter)
+                    .ifPresent(card::setCastTimeTargetFilter);
+            mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
+        }
         if (!paysCardsOwnAlternativeCost && card.getSpellTargetGroups().stream()
                 .anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
             int ordinaryMaxTargets = card.getSpellTargetGroups().stream()
@@ -11994,13 +12006,14 @@ public class SpellCastingService {
 
     /**
      * Stamps {@code spell}, cast from a graveyard through its card's own graveyard cast ({@code use}), with what that
-     * cast is: escaped, with the cards its escape cost exiled (CR 702.138b); exiled rather than put anywhere else when
+     * cast is: mutating (CR 702.140a); escaped, with the cards its escape cost exiled (CR 702.138b); exiled rather than put anywhere else when
      * the option says so; a blitz when it pays the card's blitz cost (CR 702.152a); with warp when the card has it
      * (CR 702.185a).
      */
     private static void stampOwnGraveyardCast(GameData gameData, StackEntry spell, GraveyardCastUse use) {
         GraveyardCast option = use.ownCast();
         spell.setCastWithEscape(option.escape());
+        spell.setCastWithMutate(option.mutate());
         spell.setEscapeExiledCardIds(use.graveyardExiles().stream().map(Card::getId).toList());
         if (option.exileAfterResolution()) {
             spell.setExileInsteadOfGraveyard(true);

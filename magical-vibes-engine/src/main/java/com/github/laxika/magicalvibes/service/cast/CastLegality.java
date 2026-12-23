@@ -1262,6 +1262,14 @@ public class CastLegality {
                 ? card.getCastingOption(GraveyardCast.class)
                 .or(() -> castingPermissionService.findMayhemCastOption(gameData, playerId, card))
                 : Optional.empty();
+        if (graveyardCast.filter(GraveyardCast::mutate).isPresent()) {
+            // A mutating creature spell needs its target (CR 601.2c, 702.140a).
+            UUID ownerId = gameData.ownerOf(card) == null ? playerId : gameData.ownerOf(card);
+            if (gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                    .noneMatch(permanent -> gameQueryService.isMutateTarget(gameData, permanent, ownerId))) {
+                return false;
+            }
+        }
         // A GraveyardCast or a filtered permission may override the normal mana cost with an alternate one paid
         // instead (e.g. Worldheart Phoenix or Ninja Teen).
         String graveyardAlternateManaCost = graveyardCast.isPresent()

@@ -21,14 +21,24 @@ import java.util.List;
  * @param onlyFromGraveyard            whether the card cannot be cast from any other zone
  * @param exileAfterResolution         whether the spell is exiled instead of returning to the graveyard
  * @param escape                       whether this casting option is an escape permission
+ * @param mutate                       whether the spell is cast using its mutate ability, so {@code alternateManaCost}
+ *                                     is its mutate cost and it becomes a mutating creature spell (CR 702.140a)
  */
 public record GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
                             List<CastingCost> additionalCosts, Condition availabilityCondition,
-                            boolean onlyFromGraveyard, boolean exileAfterResolution, boolean escape)
+                            boolean onlyFromGraveyard, boolean exileAfterResolution, boolean escape,
+                            boolean mutate)
         implements CastingOption {
 
     public GraveyardCast {
         additionalCosts = additionalCosts == null ? List.of() : List.copyOf(additionalCosts);
+    }
+
+    public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
+                         List<CastingCost> additionalCosts, Condition availabilityCondition,
+                         boolean onlyFromGraveyard, boolean exileAfterResolution, boolean escape) {
+        this(controllerControlsPredicate, alternateManaCost, additionalCosts, availabilityCondition,
+                onlyFromGraveyard, exileAfterResolution, escape, false);
     }
 
     public GraveyardCast(PermanentPredicate controllerControlsPredicate, String alternateManaCost,
@@ -87,6 +97,10 @@ public record GraveyardCast(PermanentPredicate controllerControlsPredicate, Stri
         return new GraveyardCast(null, null, List.of(), null, true, false, false);
     }
 
+    /** "You may cast this card from your graveyard using its mutate ability", whose cost is {@code manaCost}. */
+    public static GraveyardCast mutate(String manaCost) {
+        return new GraveyardCast(null, manaCost, List.of(), null, false, false, false, true);
+    }
 
     @Override
     public List<CastingCost> costs() {

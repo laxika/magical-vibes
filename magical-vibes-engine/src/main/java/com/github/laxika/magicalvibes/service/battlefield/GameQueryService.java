@@ -15023,4 +15023,23 @@ public class GameQueryService {
         all.addAll(second);
         return all;
     }
+
+    /**
+     * Whether {@code target} is what a mutating creature spell of the owner {@code ownerId} can target: a non-Human
+     * creature with the same owner as the spell (CR 702.140a).
+     */
+    public boolean isMutateTarget(GameData gameData, Permanent target, UUID ownerId) {
+        if (target == null || !isCreature(gameData, target)
+                || hasEffectiveSubtype(gameData, target, CardSubtype.HUMAN)) {
+            return false;
+        }
+        UUID targetOwner = gameData.stolenCreatures.get(target.getId());
+        if (targetOwner == null) {
+            targetOwner = target.getOriginalCard().getOwnerId();
+        }
+        if (targetOwner == null) {
+            targetOwner = findPermanentController(gameData, target.getId());
+        }
+        return ownerId.equals(targetOwner);
+    }
 }

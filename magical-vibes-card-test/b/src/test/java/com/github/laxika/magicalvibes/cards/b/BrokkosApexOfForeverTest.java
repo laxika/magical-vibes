@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.m.MosscoatGoriak;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BrokkosApexOfForever.class, MosscoatGoriak.class})
@@ -60,5 +63,45 @@ class BrokkosApexOfForeverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Brokkos, Apex of Forever");
+    }
+
+    @Test
+    @DisplayName("Can be cast from the graveyard for its mutate cost, merging with a creature its owner controls")
+    void mutatesFromGraveyard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new MosscoatGoriak());
+        Card brokkos = new BrokkosApexOfForever();
+        harness.setGraveyard(player1, List.of(brokkos));
+        addMutateMana();
+
+        harness.castFromGraveyardTargeting(player1, 0, target.getId());
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "TOP");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(target);
+        assertThat(target.getCard().getName()).isEqualTo("Brokkos, Apex of Forever");
+        assertThat(target.cardsLeavingBattlefield()).extracting(Card::getId)
+                .containsExactly(brokkos.getId(), target.getOriginalCard().getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Resolves as a creature spell when the mutate target left before it resolved")
+    void resolvesAsCreatureWhenTargetIsGone() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new MosscoatGoriak());
+        harness.setGraveyard(player1, List.of(new BrokkosApexOfForever()));
+        addMutateMana();
+
+        harness.castFromGraveyardTargeting(player1, 0, target.getId());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Brokkos, Apex of Forever");
+    }
+
+    private void addMutateMana() {
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
     }
 }

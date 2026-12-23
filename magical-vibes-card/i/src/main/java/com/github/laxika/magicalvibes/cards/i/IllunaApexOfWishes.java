@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -24,6 +25,7 @@ import java.util.List;
 public class IllunaApexOfWishes extends Card {
 
     public IllunaApexOfWishes() {
+        addCastingOption(AlternateHandCast.mutate("{3}{R/G}{U}{U}"));
         CardPredicate nonlandPermanent = new CardAllOfPredicate(List.of(
                 ExileCardsFromTopUntilEffect.NONLAND, new CardIsPermanentPredicate()));
         CardSubject thatCard = Subjects.cardsThisWay(StepKind.EXILE, nonlandPermanent);

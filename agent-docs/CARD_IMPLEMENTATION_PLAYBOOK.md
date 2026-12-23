@@ -209,6 +209,8 @@ public class ExampleCard extends Card {
   - For "If you do, it enters with … counters" (i.e. only when cast from the graveyard), add `STATIC ConditionalEffect(new CastFromZone(Zone.GRAVEYARD), new EnterWithCountersEffect(...))`. The entering permanent carries its cast-from zone (`Permanent.castFromZone`, stamped in `StackResolutionService.resolveCreatureSpell`) so the as-enters replacement `applyEnterWithCounters` can gate on it.
   - Example (alternate cost + graveyard-only ETB counters): `magical-vibes-card/w/src/main/java/com/github/laxika/magicalvibes/cards/w/WorldheartPhoenix.java`
 
+- Mutate ("Mutate {cost}"): `addCastingOption(AlternateHandCast.mutate("{cost}"))`, with `Triggers.mutates()` for "whenever this creature mutates". A card with only that trigger and no Mutate line (Zagoth Mamba, Mysterious Egg) gets no casting option. "You may cast this card from your graveyard using its mutate ability" adds `GraveyardCast.mutate("{cost}")` (Brokkos, Apex of Forever).
+
 - Exile cast ("You may cast this card from exile"):
   - `addCastingOption(new ExileCast())` — uses the card's normal mana cost, card goes to graveyard normally after resolution
   - Can be combined with `GraveyardCast` for cards castable from both zones

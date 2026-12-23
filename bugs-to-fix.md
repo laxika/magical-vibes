@@ -6435,35 +6435,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 414. Archipelagore and other mutate creatures can't be cast for their mutate cost
-
-**Found:** 2026-12-22, card review of IKO 41 (Archipelagore).
-
-Archipelagore has "Mutate {5}{U}". Mutate is an alternative cost: its controller may pay it rather than the mana cost,
-and the spell then becomes a mutating creature spell that targets a non-Human creature with the same owner (CR
-702.140a). As it resolves with a legal target it merges with that creature (CR 702.140c), which triggers "whenever this
-creature mutates" abilities (CR 702.140d).
-
-The constructor of Archipelagore declares only the Triggers.mutates() ability. It has no AlternateHandCast.mutate
-casting option, and nothing in the engine derives one from the MUTATE keyword, so the card can be cast only for
-{5}{U}{U} as an ordinary creature. The engine already supports the mechanic through SpellCastingService and
-MutationSupport, and cards such as Dreamtail Heron, Chittering Harvester and Parcelbeast declare the option.
-
-The same option is missing from Auspicious Starrix, Boneyard Lurker, Brokkos, Apex of Forever, Cavern Whisperer,
-Cloudpiercer, Gemrazer, Glowstone Recluse, Huntmaster Liger, Illuna, Apex of Wishes, Majestic Auricorn, Mindleecher,
-Necropanther, Pouncing Shoreshark, Sea-Dasher Octopus, Souvenir Snatcher, Vadrok, Apex of Thunder and Zagoth Mamba. The
-comment on BrokkosApexOfForever says its graveyard mutate casting waits until the engine supports merging creature
-spells, which it now does for casts from hand.
-
-The likely fix is to add addCastingOption(AlternateHandCast.mutate("{5}{U}", ...)) to Archipelagore with the same
-non-Human creature target filter Dreamtail Heron uses, and to do the same with the printed mutate cost on each of the
-other cards. Brokkos also needs its permission to be cast from the graveyard using mutate.
-
-The failing test is ArchipelagoreTest, "Can be cast for its mutate cost of {5}{U}, merging with a creature and
-triggering its ability". It has not been run yet.
-
----
-
 ## 416. A card granted flashback several times by effects can only be cast for one of its flashback costs, with {0} always chosen
 
 **Found:** 2026-12-22, card review of OTJ 39 (Archmage's Newt).

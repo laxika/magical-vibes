@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.condition.DuringYourDeclareBlockers;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
@@ -127,6 +132,14 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
     }
 
     /** Casts a targeted creature spell which merges with its target as it resolves. */
+    /** Mutate for {@code manaCost}, targeting a non-Human creature with the spell's owner (CR 702.140a). */
+    public static AlternateHandCast mutate(String manaCost) {
+        return mutate(manaCost, new PermanentPredicateTargetFilter(
+                new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN)))),
+                "Mutate requires a non-Human creature with the spell's owner"));
+    }
+
     public static AlternateHandCast mutate(String manaCost, TargetFilter targetFilter) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
                 false, false, false, null, null, null, false, false, targetFilter,

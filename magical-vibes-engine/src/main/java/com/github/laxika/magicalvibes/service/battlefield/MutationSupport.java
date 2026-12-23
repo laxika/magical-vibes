@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -50,7 +49,7 @@ public class MutationSupport {
     public void validateCastTarget(GameData gameData, Card spell, UUID controllerId, UUID targetId) {
         UUID ownerId = spell.getOwnerId() == null ? controllerId : spell.getOwnerId();
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (!isOwnedNonHumanCreature(gameData, target, ownerId)) {
+        if (!gameQueryService.isMutateTarget(gameData, target, ownerId)) {
             throw new IllegalStateException("Mutate requires a non-Human creature with the spell's owner");
         }
         targetLegalityService.validateSpellTargeting(gameData, spell, targetId, null, controllerId, true);
@@ -59,7 +58,7 @@ public class MutationSupport {
     /** Returns false when the spell instead resolves as an ordinary creature spell. */
     public boolean beginResolvingMutation(GameData gameData, StackEntry entry) {
         Permanent target = gameQueryService.findPermanentById(gameData, entry.getTargetId());
-        if (!isOwnedNonHumanCreature(gameData, target, entry.getOwnerId())) {
+        if (!gameQueryService.isMutateTarget(gameData, target, entry.getOwnerId())) {
             return false;
         }
         try {
@@ -122,21 +121,6 @@ public class MutationSupport {
             host.recordMutation();
         }
         gameLogService.append(gameData, GameLog.cardThen(merged, " mutates."));
-    }
-
-    private boolean isOwnedNonHumanCreature(GameData gameData, Permanent target, UUID ownerId) {
-        if (target == null || !gameQueryService.isCreature(gameData, target)
-                || gameQueryService.hasEffectiveSubtype(gameData, target, CardSubtype.HUMAN)) {
-            return false;
-        }
-        UUID targetOwner = gameData.stolenCreatures.get(target.getId());
-        if (targetOwner == null) {
-            targetOwner = target.getOriginalCard().getOwnerId();
-        }
-        if (targetOwner == null) {
-            targetOwner = gameQueryService.findPermanentController(gameData, target.getId());
-        }
-        return ownerId.equals(targetOwner);
     }
 
     private Card mergeCharacteristics(Card existing, Card mutating, boolean onTop) {
