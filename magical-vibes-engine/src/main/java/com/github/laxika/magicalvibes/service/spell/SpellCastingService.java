@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
@@ -59,7 +60,6 @@ import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
-import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -15534,9 +15534,8 @@ public class SpellCastingService {
     /**
      * The costs a permission or the card itself lets {@code playerId} pay rather than the mana cost of the exiled card
      * {@code cardId}, cast as {@code face}: its foretell cost when its owner casts it after the turn it was foretold
-     * (CR 702.143a; a modal double-faced card foretold without a foretell cost of its own casts its back face for that
-     * face's mana cost less {2}), its flashforward cost, and waterbending {X}, X its mana value, when a permission offers
-     * it.
+     * (CR 702.143a, {@link ForetellCost#forFace}), its flashforward cost, and waterbending {X}, X its mana
+     * value, when a permission offers it.
      */
     private List<HandAlternativeCost> exileAlternativeCosts(GameData gameData, UUID playerId, UUID cardId, Card face,
                                                             int xValue) {
@@ -15548,14 +15547,9 @@ public class SpellCastingService {
         List<HandAlternativeCost> costs = new ArrayList<>();
         if (foretellCastable(gameData, playerId, entry) && face.getCastingOption(AdventureCast.class).isEmpty()
                 && !isAdventureFace(card, face)) {
-            ManaCost foretellCost = gameData.foretoldCardCosts.get(cardId);
-            if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && face != card && xValue == 1
-                    && card.getCastingOption(ForetellCast.class).isEmpty()) {
-                String backFaceManaCost = gameData.baseManaCostOf(card.getBackFaceCard());
-                foretellCost = backFaceManaCost == null ? null
-                        : new ManaCost(backFaceManaCost).reducedBy(new ManaCost("{2}"))
-                        .withoutUnusedReduction();
-            }
+            ForetellCost cardForetellCost = gameData.foretoldCardCosts.get(cardId);
+            ManaCost foretellCost = cardForetellCost == null ? null
+                    : cardForetellCost.forFace(gameData, splitHalfOrFace(face, xValue));
             if (foretellCost != null) {
                 costs.add(HandAlternativeCost.exileMana(HandAlternativeCost.Source.FORETELL,
                         foretellCost.toManaCostString()));
@@ -15570,6 +15564,15 @@ public class SpellCastingService {
                     "{" + gameData.manaValueOf(face) + "}"));
         }
         return costs;
+    }
+
+    /** {@code face}, or, for a split card with both halves (a Room among them), the half the mode {@code xValue} casts. */
+    private static Card splitHalfOrFace(Card face, int xValue) {
+        if (!face.isWholeSplitCard()) {
+            return face;
+        }
+        List<Card> halves = SplitCards.castableHalves(face);
+        return xValue >= 0 && xValue < halves.size() ? halves.get(xValue) : face;
     }
 
     /**

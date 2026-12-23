@@ -1608,13 +1608,18 @@ public class CastLegality {
 
     /**
      * The characteristics {@code card}, in exile or outside the game, may be cast or played with, each under the face a
-     * cast names: a foretold card only as itself, any other card with its {@link #playableFaces}.
+     * cast names: its {@link #playableFaces}; for a foretold card, which can only be cast (CR 702.143a), its faces that
+     * aren't lands, each half of a Room among them, whose foretell cost can be that half's mana cost reduced
+     * ({@link ForetellCost#forFace}, CR 709.3a).
      */
     private static List<Map.Entry<CastOption.Face, Card>> exileFaces(GameData gameData, Card card) {
-        if (gameData.foretoldCardIds.contains(card.getId())) {
-            return List.of(Map.entry(CastOption.Face.FRONT, card));
+        if (!gameData.foretoldCardIds.contains(card.getId())) {
+            return playableFaces(card);
         }
-        return playableFaces(card);
+        if (card.isWholeSplitCard()) {
+            return SplitCards.castableHalves(card).stream().map(half -> Map.entry(CastOption.Face.FRONT, half)).toList();
+        }
+        return playableFaces(card).stream().filter(face -> !face.getValue().hasType(CardType.LAND)).toList();
     }
 
     /** Adds the characteristics {@code card} is cast with prototyped, if it has prototype (CR 719.3a), to {@code faces}. */
@@ -1679,7 +1684,8 @@ public class CastLegality {
                 return false;
             }
         } else {
-            foretoldCost = gameData.foretoldCardCosts.get(cardId);
+            ForetellCost cardForetellCost = gameData.foretoldCardCosts.get(cardId);
+            foretoldCost = cardForetellCost == null ? null : cardForetellCost.forFace(gameData, face);
             ForetellCast foretellCast = face.getCastingOption(ForetellCast.class).orElse(null);
             if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
                 foretoldCost = new ManaCost(foretellCast.manaCostString());

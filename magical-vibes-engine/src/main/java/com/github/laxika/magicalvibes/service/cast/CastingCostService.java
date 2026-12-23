@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -291,19 +292,19 @@ public class CastingCostService {
     }
 
     /** Returns the card's native or granted foretell cost, or {@code null} when it cannot be foretold. */
-    public ManaCost getForetellCost(GameData gameData, UUID playerId, Card card) {
+    public ForetellCost getForetellCost(GameData gameData, UUID playerId, Card card) {
         ManaCastingCost nativeCost = card.getCastingOption(ForetellCast.class)
                 .map(ForetellCast::manaCostString)
                 .filter(java.util.Objects::nonNull)
                 .map(ManaCastingCost::new)
                 .orElse(null);
         if (nativeCost != null) {
-            return new ManaCost(nativeCost.manaCost());
+            return ForetellCost.of(new ManaCost(nativeCost.manaCost()));
         }
 
         CostModifierSnapshot snapshot = buildCostModifierSnapshot(gameData, playerId);
         for (CollectedCostModifier costModifier : snapshot.modifiers()) {
-            ManaCost granted = costModifier.handler().grantedForetellCost(
+            ForetellCost granted = costModifier.handler().grantedForetellCost(
                     gameData, playerId, card, costModifier.effect(), costModifier.source());
             if (granted != null) {
                 return granted;

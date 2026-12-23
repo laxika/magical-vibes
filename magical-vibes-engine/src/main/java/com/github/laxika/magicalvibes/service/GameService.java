@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ForetellCast;
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -636,11 +637,12 @@ public class GameService {
             throw new IllegalArgumentException("Invalid card index");
         }
         Card card = hand.get(cardIndex);
-        ManaCost foretellCost = castingCostService == null
+        ForetellCost foretellCost = castingCostService == null
                 ? card.getCastingOption(ForetellCast.class)
                 .map(ForetellCast::manaCostString)
                 .filter(java.util.Objects::nonNull)
                 .map(ManaCost::new)
+                .map(ForetellCost::of)
                 .orElse(null)
                 : castingCostService.getForetellCost(gameData, player.getId(), card);
         if (foretellCost == null && (castingCostService == null

@@ -1,14 +1,22 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
+import com.github.laxika.magicalvibes.cards.b.BottomlessPoolLockerRoom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AncestralVision;
+import com.github.laxika.magicalvibes.cards.k.KabiraTakedown;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianFleshgorger;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
+import com.github.laxika.magicalvibes.cards.w.WearTear;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 
@@ -18,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({DreamDevourer.class, GrizzlyBears.class, DoomskarOracle.class,
-        SnowCoveredForest.class, AncestralVision.class})
+        SnowCoveredForest.class, AncestralVision.class, WearTear.class, AngelicChorus.class,
+        BottomlessPoolLockerRoom.class, PhyrexianFleshgorger.class, KabiraTakedown.class})
 class DreamDevourerTest extends BaseCardTest {
 
     @BeforeEach
@@ -141,5 +150,79 @@ class DreamDevourerTest extends BaseCardTest {
         harness.foretell(player2, 0);
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, devourer)).isZero();
+    }
+
+    @Test
+    @DisplayName("A foretold split card's second half costs that half's mana cost reduced by {2}")
+    void foretoldSplitCardCostsTheHalfCast() {
+        WearTear wearTear = new WearTear();
+        foretellWithDreamDevourer(wearTear);
+        Permanent chorus = harness.addToBattlefieldAndReturn(player2, new AngelicChorus());
+        harness.addMana(player1, ManaColor.RED, 1);
+        CastRequest tear = CastRequest.forCard(wearTear.getId()).xValue(1).targetId(chorus.getId()).build();
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, tear)).isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        gs.playCardFromExile(gd, player1, tear);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Angelic Chorus");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A foretold Room's second door costs that half's mana cost reduced by {2}")
+    void foretoldRoomCostsTheHalfCast() {
+        BottomlessPoolLockerRoom room = new BottomlessPoolLockerRoom();
+        foretellWithDreamDevourer(room);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        CastRequest lockerRoom = CastRequest.forCard(room.getId()).xValue(1).build();
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, lockerRoom))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        gs.playCardFromExile(gd, player1, lockerRoom);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A foretold card cast prototyped costs its prototype mana cost reduced by {2}, and is offered for it")
+    void foretoldPrototypeCardCostsItsPrototypeCost() {
+        PhyrexianFleshgorger fleshgorger = new PhyrexianFleshgorger();
+        foretellWithDreamDevourer(fleshgorger);
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        assertThat(harness.publishedGameState(player1).playableExileCards()).hasSize(1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(fleshgorger.getId()).prototyped(true).build());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A foretold modal double-faced card's land face can't be played")
+    void foretoldModalCardIsNotPlayedAsALand() {
+        KabiraTakedown takedown = new KabiraTakedown();
+        foretellWithDreamDevourer(takedown);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
+                CastRequest.forCard(takedown.getId()).xValue(1).build())).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
+    }
+
+    /** Foretells {@code card} with Dream Devourer and goes to its owner's next turn. */
+    private void foretellWithDreamDevourer(Card card) {
+        addCreatureReady(player1, new DreamDevourer());
+        harness.setHand(player1, List.of(card));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.foretell(player1, 0);
+        resolveAllTriggers();
+        gd.turnNumber++;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }

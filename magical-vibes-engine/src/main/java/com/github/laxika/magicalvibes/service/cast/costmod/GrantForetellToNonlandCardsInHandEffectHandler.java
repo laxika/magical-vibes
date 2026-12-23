@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.service.cast.costmod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantForetellToNonlandCardsInHandEffect;
 import com.github.laxika.magicalvibes.service.cast.CostModificationHandlerBean;
@@ -29,15 +29,14 @@ public class GrantForetellToNonlandCardsInHandEffectHandler implements CostModif
     }
 
     @Override
-    public ManaCost grantedForetellCost(GameData gameData, UUID playerId, Card card,
-                                        CardEffect effect, CostModificationSource source) {
+    public ForetellCost grantedForetellCost(GameData gameData, UUID playerId, Card card,
+                                            CardEffect effect, CostModificationSource source) {
         if (!source.controlledBy(playerId)
                 || card.hasType(CardType.LAND)
                 || gameData.baseManaCostOf(card) == null
                 || card.getCastingOption(ForetellCast.class).isPresent()) {
             return null;
         }
-        return new ManaCost(gameData.baseManaCostOf(card)).reducedBy(new ManaCost("{2}"))
-                .withoutUnusedReduction();
+        return ForetellCost.reducedManaCost(2);
     }
 }

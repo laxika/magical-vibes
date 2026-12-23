@@ -803,8 +803,8 @@ public class GameData {
     public final Map<UUID, UUID> exiledVoyageControllerIds = new ConcurrentHashMap<>();
     /** Cards exiled by the foretell special action and therefore castable for their foretell cost. */
     public final Set<UUID> foretoldCardIds = ConcurrentHashMap.newKeySet();
-    /** Foretell costs assigned when cards were granted foretell dynamically. */
-    public final Map<UUID, ManaCost> foretoldCardCosts = new ConcurrentHashMap<>();
+    /** The foretell cost each foretold card was foretold with; none for one without a cost to cast it for. */
+    public final Map<UUID, ForetellCost> foretoldCardCosts = new ConcurrentHashMap<>();
     /** Every player's turns-begun count when a card was foretold, so a later controller can count turns since. */
     public final Map<UUID, Map<UUID, Integer>> foretoldCardTurnsTaken = new ConcurrentHashMap<>();
     /** Card IDs currently represented as cards in the ante zone. Ante is modelled through exile. */
@@ -9111,7 +9111,7 @@ public class GameData {
      * Exiles a card from hand face down and remembers the foretell cost used for that action. The foretelling player
      * may look at it while it remains exiled (CR 702.143a).
      */
-    public void addForetoldCardToExile(UUID playerId, Card card, ManaCost foretellCost) {
+    public void addForetoldCardToExile(UUID playerId, Card card, ForetellCost foretellCost) {
         if (putOnBottomOfLibraryInsteadOfExile(playerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, playerId, null, true, playerId, turnNumber,
@@ -9130,7 +9130,7 @@ public class GameData {
      * at it while it remains exiled (CR 702.143a).
      */
     public boolean markExiledCardAsForetold(UUID cardId, UUID foretellingPlayerId,
-                                            ManaCost foretellCost) {
+                                            ForetellCost foretellCost) {
         synchronized (exiledCards) {
             for (int i = 0; i < exiledCards.size(); i++) {
                 ExiledCardEntry entry = exiledCards.get(i);

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -153,7 +154,7 @@ public interface CostModificationHandlerBean {
     }
 
     /** Returns a foretell cost granted to the given card, or {@code null} when it is not eligible. */
-    default ManaCost grantedForetellCost(GameData gameData, UUID playerId,
+    default ForetellCost grantedForetellCost(GameData gameData, UUID playerId,
                                          Card card,
                                          CardEffect effect, CostModificationSource source) {
         return null;

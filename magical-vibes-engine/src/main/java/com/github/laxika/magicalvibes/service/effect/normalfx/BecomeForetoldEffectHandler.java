@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ForetellCast;
+import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -40,20 +41,18 @@ public class BecomeForetoldEffectHandler implements NormalEffectHandlerBean {
             // Its owner may cast it (CR 702.143d), whoever controlled the effect.
             UUID ownerId = located.ownerId() != null ? located.ownerId() : entry.getControllerId();
             if (foretold.reducedBy() == null) {
-                ManaCost ownCost = card.getCastingOption(ForetellCast.class)
+                ForetellCost ownCost = card.getCastingOption(ForetellCast.class)
                         .map(ForetellCast::manaCostString)
                         .map(ManaCost::new)
+                        .map(ForetellCost::of)
                         .orElse(null);
                 if (gameData.markExiledCardAsForetold(card.getId(), ownerId, ownCost)) {
                     gameLogService.append(gameData, GameLog.text("The exiled card becomes foretold."));
                 }
                 continue;
             }
-            String baseManaCost = gameData.baseManaCostOf(card);
-            ManaCost cost = baseManaCost == null
-                    ? null : new ManaCost(baseManaCost).reducedBy(new ManaCost("{" + foretold.reducedBy() + "}"))
-                    .withoutUnusedReduction();
-            if (gameData.markExiledCardAsForetold(card.getId(), ownerId, cost)) {
+            if (gameData.markExiledCardAsForetold(card.getId(), ownerId,
+                    ForetellCost.reducedManaCost(foretold.reducedBy()))) {
                 // The card is face down, so it isn't named (CR 406.3).
                 gameLogService.append(gameData, GameLog.text("The exiled card becomes foretold with its mana cost "
                         + "reduced by {" + foretold.reducedBy() + "}."));
