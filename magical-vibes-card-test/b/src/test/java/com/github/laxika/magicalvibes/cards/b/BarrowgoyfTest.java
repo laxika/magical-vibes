@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaSpike;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -18,8 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Barrowgoyf.class, Forest.class, GrizzlyBears.class, LavaSpike.class, Millstone.class,
-        Ornithopter.class, Shock.class})
+@CardUsed({Barrowgoyf.class, Forest.class, GrizzlyBears.class, LavaSpike.class, LeylineOfTheVoid.class,
+        Millstone.class, Ornithopter.class, Shock.class})
 class BarrowgoyfTest extends BaseCardTest {
 
     @Test
@@ -196,5 +197,46 @@ class BarrowgoyfTest extends BaseCardTest {
 
         harness.assertLife(player1, 23);
         harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("Power and toughness are defined in hand and count Barrowgoyf itself in the graveyard")
+    void definesPowerAndToughnessOutsideTheBattlefield() {
+        Barrowgoyf card = new Barrowgoyf();
+        harness.setHand(player1, List.of(card));
+        harness.setGraveyard(player1, List.of());
+        harness.setGraveyard(player2, List.of(new Forest(), new Shock()));
+
+        assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(2);
+        assertThat(gqs.getEffectiveCardToughness(gd, card)).isEqualTo(3);
+
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(card));
+
+        assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(3);
+        assertThat(gqs.getEffectiveCardToughness(gd, card)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({Barrowgoyf.class, Forest.class, GrizzlyBears.class, LeylineOfTheVoid.class, Millstone.class,
+            Shock.class})
+    @DisplayName("A milled creature card exiled by a replacement effect can still be put into hand")
+    void returnsMilledCreatureExiledByReplacement() {
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        Permanent barrowgoyf = addCreatureReady(player1, new Barrowgoyf());
+        barrowgoyf.setAttacking(true);
+        harness.setGraveyard(player1, List.of(new Forest(), new Shock(), new Millstone()));
+        GrizzlyBears creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(creature, new Forest(), new Shock()));
+
+        resolveCombat();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.findExiledCard(creature.getId())).isNotNull();
+        chooseOfferedCards(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(creature);
+        assertThat(gd.findExiledCard(creature.getId())).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
     }
 }
