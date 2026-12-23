@@ -83,6 +83,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -1222,7 +1223,7 @@ class AbilityActivationServiceTest {
 
             // +1 loyalty cost
             assertThat(perm.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
-            verify(permanentCounterSupport).notifyCountersPlaced(gameData, null, perm, 1);
+            verify(permanentCounterSupport).announceCountersPut(gameData, perm, Map.of(CounterType.LOYALTY, 1), player1Id);
         }
     }
 

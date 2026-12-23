@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GavonyTownship;
+import com.github.laxika.magicalvibes.cards.g.GideonBlackblade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,11 +10,12 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({StalwartSuccessor.class, GavonyTownship.class, GrizzlyBears.class})
+@CardUsed({StalwartSuccessor.class, GavonyTownship.class, GideonBlackblade.class, GrizzlyBears.class})
 class StalwartSuccessorTest extends BaseCardTest {
 
     @Test
@@ -79,6 +81,22 @@ class StalwartSuccessorTest extends BaseCardTest {
 
         assertThat(successor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Triggers for the loyalty counter a loyalty cost puts on a planeswalker that is a creature")
+    void triggersForLoyaltyCostOfACreaturePlaneswalker() {
+        addCreatureReady(player1, new StalwartSuccessor());
+        Permanent gideon = addCreatureReady(player1, new GideonBlackblade());
+        gideon.setCounterCount(CounterType.LOYALTY, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gideon.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+        assertThat(gideon.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     private void activateTownship(Permanent township) {

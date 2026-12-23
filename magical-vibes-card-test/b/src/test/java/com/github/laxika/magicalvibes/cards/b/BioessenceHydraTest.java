@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.k.KayasGhostform;
 import com.github.laxika.magicalvibes.cards.k.KioraBehemothBeckoner;
 import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
+import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BioessenceHydra.class, ChandraAcolyteOfFlame.class, ChandraNalaar.class, AjaniTheGreathearted.class, KioraBehemothBeckoner.class,
-        NarsetParterOfVeils.class, KayasGhostform.class})
+        NarsetParterOfVeils.class, KayasGhostform.class, VorinclexMonstrousRaider.class})
 class BioessenceHydraTest extends BaseCardTest {
 
     @Test
@@ -59,6 +60,34 @@ class BioessenceHydraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Counts the loyalty counters a loyalty cost really puts, after its controller's Vorinclex doubles them")
+    void countsLoyaltyCostCountersAfterReplacements() {
+        Permanent hydra = harness.addToBattlefieldAndReturn(player1, new BioessenceHydra());
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniTheGreathearted(), 4);
+        harness.addToBattlefield(player1, new VorinclexMonstrousRaider());
+
+        harness.activateAbility(player1, 1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
+        // Two loyalty counters were put, and Vorinclex doubles the two +1/+1 counters too.
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Doesn't trigger for a loyalty cost whose counter an opponent's Vorinclex reduces to zero")
+    void noTriggerWhenLoyaltyCostPutsNoCounter() {
+        harness.addToBattlefield(player1, new BioessenceHydra());
+        Permanent ajani = addReadyPlaneswalker(player1, new AjaniTheGreathearted(), 4);
+        harness.addToBattlefield(player2, new VorinclexMonstrousRaider());
+
+        harness.activateAbility(player1, 1, 0, null, null);
+
+        assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+        assertThat(gd.stack).hasSize(1);
     }
 
     @Test

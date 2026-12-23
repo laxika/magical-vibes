@@ -2377,7 +2377,8 @@ public class AbilityActivationService {
             permanent.setCounterCount(CounterType.LOYALTY,
                     permanent.getCounterCount(CounterType.LOYALTY) + placed);
             if (placed > 0) {
-                permanentCounterSupport.notifyCountersPlaced(gameData, null, permanent, placed);
+                permanentCounterSupport.announceCountersPut(gameData, permanent,
+                        Map.of(CounterType.LOYALTY, placed), playerId);
             }
         } else {
             permanent.setCounterCount(CounterType.LOYALTY,

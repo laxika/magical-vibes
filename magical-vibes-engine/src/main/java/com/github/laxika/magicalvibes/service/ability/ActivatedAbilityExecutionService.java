@@ -507,13 +507,6 @@ public class ActivatedAbilityExecutionService {
         Card exiledCostCardSnapshot = costResults.exiledCard() != null ? costResults.exiledCard()
                 : paid.exiledCostCardSnapshot();
 
-        int loyaltyCountersAdded = ability.getLoyaltyCost() != null
-                && !ability.isToughnessAsLoyalty() && ability.getLoyaltyCost() > 0
-                ? ability.getLoyaltyCost()
-                : 0;
-        permanentCounterSupport.fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(
-                gameData, playerId, loyaltyCountersAdded);
-        permanentCounterSupport.fireYouPutLoyaltyCountersTriggers(gameData, permanent, playerId, loyaltyCountersAdded);
         List<StackEntry> deferredCostTriggers = new ArrayList<>();
         if (!gameData.pendingActivatedAbilityCostTriggers.isEmpty()) {
             deferredCostTriggers.addAll(gameData.pendingActivatedAbilityCostTriggers);
