@@ -7412,32 +7412,6 @@ enter untapped". It has not been run; the defect was confirmed by reading the co
 
 ---
 
-## 283. Two permanents that each redirect damage from their controller's other permanents to themselves pass the same damage back and forth forever
-
-**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
-
-Ancient Adamantoise and Palisade Giant say "All damage that would be dealt to you and other permanents you control is
-dealt to this creature instead." A replacement effect gets only one opportunity to affect an event or any modified
-events that may replace it (CR 614.5). With two Ancient Adamantoises, 2 damage dealt to the first is moved to the second
-by the second's ability, then back to the first by the first's ability, and stops there, because both effects are spent.
-
-The engine never stops. PermanentDamageRedirects applies the PermanentAbsorbsDamage rule and hands the damage on through
-DamageSupport.processRedirects. DamageSupport.redirectedEvent builds the new event with DamageEvent.redirectedTo, which
-keeps only the applied keys accepted by RedirectedDamageRules.staysSpent. SOURCE_SIDE_FAMILIES in that class contains
-neither PermanentAbsorbsDamage nor PlayerDamageAbsorber, so the fact that an absorber already applied is lost and the
-two absorbers are applicable in turn without end. For noncombat damage this is unbounded recursion ending in a
-StackOverflowError. For combat damage CombatDamageService.redirectedCombatEvent drops the same keys and keeps adding
-events to pendingDamageEvents, so runPendingCombatDamageEvents loops forever. Damage dealt to the player or to a third
-permanent reaches the same loop once the player has chosen the first absorber.
-
-The likely fix is to keep the absorber keys spent for redirected damage. The player half and the permanent half are one
-ability but use different family names, PlayerDamageAbsorber and PermanentAbsorbsDamage, so they should share one key
-per absorbing permanent. Otherwise damage to the player could still use the same creature's ability twice.
-
-The failing test is in AncientAdamantoiseTest: "Each of two Ancient Adamantoises redirects the same damage only once".
-
----
-
 ## 284. Damage marked on a phased-out permanent isn't removed during the cleanup step
 
 **Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
@@ -7457,30 +7431,6 @@ permanent, without consulting any damage-persistence effect.
 
 The failing test is in AncientAdamantoiseTest: "Damage marked on a phased-out Ancient Adamantoise is removed during
 cleanup".
-
----
-
-## 285. A permanent that redirects damage from its controller's other permanents to itself still absorbs that damage while it isn't a creature
-
-**Found:** 2026-12-22, card review of FIN 172 (Ancient Adamantoise).
-
-Ancient Adamantoise and Palisade Giant redirect damage dealt to their controller's other permanents to themselves. If
-the permanent the damage would be redirected to is no longer a battle, creature or planeswalker when the damage would be
-redirected, the effect does nothing (CR 614.9). One with the Stars makes the enchanted creature only an enchantment
-while it keeps its abilities, so damage to another permanent must then be dealt to that permanent as normal.
-
-The engine redirects it anyway. DamagePreventionService.staticPermanentDamageRedirectSources, which supplies the
-PermanentAbsorbsDamage rule in PermanentDamageRedirects, returns every permanent with an active
-RedirectPlayerDamageToSelfEffect that includes other permanents, without checking whether it can be a redirection
-destination. A Shock aimed at Grizzly Bears therefore leaves the Bears unharmed. The player half of the same ability is
-correct, because playerDamageAbsorbers removes absorbers that fail isRedirectDestination.
-
-The likely fix is to add the same isRedirectDestination check to staticPermanentDamageRedirectSources. The older
-overload of applyStaticPermanentDamageRedirectToSelf that scans the battlefield has the same omission and should get the
-check too, or be removed if nothing uses it.
-
-The failing test is in AncientAdamantoiseTest: "Damage to another permanent isn't redirected while Ancient Adamantoise
-isn't a creature".
 
 ---
 
@@ -12706,59 +12656,6 @@ is kept, check that GrantEffectSelfEffectHandler applies it to the source with t
 
 The failing test is AsceticismTest, "An animated Asceticism has hexproof itself". It was not run during the review; the
 defect was confirmed by reading the code.
-
----
-
-## 481. Damage redirected to a creature an opponent controls isn't redirected again by that opponent's own turn-long redirection effect
-
-**Found:** 2026-12-22, card review of KHM 202 (Ascent of the Worthy).
-
-Ascent of the Worthy (KHM 202) makes all damage that would be dealt to creatures you control be dealt to a chosen
-creature instead, and its ruling says this continues when another player gains control of the chosen creature. If that
-other player has their own Ascent of the Worthy naming a different creature, the damage would now be dealt to a creature
-they control, so their effect becomes applicable and must move it on. A replacement effect gets only one opportunity to
-affect an event (CR 614.5), but the second Ascent is a different effect that has not applied yet, and the process
-repeats until no applicable effect is left (CR 616.1f, 616.2).
-
-The engine stops after the first redirection. The TurnRedirectToCreature rule in PermanentDamageRedirects is disabled by
-turnRedirectAlreadyMoved, which returns true as soon as any applied key starts with TurnRedirectToCreature, whichever
-player's effect it was. RedirectedDamageRules.staysSpent keeps that key on the redirected event, so the opponent's
-shield is never offered. The suppression was written for the Saving Grace ruling about several effects protecting the
-same player, but it also blocks effects that protect another player. Saving Grace and Gideon's Sacrifice share the rule
-and are affected too.
-
-The likely fix is to suppress only the shields whose protected player is the same as that of a shield that already moved
-the damage, for example by resolving the applied keys back to their TurnDamageRedirectToCreatureShield and comparing
-protectedPlayerId. The player half in PlayerDamageRedirects should be checked for the same assumption.
-
-The failing test is in AscentOfTheWorthyTest: "Damage redirected to a creature an opponent controls is redirected again
-by that opponent's own Ascent". It has not been run yet.
-
----
-
-## 482. With two turn-long redirections, damage to one of the chosen creatures is always moved to the other instead of letting its controller choose
-
-**Found:** 2026-12-22, card review of KHM 202 (Ascent of the Worthy).
-
-When a player has two effects such as Ascent of the Worthy (KHM 202) with different chosen creatures, each says that all
-damage that would be dealt to creatures that player controls is dealt to its own chosen creature. The rulings for the
-same wording on Saving Grace and Gideon's Sacrifice say that all damage that would be dealt at once is dealt to one of
-the chosen creatures of that player's choice. This includes damage that was going to be dealt to one of the chosen
-creatures: its controller chooses which effect to apply (CR 616.1) and may have the damage stay on that creature.
-
-The engine gives no choice. DamagePreventionService.turnDamageRedirectShieldApplies returns false when the damaged
-permanent is the shield's own destination, on the reasoning that such a redirection is a no-op. That is right for a
-single shield, but with two shields only the other one is offered, so it applies automatically and moves the damage to
-the other creature. With Axgard Cavalry chosen by one Ascent and Grizzly Bears by another, Demon Bolt on Axgard Cavalry
-always kills Grizzly Bears, even if the player wants to keep the Bears.
-
-The likely fix is to treat a shield whose destination is the damaged permanent as applicable when another turn-long
-redirection protecting the same player also applies, and to make applying it leave the damage in place while marking
-this kind of redirection as spent for the event. With only one shield it can stay skipped, so no needless prompt
-appears.
-
-The failing test is in AscentOfTheWorthyTest: "With two Ascents, damage to one chosen creature can be kept on that
-creature". It has not been run yet.
 
 ---
 

@@ -66,19 +66,23 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                 ctx.gameData(), ctx.targetControllerId(), chosenSourceId(ctx), ctx.target()),
                         ctx -> prevention.applySourceRedirectShields(ctx.gameData(), ctx.targetControllerId(),
                                 chosenSourceId(ctx), ctx.amount(), ctx.target())),
-                new Rule<PermanentDamageContext>("TurnRedirectToCreature", REDIRECT, false,
-                        ctx -> redirectable(ctx) && !turnRedirectAlreadyMoved(ctx)
-                                ? prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),
-                                        ctx.targetControllerId(), ctx.target().getId(), null, ctx.combat())
+                new Rule<PermanentDamageContext>(RedirectedDamageRules.TURN_REDIRECT_TO_CREATURE, REDIRECT, false,
+                        ctx -> redirectable(ctx)
+                                ? RedirectedDamageRules.turnRedirectsLeft(ctx.gameData(), ctx.event(),
+                                        ctx.sourcePermanentId(), ctx.targetControllerId(),
+                                        prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),
+                                                ctx.targetControllerId(), ctx.target().getId(), null, ctx.combat()),
+                                        true)
                                 .stream().map(String::valueOf).toList()
                                 : List.of(),
-                        (ctx, instance) -> GameText.builder().text("Redirect the damage to ")
+                        (ctx, instance) -> GameText.builder()
+                                .text(staysOnTarget(ctx, instance) ? "Keep the damage on " : "Redirect the damage to ")
                                 .append(turnRedirectDestinationName(ctx, instance)).build(),
                         (ctx, instance) -> ctx.event(),
-                        (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
-                                prevention.applyTurnDamageRedirectToCreatureShield(ctx.gameData(),
+                        (ctx, instance) -> new ApplyResult.Applied<>(staysOnTarget(ctx, instance) ? ctx.event()
+                                : redirected(ctx, prevention.applyTurnDamageRedirectToCreatureShield(ctx.gameData(),
                                         Integer.parseInt(instance), ctx.targetControllerId(), ctx.amount())))),
-                new Rule<PermanentDamageContext>("PermanentAbsorbsDamage", REDIRECT, false,
+                new Rule<PermanentDamageContext>(RedirectedDamageRules.PERMANENT_ABSORBS_DAMAGE, REDIRECT, false,
                         ctx -> redirectable(ctx)
                                 ? prevention.staticPermanentDamageRedirectSources(ctx.gameData(),
                                 ctx.targetControllerId(), ctx.target().getId()).stream()
@@ -103,10 +107,15 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                     ctx.target().getId(), ctx.amount(), allCreatureRedirectControllers(ctx));
                             return new ApplyResult.Applied<>(prevented(ctx));
                         }).whole(),
-                redirect("EnchantedCreatureRedirectToController", "Its controller is dealt the damage instead",
-                        ctx -> prevention.hasEnchantedCreatureDamageRedirectToController(ctx.gameData(), ctx.target()),
-                        ctx -> prevention.applyEnchantedCreatureDamageRedirectToController(ctx.gameData(), ctx.target(),
-                                ctx.sourcePermanentId(), ctx.amount())),
+                new Rule<PermanentDamageContext>("EnchantedCreatureRedirectToController", REDIRECT, false,
+                        ctx -> redirectable(ctx)
+                                && prevention.hasEnchantedCreatureDamageRedirectToController(ctx.gameData(), ctx.target())
+                                ? List.of(ctx.target().getId().toString()) : List.of(),
+                        (ctx, instance) -> GameText.plain("Its controller is dealt the damage instead"),
+                        (ctx, instance) -> ctx.event(),
+                        (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
+                                prevention.applyEnchantedCreatureDamageRedirectToController(ctx.gameData(), ctx.target(),
+                                        ctx.sourcePermanentId(), ctx.amount())))),
                 redirect("SourceAndControllerNextRedirect", "Redirect the next damage dealt to it (Glarecaster)",
                         ctx -> prevention.hasSourcePermanentAndControllerNextDamageRedirectToPermanent(
                                 ctx.gameData(), ctx.target().getId()),
@@ -159,14 +168,10 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
         return ctx.gameData().orderedPlayerIds.stream().filter(redirecting::contains).toList();
     }
 
-    /**
-     * Damage one of these redirections already moved stays where it went: with several Saving Graces,
-     * all damage dealt at once goes to the one enchanted creature its player chooses (Saving Grace
-     * ruling, 2017-07-14), so another redirection of this kind (Ascent of the Worthy's too) doesn't
-     * move it again.
-     */
-    private static boolean turnRedirectAlreadyMoved(PermanentDamageContext ctx) {
-        return ctx.event().appliedKeys().stream().anyMatch(key -> key.startsWith("TurnRedirectToCreature"));
+    /** Whether the turn-long redirection names the damaged permanent itself, so applying it leaves the damage there. */
+    private static boolean staysOnTarget(PermanentDamageContext ctx, String shieldIndex) {
+        return ctx.gameData().shields(TurnDamageRedirectToCreatureShield.class).get(Integer.parseInt(shieldIndex))
+                .redirectTargetCreatureId().equals(ctx.target().getId());
     }
 
     private GameText turnRedirectDestinationName(PermanentDamageContext ctx, String shieldIndex) {

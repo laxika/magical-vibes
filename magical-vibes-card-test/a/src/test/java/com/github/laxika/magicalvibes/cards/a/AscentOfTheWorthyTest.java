@@ -233,6 +233,28 @@ class AscentOfTheWorthyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to each of two blocking creatures is dealt to the chosen creature instead")
+    void combatDamageToSeveralCreaturesIsRedirected() {
+        Permanent chosen = addCreatureReady(player1, new RighteousValkyrie());
+        Permanent firstBlocker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player1, new GrizzlyBears());
+        castAscentChoosing(player1, chosen);
+        addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0, 1));
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        gs.declareBlockers(gd, player1, List.of(
+                new BlockerAssignment(battlefield.indexOf(firstBlocker), 0),
+                new BlockerAssignment(battlefield.indexOf(secondBlocker), 1)));
+        resolveCombat(player2);
+
+        assertThat(battlefield).contains(firstBlocker, secondBlocker).doesNotContain(chosen);
+        assertThat(firstBlocker.getMarkedDamage()).isZero();
+        assertThat(secondBlocker.getMarkedDamage()).isZero();
+    }
+
+    @Test
     @DisplayName("Damage to you or to an opponent's creature is not redirected")
     void otherDamageIsNotRedirected() {
         Permanent chosen = addCreatureReady(player1, new AxgardCavalry());

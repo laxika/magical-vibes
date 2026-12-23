@@ -2558,7 +2558,8 @@ public class DamagePreventionService {
     /**
      * The positions in the turn-long redirect shields of the shields that would
      * redirect this damage. Each shield is its own replacement effect (CR 616.1), so two Gideon's
-     * Sacrifices give the affected player two options.
+     * Sacrifices give the affected player two options. One whose destination is the damaged permanent itself changes
+     * nothing, so it is listed only beside another that would move the damage: choosing it keeps the damage there.
      */
     public List<Integer> applicableTurnDamageRedirectToCreatureShields(GameData gameData, UUID protectedPlayerId,
                                                                         UUID damagedPermanentId, UUID damageSourceId,
@@ -2572,7 +2573,9 @@ public class DamagePreventionService {
                 applicable.add(i);
             }
         }
-        return applicable;
+        boolean moves = applicable.stream()
+                .anyMatch(index -> !shields.get(index).redirectTargetCreatureId().equals(damagedPermanentId));
+        return moves ? applicable : List.of();
     }
 
     /** Redirects the damage through the shield at {@code shieldIndex}; returns the damage left (0). */
@@ -2599,8 +2602,6 @@ public class DamagePreventionService {
             Permanent damagedPermanent = gameQueryService.findPermanentById(gameData, damagedPermanentId);
             if (damagedPermanent == null || !gameQueryService.isCreature(gameData, damagedPermanent)) return false;
         }
-        // Redirecting damage to the destination itself is a no-op; deal it normally.
-        if (shield.redirectTargetCreatureId().equals(damagedPermanentId)) return false;
         return turnRedirectDestinationHolds(gameData, shield);
     }
 
@@ -2639,47 +2640,6 @@ public class DamagePreventionService {
             }
         }
         return false;
-    }
-
-    /**
-     * Palisade Giant: a permanent with a static {@link RedirectPlayerDamageToSelfEffect} whose
-     * {@code includeOtherPermanents} flag is set also absorbs damage that would be dealt to the
-     * other permanents its controller controls. The player half of that effect lives in
-     * {@code PermanentRemovalService.redirectPlayerDamageToEnchantedCreature}; this is the
-     * permanent half, called from the creature-damage entry points. This is a redirection
-     * (replacement) effect, so it applies even when damage can't be prevented. Damage dealt to the
-     * absorbing permanent itself is left alone. Redirected damage is queued in
-     * {@link GameData#pendingSourceRedirectDamage} for the caller's
-     * {@code processSourceRedirectDamage}.
-     *
-     * @param protectedPlayerId  the controller of the damaged permanent
-     * @param damagedPermanentId the permanent being damaged
-     * @param damage             the raw damage amount
-     * @return the remaining damage after redirection (0 if redirected)
-     */
-    public int applyStaticPermanentDamageRedirectToSelf(GameData gameData, UUID protectedPlayerId,
-                                                        UUID damagedPermanentId, int damage) {
-        if (damage <= 0 || protectedPlayerId == null || damagedPermanentId == null) return damage;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(protectedPlayerId);
-        if (battlefield == null) return damage;
-
-        var layerSystemService = layerSystemServiceProvider.getObject();
-        var pass = layerSystemService.beginPass(gameData);
-        try {
-            for (Permanent permanent : List.copyOf(battlefield)) {
-                if (permanent.getId().equals(damagedPermanentId)
-                        || gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-                boolean absorbs = gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
-                        .anyMatch(effect -> effect instanceof RedirectPlayerDamageToSelfEffect e && e.includeOtherPermanents());
-                if (!absorbs) continue;
-                gameData.pendingSourceRedirectDamage.add(
-                        new SourceDamageRedirectShield(protectedPlayerId, null, damage, permanent.getId()));
-                return 0;
-            }
-            return damage;
-        } finally {
-            layerSystemService.endPass(pass);
-        }
     }
 
     public boolean isColorDamagePreventedForTarget(GameData gameData, UUID targetId, Set<CardColor> sourceColors) {
@@ -3271,7 +3231,10 @@ public class DamagePreventionService {
         return permanent != null && gameQueryService.isCreature(gameData, permanent);
     }
 
-    /** The permanents (Palisade Giant) that absorb damage dealt to another permanent of their controller. */
+    /**
+     * The permanents (Palisade Giant) that absorb damage dealt to another permanent of their controller. One that is no
+     * longer a battle, creature or planeswalker absorbs none (CR 614.9).
+     */
     public List<Permanent> staticPermanentDamageRedirectSources(GameData gameData, UUID protectedPlayerId,
                                                                UUID damagedPermanentId) {
         if (protectedPlayerId == null || damagedPermanentId == null) return List.of();
@@ -3280,7 +3243,8 @@ public class DamagePreventionService {
                         && gameQueryService.getActiveStaticEffects(gameData, permanent).stream()
                         .anyMatch(effect -> effect instanceof RedirectPlayerDamageToSelfEffect redirect
                                 && redirect.includeOtherPermanents())
-                        && !gameQueryService.hasLostAllAbilities(gameData, permanent))
+                        && !gameQueryService.hasLostAllAbilities(gameData, permanent)
+                        && isRedirectDestination(gameData, permanent.getId()))
                 .toList();
     }
 

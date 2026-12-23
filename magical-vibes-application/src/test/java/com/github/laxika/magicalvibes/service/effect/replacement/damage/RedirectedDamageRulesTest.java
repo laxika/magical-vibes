@@ -32,4 +32,13 @@ class RedirectedDamageRulesTest {
         assertThat(RedirectedDamageRules.staysSpent("SourceRedirectShield")).isFalse();
         assertThat(RedirectedDamageRules.staysSpent("ChosenSourceNextDamageShield:4d")).isFalse();
     }
+
+    @Test
+    @DisplayName("A redirection effect that moved the damage stays spent, per instance and source portion")
+    void redirectionEffectsStaySpent() {
+        assertThat(RedirectedDamageRules.staysSpent("PermanentAbsorbsDamage:3f1c")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("PermanentAbsorbsDamage:3f1c@a1b2")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("EnchantedCreatureRedirectToController:3f1c@a1b2")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("CreatureRedirectShield:3f1c")).isTrue();
+    }
 }

@@ -376,11 +376,6 @@ class CombatDamageServiceTest {
         lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPermanent(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
-        // Palisade Giant / RedirectPlayerDamageToSelfEffect (includeOtherPermanents): pass-through when no
-        // absorbing permanent is set up. Called unconditionally for combat damage to creatures.
-        lenient().when(damagePreventionService.applyStaticPermanentDamageRedirectToSelf(
-                eq(gameData), any(), any(), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applyAllCreatureDamageRedirectToController(
                 eq(gameData), any(Permanent.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));

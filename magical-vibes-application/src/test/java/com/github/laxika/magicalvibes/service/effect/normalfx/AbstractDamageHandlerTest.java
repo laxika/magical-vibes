@@ -113,11 +113,6 @@ abstract class AbstractDamageHandlerTest {
         lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPlayer(
                         eq(gd), any(), nullable(UUID.class), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));
-        // Palisade Giant / RedirectPlayerDamageToSelfEffect (includeOtherPermanents): pass-through when no
-        // absorbing permanent is set up. Called unconditionally for creature damage once the controller is known.
-        lenient().when(damagePreventionService.applyStaticPermanentDamageRedirectToSelf(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
         lenient().when(damagePreventionService.applyAllCreatureDamageRedirectToController(
                         eq(gd), any(Permanent.class), any(), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));

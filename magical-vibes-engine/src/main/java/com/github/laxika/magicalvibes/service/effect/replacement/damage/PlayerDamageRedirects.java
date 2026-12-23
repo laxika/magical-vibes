@@ -59,9 +59,11 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                         ctx -> named("Redirect damage from ", ctx.sourceName(), " (Harm's Way)"),
                         ctx -> redirected(ctx, prevention.applySourceRedirectShields(
                                 ctx.gameData(), ctx.playerId(), ctx.damageSourceId(), ctx.amount()))),
-                new Rule<PlayerDamageContext>("TurnRedirectToCreature", REDIRECT, false,
-                        ctx -> prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),
-                                        ctx.playerId(), null, ctx.damageSourceId(), ctx.combat())
+                new Rule<PlayerDamageContext>(RedirectedDamageRules.TURN_REDIRECT_TO_CREATURE, REDIRECT, false,
+                        ctx -> RedirectedDamageRules.turnRedirectsLeft(ctx.gameData(), ctx.event(),
+                                        ctx.damageSourceId(), ctx.playerId(),
+                                        prevention.applicableTurnDamageRedirectToCreatureShields(ctx.gameData(),
+                                                ctx.playerId(), null, ctx.damageSourceId(), ctx.combat()), false)
                                 .stream().map(String::valueOf).toList(),
                         (ctx, instance) -> GameText.builder().text("Redirect the damage to ")
                                 .append(turnRedirectDestinationName(ctx, instance)).build(),
@@ -90,7 +92,7 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                             damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
                             return ctx.event().withAmount(remaining);
                         }).whole(),
-                new Rule<PlayerDamageContext>("PlayerDamageAbsorber", REDIRECT, false,
+                new Rule<PlayerDamageContext>(RedirectedDamageRules.PERMANENT_ABSORBS_DAMAGE, REDIRECT, false,
                         ctx -> absorbers(ctx).stream().map(permanent -> permanent.getId().toString()).toList(),
                         (ctx, instance) -> GameText.builder().append(absorberName(ctx, instance))
                                 .text(": deal the damage to it instead").build(),

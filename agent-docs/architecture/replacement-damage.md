@@ -77,9 +77,9 @@ Owner: `CombatDamageService` (`processCollectedCombatDamage`).
 Why: a step's combat damage is dealt at once; a myriad copy may damage another opponent.
 
 ### Redirected damage runs through the new recipient's pool (CR 614.9)
-Source-side and global effects already applied stay spent (CR 614.5); the new recipient's own effects still apply. A fought or bitten permanent's damage sent to a player is dealt through that permanent's own entry (CR 120.1).
+Source-side and global effects already applied, and every redirection effect that already moved the damage, stay spent (CR 614.5); the new recipient's own effects still apply. A fought or bitten permanent's damage sent to a player is dealt through that permanent's own entry (CR 120.1).
 Owner: `RedirectedDamageRules` (`staysSpent`), `DamageEvent` (`redirectedTo`, `dealtThrough`).
-Why: a doubler must not apply twice.
+Why: a doubler must not apply twice, and two redirections that send damage to each other would never end.
 
 ### Replaced land mana is final
 A color chosen after a land's replacements applied is marked `withReplacementsApplied()`.

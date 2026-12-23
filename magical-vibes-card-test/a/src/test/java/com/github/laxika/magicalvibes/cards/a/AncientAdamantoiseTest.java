@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Tonberry;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -233,5 +234,29 @@ class AncientAdamantoiseTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(ancient.getCard());
         assertThat(findPermanents(player2, "Treasure")).hasSize(10)
                 .allSatisfy(treasure -> assertThat(treasure.isTapped()).isTrue());
+    }
+
+    @Test
+    @DisplayName("Each of two Ancient Adamantoises redirects the combat damage of each attacker only once")
+    void twoAncientAdamantoisesRedirectCombatDamageOnce() {
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent first = addCreatureReady(player2, new AncientAdamantoise());
+        Permanent second = addCreatureReady(player2, new AncientAdamantoise());
+
+        declareAttackers(List.of(0, 1));
+        gs.declareBlockers(gd, player2, List.of());
+        resolveCombat();
+        // Which redirection applies first to each attacker's damage is the damaged player's choice (CR 616.1).
+        for (int prompts = 0; prompts < 2; prompts++) {
+            PendingInteraction.ColorChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            if (choice == null) break;
+            harness.handleListChoice(player2, choice.options().getFirst());
+        }
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertLife(player2, 20);
+        assertThat(first.getMarkedDamage() + second.getMarkedDamage()).isEqualTo(4);
     }
 }

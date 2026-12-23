@@ -132,4 +132,21 @@ class TreacherousLinkTest extends BaseCardTest {
     private int indexOf(Player player, Permanent permanent) {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
+
+    @Test
+    @DisplayName("Treacherous Link and Pariah on the same creature each redirect the damage only once")
+    void linkAndPariahOnSameCreatureEachRedirectOnce() {
+        Permanent target = addCreatureReady(player2, new GiantCockroach());
+        Permanent fireEater = addCreatureReady(player1, new GhituFireEater());
+        castTreacherousLink(target);
+        Permanent pariah = harness.addToBattlefieldAndReturn(player2, new Pariah());
+        pariah.setAttachedTo(target.getId());
+
+        harness.activateAbility(player1, indexOf(player1, fireEater), null, target.getId());
+        harness.passBothPriorities();
+
+        // Link sends the damage to the controller, then Pariah sends it back (CR 614.5).
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+    }
 }
