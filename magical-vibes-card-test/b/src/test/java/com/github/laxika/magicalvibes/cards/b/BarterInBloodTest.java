@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OmegaMyr;
+import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarterInBlood.class, OmegaMyr.class, Mountain.class})
+@CardUsed({BarterInBlood.class, BloodArtist.class, OmegaMyr.class, Mountain.class, SigardaHostOfHerons.class})
 class BarterInBloodTest extends BaseCardTest {
 
     private void castBarter() {
@@ -211,5 +212,56 @@ class BarterInBloodTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId()).stream()
                 .filter(card -> card.getName().equals("Omega Myr"))).hasSize(2);
         harness.assertInGraveyard(player2, "Barter in Blood");
+    }
+
+    @Test
+    @DisplayName("A sacrificed Blood Artist sees every creature both players sacrifice with it, itself included")
+    void sacrificedCreaturesDieSimultaneouslyAfterChoices() {
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new OmegaMyr());
+        }
+        harness.addToBattlefield(player2, new BloodArtist());
+        harness.addToBattlefield(player2, new OmegaMyr());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+
+        castBarter();
+        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1).stream().limit(2).toList());
+
+        for (int i = 0; i < 4; i++) {
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+            harness.handlePermanentChosen(player2, player1.getId());
+        }
+        assertThat(gd.stack).hasSize(4);
+        for (int i = 0; i < 4; i++) {
+            harness.passBothPriorities();
+        }
+
+        harness.assertInGraveyard(player2, "Blood Artist");
+        assertThat(creatureCount(player1)).isEqualTo(1);
+        assertThat(creatureCount(player2)).isZero();
+        harness.assertLife(player1, 16);
+        harness.assertLife(player2, 24);
+    }
+
+    @Test
+    @DisplayName("The caster still chooses two creatures while an opponent with Sigarda sacrifices nothing")
+    void protectedOpponentIsSkippedWhileCasterChooses() {
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player1, new OmegaMyr());
+            harness.addToBattlefield(player2, new OmegaMyr());
+        }
+        harness.addToBattlefield(player2, new SigardaHostOfHerons());
+
+        castBarter();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, creatureIds(player1).stream().limit(2).toList());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(creatureCount(player1)).isEqualTo(1);
+        assertThat(creatureCount(player2)).isEqualTo(3);
+        harness.assertOnBattlefield(player2, "Sigarda, Host of Herons");
     }
 }
