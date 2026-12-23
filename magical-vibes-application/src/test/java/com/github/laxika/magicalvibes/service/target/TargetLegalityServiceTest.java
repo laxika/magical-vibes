@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect;
@@ -207,6 +208,8 @@ class TargetLegalityServiceTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -3656,7 +3659,6 @@ class TargetLegalityServiceTest {
         Card bears = createCreature("Grizzly Bears", CardColor.GREEN);
         castEarlierThisTurn(gd, player2Id, bears);
         CardNamedPredicate named = new CardNamedPredicate("Grizzly Bears");
-        when(predicateEvaluationService.matchesCardPredicate(bears, named, null, gd)).thenReturn(true);
 
         PlayerCastSpellThisTurnPredicate predicate = new PlayerCastSpellThisTurnPredicate(named);
 

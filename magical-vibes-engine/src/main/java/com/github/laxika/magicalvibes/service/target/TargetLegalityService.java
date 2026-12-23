@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
@@ -68,7 +69,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.service.input.GraveyardChoiceHandlerService;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
@@ -778,12 +778,11 @@ public class TargetLegalityService {
                             .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                             .filter(java.util.Objects::nonNull)
                             .toList();
-                    List<CardType> typeSlots = List.copyOf(returnCardsEffect.maxOnePerCardType());
-                    if (!GraveyardChoiceHandlerService.canAssignDistinctCardTypes(
-                            targetedCards, typeSlots, new HashSet<>())) {
-                        CardType conflict = typeSlots.stream()
+                    if (!gameQueryService.canAssignDistinctCardTypes(gameData, targetedCards,
+                            returnCardsEffect.maxOnePerCardType())) {
+                        CardType conflict = returnCardsEffect.maxOnePerCardType().stream()
                                 .filter(cardType -> targetedCards.stream()
-                                        .filter(card -> card.hasType(cardType)).count() > 1)
+                                        .filter(card -> gameQueryService.cardHasType(card, cardType, gameData)).count() > 1)
                                 .findFirst().orElse(null);
                         throw new IllegalStateException(conflict == null
                                 ? "Each targeted card must fill a different card type"
@@ -3863,7 +3862,7 @@ public class TargetLegalityService {
             if (card == null) {
                 continue;
             }
-            boolean creature = card.hasType(CardType.CREATURE);
+            boolean creature = gameQueryService.cardHasType(card, CardType.CREATURE, gameData);
             boolean land = card.hasType(CardType.LAND);
             if (creature && land) {
                 duals++;
@@ -6420,7 +6419,8 @@ public class TargetLegalityService {
             Set<CardType> covered = source.getCard().getId().equals(source.getTrackedSpellCardTypesSourceCardId())
                     ? source.getTrackedSpellCardTypes() : Set.of();
             return showing.trackedTypes().stream()
-                    .anyMatch(type -> !covered.contains(type) && stackEntry.getCard().hasType(type));
+                    .anyMatch(type -> !covered.contains(type) && gameQueryService.cardHasType(
+                            stackEntry.getCard(), type, gameData, stackEntry.getControllerId()));
         }
         if (predicate instanceof StackEntryIsCardEnchantedBySourcePredicate) {
             return source != null && source.getAttachedTo() != null && stackEntry.getCard() != null
@@ -6434,20 +6434,7 @@ public class TargetLegalityService {
             if (typeInPredicate.spellTypes().contains(stackEntry.getEntryType())) {
                 return true;
             }
-            // A spell whose card gained a card type from a static grant (Encroaching Mycosynth) has that
-            // type while on the stack, so "artifact spell" targeting matches it. A spell is entered on the
-            // stack with one spell type, so an artifact creature spell also matches "creature spell".
-            if (stackEntry.getCard() == null
-                    || stackEntry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                    || stackEntry.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
-                return false;
-            }
-            return typeInPredicate.spellTypes().contains(StackEntryType.ARTIFACT_SPELL)
-                    && gameQueryService.cardHasType(stackEntry.getCard(), CardType.ARTIFACT, gameData,
-                    stackEntry.getControllerId())
-                    || typeInPredicate.spellTypes().contains(StackEntryType.CREATURE_SPELL)
-                    && gameQueryService.cardHasType(stackEntry.getCard(), CardType.CREATURE, gameData,
-                    stackEntry.getControllerId());
+            return gameQueryService.isSpellOfKind(gameData, stackEntry, typeInPredicate.spellTypes());
         }
         if (predicate instanceof StackEntryColorInPredicate colorInPredicate) {
             return gameQueryService.getEffectiveSpellColors(gameData, stackEntry).stream()
@@ -6504,7 +6491,8 @@ public class TargetLegalityService {
                             .anyMatch(cardTypeInPredicate.cardTypes()::contains);
                 }
             }
-            return cardTypeInPredicate.cardTypes().stream().anyMatch(stackEntry.getCard()::hasType);
+            return cardTypeInPredicate.cardTypes().stream().anyMatch(type -> gameQueryService.cardHasType(
+                    stackEntry.getCard(), type, gameData, stackEntry.getControllerId()));
         }
         if (predicate instanceof StackEntrySubtypeInPredicate subtypeInPredicate) {
             // A subtype the spell gained on the stack (Wickerwing Effigy's "it becomes a black Bird") counts too.
@@ -6538,11 +6526,11 @@ public class TargetLegalityService {
             if (stackEntry.isUncastCopy() || casterId == null) {
                 return false;
             }
-            List<Card> spellsCastThisTurn = gameData.getSpellsCastThisTurn(casterId);
+            List<SpellEvent.Cast> castsThisTurn = gameData.getCastsThisTurn(casterId);
             return firstOfKind.kinds().stream().anyMatch(kind -> predicateEvaluationService.matchesCardPredicate(
                             stackEntry.getCard(), kind, sourceCardId, gameData, casterId)
-                    && spellsCastThisTurn.stream().filter(spell -> predicateEvaluationService.matchesCardPredicate(
-                            spell, kind, sourceCardId, gameData, casterId)).count() == 1);
+                    && castsThisTurn.stream().filter(cast -> predicateEvaluationService.matchesCast(
+                            cast, kind, sourceCardId, gameData)).count() == 1);
         }
         if (predicate instanceof StackEntryIsNthSpellCastThisTurnPredicate nthSpell) {
             return gameData.getSpellCastOrdinalThisTurn(stackEntry.getTargetableId()) == nthSpell.spellNumber();
@@ -7154,9 +7142,9 @@ public class TargetLegalityService {
                     DamageHistory.any(gameData.turnHistory(), DamageHistory.toPlayer(targetPlayerId));
             case PlayerCastSpellThisTurnPredicate cast ->
                     targetPlayerId != null
-                            && gameData.getSpellsCastThisTurn(targetPlayerId).stream()
-                            .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
-                                    card, cast.spellFilter(), null, gameData));
+                            && gameData.getCastsThisTurn(targetPlayerId).stream()
+                            .anyMatch(spell -> predicateEvaluationService.matchesCast(
+                                    spell, cast.spellFilter(), null, gameData));
             case PlayerTappedLandForManaThisTurnPredicate ignored ->
                     PermanentStatusHistory.tappedLandForMana(gameData.turnHistory(), targetPlayerId);
             case PlayerLostLifeThisTurnPredicate lostLife ->
@@ -7329,7 +7317,7 @@ public class TargetLegalityService {
 
     private int countCreatureCardsInGraveyard(GameData gameData, UUID playerId) {
         return (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> card.hasType(com.github.laxika.magicalvibes.model.CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, com.github.laxika.magicalvibes.model.CardType.CREATURE, gameData))
                 .count();
     }
 

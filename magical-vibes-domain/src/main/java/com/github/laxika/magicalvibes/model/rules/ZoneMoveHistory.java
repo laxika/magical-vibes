@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.rules;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatureEffect;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -62,6 +63,13 @@ public final class ZoneMoveHistory {
         /** Whether the card is a permanent card: an artifact, battle, creature, enchantment, land or planeswalker. */
         public boolean isPermanentCard() {
             return Arrays.stream(CardType.values()).anyMatch(type -> type.isPermanentType() && card.hasType(type));
+        }
+
+        /** Whether the card is a creature card, or one its own ability makes a creature off the battlefield (Grist). */
+        public boolean isCreatureCard() {
+            return card.hasType(CardType.CREATURE)
+                    || card.getStaticEffects().stream()
+                            .anyMatch(SelfOutsideBattlefieldCreatureEffect.class::isInstance);
         }
 
         /** Whether the card came from a library. */

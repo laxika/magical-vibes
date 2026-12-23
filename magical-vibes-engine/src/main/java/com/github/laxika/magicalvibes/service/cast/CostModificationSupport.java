@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,21 +20,6 @@ import java.util.UUID;
 public class CostModificationSupport {
 
     private final GameQueryService gameQueryService;
-
-    public boolean sharesCardType(Card spell, Card imprinted) {
-        EnumSet<CardType> spellTypes = EnumSet.of(spell.getType());
-        spellTypes.addAll(spell.getAdditionalTypes());
-
-        EnumSet<CardType> imprintedTypes = EnumSet.of(imprinted.getType());
-        imprintedTypes.addAll(imprinted.getAdditionalTypes());
-
-        for (CardType type : spellTypes) {
-            if (imprintedTypes.contains(type)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     public boolean anyOpponentControlsAtLeastNMoreCreatures(GameData gameData, UUID playerId, int minimumDifference) {
         int yourCreatures = countCreaturesControlled(gameData, playerId);
@@ -78,7 +62,7 @@ public class CostModificationSupport {
         if (graveyard == null) return 0;
         int count = 0;
         for (Card card : graveyard) {
-            if (card.hasType(CardType.CREATURE)) {
+            if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                 count++;
             }
         }

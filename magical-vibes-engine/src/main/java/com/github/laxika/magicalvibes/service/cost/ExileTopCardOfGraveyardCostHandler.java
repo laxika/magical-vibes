@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import org.springframework.stereotype.Component;
@@ -14,9 +15,11 @@ import java.util.List;
 public class ExileTopCardOfGraveyardCostHandler implements CostHandler<ExileTopCardOfGraveyardCost> {
 
     private final GraveyardCardPaymentSupport support;
+    private final GameQueryService gameQueryService;
 
-    public ExileTopCardOfGraveyardCostHandler(GraveyardCardPaymentSupport support) {
+    public ExileTopCardOfGraveyardCostHandler(GraveyardCardPaymentSupport support, GameQueryService gameQueryService) {
         this.support = support;
+        this.gameQueryService = gameQueryService;
     }
 
     @Override
@@ -56,7 +59,8 @@ public class ExileTopCardOfGraveyardCostHandler implements CostHandler<ExileTopC
         List<Card> graveyard = support.graveyardCards(context, context.payerId(), null);
         for (int i = graveyard.size() - 1; i >= 0; i--) {
             Card card = graveyard.get(i);
-            if (cost.requiredType() == null || card.hasType(cost.requiredType())) {
+            if (cost.requiredType() == null
+                    || gameQueryService.cardHasType(card, cost.requiredType(), context.gameData())) {
                 return card;
             }
         }

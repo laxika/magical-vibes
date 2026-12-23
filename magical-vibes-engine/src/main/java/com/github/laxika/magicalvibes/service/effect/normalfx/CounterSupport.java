@@ -27,7 +27,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -323,6 +322,14 @@ public class CounterSupport {
             counterSpellAndExile(gameData, source, target);
             return null;
         }
+        // Judged while it is still a spell, whose controller's effects may make it an artifact (CR 611.3a).
+        Card spell = target.getCard();
+        if ((target.isCastWithDisturb() || target.isCastTransformed()) && spell.getBackFaceCard() != null) {
+            spell = spell.getBackFaceCard();
+        }
+        boolean artifactOrCreatureSpell =
+                gameQueryService.cardHasType(spell, CardType.ARTIFACT, gameData, target.getControllerId())
+                || gameQueryService.cardHasType(spell, CardType.CREATURE, gameData, target.getControllerId());
         gameData.stack.remove(target);
 
         stateTriggerService.cleanupResolvedStateTrigger(gameData, target);
@@ -336,12 +343,8 @@ public class CounterSupport {
             if (applyControlledCounterExileReplacement(gameData, source, target)) {
                 return null;
             }
-            Card spell = target.getCard();
-            if ((target.isCastWithDisturb() || target.isCastTransformed()) && spell.getBackFaceCard() != null) {
-                spell = spell.getBackFaceCard();
-            }
             Card physicalCard = target.getPhysicalCard();
-            if (sharesCardType(spell, Set.of(CardType.ARTIFACT, CardType.CREATURE))) {
+            if (artifactOrCreatureSpell) {
                 gained = physicalCard;
             } else if (target.isCastWithDisturb() || target.isExileInsteadOfGraveyard()) {
                 exileService.exileCard(gameData, target.getOwnerId(), physicalCard);
@@ -465,7 +468,7 @@ public class CounterSupport {
         }
         if (!target.isCopy()) {
             boolean creatureSpell = target.getCard() != null
-                    && CastingPermissionService.spellAsEffectsSeeIt(target).getCard().hasType(CardType.CREATURE);
+                    && gameQueryService.cardHasType(CastingPermissionService.spellAsEffectsSeeIt(target).getCard(), CardType.CREATURE, gameData);
             gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(
                     new SpellEvent.SpellCountered(target.getCasterId(), counteringPlayerId, creatureSpell)));
         }
@@ -489,14 +492,6 @@ public class CounterSupport {
     private boolean isAbility(StackEntry entry) {
         return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
                 || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
-    }
-
-    public boolean sharesCardType(Card card, Set<CardType> types) {
-        if (types.contains(card.getType())) return true;
-        for (CardType additionalType : card.getAdditionalTypes()) {
-            if (types.contains(additionalType)) return true;
-        }
-        return false;
     }
 
     /**

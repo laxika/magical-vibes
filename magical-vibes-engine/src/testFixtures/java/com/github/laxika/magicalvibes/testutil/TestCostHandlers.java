@@ -151,7 +151,7 @@ public final class TestCostHandlers {
                 graveyardExileHandler,
                 new CollectEvidenceCostHandler(graveyard),
                 new PutCardsFromGraveyardOnBottomOfLibraryCostHandler(graveyard),
-                new ExileTopCardOfGraveyardCostHandler(graveyard),
+                new ExileTopCardOfGraveyardCostHandler(graveyard, gameQueryService),
                 new ExileSelfFromGraveyardCostHandler(graveyard),
                 new PutOpponentOwnedExiledCardIntoGraveyardCostHandler(graveyard),
                 new PutCardExiledWithSourceIntoGraveyardCostHandler(graveyard, predicateEvaluationService),

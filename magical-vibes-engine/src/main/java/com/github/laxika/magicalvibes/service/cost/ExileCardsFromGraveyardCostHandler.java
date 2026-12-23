@@ -74,7 +74,8 @@ public class ExileCardsFromGraveyardCostHandler implements CostHandler<ExileCard
     private List<Card> matching(CostContext context, ExileCardsFromGraveyardCost cost, int xValue, UUID ownerId) {
         GameData gameData = context.gameData();
         return support.graveyardCards(context, ownerId, cost.predicate()).stream()
-                .filter(card -> cost.requiredType() == null || card.hasType(cost.requiredType()))
+                .filter(card -> cost.requiredType() == null
+                        || gameQueryService.cardHasType(card, cost.requiredType(), gameData))
                 .filter(card -> !cost.xForm() || card != context.source())
                 .filter(card -> !cost.manaValueEqualsX() || gameData.manaValueOf(card) == xValue)
                 .toList();

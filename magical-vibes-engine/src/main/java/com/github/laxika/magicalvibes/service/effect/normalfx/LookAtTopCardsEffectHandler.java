@@ -1115,7 +1115,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         int greatestPower = cards.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
                 .filter(java.util.Objects::nonNull)
                 .mapToInt(power -> Math.max(0, power))

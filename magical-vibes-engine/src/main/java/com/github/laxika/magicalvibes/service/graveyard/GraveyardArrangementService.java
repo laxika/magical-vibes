@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.graveyard;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -62,6 +63,7 @@ public class GraveyardArrangementService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final CardCatalog cardCatalog;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     /** What reading a card class's text does to graveyard order, and the cards it can make, by card class. */
     private final Map<Class<? extends Card>, CardScan> scansByClass = new ConcurrentHashMap<>();
@@ -164,7 +166,7 @@ public class GraveyardArrangementService {
     }
 
     /** The arrival's cards still in their owner's graveyard, bottom first, that the readers can tell apart by order. */
-    private static List<Card> arrangeableCards(GameData gameData, SimultaneousGraveyardArrival arrival, OrderRead read) {
+    private List<Card> arrangeableCards(GameData gameData, SimultaneousGraveyardArrival arrival, OrderRead read) {
         List<Card> graveyard = gameData.playerGraveyards.get(arrival.ownerId());
         if (graveyard == null) {
             return List.of();
@@ -173,7 +175,8 @@ public class GraveyardArrangementService {
         synchronized (graveyard) {
             return graveyard.stream()
                     .filter(card -> ids.contains(card.getId()))
-                    .filter(card -> read.whole() || read.types().stream().anyMatch(card::hasType))
+                    .filter(card -> read.whole() || read.types().stream()
+                            .anyMatch(type -> gameQueryService.cardHasType(card, type, gameData)))
                     .toList();
         }
     }

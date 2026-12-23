@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatureEffect;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -753,6 +754,12 @@ public class LayerSystemService {
         return pass;
     }
 
+    /** Whether {@code card}, in a graveyard, is a creature card, printed as one or by its own ability (Grist). */
+    private static boolean isCreatureCardByItself(Card card) {
+        return card.hasType(CardType.CREATURE) || card.getStaticEffects().stream()
+                .anyMatch(SelfOutsideBattlefieldCreatureEffect.class::isInstance);
+    }
+
     /**
      * The card a battlefield permanent has as a layered pass would read it. Every pass first
      * brings full-text copies in line with their controller's graveyard (see
@@ -781,7 +788,7 @@ public class LayerSystemService {
             }
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             Card topCreature = graveyard == null || graveyard.isEmpty() ? null : graveyard.getLast();
-            if (topCreature != null && !topCreature.hasType(CardType.CREATURE)) {
+            if (topCreature != null && !isCreatureCardByItself(topCreature)) {
                 topCreature = null;
             }
             for (Permanent permanent : battlefield) {
@@ -2295,7 +2302,7 @@ public class LayerSystemService {
                 Card imprinted = gameData.getImprintedCard(source.permanent().getCard());
                 if (imprinted == null
                         || gameData.findExiledCard(imprinted.getId()) == null
-                        || !imprinted.hasType(CardType.CREATURE)) {
+                        || !gameQueryService.cardHasType(imprinted, CardType.CREATURE, gameData)) {
                     return;
                 }
                 CharacteristicState state = states.get(source.permanent().getId());

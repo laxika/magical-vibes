@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
@@ -53,6 +54,7 @@ class ResolutionScratchpadAmountTest {
     void setUp() {
         predicateEvaluationService = mock(PredicateEvaluationService.class);
         gameQueryService = mock(GameQueryService.class);
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
         amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         controllerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", controllerId, "Player1");

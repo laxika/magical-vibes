@@ -1498,7 +1498,7 @@ public class DrawService {
         List<Integer> creatureIndices = graveyard == null
                 ? List.of()
                 : IntStream.range(0, graveyard.size())
-                        .filter(index -> graveyard.get(index).hasType(CardType.CREATURE))
+                        .filter(index -> gameQueryService.cardHasType(graveyard.get(index), CardType.CREATURE, gameData))
                         .filter(index -> !gameQueryService.isCardBlockedFromEnteringFromZone(
                                 gameData, graveyard.get(index), Zone.GRAVEYARD))
                         .boxed()
@@ -1984,7 +1984,7 @@ public class DrawService {
         log.info("Game {} - {} reveals {} with {}",
                 gameData.id, playerName, revealed.getName(), source.getCard().getName());
 
-        if (revealed.hasType(CardType.CREATURE)) {
+        if (gameQueryService.cardHasType(revealed, CardType.CREATURE, gameData)) {
             deck.removeFirst();
             graveyardService.addCardToGraveyard(gameData, playerId, revealed, Zone.LIBRARY);
             gameLogService.append(gameData, GameLog.textCardText(
@@ -2065,7 +2065,7 @@ public class DrawService {
         List<Card> creatures = new ArrayList<>();
         List<Card> rest = new ArrayList<>();
         for (Card card : revealed) {
-            if (card.hasType(CardType.CREATURE)) {
+            if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                 creatures.add(card);
             } else {
                 rest.add(card);

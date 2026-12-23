@@ -545,7 +545,8 @@ public class CastLegality {
         if (exileCost != null && !exileCost.onlyFromGraveyard()) {
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
             long matchingCount = graveyard.stream()
-                    .filter(c -> (exileCost.requiredType() == null || c.hasType(exileCost.requiredType()))
+                    .filter(c -> (exileCost.requiredType() == null
+                            || gameQueryService.cardHasType(c, exileCost.requiredType(), gameData))
                             && (exileCost.predicate() == null
                             || predicateEvaluationService.matchesCardPredicate(c, exileCost.predicate(), null, gameData)))
                     .count();
@@ -1442,7 +1443,8 @@ public class CastLegality {
                     .findFirst().orElse(null);
             if (exileNCost != null && graveyard.stream()
                     .filter(other -> other != graveyardCard)
-                    .filter(other -> (exileNCost.requiredType() == null || other.hasType(exileNCost.requiredType()))
+                    .filter(other -> (exileNCost.requiredType() == null
+                            || gameQueryService.cardHasType(other, exileNCost.requiredType(), gameData))
                             && (exileNCost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
                             other, exileNCost.predicate(), null, gameData)))
                     .count() < exileNCost.count()) {

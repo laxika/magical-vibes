@@ -53,12 +53,11 @@ public class ReduceCastCostForFirstMatchingSpellEachTurnEffectHandler implements
                 spellCharacteristics, reduce.predicate(), sourceCardId, context.gameData(), context.castingPlayerId())) {
             return 0;
         }
-        var kickedSpellIds = context.gameData().getKickedSpellsCastThisTurn(context.castingPlayerId());
-        boolean alreadyCastMatchingSpell = context.gameData().getSpellsCastThisTurn(context.castingPlayerId()).stream()
-                .filter(spell -> !reduce.kickedOnly() || kickedSpellIds.contains(spell.getId()))
-                .filter(spell -> !reduce.faceDownOnly() || isFaceDownSpell(spell))
-                .anyMatch(spell -> predicateEvaluationService.matchesCardPredicate(
-                        spell, reduce.predicate(), sourceCardId, context.gameData(), context.castingPlayerId()));
+        boolean alreadyCastMatchingSpell = context.gameData().getCastsThisTurn(context.castingPlayerId()).stream()
+                .filter(cast -> !reduce.kickedOnly() || cast.asCast().kicked())
+                .filter(cast -> !reduce.faceDownOnly() || isFaceDownSpell(cast.spellCard()))
+                .anyMatch(cast -> predicateEvaluationService.matchesCast(
+                        cast, reduce.predicate(), sourceCardId, context.gameData()));
         if (alreadyCastMatchingSpell) {
             return 0;
         }

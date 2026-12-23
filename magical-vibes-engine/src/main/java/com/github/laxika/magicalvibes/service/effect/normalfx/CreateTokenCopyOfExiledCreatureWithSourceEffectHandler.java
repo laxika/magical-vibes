@@ -47,7 +47,7 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
         if (chosenCardId != null) {
             entry.setTargetId(null);
             ExiledCardEntry chosen = gameData.findExiledCard(chosenCardId);
-            if (isEligible(chosen, sourcePermanentId, anyExiledCard(effect))) {
+            if (isEligible(gameData, chosen, sourcePermanentId, anyExiledCard(effect))) {
                 createTokenCopy(gameData, entry, effect, chosen.card());
             }
             return;
@@ -74,7 +74,7 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
     private List<ExiledCardEntry> eligibleCards(GameData gameData, StackEntry entry,
                                                   UUID sourcePermanentId, boolean anyExiledCard) {
         return gameData.getExiledWithEntries(sourcePermanentId, entry.getCard()).stream()
-                .filter(exiled -> isEligible(exiled, sourcePermanentId, anyExiledCard))
+                .filter(exiled -> isEligible(gameData, exiled, sourcePermanentId, anyExiledCard))
                 .toList();
     }
 
@@ -82,11 +82,11 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
         return ((CreateTokenCopyOfExiledCreatureWithSourceEffect) effect).anyExiledCard();
     }
 
-    private boolean isEligible(ExiledCardEntry exiled, UUID sourcePermanentId, boolean anyExiledCard) {
+    private boolean isEligible(GameData gameData, ExiledCardEntry exiled, UUID sourcePermanentId, boolean anyExiledCard) {
         return exiled != null
                 && sourcePermanentId.equals(exiled.sourcePermanentId())
                 && !exiled.faceDown()
-                && (anyExiledCard || exiled.card().hasType(CardType.CREATURE));
+                && (anyExiledCard || gameQueryService.cardHasType(exiled.card(), CardType.CREATURE, gameData));
     }
 
     private void createTokenCopy(GameData gameData, StackEntry entry, CardEffect effect, Card card) {

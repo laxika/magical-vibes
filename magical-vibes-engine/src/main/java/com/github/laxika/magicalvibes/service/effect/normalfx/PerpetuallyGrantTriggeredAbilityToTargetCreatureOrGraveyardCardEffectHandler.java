@@ -40,7 +40,7 @@ public class PerpetuallyGrantTriggeredAbilityToTargetCreatureOrGraveyardCardEffe
             Card targetCard = targetPermanent == null
                     ? findCardInGraveyard(gameData, targetId) : targetPermanent.getOriginalCard();
             boolean isCreature = targetPermanent == null
-                    ? targetCard != null && targetCard.hasType(CardType.CREATURE)
+                    ? targetCard != null && gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)
                     : gameQueryService.isCreature(gameData, targetPermanent);
             if (targetCard == null || !isCreature) {
                 continue;

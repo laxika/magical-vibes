@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
@@ -623,8 +624,8 @@ public class GameQueryService {
      * Returns true if the given player has cast at least one noncreature spell this turn.
      */
     public boolean playerCastNoncreatureSpellThisTurn(GameData gameData, UUID playerId) {
-        return gameData.getSpellsCastThisTurn(playerId).stream()
-                .anyMatch(card -> !card.hasType(CardType.CREATURE));
+        return gameData.getCastsThisTurn(playerId).stream()
+                .anyMatch(cast -> !cast.wasOfType(CardType.CREATURE));
     }
 
     private boolean hasCardType(Permanent permanent, CardType type) {
@@ -1212,17 +1213,100 @@ public class GameQueryService {
      * when the card names none.
      */
     public boolean cardHasType(Card card, CardType type, GameData gameData, UUID playerId) {
-        if (card.hasType(type)) return true;
-        if (gameData != null && gameData.perpetualCardTypes
-                .getOrDefault(card.getId(), Set.of()).contains(type)) {
+        return addCardTypes(card, gameData, playerId, type, null);
+    }
+
+    /** {@link #cardHasType(Card, CardType, GameData, UUID)} for a card whose owner is the player in whose zone it is. */
+    public boolean cardHasType(Card card, CardType type, GameData gameData) {
+        return cardHasType(card, type, gameData, null);
+    }
+
+    /**
+     * Every card type {@code card} has where it is now, its own and those effects give it: each type
+     * {@link #cardHasType} answers for. {@code playerId} is the card's owner when the card names none.
+     */
+    public Set<CardType> getCardTypes(Card card, GameData gameData, UUID playerId) {
+        Set<CardType> types = EnumSet.noneOf(CardType.class);
+        addCardTypes(card, gameData, playerId, null, types);
+        return types;
+    }
+
+    /**
+     * The card types among {@code cards}, cards of {@code playerId} in one zone, tokens and copies that aren't cards
+     * left out (CR 108.2b): what delirium and every other "card types among cards in your graveyard" counts.
+     */
+    public Set<CardType> cardTypesAmong(Collection<Card> cards, GameData gameData, UUID playerId) {
+        Set<CardType> types = EnumSet.noneOf(CardType.class);
+        if (cards != null) {
+            cards.stream().filter(card -> !card.isToken())
+                    .forEach(card -> addCardTypes(card, gameData, playerId, null, types));
+        }
+        return types;
+    }
+
+    /**
+     * Whether each of {@code cards} can be matched to a different one of {@code types} that it has where it is now:
+     * "up to one target creature card and up to one target enchantment card".
+     */
+    public boolean canAssignDistinctCardTypes(GameData gameData, List<Card> cards, Collection<CardType> types) {
+        return canAssignDistinctCardTypes(gameData, cards, types, EnumSet.noneOf(CardType.class));
+    }
+
+    private boolean canAssignDistinctCardTypes(GameData gameData, List<Card> cards, Collection<CardType> types,
+                                               Set<CardType> used) {
+        if (cards.isEmpty()) {
             return true;
         }
+        Card card = cards.getFirst();
+        for (CardType type : types) {
+            if (!used.contains(type) && cardHasType(card, type, gameData)) {
+                used.add(type);
+                if (canAssignDistinctCardTypes(gameData, cards.subList(1, cards.size()), types, used)) {
+                    return true;
+                }
+                used.remove(type);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code entry} is a spell of one of {@code kinds} by the card types it has now, each of its own and each
+     * an effect gives it (CR 611.3a): an artifact creature spell is on the stack as one kind of spell but is both, and
+     * a creature spell its controller's Encroaching Mycosynth makes an artifact is an artifact spell.
+     */
+    public boolean isSpellOfKind(GameData gameData, StackEntry entry, Collection<StackEntryType> kinds) {
+        return entry.getCard() != null && !entry.getEntryType().isAbility()
+                && kinds.stream().map(StackEntryType::spellCardType).anyMatch(type -> type != null
+                && cardHasType(entry.getCard(), type, gameData, entry.getControllerId()));
+    }
+
+    /**
+     * The one reader of {@link #cardHasType} and {@link #getCardTypes}: with {@code only} it stops at that type and
+     * leaves {@code into} alone, with {@code null} it adds every type of {@code card} to {@code into}.
+     *
+     * @return whether the card has {@code only}; {@code false} when {@code only} is {@code null}
+     */
+    private boolean addCardTypes(Card card, GameData gameData, UUID playerId, CardType only, Set<CardType> into) {
+        if (only != null) {
+            if (card.hasType(only)) return true;
+        } else {
+            if (card.getType() != null) into.add(card.getType());
+            into.addAll(card.getAdditionalTypes());
+        }
+        Set<CardType> perpetual = gameData == null ? Set.of()
+                : gameData.perpetualCardTypes.getOrDefault(card.getId(), Set.of());
         GameData.GraveyardCardAnimation graveyardAnimation = activeGraveyardCardAnimation(gameData, card);
-        if (graveyardAnimation != null && graveyardAnimation.grantedCardTypes().contains(type)) {
-            return true;
+        Set<CardType> animated = graveyardAnimation == null ? Set.of() : graveyardAnimation.grantedCardTypes();
+        if (only != null) {
+            if (perpetual.contains(only) || animated.contains(only)) return true;
+        } else {
+            into.addAll(perpetual);
+            into.addAll(animated);
         }
-        if (type == CardType.CREATURE && isOutsideBattlefieldCreature(card, gameData)) {
-            return true;
+        if ((only == null || only == CardType.CREATURE) && isOutsideBattlefieldCreature(card, gameData)) {
+            if (only != null) return true;
+            into.add(CardType.CREATURE);
         }
         if (gameData == null) {
             return false;
@@ -1236,7 +1320,7 @@ public class GameQueryService {
                     // A text change rewrites color words and land and creature types only: the printed type picks
                     // the grant.
                     if (!(withoutCondition(effect) instanceof GrantCardTypeEffect printed) || printed.cards() == null
-                            || printed.cardType() != type) {
+                            || (only != null ? printed.cardType() != only : into.contains(printed.cardType()))) {
                         continue;
                     }
                     CardEffect read = asTextChanged(gameData, source, effect);
@@ -1246,7 +1330,8 @@ public class GameQueryService {
                     located = located != null ? located : locateOutsideTheBattlefield(gameData, card, playerId);
                     if (namesOutsideTheBattlefield(gameData, source, controllerId, card, located,
                             ((GrantCardTypeEffect) withoutCondition(read)).cards())) {
-                        return true;
+                        if (only != null) return true;
+                        into.add(printed.cardType());
                     }
                 }
             }
@@ -1439,12 +1524,7 @@ public class GameQueryService {
                 || selfOutsideBattlefieldGrantedSubtypes(card, gameData).contains(subtype))) return true;
         if (gameData == null || cardOwnerId == null) return false;
         if (!cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) return false;
-        if (computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card).contains(subtype)) {
-            return true;
-        }
-        return isCardInGraveyard(gameData, cardOwnerId, card)
-                && computeGrantedGraveyardSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card)
-                .contains(subtype);
+        return computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card).contains(subtype);
     }
 
     /**
@@ -1694,9 +1774,6 @@ public class GameQueryService {
                 subtypes.removeIf(this::isCreatureSubtype);
             }
             subtypes.addAll(computeGrantedSubtypesForOwnedCreatureCard(gameData, grantPlayerId, card));
-            if (isCardInGraveyard(gameData, cardOwnerId, card)) {
-                subtypes.addAll(computeGrantedGraveyardSubtypesForOwnedCreatureCard(gameData, cardOwnerId, card));
-            }
         }
         return subtypes;
     }
@@ -1734,7 +1811,7 @@ public class GameQueryService {
 
     private boolean hasAllZoneCreatureTypeOverride(GameData gameData, UUID ownerId) {
         for (Permanent source : gameData.playerBattlefields.getOrDefault(ownerId, List.of())) {
-            if (source.getChosenSubtype() == null || source.isFaceDown()) continue;
+            if (source.getChosenSubtype() == null) continue;
             boolean overrides = source.getCard().getStaticEffects().stream()
                     .anyMatch(effect -> effect instanceof GrantChosenSubtypeToOwnCreaturesEffect grant
                             && grant.affectsAllZones() && grant.overriding());
@@ -1789,36 +1866,6 @@ public class GameQueryService {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId()));
     }
 
-    /**
-     * Computes subtypes granted to one creature card while it is in its owner's graveyard. Unlike
-     * all-zone subtype grants, these grants stop applying as soon as the card changes zones.
-     */
-    public List<CardSubtype> computeGrantedGraveyardSubtypesForOwnedCreatureCard(
-            GameData gameData, UUID ownerId, Card card) {
-        List<CardSubtype> result = new ArrayList<>();
-        if (gameData == null || ownerId == null || card == null || !card.hasType(CardType.CREATURE)) {
-            return result;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
-        if (battlefield == null) return result;
-        for (Permanent permanent : battlefield) {
-            // Face down it has no abilities (CR 708.2). Losing its abilities doesn't stop this: the type is
-            // granted in layer 4, before layer 6 removes them (CR 613.1d, 613.1f).
-            if (permanent.isFaceDown()) continue;
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (!(effect instanceof GraveyardSubtypeGrantingEffect grant)
-                        || !grant.appliesTo(card)) {
-                    continue;
-                }
-                CardSubtype subtype = grant.grantedGraveyardSubtypeFor(permanent, card);
-                if (subtype != null && !result.contains(subtype)) {
-                    result.add(subtype);
-                }
-            }
-        }
-        return result;
-    }
-
     private boolean isCardInGraveyard(GameData gameData, UUID ownerId, Card card) {
         return gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
                 .anyMatch(graveyardCard -> graveyardCard.getId().equals(card.getId()));
@@ -1840,13 +1887,17 @@ public class GameQueryService {
      * types an earlier grant added: Arcane Adaptation-style {@link GrantChosenSubtypeToOwnCreaturesEffect#affectsAllZones()}
      * grants on the owner's battlefield, and each fixed {@link GrantSubtypeEffect} (Roshan, Hidden Magister) and
      * {@link GrantAllCreatureTypesToOwnCreaturesEffect} (Maskwood Nexus) whose reach past the battlefield names the
-     * card, wherever its source is. With no {@code card} a grant's reach is judged by player only
+     * card, wherever its source is. While the card is in {@code ownerId}'s graveyard, the
+     * {@link GraveyardSubtypeGrantingEffect}s there (Ashes of the Fallen) take their place in the same order. With no
+     * {@code card} a grant's reach is judged by player only
      * ({@link SubjectResolutionService#namesCardsOf}).
      */
     public List<CardSubtype> computeGrantedSubtypesForOwnedCreatureCard(GameData gameData, UUID ownerId, Card card) {
         List<CardSubtype> result = new ArrayList<>();
         List<SubtypeGrantSource> granting = null;
         OutsideCard[] located = new OutsideCard[1];
+        boolean inGraveyard = card != null && isCardInGraveyard(gameData, ownerId, card)
+                && cardHasType(card, CardType.CREATURE, gameData, ownerId);
         for (UUID controllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
             if (battlefield == null) continue;
@@ -1856,6 +1907,7 @@ public class GameQueryService {
                 for (CardEffect effect : perm.getCard().getStaticEffects()) {
                     if (owners && effect instanceof GrantChosenSubtypeToOwnCreaturesEffect chosen
                             && chosen.affectsAllZones()
+                            || owners && inGraveyard && effect instanceof GraveyardSubtypeGrantingEffect
                             || effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect all
                             && namesCreatureCardOutsideTheBattlefield(gameData, perm, controllerId, ownerId, card,
                             all.cards(), located)
@@ -1885,6 +1937,11 @@ public class GameQueryService {
                     }
                     if (chosen != null && !result.contains(chosen)) {
                         result.add(chosen);
+                    }
+                } else if (owners && inGraveyard && effect instanceof GraveyardSubtypeGrantingEffect grant) {
+                    CardSubtype granted = grant.grantedGraveyardSubtypeFor(perm, card);
+                    if (granted != null && !result.contains(granted)) {
+                        result.add(granted);
                     }
                 } else if (effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
                         && namesCreatureCardOutsideTheBattlefield(gameData, perm, source.controllerId(), ownerId,
@@ -3192,7 +3249,7 @@ public class GameQueryService {
             return !isPlayerRestricted(gameData, playerId,
                     restriction -> restriction.isZoneBound() && restriction.stopsLandsFrom(zone, ownZone));
         }
-        boolean creatureSpell = card.hasType(CardType.CREATURE);
+        boolean creatureSpell = cardHasType(card, CardType.CREATURE, gameData, playerId);
         return !isPlayerRestricted(gameData, playerId,
                 restriction -> restriction.stopsSpellFrom(zone, ownZone, creatureSpell));
     }
@@ -4395,23 +4452,10 @@ public class GameQueryService {
             GameData gameData, UUID controllerId, Card excludeSpell, CardPredicate filter,
             boolean fromHandOnly) {
         // "From your hand": the casts from another player's hand (Sen Triplets) aren't among the caster's hand casts.
-        List<Card> spells = fromHandOnly ? gameData.getSpellsCastThisTurn(controllerId, Zone.HAND)
-                : gameData.getSpellsCastThisTurn(controllerId);
-        for (Card spell : spells) {
-            if (spell == excludeSpell) {
-                continue;
-            }
-            // A spell's mana value on the stack includes the X it was cast with (CR 202.3e).
-            ManaCost spellManaCost = gameData.manaCostOf(spell);
-            int xSymbols = spellManaCost == null ? 0 : spellManaCost.getXSymbolCount();
-            Integer castX = xSymbols > 0
-                    ? (gameData.getSpellCastStackManaValue(spell) - gameData.manaValueOf(spell)) / xSymbols : null;
-            if (predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(),
-                    gameData, controllerId, null, null, castX)) {
-                return true;
-            }
-        }
-        return false;
+        List<SpellEvent.Cast> casts = fromHandOnly ? gameData.getCastsThisTurn(controllerId, Zone.HAND)
+                : gameData.getCastsThisTurn(controllerId);
+        return casts.stream().filter(cast -> cast.spellCard() != excludeSpell)
+                .anyMatch(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData));
     }
 
     /**
@@ -4420,8 +4464,8 @@ public class GameQueryService {
      */
     public boolean hasControllerCastTwoOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
+        return gameData.getCastsThisTurn(controllerId).stream()
+                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
                 .limit(2)
                 .count() == 2;
     }
@@ -4459,9 +4503,9 @@ public class GameQueryService {
                             && grant.appliesToSourceZone(sourceZone)
                             && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)
                             && (!grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            || gameData.getSpellsCastThisTurn(playerId).stream().noneMatch(previousSpell ->
-                            predicateEvaluationService.matchesCardPredicate(
-                                    previousSpell, grant.filter(), permanent.getCard().getId(), gameData, playerId)))) {
+                            || gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
+                            predicateEvaluationService.matchesCast(
+                                    previousCast, grant.filter(), permanent.getCard().getId(), gameData)))) {
                         return true;
                     }
                 }
@@ -4532,9 +4576,9 @@ public class GameQueryService {
                             && grant.appliesToSourceZone(sourceZone)
                             && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData, playerId)
                             && (!grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            || gameData.getSpellsCastThisTurn(playerId).stream().noneMatch(previousSpell ->
-                            predicateEvaluationService.matchesCardPredicate(
-                                    previousSpell, grant.filter(), permanent.getCard().getId(), gameData, playerId)))) {
+                            || gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
+                            predicateEvaluationService.matchesCast(
+                                    previousCast, grant.filter(), permanent.getCard().getId(), gameData)))) {
                         values.add(grant.abilityValue());
                     }
                 }
@@ -4576,8 +4620,8 @@ public class GameQueryService {
      */
     public boolean hasControllerCastThreeOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
+        return gameData.getCastsThisTurn(controllerId).stream()
+                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
                 .limit(3)
                 .count() == 3;
     }
@@ -4588,8 +4632,8 @@ public class GameQueryService {
      */
     public boolean hasControllerCastFourOrMoreSpellsThisTurn(
             GameData gameData, UUID controllerId, CardPredicate filter) {
-        return gameData.getSpellsCastThisTurn(controllerId).stream()
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(spell, filter, spell.getId(), gameData))
+        return gameData.getCastsThisTurn(controllerId).stream()
+                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter, cast.spellCard().getId(), gameData))
                 .limit(4)
                 .count() == 4;
     }
@@ -8887,8 +8931,7 @@ public class GameQueryService {
             return hasProtectionFromOpponentCreature(gameData, target, sourcePermanent);
         }
         if (target == null || source == null || sourceControllerId == null
-                || (source.getType() != CardType.CREATURE
-                && !source.getAdditionalTypes().contains(CardType.CREATURE))
+                || !cardTypesOfSource(gameData, source).contains(CardType.CREATURE)
                 || !hasOpponentCreatureProtection(gameData, target)) {
             return false;
         }
@@ -9263,7 +9306,7 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the target permanent's own printed protection covers any of the source
-     * card's card types (the source's natural types). Granted protection is read from the layered
+     * card's card types ({@link #cardTypesOfSource}). Granted protection is read from the layered
      * state by {@link #hasProtectionFromSourceCardTypes(GameData, Permanent, Card)}.
      */
     private boolean hasPrintedProtectionFromSourceCardTypes(GameData gameData, Permanent target, Card sourceCard) {
@@ -9284,11 +9327,7 @@ public class GameQueryService {
             }
         }
         if (protectedTypes.isEmpty()) return false;
-        if (protectedTypes.contains(sourceCard.getType())) return true;
-        for (CardType type : sourceCard.getAdditionalTypes()) {
-            if (protectedTypes.contains(type)) return true;
-        }
-        return false;
+        return !Collections.disjoint(protectedTypes, cardTypesOfSource(gameData, sourceCard));
     }
 
     /**
@@ -9316,13 +9355,12 @@ public class GameQueryService {
         if (hasProtectionFromMatchingSource(gameData, target, sourceCard)) {
             return true;
         }
+        Set<CardType> sourceTypes = cardTypesOfSource(gameData, sourceCard);
         return computeStaticBonus(gameData, target).grantedEffects().stream()
                 .filter(ProtectionGrantingEffect.class::isInstance)
                 .map(ProtectionGrantingEffect.class::cast)
                 .anyMatch(protection -> protection.protectsFromEverything()
-                        || protection.protectionFromCardTypes().contains(sourceCard.getType())
-                        || sourceCard.getAdditionalTypes().stream()
-                                .anyMatch(protection.protectionFromCardTypes()::contains));
+                        || protection.protectionFromCardTypes().stream().anyMatch(sourceTypes::contains));
     }
 
     public boolean hasProtectionFromMulticolored(GameData gameData, Permanent target, Card sourceCard) {
@@ -9532,8 +9570,7 @@ public class GameQueryService {
             collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
         }
         if (!creatureOnlySubtypes.isEmpty()
-                && (sourceCard.getType() == CardType.CREATURE
-                || sourceCard.getAdditionalTypes().contains(CardType.CREATURE))) {
+                && cardTypesOfSource(gameData, sourceCard).contains(CardType.CREATURE)) {
             protectedSubtypes.addAll(creatureOnlySubtypes);
         }
         if (protectedSubtypes.isEmpty()) return false;
@@ -9952,7 +9989,7 @@ public class GameQueryService {
      */
     public boolean isDamageSourceArtifact(GameData gameData, StackEntry entry, Permanent explicitSource) {
         if (entry != null && entry.getDamageSourceCard() != null) {
-            return entry.getDamageSourceCard().hasType(CardType.ARTIFACT);
+            return cardHasType(entry.getDamageSourceCard(), CardType.ARTIFACT, gameData);
         }
         Permanent source = explicitSource;
         if (source == null && entry != null && entry.getSourcePermanentId() != null) {
@@ -9961,7 +9998,7 @@ public class GameQueryService {
         if (source != null) return isArtifact(gameData, source);
         return entry != null
                 && entry.getEffectiveDamageSourceCard() != null
-                && entry.getEffectiveDamageSourceCard().hasType(CardType.ARTIFACT);
+                && cardHasType(entry.getEffectiveDamageSourceCard(), CardType.ARTIFACT, gameData);
     }
 
     /**
@@ -11050,7 +11087,7 @@ public class GameQueryService {
         }
         Set<CardType> sourceTypes = sourcePermanent != null
                 ? getEffectiveCardTypes(gameData, sourcePermanent)
-                : cardTypesOf(sourceCard);
+                : cardTypesOfSource(gameData, sourceCard);
         if (sourceTypes.isEmpty()) {
             return false;
         }
@@ -11068,7 +11105,15 @@ public class GameQueryService {
         return false;
     }
 
-    private Set<CardType> cardTypesOf(Card card) {
+    /**
+     * The card types of {@code card} as a source that is no permanent now, as protection judges it: a spell's with
+     * those effects give it ({@link #getCardTypes}). A card in a graveyard is mostly the source of an ability it had
+     * as a permanent, whose types it had there are not the ones the card has where it is, so its own are read.
+     */
+    private Set<CardType> cardTypesOfSource(GameData gameData, Card card) {
+        if (findGraveyardOwnerById(gameData, card.getId()) == null) {
+            return getCardTypes(card, gameData, null);
+        }
         Set<CardType> types = EnumSet.of(card.getType());
         types.addAll(card.getAdditionalTypes());
         return types;
@@ -11429,7 +11474,7 @@ public class GameQueryService {
      */
     private boolean spellsCantBeCounteredProtects(GameData gameData, Card card, StackEntry stackEntry) {
         UUID controllerId = stackEntry != null ? stackEntry.getControllerId() : card.getOwnerId();
-        boolean creatureSpell = hasCardType(card, CardType.CREATURE);
+        boolean creatureSpell = cardHasType(card, CardType.CREATURE, gameData, controllerId);
         int manaValue = stackEntry != null ? gameData.spellManaValueOf(stackEntry) : gameData.spellManaValueOf(card, 0);
         for (ActiveStaticEffect<ControllerSpellsCantBeCounteredEffect> active
                 : activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class)) {
@@ -11438,7 +11483,8 @@ public class GameQueryService {
                     effect.players())
                     && (!effect.castOnly() || stackEntry != null && !stackEntry.isUncastCopy())
                     && (!effect.noncreatureOnly() || !creatureSpell)
-                    && (effect.cardTypes().isEmpty() || effect.cardTypes().stream().anyMatch(card::hasType))
+                    && (effect.cardTypes().isEmpty() || effect.cardTypes().stream()
+                            .anyMatch(type -> cardHasType(card, type, gameData, controllerId)))
                     && (effect.predicate() == null || predicateEvaluationService.matchesCardPredicate(
                             card, effect.predicate(), null, gameData, controllerId))
                     && (effect.minimumManaValue() == null || manaValue >= effect.minimumManaValue())) {
@@ -12179,7 +12225,7 @@ public class GameQueryService {
                                                                  Permanent source, Card sourceCard) {
         boolean artifactSource = source != null
                 ? isArtifact(gameData, source)
-                : sourceCard != null && sourceCard.hasType(CardType.ARTIFACT);
+                : sourceCard != null && cardHasType(sourceCard, CardType.ARTIFACT, gameData);
         return artifactSource
                 && hasAuraWithEffect(gameData, creature, effect -> effect instanceof PreventArtifactDamageToSelfEffect prevention
                         && prevention.subject() instanceof PermanentSubject.Attached);
@@ -12189,7 +12235,7 @@ public class GameQueryService {
                                                     Permanent source, Card sourceCard) {
         boolean artifactSource = source != null
                 ? isArtifact(gameData, source)
-                : sourceCard != null && sourceCard.hasType(CardType.ARTIFACT);
+                : sourceCard != null && cardHasType(sourceCard, CardType.ARTIFACT, gameData);
         return artifactSource
                 && hasActiveStaticEffect(gameData, permanent, PreventArtifactDamageToSelfEffect.class,
                         prevention -> prevention.subject() instanceof PermanentSubject.Source);

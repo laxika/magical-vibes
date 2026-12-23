@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -40,6 +41,7 @@ public class MillUntilCreatureThenReanimateEffectHandler implements NormalEffect
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final SacrificeSelfEffectHandler sacrificeSelfEffectHandler;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -96,7 +98,7 @@ public class MillUntilCreatureThenReanimateEffectHandler implements NormalEffect
             }
             List<Card> milled = graveyardService.resolveMillPlayer(gameData, targetPlayerId, 1);
             List<Card> creatures = milled.stream()
-                    .filter(card -> card.hasType(CardType.CREATURE))
+                    .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                     .filter(card -> gameData.playerGraveyards.get(targetPlayerId).stream()
                             .anyMatch(graveyardCard -> graveyardCard.getId().equals(card.getId())))
                     .toList();

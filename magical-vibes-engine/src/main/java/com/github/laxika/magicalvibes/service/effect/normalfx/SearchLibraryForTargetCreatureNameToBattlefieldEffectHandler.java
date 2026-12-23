@@ -56,7 +56,7 @@ public class SearchLibraryForTargetCreatureNameToBattlefieldEffectHandler implem
                 card -> (card.hasAllCardNames() || CardNames.share(targetNames, CardNames.of(card)))
                         && (!searchEffect.permanentCardOnly() || card.getType().isPermanentType())
                         && (!searchEffect.creatureCardOnly()
-                        || card.hasType(com.github.laxika.magicalvibes.model.CardType.CREATURE)),
+                        || gameQueryService.cardHasType(card, com.github.laxika.magicalvibes.model.CardType.CREATURE, gameData)),
                 pluralCardType + " named " + targetName,
                 "Search your library for a " + cardType + " with the same name as target creature and put it "
                         + destination + ".",

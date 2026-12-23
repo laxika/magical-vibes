@@ -62,7 +62,7 @@ public class LivingDeathEffectHandler implements NormalEffectHandlerBean, Contin
                 }
 
                 List<Card> affectedCards = graveyard.stream()
-                        .filter(card -> card.hasType(livingDeathEffect.cardType()))
+                        .filter(card -> gameQueryService.cardHasType(card, livingDeathEffect.cardType(), gameData))
                         .toList();
                 for (Card card : affectedCards) {
                     if (graveyardReturnSupport.exileCardFromAnyGraveyard(gameData, card.getId(), card)) {

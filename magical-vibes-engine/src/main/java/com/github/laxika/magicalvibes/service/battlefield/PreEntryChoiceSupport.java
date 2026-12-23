@@ -782,7 +782,8 @@ public class PreEntryChoiceSupport {
                 .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId())
                         && !graveyardCard.getId().equals(entering.getOriginalCard().getId())
                         && !enteringTogether.contains(graveyardCard.getId()))
-                .filter(graveyardCard -> filtered == null ? graveyardCard.hasType(CardType.CREATURE)
+                .filter(graveyardCard -> filtered == null
+                        ? gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, gameData)
                         : predicateEvaluationService.matchesCardPredicate(
                         graveyardCard, filtered.filter(), card.getId(), gameData))
                 .toList();

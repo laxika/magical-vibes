@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -33,6 +34,7 @@ public class SignalTheClansEffectHandler implements NormalEffectHandlerBean {
     private static final int SEARCH_COUNT = 3;
 
     private final LibrarySearchSupport librarySearchSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -46,7 +48,8 @@ public class SignalTheClansEffectHandler implements NormalEffectHandlerBean {
         if (begun == null) return;
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        List<Card> creatures = begun.searchableCards(gameData).stream().filter(card -> card.hasType(CardType.CREATURE)).toList();
+        List<Card> creatures = begun.searchableCards(gameData).stream()
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData)).toList();
 
         if (creatures.isEmpty()) {
             librarySearchSupport.endSearch(gameData, begun, true,

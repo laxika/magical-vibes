@@ -50,7 +50,7 @@ public class CardRevealService {
 
     public void lookAtCreatureCardsInHand(GameData gameData, UUID viewerId, UUID subjectPlayerId) {
         List<Card> creatureCards = gameData.playerHands.getOrDefault(subjectPlayerId, List.of()).stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .toList();
         String viewerName = gameData.playerIdToName.get(viewerId);
         String subjectName = gameData.playerIdToName.get(subjectPlayerId);

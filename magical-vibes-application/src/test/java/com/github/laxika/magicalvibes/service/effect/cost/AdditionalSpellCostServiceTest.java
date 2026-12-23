@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
@@ -69,6 +70,8 @@ class AdditionalSpellCostServiceTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
                         predicateEvaluationService, gameQueryService));

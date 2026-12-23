@@ -48,7 +48,7 @@ public class ChooseCardFromHandAndApplyPerpetualBlitzEffectHandler implements No
     }
 
     private boolean isEligible(GameData gameData, StackEntry entry, Card card) {
-        return card.hasType(CardType.CREATURE)
+        return gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                 && gameData.baseManaCostOf(card) != null
                 && gameQueryService.handAlternativeCosts(gameData, entry.getControllerId(), card, null).stream()
                         .noneMatch(cost -> cost.cast().blitz());

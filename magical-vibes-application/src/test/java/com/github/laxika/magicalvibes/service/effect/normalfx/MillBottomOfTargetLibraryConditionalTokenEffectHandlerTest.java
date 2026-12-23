@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +42,8 @@ class MillBottomOfTargetLibraryConditionalTokenEffectHandlerTest {
     private GameLogService gameLogService;
     @Mock
     private PermanentControlSupport permanentControlSupport;
+    @Mock
+    private GameQueryService gameQueryService;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -75,7 +79,8 @@ player1Id = UUID.randomUUID();
         gd.activePlayerId = player1Id;
         millBottomOfTargetLibraryConditionalTokenEffectHandler =
                 new MillBottomOfTargetLibraryConditionalTokenEffectHandler(
-                        graveyardService, gameLogService, permanentControlSupport);
+                        graveyardService, gameLogService, permanentControlSupport, gameQueryService);
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
 
     }
 

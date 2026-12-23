@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -70,6 +71,7 @@ abstract class AbstractPlayerInteractionHandlerTest {
 
     @BeforeEach
     void setUpPlayerInteractionHandlerBase() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
         var game = EffectHandlerTestFixtures.newTwoPlayerGameDataFull();
         player1Id = game.player1Id();
         player2Id = game.player2Id();

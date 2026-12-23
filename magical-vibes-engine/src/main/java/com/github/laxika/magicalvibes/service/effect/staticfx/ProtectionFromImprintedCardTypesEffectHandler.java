@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -14,7 +16,10 @@ import java.util.EnumSet;
 import java.util.List;
 
 @Component
+@RequiredArgsConstructor
 public class ProtectionFromImprintedCardTypesEffectHandler implements StaticEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -43,8 +48,7 @@ public class ProtectionFromImprintedCardTypesEffectHandler implements StaticEffe
 
         EnumSet<CardType> cardTypes = EnumSet.noneOf(CardType.class);
         for (Card card : imprintedCards) {
-            cardTypes.add(card.getType());
-            cardTypes.addAll(card.getAdditionalTypes());
+            cardTypes.addAll(gameQueryService.getCardTypes(card, context.gameData(), null));
         }
         accumulator.addGrantedEffect(new ProtectionFromCardTypesEffect(cardTypes));
     }

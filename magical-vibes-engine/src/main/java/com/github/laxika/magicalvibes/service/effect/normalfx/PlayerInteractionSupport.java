@@ -246,7 +246,7 @@ public class PlayerInteractionSupport {
         List<Integer> creatureIndices = new ArrayList<>();
         if (hand != null) {
             for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).hasType(CardType.CREATURE)) {
+                if (gameQueryService.cardHasType(hand.get(i), CardType.CREATURE, gameData)) {
                     creatureIndices.add(i);
                 }
             }
@@ -464,7 +464,7 @@ public class PlayerInteractionSupport {
                 gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId)
                         + " discards ", card, " — it enters the battlefield instead."));
                 gameData.discarded(playerId, card);
-                if (card.hasType(CardType.CREATURE)) {
+                if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                     battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, card, null, false);
                 }
                 continue;
@@ -870,11 +870,12 @@ public class PlayerInteractionSupport {
             Card handCard = hand.get(i);
             boolean typeMatches;
             if (!includedTypes.isEmpty()) {
-                // Included mode: card must match at least one included type (primary or additional)
-                typeMatches = includedTypes.contains(handCard.getType())
-                        || handCard.getAdditionalTypes().stream().anyMatch(includedTypes::contains);
+                // Included mode: card must match at least one included type
+                typeMatches = includedTypes.stream()
+                        .anyMatch(type -> gameQueryService.cardHasType(handCard, type, gameData));
             } else {
-                typeMatches = excludedTypes.stream().noneMatch(handCard::hasType);
+                typeMatches = excludedTypes.stream()
+                        .noneMatch(type -> gameQueryService.cardHasType(handCard, type, gameData));
             }
             if (typeMatches
                     && (filter == null || predicateEvaluationService.matchesCardPredicate(

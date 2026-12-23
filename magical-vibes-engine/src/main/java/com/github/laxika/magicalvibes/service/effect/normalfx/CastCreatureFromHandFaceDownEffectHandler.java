@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -19,7 +21,10 @@ import java.util.UUID;
 
 /** Resolves Illusionary Mask's creature-card offer. */
 @Component
+@RequiredArgsConstructor
 public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -37,7 +42,7 @@ public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHa
         ManaPool spentPool = new ManaPool();
         manaSpent.forEach(spentPool::add);
         List<Card> eligible = hand.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .filter(card -> gameData.manaCostOf(card) != null)
                 .filter(card -> gameData.manaCostOf(card).canPay(spentPool))
                 .toList();

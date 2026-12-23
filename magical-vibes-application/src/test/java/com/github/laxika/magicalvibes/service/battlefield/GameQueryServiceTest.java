@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardsCantBeTargetedEffect;
@@ -5267,5 +5268,45 @@ class GameQueryServiceTest {
             assertThat(gqs.canPayLifeForCosts(gd, player1Id, 0)).isTrue();
             assertThat(gqs.canPayLifeForCosts(gd, player1Id, 1)).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("A planeswalker card that is a creature outside the battlefield has both card types in a graveyard")
+    void cardTypesOutsideTheBattlefield() {
+        Card grist = graveyardPlaneswalkerCreature();
+        Card planeswalker = graveyardCard(CardType.PLANESWALKER);
+
+        assertThat(gqs.getCardTypes(grist, gd, player1Id))
+                .containsExactlyInAnyOrder(CardType.PLANESWALKER, CardType.CREATURE);
+        assertThat(gqs.cardHasType(grist, CardType.CREATURE, gd)).isTrue();
+        assertThat(gqs.canAssignDistinctCardTypes(gd, List.of(grist, planeswalker),
+                List.of(CardType.CREATURE, CardType.PLANESWALKER))).isTrue();
+        assertThat(gqs.canAssignDistinctCardTypes(gd, List.of(planeswalker, graveyardCard(CardType.PLANESWALKER)),
+                List.of(CardType.CREATURE, CardType.PLANESWALKER))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Card types among cards leave tokens out")
+    void cardTypesAmongLeavesTokensOut() {
+        Card token = graveyardCard(CardType.ENCHANTMENT);
+        token.setToken(true);
+
+        assertThat(gqs.cardTypesAmong(List.of(token, graveyardPlaneswalkerCreature()), gd, player1Id))
+                .containsExactlyInAnyOrder(CardType.PLANESWALKER, CardType.CREATURE);
+        assertThat(gqs.cardTypesAmong(null, gd, player1Id)).isEmpty();
+    }
+
+    private Card graveyardCard(CardType type) {
+        Card card = new Card();
+        card.setName(type.name());
+        card.setType(type);
+        gd.playerGraveyards.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card);
+        return card;
+    }
+
+    private Card graveyardPlaneswalkerCreature() {
+        Card card = graveyardCard(CardType.PLANESWALKER);
+        card.addStaticEffect(new BecomeCreatureOutsideBattlefieldEffect(1, 1, List.of(CardSubtype.INSECT)));
+        return card;
     }
 }

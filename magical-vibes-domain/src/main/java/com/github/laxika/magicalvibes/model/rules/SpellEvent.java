@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model.rules;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -96,6 +98,11 @@ public sealed interface SpellEvent extends RulesEvent {
             return castZone == zone && !(zone == Zone.HAND && fromAnotherPlayersHand);
         }
 
+        /** Whether it was a spell of {@code type} as it became cast; by its card's own types when none were recorded. */
+        public boolean wasOfType(CardType type) {
+            return asCast.cardTypes() != null ? asCast.cardTypes().contains(type) : spellCard.hasType(type);
+        }
+
         @Override
         public Cast deepCopy() {
             return this;
@@ -111,7 +118,9 @@ public sealed interface SpellEvent extends RulesEvent {
      *                          CR 708.4), or {@code null} when not recorded
      * @param stackManaValue    its card's mana value with each {X} of its mana cost counted as the X chosen, never less
      *                          than none, or {@code null} when not recorded
-     * @param artifact          whether it was an artifact spell, printed or by a static grant (Encroaching Mycosynth)
+     * @param cardTypes         its card types, its own and those effects gave it (Encroaching Mycosynth), or {@code null}
+     *                          when not recorded
+     * @param subtypes          its subtypes, likewise, or {@code null} when not recorded
      * @param kicked            whether it was kicked (CR 702.33d)
      * @param warped            whether its warp cost was paid (CR 702.185a)
      * @param manaSpent         the mana spent to cast it
@@ -119,16 +128,18 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param convokeGranted    whether its caster held a "the next spell you cast this turn has convoke" grant
      * @param targetsCreature   whether it targeted a permanent that was a creature as it became cast
      */
-    record AsCast(Set<CardColor> colors, Integer manaValue, Integer stackManaValue, boolean artifact,
-                  boolean kicked, boolean warped, int manaSpent, boolean treasureManaSpent, boolean convokeGranted,
-                  boolean targetsCreature) {
+    record AsCast(Set<CardColor> colors, Integer manaValue, Integer stackManaValue, Set<CardType> cardTypes,
+                  Set<CardSubtype> subtypes, boolean kicked, boolean warped, int manaSpent,
+                  boolean treasureManaSpent, boolean convokeGranted, boolean targetsCreature) {
 
         /** Nothing recorded: the readers fall back to the spell's card. */
         public static final AsCast UNKNOWN =
-                new AsCast(null, null, null, false, false, false, 0, false, false, false);
+                new AsCast(null, null, null, null, null, false, false, 0, false, false, false);
 
         public AsCast {
             colors = colors == null ? null : Set.copyOf(colors);
+            cardTypes = cardTypes == null ? null : Set.copyOf(cardTypes);
+            subtypes = subtypes == null ? null : Set.copyOf(subtypes);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
@@ -359,7 +361,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -367,6 +368,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -746,7 +748,8 @@ public class AmountEvaluationService {
             case CountersOnTriggeringPermanent c ->
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().triggeringPermanentCounterCount(c.counterType());
             case CardTypesAmongTriggeringCards ignored ->
-                    ctx.stackEntry() == null ? 0 : countCardTypesAmongCards(ctx.stackEntry().getTriggeringCards());
+                    ctx.stackEntry() == null ? 0 : gameQueryService.cardTypesAmong(
+                            ctx.stackEntry().getTriggeringCards(), gameData, null).size();
             case TriggeringCardManaValue ignored -> triggeringCardManaValue(gameData, ctx.stackEntry());
             case TriggeringPermanentManaValue ignored -> triggeringPermanentManaValue(gameData, ctx.stackEntry());
             // "The number of times you chose a mode for that spell": the triggering spell on the stack, else as it last
@@ -1519,18 +1522,11 @@ public class AmountEvaluationService {
      * step discarded, each card as it is now wherever it went (one a replacement put elsewhere was still discarded).
      */
     private int cardTypesAmongCardsDiscardedThisWay(GameData gameData, StackEntry entry) {
-        EnumSet<CardType> types = EnumSet.noneOf(CardType.class);
-        for (UUID id : entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds()) {
-            Card card = gameQueryService.findCardById(gameData, id);
-            if (card == null) {
-                continue;
-            }
-            if (card.getType() != null) {
-                types.add(card.getType());
-            }
-            types.addAll(card.getAdditionalTypes());
-        }
-        return types.size();
+        return gameQueryService.cardTypesAmong(
+                entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds().stream()
+                        .map(id -> gameQueryService.findCardById(gameData, id))
+                        .filter(Objects::nonNull)
+                        .toList(), gameData, null).size();
     }
 
     private int exiledStat(GameData gameData, StackEntry entry, StepOutcome exiled, AmountThisWay.Stat stat,
@@ -2513,7 +2509,7 @@ public class AmountEvaluationService {
 
     /**
      * Distinct card types among non-token cards in the scoped graveyard(s). Multi-type cards
-     * contribute each printed type (artifact creature → Artifact + Creature).
+     * contribute each of their types (artifact creature → Artifact + Creature).
      */
     private int countCardTypesAmongCardsInGraveyard(
             GameData gameData, CardTypesAmongCardsInGraveyard amount, AmountContext ctx) {
@@ -2522,43 +2518,16 @@ public class AmountEvaluationService {
             if (!isPlayerInScope(gameData, playerId, amount.scope(), ctx)) continue;
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             if (graveyard == null) continue;
-            for (Card card : graveyard) {
-                if (card.isToken()) continue;
-                if (card.getType() != null) {
-                    found.add(card.getType());
-                }
-                found.addAll(card.getAdditionalTypes());
-            }
-        }
-        return found.size();
-    }
-
-    /** Distinct card types among {@code cards}; a multi-type card contributes each of its types. */
-    public static int countCardTypesAmongCards(List<Card> cards) {
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
-        for (Card card : cards) {
-            for (CardType cardType : CardType.values()) {
-                if (card.hasType(cardType)) {
-                    found.add(cardType);
-                }
-            }
+            found.addAll(gameQueryService.cardTypesAmong(graveyard, gameData, playerId));
         }
         return found.size();
     }
 
     private int countPermanentTypesAmongCardsInGraveyard(GameData gameData, AmountContext ctx) {
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
         if (ctx.controllerId() == null) return 0;
-        for (Card card : gameData.playerGraveyards.getOrDefault(ctx.controllerId(), List.of())) {
-            if (card.isToken()) continue;
-            if (card.getType() != null && card.getType().isPermanentType()) {
-                found.add(card.getType());
-            }
-            card.getAdditionalTypes().stream()
-                    .filter(CardType::isPermanentType)
-                    .forEach(found::add);
-        }
-        return found.size();
+        return (int) gameQueryService.cardTypesAmong(
+                        gameData.playerGraveyards.get(ctx.controllerId()), gameData, ctx.controllerId()).stream()
+                .filter(CardType::isPermanentType).count();
     }
 
     private int countCardTypesAmongPermanentsSacrificedThisTurn(
@@ -2632,11 +2601,10 @@ public class AmountEvaluationService {
             return 0;
         }
         Set<CardType> found = EnumSet.noneOf(CardType.class);
-        for (Card spell : gameData.getSpellsCastThisTurn(ctx.controllerId())) {
-            if (spell.getType() != null) {
-                found.add(spell.getType());
+        for (SpellEvent.Cast cast : gameData.getCastsThisTurn(ctx.controllerId())) {
+            for (CardType type : CardType.values()) {
+                if (cast.wasOfType(type)) found.add(type);
             }
-            found.addAll(spell.getAdditionalTypes());
         }
         return found.size();
     }
@@ -4264,8 +4232,9 @@ public class AmountEvaluationService {
         Set<CardColor> colors = colorsAmongControlledPermanents(
                 gameData, new ColorsAmongControlledPermanents(), ctx);
         if (gameData == null || ctx.controllerId() == null) return colors.size();
-        for (Card spell : gameData.getSpellsCastThisTurn(ctx.controllerId())) {
-            colors.addAll(gameQueryService.getEffectiveCardColors(gameData, spell));
+        for (SpellEvent.Cast cast : gameData.getCastsThisTurn(ctx.controllerId())) {
+            colors.addAll(cast.asCast().colors() != null ? cast.asCast().colors()
+                    : gameQueryService.getEffectiveCardColors(gameData, cast.spellCard()));
         }
         return colors.size();
     }
@@ -4367,20 +4336,19 @@ public class AmountEvaluationService {
                 ? ctx.stackEntry().getCard().getId() : null;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            List<Card> spells = new ArrayList<>(gameData.getSpellsCastThisTurn(playerId));
+            List<SpellEvent.Cast> spells = gameData.getCastsThisTurn(playerId);
             // A card cast, returned to hand and cast again is a different spell each time, so only the
             // latest casting is the spell the source came from ("another spell" still counts the earlier one).
             int sourceSpellIndex = sourceCardId == null ? -1
                     : lastIndexOfCard(spells, sourceCardId);
             for (int i = 0; i < spells.size(); i++) {
-                Card spell = spells.get(i);
+                SpellEvent.Cast spell = spells.get(i);
                 if (count.excludeResolvingSpell() && resolvingCardId != null
-                        && resolvingCardId.equals(spell.getId())) {
+                        && resolvingCardId.equals(spell.spellCard().getId())) {
                     continue;
                 }
-                if (count.filter() == null
-                        || predicateEvaluationService.matchesCardPredicate(
-                        spell, count.filter(), i == sourceSpellIndex ? sourceCardId : null, gameData, playerId)) {
+                if (predicateEvaluationService.matchesCast(
+                        spell, count.filter(), i == sourceSpellIndex ? sourceCardId : null, gameData)) {
                     total++;
                 }
             }
@@ -4404,13 +4372,11 @@ public class AmountEvaluationService {
             return 0;
         }
         UUID casterId = spell.getControllerId();
-        List<Card> spells = new ArrayList<>(gameData.getSpellsCastThisTurn(casterId));
+        List<SpellEvent.Cast> spells = gameData.getCastsThisTurn(casterId);
         int before = Math.min(entry.getTriggeringSpellCastIndex(), spells.size());
         int total = 0;
-        for (Card earlier : spells.subList(0, before)) {
-            if (count.filter() == null
-                    || predicateEvaluationService.matchesCardPredicate(earlier, count.filter(), null, gameData,
-                    casterId)) {
+        for (SpellEvent.Cast earlier : spells.subList(0, before)) {
+            if (predicateEvaluationService.matchesCast(earlier, count.filter(), null, gameData)) {
                 total++;
             }
         }
@@ -4443,36 +4409,14 @@ public class AmountEvaluationService {
 
     /** The matching spells ahead of {@code turnCastIndex} in the turn's cast order across every player. */
     private int countSpellsCastByAnyPlayerBefore(GameData gameData, CardPredicate filter, int turnCastIndex) {
-        List<UUID> order = gameData.getSpellCastOrderThisTurn();
-        int before = Math.min(turnCastIndex, order.size());
-        if (before <= 0) {
-            return 0;
-        }
-        if (filter == null) {
-            return before;
-        }
-        Map<UUID, Card> spellsById = new HashMap<>();
-        Map<UUID, UUID> castersById = new HashMap<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            for (Card cast : gameData.getSpellsCastThisTurn(playerId)) {
-                spellsById.put(cast.getId(), cast);
-                castersById.put(cast.getId(), playerId);
-            }
-        }
-        int total = 0;
-        for (UUID cardId : order.subList(0, before)) {
-            Card earlier = spellsById.get(cardId);
-            if (earlier != null && predicateEvaluationService.matchesCardPredicate(
-                    earlier, filter, null, gameData, castersById.get(cardId))) {
-                total++;
-            }
-        }
-        return total;
+        return (int) CastHistory.casts(gameData.turnHistory()).limit(Math.max(0, turnCastIndex))
+                .filter(earlier -> predicateEvaluationService.matchesCast(earlier, filter, null, gameData))
+                .count();
     }
 
-    private static int lastIndexOfCard(List<Card> spells, UUID cardId) {
+    private static int lastIndexOfCard(List<SpellEvent.Cast> spells, UUID cardId) {
         for (int i = spells.size() - 1; i >= 0; i--) {
-            if (cardId.equals(spells.get(i).getId())) {
+            if (cardId.equals(spells.get(i).spellCard().getId())) {
                 return i;
             }
         }
@@ -4484,15 +4428,9 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += (int) gameData.getSpellsCastLastTurn(playerId).stream()
-                    .filter(spell -> count.filter() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            spell, count.filter(), null, gameData, playerId))
-                    .count();
-            total += (int) gameData.getSpellsCastThisTurn(playerId).stream()
-                    .filter(spell -> count.filter() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            spell, count.filter(), null, gameData, playerId))
+            total += (int) Stream.concat(gameData.getCastsLastTurn(playerId).stream(),
+                            gameData.getCastsThisTurn(playerId).stream())
+                    .filter(cast -> predicateEvaluationService.matchesCast(cast, count.filter(), null, gameData))
                     .count();
         }
         return total;
@@ -4606,10 +4544,10 @@ public class AmountEvaluationService {
         int greatestManaValue = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, amount.scope(), ctx)) continue;
-            for (Card spell : gameData.getSpellsCastThisTurn(playerId)) {
-                if (predicateEvaluationService.matchesCardPredicate(
-                        spell, amount.filter(), spell.getId(), gameData, playerId)) {
-                    greatestManaValue = Math.max(greatestManaValue, gameData.getSpellManaValueWhenCast(spell));
+            for (SpellEvent.Cast cast : gameData.getCastsThisTurn(playerId)) {
+                if (predicateEvaluationService.matchesCast(cast, amount.filter(), cast.spellCard().getId(), gameData)) {
+                    greatestManaValue = Math.max(greatestManaValue, cast.asCast().manaValue() != null
+                            ? cast.asCast().manaValue() : gameData.manaValueOf(cast.spellCard()));
                 }
             }
         }
@@ -5042,7 +4980,7 @@ public class AmountEvaluationService {
         if (ctx.sourcePermanent() == null) return 0;
         return (int) gameData.getCardsExiledWith(ctx.sourcePermanent().getId(), exileReadingCard(ctx)).stream()
                 .filter(card -> !card.isToken())
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData, card.getOwnerId()))
                 .count();
     }
 
@@ -5101,7 +5039,8 @@ public class AmountEvaluationService {
         }
         int total = 0;
         for (Card card : imprintedCards) {
-            if (gameData.findExiledCard(card.getId()) == null || !card.hasType(CardType.CREATURE)) {
+            if (gameData.findExiledCard(card.getId()) == null
+                    || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, card.getOwnerId())) {
                 continue;
             }
             Integer value = power ? gameQueryService.getEffectiveCardPower(gameData, card)

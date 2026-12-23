@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.Collections;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -21,6 +22,7 @@ public class MillControllerTwoRepeatIfSharedCardTypeThenDrawEffectHandler
 
     private final GraveyardService graveyardService;
     private final DrawService drawService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -32,23 +34,22 @@ public class MillControllerTwoRepeatIfSharedCardTypeThenDrawEffectHandler
         UUID controllerId = entry.getControllerId();
         while (true) {
             List<Card> milled = graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, controllerId, 2);
-            if (!twoMilledCardsShareACardType(milled)) {
+            if (!twoMilledCardsShareACardType(gameData, milled)) {
                 return;
             }
             drawService.resolveDrawCard(gameData, controllerId);
         }
     }
 
-    private boolean twoMilledCardsShareACardType(List<Card> milled) {
+    private boolean twoMilledCardsShareACardType(GameData gameData, List<Card> milled) {
         if (milled == null || milled.size() < 2) {
             return false;
         }
         for (int i = 0; i < milled.size(); i++) {
             for (int j = i + 1; j < milled.size(); j++) {
-                for (CardType type : CardType.values()) {
-                    if (milled.get(i).hasType(type) && milled.get(j).hasType(type)) {
-                        return true;
-                    }
+                if (!Collections.disjoint(gameQueryService.getCardTypes(milled.get(i), gameData, null),
+                        gameQueryService.getCardTypes(milled.get(j), gameData, null))) {
+                    return true;
                 }
             }
         }

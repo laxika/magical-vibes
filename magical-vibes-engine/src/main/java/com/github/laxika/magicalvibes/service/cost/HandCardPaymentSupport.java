@@ -167,7 +167,7 @@ public class HandCardPaymentSupport {
             gameLogService.append(gameData, GameLog.textCardText(context.payer().getUsername() + " discards ",
                     card, " — it enters the battlefield instead."));
             gameData.discarded(payerId, card);
-            if (card.hasType(CardType.CREATURE)) {
+            if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                 battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, payerId, card, null, false);
             }
             return true;

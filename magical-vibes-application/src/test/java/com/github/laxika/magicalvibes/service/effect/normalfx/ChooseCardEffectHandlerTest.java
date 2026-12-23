@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -57,6 +59,7 @@ class ChooseCardEffectHandlerTest {
     @Mock private PlayerInputService playerInputService;
     @Mock private GameLogService gameLogService;
     @Mock private CardRevealService cardRevealService;
+    @Mock private GameQueryService gameQueryService;
 
     private ChooseCardEffectHandler handler;
     private GameData gd;
@@ -68,7 +71,8 @@ class ChooseCardEffectHandlerTest {
     void setUp() {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
                 conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService,
-                cardRevealService);
+                cardRevealService, gameQueryService);
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");

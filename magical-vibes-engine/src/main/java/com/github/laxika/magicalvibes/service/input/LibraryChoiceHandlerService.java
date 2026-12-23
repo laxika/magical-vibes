@@ -1163,7 +1163,7 @@ public class LibraryChoiceHandlerService
 
         boolean putChosenCardOnBattlefield = destination == LibrarySearchDestination.HAND
                 && battlefieldIfChosenBeholdType != null
-                && chosenCard.hasType(CardType.CREATURE)
+                && gameQueryService.cardHasType(chosenCard, CardType.CREATURE, gameData)
                 && predicateEvaluationService.matchesCardPredicate(chosenCard,
                 new CardSubtypePredicate(battlefieldIfChosenBeholdType), chosenCard.getId(),
                 gameData, playerId);
@@ -1367,7 +1367,7 @@ public class LibraryChoiceHandlerService
                     player.getUsername() + " reveals ", chosenCard, "."));
 
             List<Card> remainingCreatures = deck.stream()
-                    .filter(c -> c.hasType(CardType.CREATURE))
+                    .filter(c -> gameQueryService.cardHasType(c, CardType.CREATURE, gameData))
                     .toList();
             if (remainingCount > 1 && !remainingCreatures.isEmpty()) {
                 int newRemaining = remainingCount - 1;
@@ -1914,7 +1914,8 @@ public class LibraryChoiceHandlerService
                 final com.github.laxika.magicalvibes.model.filter.CardPredicate fp = filterPredicate;
                 newSearchCards = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(c, fp, null, gameData)).toList();
             } else if (filterCardTypes != null) {
-                newSearchCards = deck.stream().filter(c -> filterCardTypes.contains(c.getType()) || c.getAdditionalTypes().stream().anyMatch(filterCardTypes::contains)).toList();
+                newSearchCards = deck.stream()
+                        .filter(c -> librarySearchSupport.matchesCardTypes(gameData, c, filterCardTypes)).toList();
             } else {
                 newSearchCards = new ArrayList<>(deck);
             }
@@ -2308,8 +2309,8 @@ public class LibraryChoiceHandlerService
             matches = deck.stream().filter(c -> predicateEvaluationService.matchesCardPredicate(
                     c, librarySearch.filterPredicate(), null, gameData, deckOwnerId)).toList();
         } else if (librarySearch.filterCardTypes() != null) {
-            matches = deck.stream().filter(c -> com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport.matchesCardTypes(
-                    c, librarySearch.filterCardTypes())).toList();
+            matches = deck.stream()
+                    .filter(c -> librarySearchSupport.matchesCardTypes(gameData, c, librarySearch.filterCardTypes())).toList();
         } else {
             matches = new ArrayList<>(deck);
         }
@@ -2545,7 +2546,7 @@ public class LibraryChoiceHandlerService
                 .orElse(null);
         if (inLibrary == null
                 || params.filterCardTypes() != null && !params.filterCardTypes().isEmpty()
-                && !com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport.matchesCardTypes(inLibrary, params.filterCardTypes())
+                && !librarySearchSupport.matchesCardTypes(gameData, inLibrary, params.filterCardTypes())
                 || params.filterCardName() != null && !inLibrary.hasName(params.filterCardName())
                 || params.filterPredicate() != null && !predicateEvaluationService.matchesCardPredicate(
                 inLibrary, params.filterPredicate(), null, gameData, deckOwnerId)) {
@@ -3191,7 +3192,7 @@ public class LibraryChoiceHandlerService
                         : spec.subtype() != null
                                 ? predicateEvaluationService.matchesCardPredicate(
                                         card, new CardSubtypePredicate(spec.subtype()), null, gameData, controllerId)
-                                : card.hasType(spec.type()))
+                                : gameQueryService.cardHasType(card, spec.type(), gameData))
                 .toList();
         if (eligible.isEmpty()) {
             if (!spec.remainingPredicatePicks().isEmpty()) {
@@ -3945,16 +3946,17 @@ public class LibraryChoiceHandlerService
         // A land card that can't enter from the library (Grafdigger's Cage on a creature land) never leaves it,
         // so the "creature cards go to your hand" instruction still finds it there.
         List<Card> blockedCards = selectedCards.stream()
-                .filter(card -> card.hasType(battlefieldType))
+                .filter(card -> gameQueryService.cardHasType(card, battlefieldType, gameData))
                 .filter(card -> gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
                 .toList();
         List<Card> battlefieldCards = selectedCards.stream()
-                .filter(card -> card.hasType(battlefieldType))
+                .filter(card -> gameQueryService.cardHasType(card, battlefieldType, gameData))
                 .filter(card -> !blockedCards.contains(card))
                 .toList();
         List<Card> handCards = selectedCards.stream()
-                .filter(card -> !card.hasType(battlefieldType)
-                        || (blockedCards.contains(card) && card.hasType(CardType.CREATURE)))
+                .filter(card -> !gameQueryService.cardHasType(card, battlefieldType, gameData)
+                        || (blockedCards.contains(card)
+                                && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)))
                 .toList();
         remainingCards.addAll(blockedCards.stream().filter(card -> !handCards.contains(card)).toList());
 
@@ -4365,7 +4367,7 @@ public class LibraryChoiceHandlerService
             return;
         }
         int greatestPower = cards.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .map(card -> gameQueryService.getEffectiveCardPower(gameData, card))
                 .filter(java.util.Objects::nonNull)
                 .mapToInt(power -> Math.max(0, power))

@@ -623,14 +623,15 @@ public class CastSessionService {
      * and "At the beginning of the end step, sacrifice this creature", with no duration, for the permanent it becomes;
      * a noncreature spell gets neither.
      */
-    private static void grantCreatureRiders(GameData gameData, Card castCard,
+    private void grantCreatureRiders(GameData gameData, Card castCard,
                                             GameData.ResolutionCastFollowUp followUp) {
         GameData.ResolutionCastFollowUp.Haste haste = followUp.haste();
         if (haste == GameData.ResolutionCastFollowUp.Haste.NONE && !followUp.sacrificedAtEndStep()) {
             return;
         }
         java.util.Optional.ofNullable(castSpell(gameData, castCard.getId()))
-                .filter(spell -> spell.getCard().hasType(CardType.CREATURE))
+                .filter(spell -> gameQueryService.cardHasType(spell.getCard(), CardType.CREATURE, gameData,
+                        spell.getControllerId()))
                 .ifPresent(spell -> {
                     UUID spellCardId = spell.getCard().getId();
                     switch (haste) {

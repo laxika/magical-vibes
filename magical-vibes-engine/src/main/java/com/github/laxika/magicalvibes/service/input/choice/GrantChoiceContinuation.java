@@ -266,7 +266,7 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
         List<Card> toReturn = new ArrayList<>();
         for (Card card : graveyard) {
-            if (card.hasType(chosenType)) {
+            if (gameQueryService.cardHasType(card, chosenType, gameData)) {
                 toReturn.add(card);
             }
         }

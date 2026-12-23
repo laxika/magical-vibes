@@ -46,7 +46,7 @@ public class ExileTargetCreatureCardThenConjureSkeletonDuplicateEffectHandler
         }
 
         Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        if (targetCard == null || !targetCard.hasType(CardType.CREATURE)) {
+        if (targetCard == null || !gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)) {
             return;
         }
         if (!graveyardReturnSupport.exileCardFromAnyGraveyard(gameData, targetCardId, targetCard)) {

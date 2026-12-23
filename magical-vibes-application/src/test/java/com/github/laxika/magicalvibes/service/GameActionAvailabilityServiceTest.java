@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -118,6 +119,8 @@ class GameActionAvailabilityServiceTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>)
                         invocation.getArgument(1)).get());

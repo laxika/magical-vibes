@@ -59,7 +59,7 @@ public class ReturnTargetCreatureAndAurasOrEquipmentEffectHandler implements Nor
             return null;
         }
         Card creatureCard = findGraveyardCard(gameData, controllerId, targetIds.getFirst());
-        if (creatureCard == null || !creatureCard.hasType(CardType.CREATURE)) {
+        if (creatureCard == null || !gameQueryService.cardHasType(creatureCard, CardType.CREATURE, gameData)) {
             return null;
         }
         return graveyardReturnSupport.reanimateTargetedCard(gameData, controllerId, creatureCard);

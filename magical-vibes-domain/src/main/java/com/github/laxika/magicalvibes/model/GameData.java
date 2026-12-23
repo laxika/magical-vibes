@@ -403,7 +403,7 @@ public class GameData {
     /** Snapshot of per-player spell counts from the previous turn. Used by werewolf transform triggers. */
     public final Map<UUID, Integer> spellsCastLastTurn = new ConcurrentHashMap<>();
     /** Snapshot of the actual spells cast during the previous turn for filtered history queries. */
-    public final Map<UUID, List<Card>> spellsCastLastTurnCards = new ConcurrentHashMap<>();
+    public final Map<UUID, List<SpellEvent.Cast>> spellsCastLastTurnCasts = new ConcurrentHashMap<>();
     /** The game's current day/night designation. */
     public DayNight dayNight = DayNight.NEITHER;
     /** The player who currently is the monarch, or {@code null} when no player is monarch. */
@@ -7018,14 +7018,6 @@ public class GameData {
         }
     }
 
-    /**
-     * Whether the spell with this card id was an artifact spell when it was cast this turn, printed or by a static
-     * grant (Encroaching Mycosynth): a grant that later ends doesn't change what the cast was.
-     */
-    public boolean wasArtifactSpellWhenCastThisTurn(UUID cardId) {
-        return CastHistory.castAsArtifact(turnHistory(), cardId);
-    }
-
     /** Whether a spell was cast for its warp cost this turn (CR 702.185a). */
     public boolean spellWarpedThisTurn() {
         return CastHistory.spellWarped(turnHistory());
@@ -7852,6 +7844,19 @@ public class GameData {
         return CastHistory.spellsCastBy(turnHistory(), playerId);
     }
 
+    /**
+     * The casts of the spells the given player cast this turn, in cast order: each holds what its spell was as it
+     * became cast ({@link SpellEvent.AsCast}), which the spell's card, now perhaps a permanent, no longer tells.
+     */
+    public List<SpellEvent.Cast> getCastsThisTurn(UUID playerId) {
+        return CastHistory.castsBy(turnHistory(), playerId).toList();
+    }
+
+    /** {@link #getCastsThisTurn(UUID)} from the player's own {@code sourceZone} ({@link SpellEvent.Cast#wasCastFrom}). */
+    public List<SpellEvent.Cast> getCastsThisTurn(UUID playerId, Zone sourceZone) {
+        return CastHistory.castsBy(turnHistory(), playerId).filter(cast -> cast.wasCastFrom(sourceZone)).toList();
+    }
+
     /** The colors the spell {@code cardId} had as it was cast this turn, if its cast was recorded. */
     public Optional<Set<CardColor>> getSpellColorsWhenCast(UUID cardId) {
         return Optional.ofNullable(CastHistory.colorsWhenCast(turnHistory(), cardId));
@@ -7864,19 +7869,14 @@ public class GameData {
         return recorded != null ? recorded : manaValueOf(spell);
     }
 
-    /** Returns an unmodifiable view of the spells the given player cast during the previous turn. */
-    public List<Card> getSpellsCastLastTurn(UUID playerId) {
-        return Collections.unmodifiableList(spellsCastLastTurnCards.getOrDefault(playerId, List.of()));
+    /** The casts of the spells the given player cast during the previous turn, in cast order. */
+    public List<SpellEvent.Cast> getCastsLastTurn(UUID playerId) {
+        return Collections.unmodifiableList(spellsCastLastTurnCasts.getOrDefault(playerId, List.of()));
     }
 
     /** Whether {@code playerId} cast a spell this turn that targeted a creature as it became cast. */
     public boolean hasSpellCastTargetingCreatureThisTurn(UUID playerId) {
         return CastHistory.castTargetingCreature(turnHistory(), playerId);
-    }
-
-    /** The ids of the kicked spells {@code playerId} cast this turn. */
-    public Set<UUID> getKickedSpellsCastThisTurn(UUID playerId) {
-        return CastHistory.kickedSpellIds(turnHistory(), playerId);
     }
 
     /**
@@ -7927,16 +7927,16 @@ public class GameData {
 
     /**
      * Keeps the spells each player cast this turn as last turn's ({@link #spellsCastLastTurn},
-     * {@link #spellsCastLastTurnCards}). The turn-progression code calls it before {@link #beginTurnRecords} clears them.
+     * {@link #spellsCastLastTurnCasts}). The turn-progression code calls it before {@link #beginTurnRecords} clears them.
      */
     public void recordSpellCastsAsLastTurn() {
         spellsCastLastTurn.clear();
-        spellsCastLastTurnCards.clear();
+        spellsCastLastTurnCasts.clear();
         TurnHistory history = wholeTurnHistory();
         CastHistory.casts(history).map(SpellEvent.Cast::castingPlayerId).distinct().forEach(id -> {
-            List<Card> spells = CastHistory.spellsCastBy(history, id);
-            spellsCastLastTurn.put(id, spells.size());
-            spellsCastLastTurnCards.put(id, new ArrayList<>(spells));
+            List<SpellEvent.Cast> casts = CastHistory.castsBy(history, id).toList();
+            spellsCastLastTurn.put(id, casts.size());
+            spellsCastLastTurnCasts.put(id, new ArrayList<>(casts));
         });
     }
 
@@ -8039,7 +8039,7 @@ public class GameData {
         permanentsEnteredSincePlayerLastTurnEnded.clear();
         playersWhoActedDuringTheirLastTurn.clear();
         spellsCastLastTurn.clear();
-        spellsCastLastTurnCards.clear();
+        spellsCastLastTurnCasts.clear();
         cardsDrawnLastTurn.clear();
         lifeLostLastTurn.clear();
         playersDealtCombatDamageSinceTheirLastTurn.clear();
@@ -10832,8 +10832,8 @@ public class GameData {
         this.cardNameCycleCountsThisGame.forEach((k, v) ->
                 copy.cardNameCycleCountsThisGame.put(k, new ConcurrentHashMap<>(v)));
         copy.spellsCastLastTurn.putAll(this.spellsCastLastTurn);
-        this.spellsCastLastTurnCards.forEach((k, v) ->
-                copy.spellsCastLastTurnCards.put(k, new ArrayList<>(v)));
+        this.spellsCastLastTurnCasts.forEach((k, v) ->
+                copy.spellsCastLastTurnCasts.put(k, new ArrayList<>(v)));
         copy.dayNight = this.dayNight;
         copy.monarchPlayerId = this.monarchPlayerId;
         copy.initiativePlayerId = this.initiativePlayerId;

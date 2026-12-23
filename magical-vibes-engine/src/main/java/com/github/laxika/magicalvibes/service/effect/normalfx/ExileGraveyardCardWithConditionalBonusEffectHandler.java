@@ -69,7 +69,7 @@ public class ExileGraveyardCardWithConditionalBonusEffectHandler implements Norm
         String playerName = gameData.playerIdToName.get(controllerId);
         gameLogService.append(gameData, GameLog.textCardText(playerName + " exiles ", targetCard, " from a graveyard."));
 
-        boolean isCreatureCard = targetCard.hasType(CardType.CREATURE);
+        boolean isCreatureCard = gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData);
         if (isCreatureCard) {
             // Creature card exiled: put +1/+1 counters on the source, then gain life
             UUID sourcePermanentId = entry.getSourcePermanentId();

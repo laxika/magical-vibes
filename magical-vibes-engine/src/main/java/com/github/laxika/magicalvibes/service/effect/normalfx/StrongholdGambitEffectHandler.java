@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -35,6 +36,7 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final InputCompletionService inputCompletionService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -116,7 +118,7 @@ public class StrongholdGambitEffectHandler implements NormalEffectHandlerBean {
         }
 
         List<ChosenCard> creatures = chosenCards.stream()
-                .filter(chosen -> chosen.card().hasType(CardType.CREATURE))
+                .filter(chosen -> gameQueryService.cardHasType(chosen.card(), CardType.CREATURE, gameData))
                 .toList();
         if (creatures.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(sourceName + " reveals no creature cards."));

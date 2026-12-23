@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -25,6 +26,7 @@ public class MillBottomOfTargetLibraryConditionalTokenEffectHandler implements N
     private final GraveyardService graveyardService;
     private final GameLogService gameLogService;
     private final PermanentControlSupport permanentControlSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -53,7 +55,7 @@ public class MillBottomOfTargetLibraryConditionalTokenEffectHandler implements N
         log.info("Game {} - {} ability: {} puts {} from bottom of library into graveyard",
                 gameData.id, sourceName, targetPlayerName, bottomCard.getName());
 
-        if (bottomCard.hasType(e.conditionType())) {
+        if (gameQueryService.cardHasType(bottomCard, e.conditionType(), gameData)) {
             CreateTokenEffect tokenEffect = new CreateTokenEffect(
                     e.tokenName(), e.tokenPower(), e.tokenToughness(),
                     e.tokenColor(), e.tokenSubtypes(),

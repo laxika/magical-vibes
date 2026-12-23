@@ -1872,9 +1872,9 @@ public class CastingCostService {
                         && !gameQueryService.hasLostAllAbilities(gameData, permanent)
                         && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                     if (grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            && gameData.getSpellsCastThisTurn(playerId).stream().anyMatch(previousSpell ->
-                            predicateEvaluationService.matchesCardPredicate(
-                                    previousSpell, grant.filter(), permanent.getCard().getId(), gameData, playerId))) {
+                            && gameData.getCastsThisTurn(playerId).stream().anyMatch(previousCast ->
+                            predicateEvaluationService.matchesCast(
+                                    previousCast, grant.filter(), permanent.getCard().getId(), gameData))) {
                         continue;
                     }
                     values.add(grant.abilityValue());
@@ -3549,15 +3549,8 @@ public class CastingCostService {
                     return false;
                 }
                 if (exileCost.minCardTypes() > 0) {
-                    java.util.Set<com.github.laxika.magicalvibes.model.CardType> cardTypes =
-                            java.util.EnumSet.noneOf(com.github.laxika.magicalvibes.model.CardType.class);
-                    for (Card matching : matchingCards) {
-                        if (matching.getType() != null) {
-                            cardTypes.add(matching.getType());
-                        }
-                        cardTypes.addAll(matching.getAdditionalTypes());
-                    }
-                    if (cardTypes.size() < exileCost.minCardTypes()) {
+                    if (gameQueryService.cardTypesAmong(matchingCards, gameData, playerId).size()
+                            < exileCost.minCardTypes()) {
                         return false;
                     }
                 }

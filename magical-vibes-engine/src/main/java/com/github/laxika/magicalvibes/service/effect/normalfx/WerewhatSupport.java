@@ -55,11 +55,11 @@ public class WerewhatSupport {
 
         List<UUID> validCardIds = new ArrayList<>();
         gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
-                .filter(this::isCreatureCard)
+                .filter(candidate -> isCreatureCard(gameData, candidate))
                 .map(Card::getId)
                 .forEach(validCardIds::add);
         gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
-                .filter(this::isCreatureCard)
+                .filter(candidate -> isCreatureCard(gameData, candidate))
                 .map(Card::getId)
                 .forEach(validCardIds::add);
         if (validCardIds.isEmpty()) {
@@ -105,7 +105,7 @@ public class WerewhatSupport {
         if (selected == null) {
             selected = gameQueryService.findCardInGraveyardById(gameData, selectedCardId);
         }
-        if (selected == null || !isCreatureCard(selected)) {
+        if (selected == null || !isCreatureCard(gameData, selected)) {
             throw new IllegalStateException("Werewhat choice is no longer available");
         }
 
@@ -142,8 +142,8 @@ public class WerewhatSupport {
         return battlefield == null || battlefield.isEmpty() ? null : battlefield.getLast();
     }
 
-    private boolean isCreatureCard(Card card) {
-        return card != null && card.hasType(CardType.CREATURE);
+    private boolean isCreatureCard(GameData gameData, Card card) {
+        return card != null && gameQueryService.cardHasType(card, CardType.CREATURE, gameData);
     }
 
     public record ChoiceResult(Card selectedCard, boolean fromHand) {

@@ -2348,7 +2348,7 @@ public class SpellCastingService {
                 break;
             }
         }
-        if (cardIndex < 0 || !card.hasType(CardType.CREATURE)) {
+        if (cardIndex < 0 || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
             return;
         }
 
@@ -9190,7 +9190,8 @@ public class SpellCastingService {
                 throw new IllegalStateException("A spell cannot exile itself for its escape cost");
             }
             if (additionalCost != null
-                    && (additionalCost.requiredType() == null || selected.hasType(additionalCost.requiredType()))
+                    && (additionalCost.requiredType() == null
+                            || gameQueryService.cardHasType(selected, additionalCost.requiredType(), gameData))
                     && (additionalCost.predicate() == null
                     || predicateEvaluationService.matchesCardPredicate(selected, additionalCost.predicate(), null, gameData))) {
                 matchingAdditionalCostCards++;
@@ -11744,18 +11745,19 @@ public class SpellCastingService {
      * permanent type from your graveyard" ({@code source}'s grant source, Muldrotha) uses this turn: {@code chosen}, a
      * nonland permanent type of the card whose slot is still unused, else the first such type the card has.
      */
-    private static CardType permanentTypeSlot(GameData gameData, CastSource.Graveyard source, Card card,
+    private CardType permanentTypeSlot(GameData gameData, CastSource.Graveyard source, Card card,
                                               CardType chosen) {
         Set<CardType> used = gameData.permanentTypesCastFromGraveyardThisTurn
                 .getOrDefault(source.grantSourceId(), Set.of());
         if (chosen != null) {
-            if (!card.hasType(chosen) || !chosen.isPermanentType() || chosen == CardType.LAND
+            if (!gameQueryService.cardHasType(card, chosen, gameData) || !chosen.isPermanentType()
+                    || chosen == CardType.LAND
                     || used.contains(chosen)) {
                 throw new IllegalStateException("Invalid chosen graveyard type: " + chosen);
             }
             return chosen;
         }
-        return Stream.concat(Stream.of(card.getType()), card.getAdditionalTypes().stream())
+        return Stream.concat(Stream.of(card.getType()), gameQueryService.getCardTypes(card, gameData, null).stream())
                 .filter(type -> type != null && type.isPermanentType() && type != CardType.LAND
                         && !used.contains(type))
                 .findFirst().orElse(null);
@@ -12753,7 +12755,7 @@ public class SpellCastingService {
         if (!playerId.equals(use.entry().ownerId())) {
             spell.setOwnerIdOverride(use.entry().ownerId());
         }
-        if (use.entryCounterType() != null && card.hasType(CardType.CREATURE)) {
+        if (use.entryCounterType() != null && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
             spell.addEnteringCounters(use.entryCounterType(), 1);
         }
         boolean copy = use.copy() || use.preparedSpellCopy();
@@ -14963,15 +14965,9 @@ public class SpellCastingService {
                 }
             }
             if (exileCost.minCardTypes() > 0) {
-                Set<CardType> cardTypes = EnumSet.noneOf(CardType.class);
-                for (int index : indices) {
-                    Card selected = graveyard.get(index);
-                    if (selected.getType() != null) {
-                        cardTypes.add(selected.getType());
-                    }
-                    cardTypes.addAll(selected.getAdditionalTypes());
-                }
-                if (cardTypes.size() < exileCost.minCardTypes()) {
+                List<Card> selectedCards = indices.stream().map(graveyard::get).toList();
+                if (gameQueryService.cardTypesAmong(selectedCards, gameData, playerId).size()
+                        < exileCost.minCardTypes()) {
                     throw new IllegalStateException("The cards exiled for the graveyard cast cost must have "
                             + exileCost.minCardTypes() + " or more card types among them");
                 }

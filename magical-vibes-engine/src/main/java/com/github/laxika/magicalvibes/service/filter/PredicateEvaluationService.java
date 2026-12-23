@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
@@ -541,6 +542,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -729,6 +731,59 @@ public class PredicateEvaluationService {
                                                   String gainLink) {
         return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId, null, null, xValue,
                 null, gainLink);
+    }
+
+    /**
+     * Whether the spell {@code cast} matched {@code predicate} as it became cast (CR 601.2i): its card types, subtypes
+     * and colors are those the cast recorded ({@link SpellEvent.AsCast}), whatever its card is and wherever it is now,
+     * and its mana value includes the X it was cast with (CR 202.3e). "The first artifact spell you cast each turn",
+     * "if you've cast another blue spell this turn" and every other count of spells cast this turn are judged so.
+     */
+    public boolean matchesCast(SpellEvent.Cast cast, CardPredicate predicate, UUID sourceCardId, GameData gameData) {
+        if (predicate == null) {
+            return true;
+        }
+        Card spell = cast.spellCard();
+        ManaCost manaCost = gameData == null ? null : gameData.manaCostOf(spell);
+        int xSymbols = manaCost == null ? 0 : manaCost.getXSymbolCount();
+        Integer xValue = xSymbols == 0 || cast.asCast().stackManaValue() == null ? null
+                : (cast.asCast().stackManaValue() - gameData.manaValueOf(spell)) / xSymbols;
+        return matchesCardPredicateInternal(spell, asCast(predicate, cast.asCast()), sourceCardId, gameData,
+                cast.castingPlayerId(), null, null, xValue, null, null);
+    }
+
+    /**
+     * {@code predicate} with each check of a card type, subtype or color answered from {@code asCast}, what a spell was
+     * as it became cast; a characteristic that wasn't recorded is still read from the spell's card.
+     */
+    private static CardPredicate asCast(CardPredicate predicate, SpellEvent.AsCast asCast) {
+        Set<CardType> types = asCast.cardTypes();
+        Set<CardSubtype> subtypes = asCast.subtypes();
+        Set<CardColor> colors = asCast.colors();
+        return switch (predicate) {
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> asCast(part, asCast)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> asCast(part, asCast)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(asCast(not.predicate(), asCast));
+            case CardTypePredicate p when types != null -> answered(types.contains(p.cardType()));
+            case CardIsPermanentPredicate ignored when types != null ->
+                    answered(types.stream().anyMatch(CardType::isPermanentType));
+            case CardSubtypePredicate p when subtypes != null -> answered(subtypes.contains(p.subtype()));
+            case CardIsHistoricPredicate ignored when types != null && subtypes != null ->
+                    types.contains(CardType.ARTIFACT) || subtypes.contains(CardSubtype.SAGA)
+                            ? answered(true) : new CardSupertypePredicate(CardSupertype.LEGENDARY);
+            case CardColorPredicate p when colors != null -> answered(colors.contains(p.color()));
+            case CardIsMulticoloredPredicate ignored when colors != null -> answered(colors.size() >= 2);
+            case CardIsColorlessPredicate ignored when colors != null -> answered(colors.isEmpty());
+            case CardHasExactlyTwoColorsPredicate ignored when colors != null -> answered(colors.size() == 2);
+            case CardHasExactlyNColorsPredicate p when colors != null -> answered(colors.size() == p.colorCount());
+            default -> predicate;
+        };
+    }
+
+    private static CardPredicate answered(boolean matches) {
+        return matches ? new CardTruePredicate() : new CardNotPredicate(new CardTruePredicate());
     }
 
     /**
@@ -924,13 +979,15 @@ public class PredicateEvaluationService {
                     source = sourcePermanentSnapshot;
                 }
                 CardSubtype chosenSubtype = source == null ? null : source.choicesFor(gainLink).subtype();
-                if (chosenSubtype == null || p.creatureOnly() && !card.hasType(CardType.CREATURE)) {
+                if (chosenSubtype == null || p.creatureOnly()
+                        && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
                     yield false;
                 }
                 yield gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId);
             }
             case CardSharesCreatureTypeWithSourcePredicate ignored -> {
-                if (gameData == null || !card.hasType(CardType.CREATURE) && !card.hasType(CardType.KINDRED)) {
+                if (gameData == null || !card.hasType(CardType.KINDRED)
+                        && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, cardOwnerId)) {
                     yield false;
                 }
                 Permanent source = sourcePermanentSnapshot;
@@ -3376,7 +3433,7 @@ public class PredicateEvaluationService {
                                 && CardNames.share(names, names(other, filterContext)));
                 boolean sharesWithGraveyardCreature = gameData.playerGraveyards
                         .getOrDefault(controllerId, List.of()).stream()
-                        .anyMatch(card -> card.hasType(CardType.CREATURE)
+                        .anyMatch(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData, controllerId)
                                 && CardNames.share(names, CardNames.of(card)));
                 yield sharesWithControlledCreature || sharesWithGraveyardCreature;
             }
@@ -3880,13 +3937,8 @@ public class PredicateEvaluationService {
         }
         Set<CardType> permanentTypes = gameQueryService.getEffectiveCardTypes(
                 filterContext.gameData(), permanent);
-        return targetCard.hasType(CardType.LAND) && permanentTypes.contains(CardType.LAND)
-                || targetCard.hasType(CardType.CREATURE) && permanentTypes.contains(CardType.CREATURE)
-                || targetCard.hasType(CardType.ENCHANTMENT) && permanentTypes.contains(CardType.ENCHANTMENT)
-                || targetCard.hasType(CardType.ARTIFACT) && permanentTypes.contains(CardType.ARTIFACT)
-                || targetCard.hasType(CardType.PLANESWALKER) && permanentTypes.contains(CardType.PLANESWALKER)
-                || targetCard.hasType(CardType.BATTLE) && permanentTypes.contains(CardType.BATTLE)
-                || targetCard.hasType(CardType.KINDRED) && permanentTypes.contains(CardType.KINDRED);
+        return !Collections.disjoint(permanentTypes, gameQueryService.getCardTypes(
+                targetCard, filterContext.gameData(), targetCard.getOwnerId()));
     }
 
     private Set<CardType> cardTypesWithoutGameData(Permanent permanent) {
@@ -4671,7 +4723,7 @@ public class PredicateEvaluationService {
                         && CardNames.share(names, names(other, context)));
         boolean sharesWithGraveyardCreature = gameData.playerGraveyards
                 .getOrDefault(controllerId, List.of()).stream()
-                .anyMatch(card -> card.hasType(CardType.CREATURE)
+                .anyMatch(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData, controllerId)
                         && CardNames.share(names, CardNames.of(card)));
         return sharesWithControlledCreature || sharesWithGraveyardCreature;
     }
@@ -5792,7 +5844,8 @@ public class PredicateEvaluationService {
             case StackEntryControlledByEnchantedPlayerPredicate ignored ->
                     enchantedPlayerId != null && enchantedPlayerId.equals(entry.getControllerId());
             case StackEntryTypeInPredicate typeIn ->
-                    typeIn.spellTypes().contains(entry.getEntryType());
+                    typeIn.spellTypes().contains(entry.getEntryType())
+                            || gameQueryService.isSpellOfKind(gameData, entry, typeIn.spellTypes());
             case StackEntryColorInPredicate colorIn -> {
                 if (liveSource != null) {
                     yield gameQueryService.getEffectiveColors(gameData, liveSource).stream()
@@ -5816,7 +5869,8 @@ public class PredicateEvaluationService {
             case StackEntryCardTypeInPredicate cardTypeIn -> liveSource != null
                     ? gameQueryService.getEffectiveCardTypes(gameData, liveSource).stream()
                     .anyMatch(cardTypeIn.cardTypes()::contains)
-                    : cardTypeIn.cardTypes().stream().anyMatch(entry.getCard()::hasType);
+                    : cardTypeIn.cardTypes().stream().anyMatch(type -> gameQueryService.cardHasType(
+                    entry.getCard(), type, gameData, entry.getControllerId()));
             case StackEntrySubtypeInPredicate subtypeIn ->
                     subtypeIn.subtypes().stream().anyMatch(subtype -> entry.getGrantedSubtypesOnEntry().contains(subtype)
                             || gameQueryService.cardHasSubtype(entry.getCard(), subtype, gameData, entry.getControllerId()));

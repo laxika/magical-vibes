@@ -44,7 +44,7 @@ public class BoostCreaturesSharingColorWithTopCardEffectHandler implements Stati
             return;
         }
         Card topCard = library.getFirst();
-        if (!topCard.hasType(CardType.CREATURE)) {
+        if (!gameQueryService.cardHasType(topCard, CardType.CREATURE, context.gameData())) {
             return;
         }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -158,6 +159,8 @@ class SpellTriggersTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -230,6 +233,7 @@ class SpellTriggersTest {
         lenient().when(predicateEvaluationService.matchesCardPredicate(
                 any(Card.class), any(), isNull(), eq(gd), any(UUID.class)))
                 .thenReturn(true);
+        lenient().when(predicateEvaluationService.matchesCast(any(), any(), any(), any())).thenReturn(true);
     }
 
     @Nested
@@ -1166,10 +1170,6 @@ class SpellTriggersTest {
                     any(Card.class), eq(filter), any(), eq(gd), eq(player1Id), any(), any()))
                     .thenAnswer(invocation -> invocation.getArgument(0, Card.class).hasType(CardType.CREATURE));
 
-            when(predicateEvaluationService.matchesCardPredicate(
-                    any(Card.class), eq(filter), isNull(), eq(gd), eq(player1Id)))
-                    .thenAnswer(invocation -> invocation.getArgument(0, Card.class).hasType(CardType.CREATURE));
-
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, true);
 
@@ -1190,9 +1190,6 @@ class SpellTriggersTest {
 
             when(predicateEvaluationService.matchesCardPredicateForAbility(any(Card.class), eq(null), any(),
                     eq(gd), eq(player1Id), any(), any())).thenReturn(true);
-
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), isNull(), isNull(),
-                    eq(gd), eq(player1Id))).thenReturn(true);
 
             castEarlierThisTurn(gd, player1Id, firstSpell);
             assertThat(sut.collectCastAbility(match(perm, player1Id, effect), effect,
@@ -2124,9 +2121,6 @@ class SpellTriggersTest {
             Card laterNoncreatureSpell = createInstant("Later Noncreature Spell");
             when(predicateEvaluationService.matchesCardPredicateForAbility(
                     any(Card.class), any(), any(), eq(gd), any(UUID.class), any(), any()))
-                    .thenAnswer(call -> !call.<Card>getArgument(0).hasType(CardType.CREATURE));
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), isNull(), eq(gd),
-                    any(UUID.class)))
                     .thenAnswer(call -> !call.<Card>getArgument(0).hasType(CardType.CREATURE));
 
             castEarlierThisTurn(gd, player1Id, creatureSpell);

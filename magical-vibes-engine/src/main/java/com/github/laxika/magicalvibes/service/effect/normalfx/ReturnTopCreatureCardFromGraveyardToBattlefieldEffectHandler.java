@@ -63,7 +63,7 @@ public class ReturnTopCreatureCardFromGraveyardToBattlefieldEffectHandler implem
 
         for (int index = graveyard.size() - 1; index >= 0; index--) {
             Card card = graveyard.get(index);
-            if (!card.hasType(CardType.CREATURE)) {
+            if (!gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                 continue;
             }
             if (graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {

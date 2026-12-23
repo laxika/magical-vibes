@@ -97,7 +97,7 @@ public class GuildFeudSupport {
         logReveal(gameData, playerName, revealed);
 
         List<UUID> creatureIds = revealed.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .map(Card::getId)
                 .collect(Collectors.toList());
 

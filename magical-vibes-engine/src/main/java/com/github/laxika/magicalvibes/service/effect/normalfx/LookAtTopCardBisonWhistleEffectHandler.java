@@ -80,7 +80,7 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
             return;
         }
 
-        if (topCard.hasType(CardType.CREATURE)) {
+        if (gameQueryService.cardHasType(topCard, CardType.CREATURE, gameData)) {
             queueCreatureHandChoice(gameData, entry, topCard);
         } else {
             queueGraveyardChoice(gameData, entry, topCard);

@@ -50,7 +50,7 @@ public class GraveyardTargetValidators {
         if (graveyardCard == null) {
             throw new IllegalStateException("Target card not found in any graveyard");
         }
-        if (!graveyardCard.hasType(CardType.CREATURE)) {
+        if (!gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, ctx.gameData())) {
             throw new IllegalStateException("Target must be a creature card");
         }
         UUID controllerId = tvs.findSourcePermanentController(ctx);
@@ -209,7 +209,7 @@ public class GraveyardTargetValidators {
         if (graveyardCard == null) {
             throw new IllegalStateException("Target card not found in any graveyard");
         }
-        if (!graveyardCard.hasType(CardType.CREATURE)) {
+        if (!gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, ctx.gameData())) {
             throw new IllegalStateException("Target must be a creature card");
         }
     }

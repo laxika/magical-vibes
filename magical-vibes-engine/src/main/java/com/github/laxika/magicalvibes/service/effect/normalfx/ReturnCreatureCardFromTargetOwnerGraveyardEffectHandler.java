@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -25,6 +26,7 @@ public class ReturnCreatureCardFromTargetOwnerGraveyardEffectHandler implements 
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PermanentRemovalService permanentRemovalService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,7 +46,7 @@ public class ReturnCreatureCardFromTargetOwnerGraveyardEffectHandler implements 
         }
 
         List<Card> creatureCards = graveyard.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .toList();
         if (creatureCards.isEmpty()) {
             return;

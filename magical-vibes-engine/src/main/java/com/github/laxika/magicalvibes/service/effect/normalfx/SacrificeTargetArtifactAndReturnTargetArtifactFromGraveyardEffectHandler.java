@@ -56,7 +56,7 @@ public class SacrificeTargetArtifactAndReturnTargetArtifactFromGraveyardEffectHa
         Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardIds.getFirst());
         if (targetPermanent == null || targetCard == null
                 || !gameQueryService.isArtifact(gameData, targetPermanent)
-                || !targetCard.hasType(CardType.ARTIFACT)) {
+                || !gameQueryService.cardHasType(targetCard, CardType.ARTIFACT, gameData)) {
             return;
         }
 

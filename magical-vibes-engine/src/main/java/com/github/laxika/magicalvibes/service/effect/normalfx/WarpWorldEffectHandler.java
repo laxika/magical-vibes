@@ -123,7 +123,8 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
                 if (barred.contains(card)) {
                     continue;
                 }
-                if (card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE)
+                if (gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData)
+                        || gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                         || card.hasType(CardType.LAND)) {
                     Permanent permanent = new Permanent(card, Zone.LIBRARY);
                     battlefieldEntryService.putPermanentOntoBattlefield(
@@ -158,9 +159,9 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
 
             for (Card card : revealed) {
                 if (!barred.contains(card)
-                        && card.hasType(CardType.ENCHANTMENT)
-                        && !card.hasType(CardType.ARTIFACT)
-                        && !card.hasType(CardType.CREATURE)
+                        && gameQueryService.cardHasType(card, CardType.ENCHANTMENT, gameData)
+                        && !gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData)
+                        && !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                         && !card.hasType(CardType.LAND)) {
                     if (card.isAura()) {
                         List<UUID> validTargets = findLegalAuraAttachments(gameData, card, playerId, auraLegalBaseTargetIds);

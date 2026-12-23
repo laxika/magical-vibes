@@ -211,7 +211,8 @@ public class SpellEvents {
             stackManaValue = cardManaValue + xSymbols * Math.max(0, spellEntry.getXValue());
         }
         return new SpellEvent.AsCast(colors, manaValue, stackManaValue,
-                gameQueryService.cardHasType(spellCard, CardType.ARTIFACT, gameData, castingPlayerId),
+                gameQueryService.getCardTypes(spellCard, gameData, castingPlayerId),
+                gameQueryService.getCardSubtypes(spellCard, gameData, castingPlayerId),
                 spellEntry != null && spellEntry.wasKicked(),
                 spellEntry != null && spellEntry.isCastWithWarp(),
                 gameData.getSpellCastManaSpent(spellCard.getId()),

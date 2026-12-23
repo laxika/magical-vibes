@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -28,6 +29,7 @@ public class PutCreatureFromHandThenSacrificeUnlessPayReducedEffectHandler imple
 
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -43,7 +45,7 @@ public class PutCreatureFromHandThenSacrificeUnlessPayReducedEffectHandler imple
         List<Integer> creatureIndices = new ArrayList<>();
         if (hand != null) {
             for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).hasType(CardType.CREATURE)) {
+                if (gameQueryService.cardHasType(hand.get(i), CardType.CREATURE, gameData)) {
                     creatureIndices.add(i);
                 }
             }

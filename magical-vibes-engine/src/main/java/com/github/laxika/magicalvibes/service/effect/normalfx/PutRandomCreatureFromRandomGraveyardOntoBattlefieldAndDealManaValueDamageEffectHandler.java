@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -34,6 +35,7 @@ public class PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValue
     private final GameLogService gameLogService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final PermanentRemovalService permanentRemovalService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -48,7 +50,7 @@ public class PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValue
                 .filter(playerId -> {
                     List<Card> graveyard = gameData.playerGraveyards.get(playerId);
                     return graveyard != null && graveyard.stream()
-                            .anyMatch(card -> card.hasType(CardType.CREATURE));
+                            .anyMatch(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData));
                 })
                 .toList();
         if (eligibleGraveyardOwners.isEmpty()) {
@@ -58,7 +60,7 @@ public class PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValue
         UUID graveyardOwnerId = eligibleGraveyardOwners.get(
                 ThreadLocalRandom.current().nextInt(eligibleGraveyardOwners.size()));
         List<Card> creatureCards = gameData.playerGraveyards.get(graveyardOwnerId).stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .toList();
         Card card = creatureCards.get(ThreadLocalRandom.current().nextInt(creatureCards.size()));
         if (graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {

@@ -45,7 +45,7 @@ public class GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect
             gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target no longer in graveyard)."));
             return;
         }
-        if (!targetCard.hasType(CardType.CREATURE)) {
+        if (!gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription() + " fizzles (target is not a creature card)."));
             return;
         }

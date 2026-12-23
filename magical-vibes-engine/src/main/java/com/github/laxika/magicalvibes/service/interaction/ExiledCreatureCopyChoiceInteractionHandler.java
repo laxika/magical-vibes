@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -21,6 +22,7 @@ public class ExiledCreatureCopyChoiceInteractionHandler
 
     private final InputCompletionService inputCompletionService;
     private final MayCopyHandlerService mayCopyHandlerService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<PendingInteraction.ExiledCreatureCopyChoice> handledType() {
@@ -48,7 +50,7 @@ public class ExiledCreatureCopyChoiceInteractionHandler
                 ? chosen != null && mayCopyHandlerService.isOpenCardCopyCandidate(gameData, chosenIds.getFirst())
                 : chosen != null && interaction.sourcePermanentId().equals(chosen.sourcePermanentId());
         if (chosen == null || !sourceMatches
-                || chosen.faceDown() || !chosen.card().hasType(CardType.CREATURE)) {
+                || chosen.faceDown() || !gameQueryService.cardHasType(chosen.card(), CardType.CREATURE, gameData)) {
             throw new IllegalStateException("Chosen card is no longer a creature card exiled with "
                     + interaction.sourceName());
         }

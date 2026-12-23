@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -31,6 +32,7 @@ public class AminatousAuguryChoiceInteractionHandler
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final InputCompletionService inputCompletionService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<PendingInteraction.AminatousAuguryChoice> handledType() {
@@ -86,7 +88,7 @@ public class AminatousAuguryChoiceInteractionHandler
         UUID chosenCardId = chosenCardIds.isEmpty() ? null : chosenCardIds.getFirst();
         ExiledCardEntry chosenEntry = chosenCardId == null
                 ? null : gameData.findExiledCard(chosenCardId);
-        if (chosenCardId != null && !isStillValid(interaction, chosenEntry)) {
+        if (chosenCardId != null && !isStillValid(gameData, interaction, chosenEntry)) {
             throw new IllegalStateException("Chosen card is no longer available");
         }
 
@@ -131,14 +133,14 @@ public class AminatousAuguryChoiceInteractionHandler
                 offeredCardType.getDisplayName(), validCardIds.size());
     }
 
-    private static List<CardType> representedSpellTypes(GameData gameData, List<UUID> exiledCardIds) {
+    private List<CardType> representedSpellTypes(GameData gameData, List<UUID> exiledCardIds) {
         return Arrays.stream(CardType.values())
                 .filter(type -> type != CardType.LAND && !type.isPlanar())
                 .filter(type -> exiledCardIds.stream()
                         .map(gameData::findExiledCard)
                         .filter(entry -> entry != null && !entry.faceDown())
                         .map(ExiledCardEntry::card)
-                        .anyMatch(card -> isCastableSpell(card) && card.hasType(type)))
+                        .anyMatch(card -> isCastableSpell(card) && gameQueryService.cardHasType(card, type, gameData)))
                 .toList();
     }
 
@@ -150,7 +152,7 @@ public class AminatousAuguryChoiceInteractionHandler
                 .toList();
     }
 
-    private static List<UUID> validSpellIdsForType(GameData gameData, List<UUID> exiledCardIds,
+    private List<UUID> validSpellIdsForType(GameData gameData, List<UUID> exiledCardIds,
                                                    List<UUID> chosenSpellIds, CardType cardType) {
         Set<UUID> chosen = Set.copyOf(chosenSpellIds);
         return exiledCardIds.stream()
@@ -158,12 +160,12 @@ public class AminatousAuguryChoiceInteractionHandler
                 .map(gameData::findExiledCard)
                 .filter(entry -> entry != null && !entry.faceDown())
                 .map(ExiledCardEntry::card)
-                .filter(card -> isCastableSpell(card) && card.hasType(cardType))
+                .filter(card -> isCastableSpell(card) && gameQueryService.cardHasType(card, cardType, gameData))
                 .map(Card::getId)
                 .toList();
     }
 
-    private static boolean isStillValid(PendingInteraction.AminatousAuguryChoice interaction,
+    private boolean isStillValid(GameData gameData, PendingInteraction.AminatousAuguryChoice interaction,
                                         ExiledCardEntry entry) {
         if (entry == null || entry.faceDown()) {
             return false;
@@ -171,7 +173,7 @@ public class AminatousAuguryChoiceInteractionHandler
         Card card = entry.card();
         return interaction.offeredCardType() == CardType.LAND
                 ? card.hasType(CardType.LAND)
-                : isCastableSpell(card) && card.hasType(interaction.offeredCardType());
+                : isCastableSpell(card) && gameQueryService.cardHasType(card, interaction.offeredCardType(), gameData);
     }
 
     private static boolean isCastableSpell(Card card) {

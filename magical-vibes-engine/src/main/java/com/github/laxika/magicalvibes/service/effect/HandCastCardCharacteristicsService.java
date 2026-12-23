@@ -32,7 +32,8 @@ public final class HandCastCardCharacteristicsService {
      */
     public static Card effectiveCardWithGrantedAdventure(GameData gameData, UUID playerId, Card card,
                                                          GameQueryService gameQueryService) {
-        if (card == null || !card.hasType(CardType.CREATURE) || !grantsAdventure(gameData, playerId, gameQueryService)) {
+        if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
+                || !grantsAdventure(gameData, playerId, gameQueryService)) {
             return null;
         }
         return effectiveCard(gameData, playerId, card, gameQueryService, true);
@@ -56,7 +57,7 @@ public final class HandCastCardCharacteristicsService {
 
     private static Card effectiveCard(GameData gameData, UUID playerId, Card card,
                                       GameQueryService gameQueryService, boolean preferGrantedAdventure) {
-        if (card == null || !card.hasType(CardType.CREATURE)) {
+        if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
             return card;
         }
 

@@ -355,7 +355,7 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
             return Epilogue.MAY_THEN_AUTO_PASS;
         }
 
-        boolean isCreature = selectedCard.hasType(CardType.CREATURE);
+        boolean isCreature = gameQueryService.cardHasType(selectedCard, CardType.CREATURE, gameData);
         boolean nameDoesNotMatch = !selectedCard.hasName(cardName);
         boolean blockedByCage = gameQueryService.isCardBlockedFromEnteringFromZone(gameData, selectedCard,
                 Zone.LIBRARY);

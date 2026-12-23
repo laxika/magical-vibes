@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,6 +22,7 @@ public class GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler
         implements StaticEffectHandlerBean {
 
     private final StaticEffectSupport support;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -34,7 +36,7 @@ public class GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler
             return;
         }
         for (Card card : context.gameData().getCardsExiledWith(context.sourceId(), context.sourceCard())) {
-            if (!card.hasType(grant.cardType())) {
+            if (!gameQueryService.cardHasType(card, grant.cardType(), context.gameData())) {
                 continue;
             }
             // Gained together from this card, its abilities are linked only to each other (CR 607.5).

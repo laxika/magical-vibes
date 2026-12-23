@@ -631,7 +631,7 @@ public class StackResolutionService {
      */
     private void resolveReanimationAura(GameData gameData, StackEntry entry, Card card, UUID controllerId) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
-        if (graveyardCard == null || !graveyardCard.hasType(CardType.CREATURE)
+        if (graveyardCard == null || !gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, gameData)
                 || !isTargetedGraveyardObject(gameData, entry, graveyardCard)) {
             gameLogService.append(gameData, GameLog.builder()
                     .card(card)

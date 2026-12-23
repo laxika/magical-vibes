@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.r.RathiFiend;
@@ -177,5 +179,19 @@ class StrongholdGambitTest extends BaseCardTest {
 
     private void choose(com.github.laxika.magicalvibes.model.Player player, int cardIndex) {
         harness.handleCardChosen(player, cardIndex);
+    }
+
+    @Test
+    @DisplayName("Grist, a creature card in its owner's hand, is put onto the battlefield")
+    @CardUsed(GristTheHungerTide.class)
+    void gristIsACreatureCardInHand() {
+        harness.setHand(player1, List.of(new StrongholdGambit(), new GristTheHungerTide()));
+        harness.setHand(player2, List.of(new Forest()));
+        castGambit();
+
+        choose(player1, 0);
+        choose(player2, 0);
+
+        assertThat(countPermanents(player1, "Grist, the Hunger Tide")).isEqualTo(1);
     }
 }

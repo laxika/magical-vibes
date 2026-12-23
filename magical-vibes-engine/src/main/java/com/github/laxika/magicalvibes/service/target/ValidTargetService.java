@@ -895,8 +895,7 @@ public class ValidTargetService {
             List<UUID> stackIds = gameData.stack.stream().map(com.github.laxika.magicalvibes.model.StackEntry::getTargetableId)
                     .filter(id -> !excludeIds.contains(id))
                     .filter(id -> targetLegalityService.checkSpellTargetOnStack(gameData, id,
-                            ability.getTargetFilter(), controllerId, source, xValue, null, ability.getGainLink())
-                            .isEmpty()).toList();
+                            stackFilter, controllerId, source, xValue, null, ability.getGainLink()).isEmpty()).toList();
             return new ValidTargetsResponse(stackIds, List.of(), List.of(), List.of(),
                     ability.getMinTargets(), ability.getMaxTargets(), "Select a stack target for " + sourceCard.getName());
         }
@@ -2421,7 +2420,7 @@ public class ValidTargetService {
             return false;
         }
         if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
-            return c.hasType(CardType.CREATURE);
+            return gameQueryService.cardHasType(c, CardType.CREATURE, gameData);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
             return e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
                     sourceCardId, gameData, c.getOwnerId(), null, gainLink);

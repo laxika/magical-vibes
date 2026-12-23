@@ -607,9 +607,6 @@ public class ConditionEvaluationService {
 
     private static final PermanentIsCreaturePredicate CREATURE_FILTER = new PermanentIsCreaturePredicate();
     private static final PermanentIsArtifactPredicate ARTIFACT_FILTER = new PermanentIsArtifactPredicate();
-    private static final Set<CardType> PERMANENT_CARD_TYPES = Set.of(
-            CardType.ARTIFACT, CardType.BATTLE, CardType.CREATURE,
-            CardType.ENCHANTMENT, CardType.LAND, CardType.PLANESWALKER);
     private static final ThreadLocal<Set<UUID>> COVEN_EVALUATION =
             ThreadLocal.withInitial(HashSet::new);
     private static final ThreadLocal<Set<UUID>> SELF_KEYWORD_EVALUATION =
@@ -841,14 +838,14 @@ public class ConditionEvaluationService {
             case CreatureCardPutIntoYourGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
                             && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
-                            move -> move.card().hasType(CardType.CREATURE));
+                            ZoneMoveHistory.CardMove::isCreatureCard);
             case CreatureCardLeftGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
                             && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
-                            .anyMatch(move -> !move.isToken() && move.card().hasType(CardType.CREATURE));
+                            .anyMatch(move -> !move.isToken() && move.isCreatureCard());
             case CreatureCardsPutIntoGraveyardThisTurnAtLeast c ->
                     ZoneMoveHistory.countArrivals(gameData.turnHistory(), null, Zone.GRAVEYARD,
-                            move -> move.card().hasType(CardType.CREATURE)) >= c.minimum();
+                            ZoneMoveHistory.CardMove::isCreatureCard) >= c.minimum();
             case CreatureDeathsThisTurnAtLeast c ->
                     (c.scope() == CountScope.CONTROLLER
                             ? DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId()).count()
@@ -947,8 +944,8 @@ public class ConditionEvaluationService {
                     countAurasAttachedToSource(gameData, ctx) >= c.minimum();
             case EndStepPlayerDidntCastSpell c ->
                     ctx.targetId() != null
-                            && gameData.getSpellsCastThisTurn(ctx.targetId()).stream()
-                                    .noneMatch(spell -> c.spellType() == null || spell.hasType(c.spellType()));
+                            && gameData.getCastsThisTurn(ctx.targetId()).stream()
+                                    .noneMatch(cast -> c.spellType() == null || cast.wasOfType(c.spellType()));
             case ExtraTurn ignored -> gameData.currentTurnIsExtraTurn;
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
@@ -3228,15 +3225,7 @@ public class ConditionEvaluationService {
                 .distinct()
                 .map(id -> gameQueryService.findCardById(gameData, id))
                 .filter(Objects::nonNull)
-                .map(card -> {
-                    Set<CardType> types = EnumSet.noneOf(CardType.class);
-                    for (CardType type : CardType.values()) {
-                        if (card.hasType(type)) {
-                            types.add(type);
-                        }
-                    }
-                    return types;
-                })
+                .map(card -> gameQueryService.getCardTypes(card, gameData, card.getOwnerId()))
                 .toList();
         for (int i = 0; i < typeSets.size(); i++) {
             for (int j = i + 1; j < typeSets.size(); j++) {
@@ -3495,15 +3484,7 @@ public class ConditionEvaluationService {
         if (ctx.controllerId() == null) return false;
         List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
         if (graveyard == null || graveyard.isEmpty()) return false;
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
-        for (Card card : graveyard) {
-            if (card.isToken()) continue;
-            if (card.getType() != null) {
-                found.add(card.getType());
-            }
-            found.addAll(card.getAdditionalTypes());
-        }
-        return found.size() >= 4;
+        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).size() >= 4;
     }
 
     private boolean cardTypesAmongCardsInGraveyardAtLeast(
@@ -3511,32 +3492,15 @@ public class ConditionEvaluationService {
         if (ctx.controllerId() == null) return false;
         List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
         if (graveyard == null || graveyard.isEmpty()) return false;
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
-        for (Card card : graveyard) {
-            if (card.isToken()) continue;
-            if (card.getType() != null) {
-                found.add(card.getType());
-            }
-            found.addAll(card.getAdditionalTypes());
-        }
-        return found.size() >= threshold;
+        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).size() >= threshold;
     }
 
     private boolean permanentTypesInGraveyardAtLeast(GameData gameData, ConditionContext ctx, int threshold) {
         if (ctx.controllerId() == null) return false;
         List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
         if (graveyard == null || graveyard.isEmpty()) return false;
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
-        for (Card card : graveyard) {
-            if (card.isToken()) continue;
-            if (card.getType() != null && PERMANENT_CARD_TYPES.contains(card.getType())) {
-                found.add(card.getType());
-            }
-            card.getAdditionalTypes().stream()
-                    .filter(PERMANENT_CARD_TYPES::contains)
-                    .forEach(found::add);
-        }
-        return found.size() >= threshold;
+        return gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()).stream()
+                .filter(CardType::isPermanentType).count() >= threshold;
     }
 
     private boolean distinctManaValuesAmongCardsInGraveyardAtLeast(
@@ -4295,13 +4259,7 @@ public class ConditionEvaluationService {
             }
         }
         List<Card> graveyard = gameData.playerGraveyards.get(ctx.controllerId());
-        if (graveyard != null) {
-            for (Card card : graveyard) {
-                if (card.isToken()) continue;
-                if (card.getType() != null) cardTypes.add(card.getType());
-                cardTypes.addAll(card.getAdditionalTypes());
-            }
-        }
+        cardTypes.addAll(gameQueryService.cardTypesAmong(graveyard, gameData, ctx.controllerId()));
         return cardTypes.size();
     }
 
@@ -5137,12 +5095,16 @@ public class ConditionEvaluationService {
     }
 
     private int totalCreatureCardsInGraveyards(GameData gameData) {
-        return gameData.playerGraveyards.values().stream()
-                .filter(java.util.Objects::nonNull)
-                .flatMap(List::stream)
-                .filter(card -> !card.isToken() && card.hasType(CardType.CREATURE))
-                .mapToInt(card -> 1)
-                .sum();
+        int total = 0;
+        for (Map.Entry<UUID, List<Card>> graveyard : gameData.playerGraveyards.entrySet()) {
+            for (Card card : graveyard.getValue()) {
+                if (!card.isToken()
+                        && gameQueryService.cardHasType(card, CardType.CREATURE, gameData, graveyard.getKey())) {
+                    total++;
+                }
+            }
+        }
+        return total;
     }
 
     private boolean anyOpponentGraveyardAtLeast(GameData gameData, UUID controllerId, int threshold) {
@@ -5286,7 +5248,7 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (deck == null || deck.isEmpty()) return false;
-        return deck.getFirst().hasType(c.cardType());
+        return gameQueryService.cardHasType(deck.getFirst(), c.cardType(), gameData, controllerId);
     }
 
     /**
@@ -5439,17 +5401,10 @@ public class ConditionEvaluationService {
         if (ctx.sourcePermanentId() == null) {
             return 0;
         }
-        Set<CardType> found = EnumSet.noneOf(CardType.class);
-        gameData.exiledCards.stream()
+        return gameQueryService.cardTypesAmong(gameData.exiledCards.stream()
                 .filter(entry -> entry.exiledWith(ctx.sourcePermanentId(), ctx.sourceCard()))
                 .map(entry -> entry.card())
-                .forEach(card -> {
-                    if (card.getType() != null) {
-                        found.add(card.getType());
-                    }
-                    found.addAll(card.getAdditionalTypes());
-                });
-        return found.size();
+                .toList(), gameData, null).size();
     }
 
     /**

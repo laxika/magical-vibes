@@ -329,7 +329,8 @@ public class LibrarySearchSupport {
             List<Card> matches = deck.stream()
                     .filter(card -> !queue.selectedCards().contains(card))
                     .filter(card -> card.hasName(name))
-                    .filter(card -> !queue.creatureOnly() || card.hasType(CardType.CREATURE))
+                    .filter(card -> !queue.creatureOnly()
+                            || gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                     .filter(card -> queue.searchableCardIds().contains(card.getId()))
                     .toList();
             if (matches.isEmpty()) {
@@ -574,7 +575,8 @@ public class LibrarySearchSupport {
                     .filter(card -> queue.searchableCardIds().contains(card.getId()))
                     .filter(card -> !selectedIds.contains(card.getId()))
                     .filter(card -> card.getSubtypes().contains(subtype))
-                    .filter(card -> queue.requiredType() == null || card.hasType(queue.requiredType()))
+                    .filter(card -> queue.requiredType() == null
+                            || gameQueryService.cardHasType(card, queue.requiredType(), gameData))
                     .toList();
             if (matches.isEmpty()) {
                 continue;
@@ -602,7 +604,8 @@ public class LibrarySearchSupport {
                     .filter(card -> queue.searchableCardIds().contains(card.getId()))
                     .filter(card -> !selectedIds.contains(card.getId()))
                     .filter(card -> gameQueryService.getEffectiveCardColors(gameData, card).contains(color))
-                    .filter(card -> queue.requiredType() == null || card.hasType(queue.requiredType()))
+                    .filter(card -> queue.requiredType() == null
+                            || gameQueryService.cardHasType(card, queue.requiredType(), gameData))
                     .toList();
             if (matches.isEmpty()) {
                 continue;
@@ -833,9 +836,9 @@ public class LibrarySearchSupport {
         return String.join(" or ", names);
     }
 
-    public static boolean matchesCardTypes(Card card, Set<CardType> cardTypes) {
-        return cardTypes.contains(card.getType())
-                || card.getAdditionalTypes().stream().anyMatch(cardTypes::contains);
+    /** Whether {@code card}, in a library, has one of {@code cardTypes}. */
+    public boolean matchesCardTypes(GameData gameData, Card card, Set<CardType> cardTypes) {
+        return cardTypes.stream().anyMatch(type -> gameQueryService.cardHasType(card, type, gameData));
     }
 
     /** Returns whether {@code card} carries a permission to be cast during its owner's library search. */

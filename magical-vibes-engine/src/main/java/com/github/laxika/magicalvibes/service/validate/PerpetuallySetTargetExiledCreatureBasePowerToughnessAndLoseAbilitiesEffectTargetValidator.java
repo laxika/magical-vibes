@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.validate;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +15,10 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitiesEffectTargetValidator {
+
+    private final GameQueryService gameQueryService;
 
     @ValidatesTarget(PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitiesEffect.class)
     public void validate(TargetValidationContext ctx,
@@ -26,7 +31,7 @@ public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitie
         if (exiled == null || exiled.faceDown()) {
             throw new IllegalStateException("Target card is not face up in exile");
         }
-        if (!exiled.card().hasType(CardType.CREATURE)) {
+        if (!gameQueryService.cardHasType(exiled.card(), CardType.CREATURE, ctx.gameData())) {
             throw new IllegalStateException("Target card must be a creature");
         }
 

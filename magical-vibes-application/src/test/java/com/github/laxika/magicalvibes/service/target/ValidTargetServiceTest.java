@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -130,6 +131,8 @@ class ValidTargetServiceTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
 

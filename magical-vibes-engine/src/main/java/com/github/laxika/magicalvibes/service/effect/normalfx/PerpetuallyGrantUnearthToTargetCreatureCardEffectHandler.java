@@ -36,7 +36,7 @@ public class PerpetuallyGrantUnearthToTargetCreatureCardEffectHandler implements
                 ? null : gameQueryService.findCardInGraveyardById(gameData, targetCardId);
         if (targetCard == null
                 || !entry.getControllerId().equals(gameQueryService.findGraveyardOwnerById(gameData, targetCardId))
-                || !targetCard.hasType(CardType.CREATURE)
+                || !gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)
                 || gameQueryService.cardHasUnearthAbility(gameData, entry.getControllerId(), targetCard)) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " fizzles (target is no longer a valid creature card without unearth)."));

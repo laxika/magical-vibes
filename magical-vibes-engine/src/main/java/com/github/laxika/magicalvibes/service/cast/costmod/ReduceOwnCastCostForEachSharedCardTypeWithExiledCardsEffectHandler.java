@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast.costmod;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -10,10 +12,14 @@ import com.github.laxika.magicalvibes.service.cast.CostModificationSource;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
+import java.util.Set;
 
 @Component
+@RequiredArgsConstructor
 public class ReduceOwnCastCostForEachSharedCardTypeWithExiledCardsEffectHandler
         implements CostModificationHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -29,24 +35,11 @@ public class ReduceOwnCastCostForEachSharedCardTypeWithExiledCardsEffectHandler
         EnumSet<CardType> exiledCardTypes = EnumSet.noneOf(CardType.class);
         for (Card card : context.gameData().getCardsExiledWith(source.sourcePermanent().getId(),
                 source.sourcePermanent().getCard())) {
-            addCardTypes(exiledCardTypes, card);
+            exiledCardTypes.addAll(gameQueryService.getCardTypes(card, context.gameData(), null));
         }
 
-        EnumSet<CardType> sharedCardTypes = cardTypes(context.spell());
+        Set<CardType> sharedCardTypes = gameQueryService.getCardTypes(context.spell(), context.gameData(), null);
         sharedCardTypes.retainAll(exiledCardTypes);
         return -sharedCardTypes.size();
-    }
-
-    private EnumSet<CardType> cardTypes(Card card) {
-        EnumSet<CardType> cardTypes = EnumSet.noneOf(CardType.class);
-        addCardTypes(cardTypes, card);
-        return cardTypes;
-    }
-
-    private void addCardTypes(EnumSet<CardType> cardTypes, Card card) {
-        if (card.getType() != null) {
-            cardTypes.add(card.getType());
-        }
-        cardTypes.addAll(card.getAdditionalTypes());
     }
 }

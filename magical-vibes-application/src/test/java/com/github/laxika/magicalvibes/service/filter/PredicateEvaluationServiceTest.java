@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCyclingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasMorphAbilityPredicate;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
@@ -4468,5 +4469,36 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(bears, PredicateEvaluationService.bindCardsThisWay(filter, gd,
                     ResolutionResults.EMPTY, bears.getId()), null, gd)).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("An earlier cast is judged by the types, subtypes and colors recorded as it was cast")
+    void matchesCastReadsWhatWasRecorded() {
+        Card spell = new Card();
+        spell.setType(CardType.CREATURE);
+        spell.setColor(CardColor.GREEN);
+        SpellEvent.Cast cast = new SpellEvent.Cast(spell, player1Id, Zone.HAND, null, false, false, 0, 0, 0, 0, null,
+                false, new SpellEvent.AsCast(Set.of(CardColor.BLUE), 1, 1,
+                Set.of(CardType.CREATURE, CardType.ARTIFACT), Set.of(CardSubtype.ELF), false, false, 1, false, false,
+                false));
+
+        assertThat(evaluator.matchesCast(cast, null, null, gd)).isTrue();
+        assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.ARTIFACT), null, gd)).isTrue();
+        assertThat(evaluator.matchesCast(cast, new CardNotPredicate(new CardTypePredicate(CardType.ARTIFACT)), null,
+                gd)).isFalse();
+        assertThat(evaluator.matchesCast(cast, new CardSubtypePredicate(CardSubtype.ELF), null, gd)).isTrue();
+        assertThat(evaluator.matchesCast(cast, new CardColorPredicate(CardColor.BLUE), null, gd)).isTrue();
+        assertThat(evaluator.matchesCast(cast, new CardColorPredicate(CardColor.GREEN), null, gd)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An earlier cast with nothing recorded is judged by its card")
+    void matchesCastFallsBackToTheCard() {
+        Card spell = new Card();
+        spell.setType(CardType.CREATURE);
+        SpellEvent.Cast cast = new SpellEvent.Cast(spell, player1Id, Zone.HAND, null);
+
+        assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.CREATURE), null, gd)).isTrue();
+        assertThat(evaluator.matchesCast(cast, new CardTypePredicate(CardType.ARTIFACT), null, gd)).isFalse();
     }
 }

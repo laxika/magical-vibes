@@ -145,34 +145,6 @@ The failing tests are in AetherPoisonerTest: "A player without energy isn't offe
 
 ---
 
-## 156. Assigning chosen graveyard cards to card types ignores types a card has only outside the battlefield, so Grist isn't accepted as the creature card
-
-**Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).
-
-Grist, the Hunger Tide says "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its
-other types." Its rulings confirm that anything affecting a creature card in another zone can affect it. With Grist and
-Gideon Blackblade in the graveyard, Aid the Fallen (WAR 76) cast with both modes can target Grist as the creature card
-and Gideon Blackblade as the planeswalker card (CR 601.2c).
-
-The engine offers both cards but rejects the choice. GraveyardChoiceHandlerService.canAssignDistinctCardTypes, which
-checks an effect's maxOnePerCardType, asks card.hasType(type). That reads only the card's own type line and not the
-creature type from BecomeCreatureOutsideBattlefieldEffect. Both cards then look like planeswalkers only, and the choice
-fails with an IllegalStateException. The filter that built the offer uses GameQueryService.cardHasType, which does count
-that type.
-
-The same printed-type check is in GraveyardChoiceHandlerService.coversEveryRequiredCardType and in the requiredCardTypes
-loop of SpellCastingService.validateGraveyardReturnTargets. Cards using the oneOfEachCardType form, such as Grim
-Discovery and Fortuitous Find, go through those two. They would wrongly refuse Grist as their creature card.
-
-The likely fix is to replace card.hasType with GameQueryService.cardHasType, passing the game data and the graveyard's
-owner, in all three places. The static canAssignDistinctCardTypes helper then needs the type check passed in, and its
-other callers updated.
-
-The failing test is in AidTheFallenTest: "Both modes can target Grist as the creature card alongside another
-planeswalker card". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 178. Al Bhed Salvagers triggers twice for its own death when it is an artifact as it dies
 
 **Found:** 2026-12-22, card review of FIN 88 (Al Bhed Salvagers).
@@ -287,31 +259,6 @@ The failing tests are in AlurenTest: "Aluren's flash permission can't be used wh
 
 ---
 
-## 241. Craft doesn't accept a graveyard card that is a creature card only because of an effect that applies outside the battlefield, such as Grist
-
-**Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
-
-Altar of the Wretched (LCC 10) has "Craft with one or more creatures {2}{B}{B}". CR 702.167b says that a material
-described by a card type without the word "card" refers to either a permanent of that type or a card in a graveyard of
-that type. Grist, the Hunger Tide is a 1/1 Insect creature in addition to its other types as long as it isn't on the
-battlefield, and its rulings confirm that anything affecting a creature card in another zone can affect it. Grist in the
-graveyard is therefore a legal material, and Wretched Bonemass crafted with it alone is 1/1.
-
-The engine doesn't offer Grist, and refuses the activation when it is the only possible material.
-CraftMaterialCostHandler.matches(GameData, Card, CraftMaterialCost), which builds the candidates and validates the
-chosen graveyard cards, checks the required type with card.hasType. That reads only the card's own type line and ignores
-BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard cards by other permanents and perpetual card
-types. The shared-card-type check in the same class already uses GameQueryService.cardHasType. This is the same kind of
-mistake as entry 156, but in a different class and for a different mechanic.
-
-The likely fix is to use gameQueryService.cardHasType with the game data and the graveyard's owner for the required type
-in that method, and for its nonland check as well. The payer then has to be passed in from candidates and validate.
-
-The failing test is in AltarOfTheWretchedTest: "Grist in the graveyard is a creature card that can be used to craft". It
-was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 243. A permanent returned by craft isn't treated as entering from exile, so Don't Blink and Bad Wolf Bay don't affect it
 
 **Found:** 2026-12-22, card review of LCC 10 (Altar of the Wretched // Wretched Bonemass).
@@ -394,33 +341,6 @@ the same time as it". It was not run during the review; the defect was confirmed
 
 ---
 
-## 323. Annul and other spells that target by a spell's card type ignore types granted to spells, so a creature spell that Encroaching Mycosynth makes an artifact can't be targeted
-
-**Found:** 2026-12-22, card review of MRD 29 (Annul).
-
-Annul (MRD 29) says "Counter target artifact or enchantment spell." Encroaching Mycosynth (ONE 47) makes permanent
-spells its controller controls artifacts in addition to their other types, and Biotransference (40K 30) does the same
-for creature spells. Such an effect applies at any given moment to whatever its text indicates (CR 611.3a), so an Auriok
-Bladewarden spell cast by a player who controls Encroaching Mycosynth is an artifact spell and a legal target for Annul.
-
-The engine rejects the target with "Target must be an artifact or enchantment spell." The StackEntryCardTypeInPredicate
-branch of TargetLegalityService.matchesSeenEntry, reached through matchesStackEntryPredicate, checks a spell with
-stackEntry.getCard()::hasType, which reads only the card's own types. The StackEntryTypeInPredicate branch of the same
-method calls GameQueryService.cardHasType and counts the granted type, which is why Halt Order can counter the same
-spell. PredicateEvaluationService.matchesSeenEntry has the same plain hasType check for StackEntryCardTypeInPredicate.
-Other cards that use this predicate to look for artifact spells, such as Artifact Blast, share the defect.
-
-The likely fix is to call gameQueryService.cardHasType with the entry's card, each type, the game data and the entry's
-controller in both branches when the entry is a spell. The existing handling of an ability's source permanent can stay,
-and a spell cast face down must keep being judged by its face-down characteristics with any granted types added. Entry
-189 mentions the same branch, but for the characteristics of Omen spells, not for granted types; entry 232 is the same
-kind of mistake in the discard code.
-
-The failing test is in AnnulTest: "Counters a creature spell that Encroaching Mycosynth makes an artifact". It was not
-run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 350. A creature with several instances of training triggers only once when it attacks
 
 **Found:** 2026-12-22, card review of VOW 185 (Apprentice Sharpshooter).
@@ -446,34 +366,6 @@ dethrone loop does.
 
 The failing test is ApprenticeSharpshooterTest, "Printed training and training granted by Warrior's Resolve trigger
 separately". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 354. April O'Neil, Hacktivist ignores card types granted to spells, so a creature spell that Encroaching Mycosynth makes an artifact counts as only one card type
-
-**Found:** 2026-12-22, card review of TMT 29 (April O'Neil, Hacktivist).
-
-April O'Neil, Hacktivist (TMT 29) says "At the beginning of your end step, draw a card for each card type among spells
-you've cast this turn." Encroaching Mycosynth (ONE 47) makes permanent spells its controller controls artifacts in
-addition to their other types, and such spells keep their prior card types (CR 205.1b). A Grizzly Bears spell cast by a
-player who controls both is therefore an artifact creature spell, and if it is the only spell they cast that turn, April
-should draw two cards.
-
-The engine draws only one. AmountEvaluationService.countCardTypesAmongSpellsCastThisTurn goes through
-GameData.getSpellsCastThisTurn and adds each card's getType() and getAdditionalTypes(), which are only the card's own
-types. The cast record already keeps whether the spell was an artifact spell, printed or by a static grant:
-SpellEvents.asCast fills SpellEvent.AsCast.artifact through GameQueryService.cardHasType, and
-GameData.wasArtifactSpellWhenCastThisTurn reads it. The amount never uses that record. Biotransference, which does the
-same for creature spells, is affected in the same way.
-
-The likely fix is to record the spell's full set of effective card types in SpellEvent.AsCast as it becomes cast and to
-have the amount join those sets, falling back to the card's own types when nothing was recorded. The types should not be
-recalculated as April's ability resolves, because the granting permanent may have left by then. Reading the existing
-artifact flag as well would fix the known artifact grants alone. The entries about Annul and about discarding an
-artifact card describe the same kind of mistake in the stack-target and discard code, which this fix would not touch.
-
-The failing test is in AprilONeilHacktivistTest: "A creature spell that Encroaching Mycosynth makes an artifact
-contributes both card types". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -529,123 +421,6 @@ check of the untap step.
 
 The failing test is in ArlinnThePacksHopeTest: "Arlinn transforms on phasing in if it became day while phased out". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 484. "The first artifact spell you cast each turn" abilities forget that an earlier spell was an artifact through a type grant, so Ashad, the Lone Cyberman gives casualty to a second artifact spell
-
-**Found:** 2026-12-22, card review of WHO 113 (Ashad, the Lone Cyberman).
-
-Ashad, the Lone Cyberman (WHO 113) gives casualty 2 to the first nonlegendary artifact spell its controller casts each
-turn. Encroaching Mycosynth (ONE 47) makes permanent spells its controller controls artifacts in addition to their other
-types, and Biotransference (40K 30) does the same for creature spells. A Grizzly Bears spell cast while its caster
-controls Ashad and Encroaching Mycosynth is therefore the first nonlegendary artifact spell of the turn, and a Mind
-Stone cast after it resolves must not have casualty.
-
-The engine still offers casualty for the Mind Stone. CastingCostService.spellCastingAbilityGrantValues goes through
-GameData.getSpellsCastThisTurn and matches each earlier card against the grant's filter with
-PredicateEvaluationService.matchesCardPredicate. Its CardTypePredicate case calls GameQueryService.cardHasType, which
-works out the granted types from where the card is now. Once the Bears are on the battlefield,
-SubjectResolutionService.namesCardOutsideTheBattlefield returns false for them, so they no longer count as an artifact
-spell. The reverse error follows from the same code: a creature card cast before the grant existed and since put into
-its owner's graveyard is seen as an artifact and uses up the first artifact spell.
-GameQueryService.hasSpellCastingAbilityGrant and getSpellCastingAbilityGrantValues contain the same check.
-
-The cast record already keeps whether a spell was an artifact spell as it was cast: SpellEvents.asCast fills
-SpellEvent.AsCast.artifact, and GameData.wasArtifactSpellWhenCastThisTurn reads it, as CastingPermissionService does for
-Ethersworn Canonist. The likely fix is to record the spell's effective characteristics as it becomes cast and to match
-earlier spells against those in all three methods, through one shared helper. The entry about April O'Neil, Hacktivist
-describes a related mistake in AmountEvaluationService.countCardTypesAmongSpellsCastThisTurn, but that is separate code
-which reads only printed types, so fixing it alone would not fix this.
-
-The failing test is in AshadTheLoneCybermanTest: "A creature spell that Encroaching Mycosynth made an artifact spell is
-the first artifact spell of the turn". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 493. Ashes of the Fallen doesn't give the chosen creature type to a graveyard card that is a creature card only because of an effect, such as Grist
-
-**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
-
-Ashes of the Fallen (SOK 152) says "Each creature card in your graveyard has the chosen creature type in addition to its
-other types." Grist, the Hunger Tide is a 1/1 Insect creature in addition to its other types as long as it isn't on the
-battlefield, and its rulings confirm that anything affecting a creature card in another zone can affect it. With Elf
-chosen, Grist in the graveyard is an Elf card, so Elvish Eulogist should count it.
-
-The engine doesn't give Grist the type. GameQueryService.computeGrantedGraveyardSubtypesForOwnedCreatureCard returns an
-empty list when card.hasType(CardType.CREATURE) is false, and
-GrantChosenSubtypeToOwnGraveyardCreatureCardsEffect.appliesTo makes the same check. Both read only the card's own type
-line. They miss the type from BecomeCreatureOutsideBattlefieldEffect, perpetual card types and graveyard card
-animations. The callers, cardHasSubtype and getCardSubtypes, already use GameQueryService.cardHasType, which counts all
-of those.
-
-The likely fix is to use cardHasType(card, CardType.CREATURE, gameData, ownerId) in
-computeGrantedGraveyardSubtypesForOwnedCreatureCard and to drop the printed type check from the effect's appliesTo,
-because the method has already made it. The entries about Aid the Fallen and craft describe the same kind of mistake in
-other code, and fixing those doesn't fix this one.
-
-The failing test is AshesOfTheFallenTest, "Grist in your graveyard is a creature card, so it has the chosen creature
-type". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 494. A Conspiracy that entered after Ashes of the Fallen doesn't replace the creature type Ashes gives to creature cards in the graveyard
-
-**Found:** 2026-12-22, card review of SOK 152 (Ashes of the Fallen).
-
-Ashes of the Fallen (SOK 152) adds the chosen creature type to creature cards in its controller's graveyard. Conspiracy
-makes creature cards its controller owns outside the battlefield the type chosen for it, which replaces their other
-creature types (CR 205.1a). Both are type-changing effects in layer 4 (CR 613.1d) and neither depends on the other (CR
-613.8a), so they apply in timestamp order (CR 613.7), and each has the timestamp of its permanent (CR 613.7a). If Ashes
-enters first with Elf chosen and Conspiracy enters later with Samurai chosen, creature cards in the graveyard are only
-Samurai.
-
-The engine makes them both Samurai and Elf. GameQueryService.getCardSubtypes removes the creature types when a
-Conspiracy is present and adds the result of computeGrantedSubtypesForOwnedCreatureCard, which does sort its sources by
-timestamp. It then adds everything from computeGrantedGraveyardSubtypesForOwnedCreatureCard without comparing
-timestamps. cardHasSubtype uses getCardSubtypes when such an override exists, so graveyard counts, targets and other
-card predicates see the extra type. The opposite order, with Conspiracy first, gives the right result.
-
-The likely fix is to include GraveyardSubtypeGrantingEffect sources in the timestamp-ordered loop of
-computeGrantedSubtypesForOwnedCreatureCard when the card is in its owner's graveyard, so that a later overriding grant
-removes the type. The separate method could then go, and GameViewProjectionFactory, which also calls it, would need the
-combined result.
-
-The failing test is AshesOfTheFallenTest, "A Conspiracy that entered later replaces the type given by Ashes of the
-Fallen". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 504. "Whenever you activate an ability of an artifact" doesn't trigger when the source was an artifact only because of an effect and was sacrificed to pay for the ability
-
-**Found:** 2026-12-22, card review of BRC 4 (Ashnod the Uncaring).
-
-Ashnod the Uncaring (BRC 4) says "Whenever you activate an ability of an artifact or creature that isn't a mana ability,
-if one or more permanents were sacrificed to activate it, you may copy that ability." The ability triggers once the
-costs are paid (CR 602.2b, 601.2i). If the source has been sacrificed for its own ability by then, its last known
-information is used (CR 608.2h, 113.7a). When Liquimetal Coating has made Seal of Fire an artifact and the Seal is then
-sacrificed for its own ability, that was an ability of an artifact, so Ashnod must trigger.
-
-The engine doesn't trigger it. ActivatedAbilityExecutionService pays the sacrifice first and then passes the departed
-permanent to SpellEvents.activated. SpellTriggers.activationTriggers judges the trigger's source filter with
-PredicateEvaluationService.matchesPermanentPredicate, which calls GameQueryService.isArtifact. That method reads the
-printed card types and the types granted by the static bonus. GameQueryService.assembleStaticBonusUnguarded does go
-through the departed permanent's ended effects in GameData.departedPermanentEffects, but for a card type grant it only
-replays the contribution the layer 4 pass recorded, and LayerSystemService records contributions only for permanents on
-the battlefield. The granted artifact type is therefore missing. A type granted by a static ability, such as Encroaching
-Mycosynth's, is lost in the same way. The creature half of the filter is less affected, because
-GameQueryService.isCreature has separate fallbacks for a departed permanent that was animated.
-
-Other activation triggers that filter on an artifact source, such as Kurkesh, Onakke Ancient's, use the same path. The
-activation already records whether its source was an artifact before the costs were paid (the artifactSource value of
-SpellEvents.Activation), but the source filter doesn't read it.
-
-The likely fix is to judge the source filter of a departed permanent by the card types it had just before the costs were
-paid. This could be done with the effective card that PermanentRemovalService stores as the last known card of the
-departure snapshot, or by evaluating the filter against characteristics captured before payment.
-
-The failing test is AshnodTheUncaringTest, "Sacrificing an enchantment that an effect made an artifact for its own
-ability triggers Ashnod". It was written from reading the code and had not been run when this was reported.
 
 ---
 
@@ -759,30 +534,6 @@ day". It was not run during the review; the defect was confirmed by reading the 
 
 ---
 
-## 560. Avatar of Woe's cost reduction doesn't count a graveyard card that is a creature card only because of an effect, such as Grist
-
-**Found:** 2026-12-23, card review of PCY 56 (Avatar of Woe).
-
-Avatar of Woe (PCY 56) costs {6} less to cast if there are ten or more creature cards total in all graveyards. Grist,
-the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as long as it isn't on the
-battlefield, and its 2021-06-18 ruling says that it is a creature card in a graveyard and contributes to a count of
-creature cards there. With nine other creature cards in graveyards and Grist as the tenth, Avatar of Woe must cost
-{B}{B}.
-
-The engine still charges {6}{B}{B}. The TotalCreatureCardsInGraveyardsAtLeast condition is evaluated by
-ConditionEvaluationService.totalCreatureCardsInGraveyards, which counts cards with card.hasType(CardType.CREATURE). That
-reads only the card's own type line and ignores BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard
-cards by other permanents and perpetual card types. This is the same kind of mistake as entries 156, 241 and 493, but in
-a different class and for a different mechanic, so fixing those doesn't fix this one.
-
-The likely fix is to go through the graveyards by owner in that method and use gameQueryService.cardHasType with the
-game data and the graveyard's owner, keeping the existing token check.
-
-The failing test is AvatarOfWoeTest, "Grist in a graveyard is a creature card and counts toward the ten creature cards".
-It was added without being run; the defect was confirmed by reading the code.
-
----
-
 ## 604. Backdraft adds up the damage of both spells when the same sorcery card was cast twice in one turn
 
 **Found:** 2026-12-23, card review of LEG 132 (Backdraft).
@@ -829,34 +580,6 @@ source and reading it in the amount.
 
 The failing test is BackdraftTest, "Counts the damage dealt by a copy of a sorcery card that the chosen player cast". It
 has not been run yet; the defect was confirmed by reading the code.
-
----
-
-## 607. Delirium doesn't count a card type that a graveyard card has only because of an effect, such as Grist being a creature card
-
-**Found:** 2026-12-23, card review of EMN 150 (Backwoods Survivalists).
-
-Backwoods Survivalists (EMN 150) gets +1/+1 and has trample as long as there are four or more card types among cards in
-your graveyard. Grist, the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as long as it
-isn't on the battlefield, and its 2021-06-18 rulings say that it is a creature card in the graveyard. With Grist, an
-instant and a sorcery in the graveyard there are four card types (planeswalker, creature, instant and sorcery), so
-Backwoods Survivalists must be 5/4 with trample.
-
-The engine leaves it a 4/3 without trample. The Delirium condition is evaluated by
-ConditionEvaluationService.isDeliriumMet, which collects only card.getType() and card.getAdditionalTypes(). Those are
-the types on the card's own type line, so the method ignores BecomeCreatureOutsideBattlefieldEffect, card types granted
-to graveyard cards by other permanents and perpetual card types. Every card that uses the Delirium condition is
-affected. The methods cardTypesAmongCardsInGraveyardAtLeast and permanentTypesInGraveyardAtLeast in the same class, and
-AmountEvaluationService.countCardTypesAmongCardsInGraveyard, collect the types the same way. This is the same kind of
-mistake as entries 156, 241, 493 and 560, but in different methods and for a different mechanic, so fixing those doesn't
-fix this one.
-
-The likely fix is a shared helper that collects the card types of a graveyard card by testing each CardType with
-gameQueryService.cardHasType, passing the game data and the graveyard's owner, and keeps the existing token check. All
-of these methods should use it.
-
-The failing test is BackwoodsSurvivalistsTest, "Grist in the graveyard counts as both a planeswalker and a creature card
-for delirium". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -917,33 +640,5 @@ condition and card.
 
 The failing test is BarrensteppeSiegeTest, "Mardu trigger still resolves if the Siege became a copy of another permanent
 after it triggered".
-
----
-
-## 663. The cost of exiling the top creature card of your graveyard skips a card that is a creature card only because of an effect, such as Grist
-
-**Found:** 2026-12-23, card review of WTH 61 (Barrow Ghoul).
-
-Barrow Ghoul (WTH 61) says "At the beginning of your upkeep, sacrifice this creature unless you exile the top creature
-card of your graveyard." Grist, the Hunger Tide (MH2 202) is a 1/1 Insect creature in addition to its other types as
-long as it isn't on the battlefield, and its 2021-06-18 rulings say that it is a creature card in the graveyard. With
-Grist put into the graveyard after Benalish Infantry, Grist is the top creature card and must be the one exiled.
-
-The engine exiles Benalish Infantry instead. When Grist is the only creature card in the graveyard, the engine judges
-the cost unpayable and sacrifices Barrow Ghoul without asking. ExileTopCardOfGraveyardCostHandler.top, which canPay,
-candidates, validate and pay all use, looks for the required type with card.hasType. That reads only the card's own type
-line and ignores BecomeCreatureOutsideBattlefieldEffect, card types granted to graveyard cards by other permanents and
-perpetual card types. Circling Vultures uses the same kind of cost and has the same upkeep ability. This is the same
-kind of mistake as entries 156, 241, 493, 560 and 607, but in a different class and for a different mechanic, so fixing
-those doesn't fix this one.
-
-The likely fix is to use GameQueryService.cardHasType in that method, with the game data and the payer as the
-graveyard's owner, or to pass a CardTypePredicate to GraveyardCardPaymentSupport.graveyardCards, which already evaluates
-it that way. GraveyardArrangementService.arrangeableCards makes the same printed type check when it decides which
-simultaneously arriving cards the owner may order, so it should be changed along with it. Otherwise the owner isn't
-offered the order of Grist and another creature card.
-
-The failing test is BarrowGhoulTest, "Grist on top of the graveyard is the top creature card and is the one exiled". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---

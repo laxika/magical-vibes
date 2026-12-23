@@ -384,7 +384,9 @@ stack entry use the rewritten ability throughout. `ActivatedAbility.asPrinted()`
 "loses this ability" are recorded against.
 (g) `GameQueryService`'s card readers (`cardHasType`, `cardHasSupertype`, `cardHasSubtype`/`getCardSubtypes`,
 `getEffectiveCardColors`, `computeGrantedSubtypesForOwnedCreatureCard`) read a grant with a `cards` reach through its
-source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour.
+source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour. Such a
+grant (layers 4 and 5) goes on while its source has lost its abilities (layer 6), but not while the source is face down
+or has become a basic land type (CR 305.7).
 (h) `GameQueryService.getActiveStaticEffects` returns the active statics already rewritten, and a reader of a card's raw
 static effects (`BlockLegalityService`, `AttackLegalityService`, `CombatHelper`, the casting services) passes them through `GameQueryService.asTextChanged`.
 Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gap**: a reader

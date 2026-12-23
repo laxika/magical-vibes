@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.event;
 
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -81,6 +82,7 @@ class CardRevealEventVisibilityTest {
                 new GameEventDispatcher(List.of(projection, batches::add)));
         gameLogService = mock(GameLogService.class);
         gameQueryService = mock(GameQueryService.class);
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
         reveals = new CardRevealService(
                 gameLogService, gameQueryService, coordinator);
     }

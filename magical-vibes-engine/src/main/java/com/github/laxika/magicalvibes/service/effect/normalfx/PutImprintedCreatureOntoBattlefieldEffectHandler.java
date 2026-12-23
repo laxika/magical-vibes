@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -27,6 +28,7 @@ public class PutImprintedCreatureOntoBattlefieldEffectHandler implements NormalE
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
     private final GraveyardReturnSupport graveyardReturnSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -55,7 +57,7 @@ public class PutImprintedCreatureOntoBattlefieldEffectHandler implements NormalE
                     : card);
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " turns the exiled card face up: ", imprintedCard, "."));
-            if (!imprintedCard.hasType(CardType.CREATURE)) {
+            if (!gameQueryService.cardHasType(imprintedCard, CardType.CREATURE, gameData)) {
                 gameLogService.append(gameData, GameLog.cardThen(imprintedCard,
                         " is not a creature card. It remains in exile."));
                 continue;

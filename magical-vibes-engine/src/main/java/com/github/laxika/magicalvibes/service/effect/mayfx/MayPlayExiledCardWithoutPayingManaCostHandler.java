@@ -53,7 +53,8 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
         if (accepted && ability.targetCardId() != null) {
             if (grantsHaste(ability)) {
                 var exiled = gameData.findExiledCard(ability.targetCardId());
-                if (exiled != null && exiled.card().hasType(com.github.laxika.magicalvibes.model.CardType.CREATURE)) {
+                if (exiled != null
+                        && gameQueryService.cardHasType(exiled.card(), com.github.laxika.magicalvibes.model.CardType.CREATURE, gameData)) {
                     gameData.spellsGrantedHasteOnEntry.add(ability.targetCardId());
                 }
             }

@@ -40,7 +40,7 @@ public class PerpetuallySetTargetCreatureCardTypeEffectHandler implements Normal
         }
 
         Card targetCard = gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        if (targetCard == null || !targetCard.hasType(CardType.CREATURE)) {
+        if (targetCard == null || !gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)) {
             return;
         }
 

@@ -160,7 +160,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
                 throw new IllegalStateException("Selected card is not a legal craft material");
             }
             materials.add(card);
-            subtypes.add(subtypesOf(card, cost));
+            subtypes.add(subtypesOf(gameData, card, cost));
         }
         if (!canAssignSubtypes(subtypes, cost.requiredSubtypes(), 0, new boolean[subtypes.size()])
                 || cost.requiresSharedCardType()
@@ -259,11 +259,9 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
             return false;
         }
         if (cost.requiredType() != null
-                && (cost.requiredType() == CardType.ARTIFACT
-                ? !gameQueryService.isArtifact(gameData, permanent)
-                : cost.requiredType() == CardType.CREATURE
+                && (cost.requiredType() == CardType.CREATURE
                 ? !gameQueryService.isCreature(gameData, permanent)
-                : !permanent.getCard().hasType(cost.requiredType()))) {
+                : !gameQueryService.hasEffectiveCardType(gameData, permanent, cost.requiredType()))) {
             return false;
         }
         if (cost.requiredSubtype() != null && !predicateEvaluationService.matchesPermanentPredicate(
@@ -289,14 +287,15 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         if (cost.nonlandOnly() && card.hasType(CardType.LAND)) {
             return false;
         }
-        if (cost.requiredType() != null && !card.hasType(cost.requiredType())) {
+        if (cost.requiredType() != null && !gameQueryService.cardHasType(card, cost.requiredType(), gameData)) {
             return false;
         }
         if (cost.requiredSubtype() != null && !predicateEvaluationService.matchesCardPredicate(
                 card, new CardSubtypePredicate(cost.requiredSubtype()), card.getId(), gameData)) {
             return false;
         }
-        if (!cost.requiredSubtypes().isEmpty() && cost.requiredSubtypes().stream().noneMatch(card.getSubtypes()::contains)) {
+        if (!cost.requiredSubtypes().isEmpty() && cost.requiredSubtypes().stream().noneMatch(
+                gameQueryService.getCardSubtypes(card, gameData, card.getOwnerId())::contains)) {
             return false;
         }
         if (cost.requiredCardPredicate() != null && !predicateEvaluationService.matchesCardPredicate(
@@ -315,7 +314,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         List<Set<CardSubtype>> candidateSubtypes = candidates.stream()
                 .map(card -> {
                     Permanent permanent = permanentOf(gameData, card.getId());
-                    return permanent == null ? subtypesOf(card, cost) : subtypesOf(gameData, permanent, cost);
+                    return permanent == null ? subtypesOf(gameData, card, cost) : subtypesOf(gameData, permanent, cost);
                 })
                 .toList();
         return canAssignSubtypes(candidateSubtypes, cost.requiredSubtypes(), 0,
@@ -339,13 +338,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
         if (permanent != null) {
             return gameQueryService.getEffectiveCardTypes(gameData, permanent);
         }
-        Set<CardType> types = new HashSet<>();
-        for (CardType type : CardType.values()) {
-            if (gameQueryService.cardHasType(card, type, gameData, playerId)) {
-                types.add(type);
-            }
-        }
-        return types;
+        return gameQueryService.getCardTypes(card, gameData, playerId);
     }
 
     private static Permanent permanentOf(GameData gameData, UUID cardId) {
@@ -363,9 +356,9 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
                 .collect(Collectors.toSet());
     }
 
-    private static Set<CardSubtype> subtypesOf(Card card, CraftMaterialCost cost) {
+    private Set<CardSubtype> subtypesOf(GameData gameData, Card card, CraftMaterialCost cost) {
         return cost.requiredSubtypes().stream()
-                .filter(card.getSubtypes()::contains)
+                .filter(gameQueryService.getCardSubtypes(card, gameData, card.getOwnerId())::contains)
                 .collect(Collectors.toSet());
     }
 

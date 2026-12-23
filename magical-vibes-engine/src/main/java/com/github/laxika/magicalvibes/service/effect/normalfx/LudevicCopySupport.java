@@ -41,7 +41,7 @@ public class LudevicCopySupport {
             for (ExiledCardEntry entry : gameData.exiledCards) {
                 if (entry.exiledWith(source.getId(), source.getCard())
                         && !entry.faceDown()
-                        && entry.card().hasType(CardType.CREATURE)) {
+                        && gameQueryService.cardHasType(entry.card(), CardType.CREATURE, gameData)) {
                     creatureCards.add(entry.card());
                 }
             }

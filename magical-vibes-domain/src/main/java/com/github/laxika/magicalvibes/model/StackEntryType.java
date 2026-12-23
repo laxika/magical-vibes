@@ -27,6 +27,20 @@ public enum StackEntryType {
     public static final Set<StackEntryType> SPELLS_AND_ABILITIES =
             Collections.unmodifiableSet(EnumSet.allOf(StackEntryType.class));
 
+    /** The card type that makes a spell one of this kind ("artifact spell"), or {@code null} for an ability. */
+    public CardType spellCardType() {
+        return switch (this) {
+            case CREATURE_SPELL -> CardType.CREATURE;
+            case ENCHANTMENT_SPELL -> CardType.ENCHANTMENT;
+            case SORCERY_SPELL -> CardType.SORCERY;
+            case INSTANT_SPELL -> CardType.INSTANT;
+            case ARTIFACT_SPELL -> CardType.ARTIFACT;
+            case PLANESWALKER_SPELL -> CardType.PLANESWALKER;
+            case BATTLE_SPELL -> CardType.BATTLE;
+            case TRIGGERED_ABILITY, ACTIVATED_ABILITY -> null;
+        };
+    }
+
     /** {@link #ABILITIES} and {@code spellTypes} ("target instant or sorcery spell, activated ability or ..."). */
     public static Set<StackEntryType> abilitiesAnd(StackEntryType... spellTypes) {
         EnumSet<StackEntryType> types = EnumSet.copyOf(ABILITIES);

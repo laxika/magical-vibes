@@ -43,7 +43,7 @@ public class ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffectHandler
                 ? entry.getTargetId() : entry.getTargetCardIds().getFirst();
         Card targetCard = targetCardId == null
                 ? null : gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-        if (targetCard == null || !targetCard.hasType(CardType.CREATURE)) {
+        if (targetCard == null || !gameQueryService.cardHasType(targetCard, CardType.CREATURE, gameData)) {
             gameLogService.append(gameData,
                     GameLog.text(entry.getDescription() + " fizzles (target is no longer a creature card in a graveyard)."));
             return;

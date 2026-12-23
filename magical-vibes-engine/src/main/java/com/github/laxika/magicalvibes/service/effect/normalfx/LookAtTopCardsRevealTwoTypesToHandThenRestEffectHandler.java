@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -53,6 +54,7 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
     private final PredicateEvaluationService predicateEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
     private final CardRevealService cardRevealService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -161,7 +163,7 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
             return predicateEvaluationService.matchesCardPredicate(
                     card, predicate, null, gameData, controllerId);
         }
-        return type != null && card.hasType(type);
+        return type != null && gameQueryService.cardHasType(card, type, gameData);
     }
 
     private void beginPick(GameData gameData, UUID controllerId, List<Card> eligible,

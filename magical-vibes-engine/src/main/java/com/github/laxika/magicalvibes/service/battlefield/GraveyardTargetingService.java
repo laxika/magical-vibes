@@ -209,7 +209,7 @@ public class GraveyardTargetingService {
             for (Card graveyardCard : graveyard) {
                 if (!gameQueryService.isLandCardTargetRestricted(gameData, graveyardCard, controllerId)
                         && (graveyardPredicate == null
-                        ? graveyardCard.hasType(CardType.CREATURE)
+                        ? gameQueryService.cardHasType(graveyardCard, CardType.CREATURE, gameData)
                         : predicateEvaluationService.matchesCardPredicate(graveyardCard, graveyardPredicate,
                         card.getId(), gameData, playerId))) {
                     pool.add(graveyardCard);

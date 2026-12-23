@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.rules.TapEvent.ProducedMana;
+import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.MotivateEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -161,6 +162,8 @@ class AbilityActivationServiceTest {
 
     @BeforeEach
     void setUp() {
+        PrintedCharacteristics.stubCardTypes(gameQueryService);
+        PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();

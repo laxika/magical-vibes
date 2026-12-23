@@ -57,7 +57,7 @@ public class KohExiledCreatureChoiceInteractionHandler
         // Rechecks the answer; the offered cards were read under the copy effect of the ability that asked.
         if (source == null || chosen == null
                 || !interaction.sourcePermanentId().equals(chosen.sourcePermanentId())
-                || chosen.faceDown() || !chosen.card().hasType(CardType.CREATURE)) {
+                || chosen.faceDown() || !gameQueryService.cardHasType(chosen.card(), CardType.CREATURE, gameData)) {
             throw new IllegalStateException("Chosen card is not available with Koh");
         }
 

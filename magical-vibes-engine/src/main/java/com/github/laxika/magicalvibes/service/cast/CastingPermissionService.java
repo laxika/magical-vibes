@@ -306,10 +306,9 @@ public class CastingPermissionService {
                             card, filter, sourceCardId, gameData, playerId)) {
                         continue;
                     }
-                    long matchingSpells = gameData.getSpellsCastThisTurn(playerId).stream()
-                            .filter(cast -> filter == null
-                                    || predicateEvaluationService.matchesCardPredicate(
-                                    cast, filter, sourceCardId, gameData, playerId))
+                    long matchingSpells = gameData.getCastsThisTurn(playerId).stream()
+                            .filter(cast -> predicateEvaluationService.matchesCast(
+                                    cast, filter, sourceCardId, gameData))
                             .count();
                     if (matchingSpells >= spellLimit.maxSpells()) return true;
                 }
@@ -530,8 +529,7 @@ public class CastingPermissionService {
 
     public boolean isSpellTypeRestricted(GameData gameData, UUID playerId, Card card) {
         Set<CardType> restricted = getRestrictedSpellTypes(gameData, playerId);
-        return restricted.contains(card.getType())
-                || card.getAdditionalTypes().stream().anyMatch(restricted::contains);
+        return restricted.stream().anyMatch(type -> gameQueryService.cardHasType(card, type, gameData, playerId));
     }
 
     private boolean hasActiveGlobalLandPlayRestriction(GameData gameData) {
@@ -589,7 +587,7 @@ public class CastingPermissionService {
      * controller; the two-argument overload retains the legacy global-only query semantics.
      */
     public boolean isNoncreatureSpellCastRestricted(GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.CREATURE)) return false;
+        if (gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) return false;
         int manaValue = gameData.manaValueOf(card);
         ManaCost ownManaCost = gameData.manaCostOf(card);
         boolean hasX = ownManaCost != null && ownManaCost.hasX();
@@ -715,9 +713,7 @@ public class CastingPermissionService {
     public boolean isAdditionalNonartifactSpellRestricted(GameData gameData, UUID playerId, Card card) {
         if (gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)) return false;
         if (!anyPlayerControlsEtherswornCanonist(gameData)) return false;
-        return gameData.getSpellsCastThisTurn(playerId).stream()
-                .anyMatch(cast -> !cast.hasType(CardType.ARTIFACT)
-                        && !gameData.wasArtifactSpellWhenCastThisTurn(cast.getId()));
+        return gameData.getCastsThisTurn(playerId).stream().anyMatch(cast -> !cast.wasOfType(CardType.ARTIFACT));
     }
 
     public boolean isSpellCastingRestrictedByMostRecentSpell(GameData gameData, Card card) {
@@ -986,8 +982,8 @@ public class CastingPermissionService {
      * Whether a resolved "can't cast noncreature spells" restriction on the player stops {@code card} (Calamity's Wake,
      * Hope of Ghirapur): not a set of card types, since an artifact creature spell is a creature spell.
      */
-    private static boolean isNoncreatureSpellRestrictedByResolvedEffect(GameData gameData, UUID playerId, Card card) {
-        return !card.hasType(CardType.CREATURE)
+    private boolean isNoncreatureSpellRestrictedByResolvedEffect(GameData gameData, UUID playerId, Card card) {
+        return !gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                 && gameData.isRestricted(playerId, PlayerRestriction.Kind.CAST_NONCREATURE_SPELLS);
     }
 
@@ -1437,9 +1433,9 @@ public class CastingPermissionService {
                             && ownerId.equals(playerId)
                             && predicateEvaluationService.matchesCardPredicate(
                             card, grant.predicate(), perm.getCard().getId(), gameData, playerId)
-                            && gameData.getSpellsCastThisTurn(playerId).stream().noneMatch(previousSpell ->
-                            predicateEvaluationService.matchesCardPredicate(
-                                    previousSpell, grant.predicate(), perm.getCard().getId(), gameData, playerId))) {
+                            && gameData.getCastsThisTurn(playerId).stream().noneMatch(previousCast ->
+                            predicateEvaluationService.matchesCast(
+                                    previousCast, grant.predicate(), perm.getCard().getId(), gameData))) {
                         return true;
                     }
                     if (resolved instanceof GrantFlashToCardTypeEffect grant
@@ -2093,7 +2089,7 @@ public class CastingPermissionService {
             if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
             for (CardEffect effect : perm.getCard().getStaticEffects()) {
                 if (effect instanceof CastPermanentSpellsFromGraveyardEffect
-                        && hasUnusedPermanentTypeSlot(card,
+                        && hasUnusedPermanentTypeSlot(gameData, card,
                         gameData.permanentTypesCastFromGraveyardThisTurn.getOrDefault(perm.getId(), Set.of()))) {
                     return Optional.of(perm.getId());
                 }
@@ -2489,19 +2485,10 @@ public class CastingPermissionService {
      * Returns true if the card has at least one non-land permanent type whose slot
      * has not been used this turn (for Muldrotha-style graveyard casting).
      */
-    public static boolean hasUnusedPermanentTypeSlot(Card card, Set<CardType> typesCastFromGraveyard) {
-        // Check primary type
-        CardType primary = card.getType();
-        if (primary.isPermanentType() && primary != CardType.LAND && !typesCastFromGraveyard.contains(primary)) {
-            return true;
-        }
-        // Check additional types
-        for (CardType t : card.getAdditionalTypes()) {
-            if (t.isPermanentType() && t != CardType.LAND && !typesCastFromGraveyard.contains(t)) {
-                return true;
-            }
-        }
-        return false;
+    private boolean hasUnusedPermanentTypeSlot(GameData gameData, Card card, Set<CardType> typesCastFromGraveyard) {
+        return gameQueryService.getCardTypes(card, gameData, null).stream()
+                .anyMatch(type -> type.isPermanentType() && type != CardType.LAND
+                        && !typesCastFromGraveyard.contains(type));
     }
 
     /**
@@ -2935,7 +2922,8 @@ public class CastingPermissionService {
      * when it is once each turn, and has a creature spell cast with it enter with the counters it gives.
      */
     public void markTopLibraryCastPermissionUsed(GameData gameData, Card card, TopLibraryCastPermission source) {
-        if (source != null && source.enterWithCounterCount() > 0 && card.hasType(CardType.CREATURE)) {
+        if (source != null && source.enterWithCounterCount() > 0
+                && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
             gameData.spellAdditionalEnterCounters.merge(card.getId(), source.enterWithCounterCount(), Integer::sum);
         }
         if (source != null && source.oncePerTurn()) {

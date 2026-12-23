@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.ArrayList;
@@ -11,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -147,12 +145,6 @@ public final class CastHistory {
         return cast == null ? null : cast.asCast().colors();
     }
 
-    /** Whether the card {@code cardId}'s latest cast was of an artifact spell, printed or granted. */
-    public static boolean castAsArtifact(TurnHistory history, UUID cardId) {
-        SpellEvent.Cast cast = latestCastOf(history, cardId);
-        return cast != null && (cast.asCast().artifact() || cast.spellCard().hasType(CardType.ARTIFACT));
-    }
-
     /** Whether mana a Treasure produced was spent on the card {@code cardId}'s latest cast. */
     public static boolean castUsingTreasureMana(TurnHistory history, UUID cardId) {
         SpellEvent.Cast cast = latestCastOf(history, cardId);
@@ -163,12 +155,6 @@ public final class CastHistory {
     public static boolean castWithConvokeGrant(TurnHistory history, UUID cardId) {
         SpellEvent.Cast cast = latestCastOf(history, cardId);
         return cast != null && cast.asCast().convokeGranted();
-    }
-
-    /** The ids of the kicked spells {@code playerId} cast (CR 702.33d). */
-    public static Set<UUID> kickedSpellIds(TurnHistory history, UUID playerId) {
-        return castsBy(history, playerId).filter(cast -> cast.asCast().kicked())
-                .map(cast -> cast.spellCard().getId()).collect(Collectors.toUnmodifiableSet());
     }
 
     /** The mana {@code playerId} spent to cast spells. */

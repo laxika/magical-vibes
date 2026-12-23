@@ -43,7 +43,8 @@ public class ChooseCreatureCardExiledWithSourceEffectHandler implements NormalEf
         List<ExiledCardEntry> eligible = gameData.getExiledWithEntries(source.getId(), entry.getCard()).stream()
                 .filter(exiled -> exiled.sourcePermanentId() != null
                         && exiled.sourcePermanentId().equals(source.getId()))
-                .filter(exiled -> !exiled.faceDown() && exiled.card().hasType(CardType.CREATURE))
+                .filter(exiled -> !exiled.faceDown()
+                        && gameQueryService.cardHasType(exiled.card(), CardType.CREATURE, gameData))
                 .toList();
         if (eligible.isEmpty()) return;
         LinkedScope scope = new LinkedScope(entry.getCard().getCopyScopeId(), entry.getGainLink());

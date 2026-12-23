@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -17,8 +19,11 @@ import java.util.UUID;
 /** Makes Rasaad's targeted exiled creature card a vanilla 1/1 perpetually. */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitiesEffectHandler
         implements NormalEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -39,7 +44,8 @@ public class PerpetuallySetTargetExiledCreatureBasePowerToughnessAndLoseAbilitie
 
         for (UUID targetId : targetIds) {
             ExiledCardEntry exiled = gameData.findExiledCard(targetId);
-            if (exiled == null || exiled.faceDown() || !exiled.card().hasType(CardType.CREATURE)) {
+            if (exiled == null || exiled.faceDown()
+                    || !gameQueryService.cardHasType(exiled.card(), CardType.CREATURE, gameData)) {
                 continue;
             }
             if (sourcePermanentId != null && !exiled.exiledWith(sourcePermanentId, entry.getCard())) {

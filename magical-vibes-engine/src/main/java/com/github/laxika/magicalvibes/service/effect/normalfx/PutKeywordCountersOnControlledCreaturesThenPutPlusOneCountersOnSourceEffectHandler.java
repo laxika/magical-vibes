@@ -123,11 +123,11 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
             CardEffect hexproofFromColor = TargetingRestrictionEffect.hexproofFromColors(
                     Set.of(counterType.hexproofFromColor()));
             return graveyard.stream()
-                    .filter(card -> card.hasType(CardType.CREATURE))
+                    .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                     .anyMatch(card -> card.getStaticEffects().contains(hexproofFromColor));
         }
         return graveyard.stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .anyMatch(card -> card.getKeywords().contains(counterType.grantedKeyword()));
     }
 

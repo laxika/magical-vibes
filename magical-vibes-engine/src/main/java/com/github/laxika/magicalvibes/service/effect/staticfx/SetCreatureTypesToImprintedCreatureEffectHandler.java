@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SetCreatureTypesToImprintedCreatureEffectHandler implements StaticEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -29,7 +32,7 @@ public class SetCreatureTypesToImprintedCreatureEffectHandler implements StaticE
         Card imprinted = context.gameData().getImprintedCard(context.sourceCard());
         if (imprinted == null
                 || context.gameData().findExiledCard(imprinted.getId()) == null
-                || !imprinted.hasType(CardType.CREATURE)) {
+                || !gameQueryService.cardHasType(imprinted, CardType.CREATURE, context.gameData())) {
             return;
         }
 

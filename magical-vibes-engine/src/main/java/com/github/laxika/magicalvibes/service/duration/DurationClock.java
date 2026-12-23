@@ -431,7 +431,8 @@ public class DurationClock {
         if (ends(effect, Duration.End.MATCHING_SPELL_CAST)) {
             return waitsForSpell(gameData, effect, cast.spellCard(), cast.castingPlayerId(), cast.castFaceDown());
         }
-        return ends(effect, Duration.End.CREATURE_SPELL_CAST) && cast.spellCard().hasType(CardType.CREATURE);
+        return ends(effect, Duration.End.CREATURE_SPELL_CAST)
+                && gameQueryService.cardHasType(cast.spellCard(), CardType.CREATURE, gameData);
     }
 
     /**

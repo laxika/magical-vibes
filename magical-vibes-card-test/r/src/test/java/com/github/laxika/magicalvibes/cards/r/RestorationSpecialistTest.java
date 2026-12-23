@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.c.Conviction;
 import com.github.laxika.magicalvibes.cards.c.CountlessGearsRenegade;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -232,5 +233,24 @@ class RestorationSpecialistTest extends BaseCardTest {
 
     private int specialistIndex(Permanent specialist) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(specialist);
+    }
+
+    @Test
+    @DisplayName("Encroaching Mycosynth lets an enchantment card be the artifact target beside another enchantment card")
+    @CardUsed(EncroachingMycosynth.class)
+    void enchantmentCardFillsTheArtifactTargetUnderMycosynth() {
+        Permanent specialist = addSpecialist();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        Card first = new Conviction();
+        Card second = new SpearOfHeliod();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbilityWithGraveyardTargets(
+                player1, specialistIndex(specialist), 0, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Conviction");
+        harness.assertInHand(player1, "Spear of Heliod");
     }
 }

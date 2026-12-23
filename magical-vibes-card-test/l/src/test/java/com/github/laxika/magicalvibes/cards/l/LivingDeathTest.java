@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.a.AjanisWelcome;
 import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.cards.c.CanopySpider;
@@ -210,5 +211,19 @@ class LivingDeathTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(zombie);
         harness.assertInGraveyard(player1, "Living Death");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Grist, a creature card in the graveyard, returns to the battlefield")
+    @CardUsed(GristTheHungerTide.class)
+    void returnsGrist() {
+        harness.setHand(player1, List.of(new LivingDeath()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.setGraveyard(player1, List.of(new GristTheHungerTide()));
+
+        harness.castAndResolveSorcery(player1, 0, (UUID) null);
+
+        harness.assertOnBattlefield(player1, "Grist, the Hunger Tide");
     }
 }

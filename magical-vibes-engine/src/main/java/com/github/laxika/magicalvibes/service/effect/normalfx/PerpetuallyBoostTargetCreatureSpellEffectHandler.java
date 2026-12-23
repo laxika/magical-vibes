@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -16,7 +18,10 @@ import java.util.UUID;
  * judged as effects see the spell: one cast face down is a creature spell (CR 708.2, 708.4).
  */
 @Component
+@RequiredArgsConstructor
 public class PerpetuallyBoostTargetCreatureSpellEffectHandler implements NormalEffectHandlerBean {
+
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -39,7 +44,8 @@ public class PerpetuallyBoostTargetCreatureSpellEffectHandler implements NormalE
                 .findFirst()
                 .orElse(null);
         StackEntry seen = CastingPermissionService.spellAsEffectsSeeIt(targetSpell);
-        if (seen == null || seen.getCard() == null || !seen.getCard().hasType(CardType.CREATURE)) {
+        if (seen == null || seen.getCard() == null || !gameQueryService.cardHasType(seen.getCard(), CardType.CREATURE,
+                gameData, seen.getControllerId())) {
             return;
         }
 

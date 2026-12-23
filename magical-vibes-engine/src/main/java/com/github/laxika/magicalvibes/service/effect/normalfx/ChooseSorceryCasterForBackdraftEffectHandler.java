@@ -24,8 +24,8 @@ public class ChooseSorceryCasterForBackdraftEffectHandler implements NormalEffec
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var eligible = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> gameData.getSpellsCastThisTurn(playerId).stream()
-                        .anyMatch(card -> card.hasType(CardType.SORCERY)))
+                .filter(playerId -> gameData.getCastsThisTurn(playerId).stream()
+                        .anyMatch(cast -> cast.wasOfType(CardType.SORCERY)))
                 .toList();
         if (eligible.isEmpty()) {
             return;

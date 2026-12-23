@@ -101,7 +101,7 @@ public class PerpetuallyBoostEquippedCreatureIfNameSharedEffectHandler implement
         }
 
         return gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
-                .filter(card -> card.hasType(CardType.CREATURE))
+                .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData))
                 .anyMatch(card -> CardNames.share(creatureNames, CardNames.of(card)));
     }
 }

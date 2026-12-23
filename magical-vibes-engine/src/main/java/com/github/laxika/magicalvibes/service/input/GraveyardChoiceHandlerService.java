@@ -590,7 +590,7 @@ public class GraveyardChoiceHandlerService {
 
                     // Conditional life gain (e.g. Graveyard Shovel: "If it's a creature card, you gain 2 life.")
                     if (gainLifeIfCreatureAmount > 0 && gainLifeIfCreaturePlayerId != null
-                            && card.hasType(CardType.CREATURE)) {
+                            && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)) {
                         lifeSupport.applyGainLife(gameData, gainLifeIfCreaturePlayerId, gainLifeIfCreatureAmount);
                     }
 
@@ -945,7 +945,8 @@ public class GraveyardChoiceHandlerService {
                 List<Card> selectedCards = cardIds.stream()
                         .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                         .toList();
-                if (selectedCards.stream().anyMatch(card -> card == null || !card.hasType(CardType.CREATURE))) {
+                if (selectedCards.stream().anyMatch(card -> card == null
+                        || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData))) {
                     throw new IllegalStateException("Chosen creature card is no longer in a graveyard");
                 }
 
@@ -970,7 +971,8 @@ public class GraveyardChoiceHandlerService {
                     .orElseThrow(() -> new IllegalStateException("Missing other creature card"));
             Card otherCard = gameQueryService.findCardInGraveyardById(gameData, otherCardId);
             if (copiedCard == null || otherCard == null
-                    || !copiedCard.hasType(CardType.CREATURE) || !otherCard.hasType(CardType.CREATURE)) {
+                    || !gameQueryService.cardHasType(copiedCard, CardType.CREATURE, gameData)
+                            || !gameQueryService.cardHasType(otherCard, CardType.CREATURE, gameData)) {
                 throw new IllegalStateException("Chosen creature card is no longer in a graveyard");
             }
 
@@ -1155,10 +1157,11 @@ public class GraveyardChoiceHandlerService {
                     .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                     .filter(java.util.Objects::nonNull)
                     .toList();
-            if (!canAssignDistinctCardTypes(selectedCards, List.copyOf(typeLimitedEffect.maxOnePerCardType()),
-                    new HashSet<>())) {
+            if (!gameQueryService.canAssignDistinctCardTypes(gameData, selectedCards,
+                    typeLimitedEffect.maxOnePerCardType())) {
                 CardType conflict = typeLimitedEffect.maxOnePerCardType().stream()
-                        .filter(type -> selectedCards.stream().filter(card -> card.hasType(type)).count() > 1)
+                        .filter(type -> selectedCards.stream()
+                                .filter(card -> gameQueryService.cardHasType(card, type, gameData)).count() > 1)
                         .findFirst().orElse(null);
                 throw new IllegalStateException(conflict == null
                         ? "Each selected card must fill a different card type"
@@ -1619,24 +1622,24 @@ public class GraveyardChoiceHandlerService {
 
         Map<CardType, Card> assignedCards = new java.util.EnumMap<>(CardType.class);
         for (Card card : selectedCards) {
-            if (!assignCardToTypeSlot(card, effect.cardTypeSlots(), assignedCards, new HashSet<>())) {
+            if (!assignCardToTypeSlot(gameData, card, effect.cardTypeSlots(), assignedCards, new HashSet<>())) {
                 throw new IllegalStateException("Selected cards must have different card types");
             }
         }
     }
 
-    private boolean assignCardToTypeSlot(Card card, Set<CardType> slots,
+    private boolean assignCardToTypeSlot(GameData gameData, Card card, Set<CardType> slots,
             Map<CardType, Card> assignedCards, Set<UUID> visitedCards) {
         if (!visitedCards.add(card.getId())) {
             return false;
         }
         for (CardType type : slots) {
-            if (!card.hasType(type)) {
+            if (!gameQueryService.cardHasType(card, type, gameData)) {
                 continue;
             }
             Card assignedCard = assignedCards.get(type);
             if (assignedCard == null
-                    || assignCardToTypeSlot(assignedCard, slots, assignedCards, visitedCards)) {
+                    || assignCardToTypeSlot(gameData, assignedCard, slots, assignedCards, visitedCards)) {
                 assignedCards.put(type, card);
                 return true;
             }
@@ -1791,24 +1794,6 @@ public class GraveyardChoiceHandlerService {
                     return true;
                 }
                 usedFilters[filterIndex] = false;
-            }
-        }
-        return false;
-    }
-
-    /** Whether each card can be matched to a different one of {@code types} that it has. */
-    public static boolean canAssignDistinctCardTypes(List<Card> cards, List<CardType> types, Set<CardType> used) {
-        if (cards.isEmpty()) {
-            return true;
-        }
-        Card card = cards.getFirst();
-        for (CardType type : types) {
-            if (!used.contains(type) && card.hasType(type)) {
-                used.add(type);
-                if (canAssignDistinctCardTypes(cards.subList(1, cards.size()), types, used)) {
-                    return true;
-                }
-                used.remove(type);
             }
         }
         return false;

@@ -1501,14 +1501,7 @@ public class SpellTriggers {
     }
 
     private boolean hasAtLeastTwoCardTypes(GameData gameData, Card card, UUID playerId) {
-        int cardTypeCount = 0;
-        for (CardType cardType : CardType.values()) {
-            if (gameQueryService.cardHasType(card, cardType, gameData, playerId)
-                    && ++cardTypeCount >= 2) {
-                return true;
-            }
-        }
-        return false;
+        return gameQueryService.getCardTypes(card, gameData, playerId).size() >= 2;
     }
 
     private boolean isNthMatchingSpell(GameData gameData, SpellFilter filter, UUID playerId) {
@@ -1530,26 +1523,23 @@ public class SpellTriggers {
         List<UUID> players = filter.everyPlayersSpells() ? List.copyOf(gameData.playerIds) : List.of(playerId);
         long matchingSpells = 0;
         for (UUID player : players) {
-            List<Card> spells = filter.castFrom() == null ? gameData.getSpellsCastThisTurn(player)
-                    : gameData.getSpellsCastThisTurn(player, filter.castFrom());
-            matchingSpells += matchingCasts(gameData, filter, player, spells);
+            matchingSpells += matchingCasts(gameData, filter, filter.castFrom() == null
+                    ? gameData.getCastsThisTurn(player) : gameData.getCastsThisTurn(player, filter.castFrom()));
             // A card cast twice in a turn (from the hand, then with flashback) is two casts: the excluded zone's
             // casts are taken away one by one, not every cast of the card.
             if (filter.notCastFrom() != null) {
-                matchingSpells -= matchingCasts(gameData, filter, player,
-                        gameData.getSpellsCastThisTurn(player, filter.notCastFrom()));
+                matchingSpells -= matchingCasts(gameData, filter,
+                        gameData.getCastsThisTurn(player, filter.notCastFrom()));
             }
         }
         return matchingSpells;
     }
 
-    /** How many of {@code spells}, {@code player}'s casts this turn, match the trigger's spell filter. */
-    private long matchingCasts(GameData gameData, SpellFilter filter, UUID player, List<Card> spells) {
-        return spells.stream()
-                .filter(spell -> !filter.paidWithTreasureMana()
-                        || gameData.wasSpellCastUsingTreasureManaThisTurn(spell.getId()))
-                .filter(spell -> predicateEvaluationService.matchesCardPredicate(
-                        spell, filter.spell(), null, gameData, player))
+    /** How many of {@code casts}, one player's this turn, match the trigger's spell filter as they became cast. */
+    private long matchingCasts(GameData gameData, SpellFilter filter, List<SpellEvent.Cast> casts) {
+        return casts.stream()
+                .filter(cast -> !filter.paidWithTreasureMana() || cast.asCast().treasureManaSpent())
+                .filter(cast -> predicateEvaluationService.matchesCast(cast, filter.spell(), null, gameData))
                 .count();
     }
 

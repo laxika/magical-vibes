@@ -46,7 +46,7 @@ public class TrackCastSpellCardTypesEffectHandler implements NormalEffectHandler
         spell = CastingPermissionService.spellAsEffectsSeeIt(spell);
         boolean markedNewType = false;
         for (var type : tracker.trackedTypes()) {
-            if (spell.getCard().hasType(type)) {
+            if (gameQueryService.cardHasType(spell.getCard(), type, gameData)) {
                 markedNewType |= source.getTrackedSpellCardTypes().add(type);
             }
         }

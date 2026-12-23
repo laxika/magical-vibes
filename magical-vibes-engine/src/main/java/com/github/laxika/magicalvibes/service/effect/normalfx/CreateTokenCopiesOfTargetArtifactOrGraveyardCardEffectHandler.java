@@ -39,7 +39,7 @@ public class CreateTokenCopiesOfTargetArtifactOrGraveyardCardEffectHandler imple
                     ? entry.getTargetId() : entry.getTargetCardIds().getFirst();
             targetCard = targetCardId == null
                     ? null : gameQueryService.findCardInGraveyardById(gameData, targetCardId);
-            if (targetCard == null || !targetCard.hasType(CardType.ARTIFACT)) {
+            if (targetCard == null || !gameQueryService.cardHasType(targetCard, CardType.ARTIFACT, gameData)) {
                 return;
             }
         } else {

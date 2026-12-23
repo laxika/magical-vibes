@@ -185,9 +185,8 @@ public class ChooseCardsFromTargetHandEffectHandler implements NormalEffectHandl
                                          ChooseCardsFromTargetHandEffect effect, Card card,
                                          UUID sourceCardId, UUID targetPlayerId) {
         boolean typeMatches = effect.includedTypes().isEmpty()
-                ? effect.excludedTypes().stream().noneMatch(card::hasType)
-                : effect.includedTypes().contains(card.getType())
-                || card.getAdditionalTypes().stream().anyMatch(effect.includedTypes()::contains);
+                ? effect.excludedTypes().stream().noneMatch(type -> gameQueryService.cardHasType(card, type, gameData))
+                : effect.includedTypes().stream().anyMatch(type -> gameQueryService.cardHasType(card, type, gameData));
         return typeMatches && (effect.filter() == null || predicateEvaluationService.matchesCardPredicate(
                 card, effect.filter(), sourceCardId, gameData, targetPlayerId, null, null, entry.getXValue()));
     }

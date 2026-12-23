@@ -934,7 +934,8 @@ public class AdditionalSpellCostService {
             case ExileCardsFromGraveyardCost cost -> new CastCostAlternative(
                     CastCostAlternative.Kind.EXILE_FROM_GRAVEYARD, label, payable, List.of(), List.of(),
                     graveyardIndices(graveyard, candidate ->
-                            (cost.requiredType() == null || candidate.hasType(cost.requiredType()))
+                            (cost.requiredType() == null
+                                    || gameQueryService.cardHasType(candidate, cost.requiredType(), gameData))
                                     && (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
                                     candidate, cost.predicate(), null, gameData))),
                     cost.count(), null, key);
@@ -1136,7 +1137,7 @@ public class AdditionalSpellCostService {
                         .anyMatch(permanent -> isChoosableCreature(gameData, permanent));
                 boolean hasCreatureCard = hand.stream()
                         .filter(candidate -> !candidate.getId().equals(card.getId()))
-                        .anyMatch(candidate -> candidate.hasType(CardType.CREATURE));
+                        .anyMatch(candidate -> gameQueryService.cardHasType(candidate, CardType.CREATURE, gameData));
                 if (!hasCreature && !hasCreatureCard) return false;
             }
             case DiscardRandomCardCost cost -> {
@@ -1212,7 +1213,7 @@ public class AdditionalSpellCostService {
                 boolean hasWarpedCreatureCard = gameData.exiledCards.stream()
                         .filter(entry -> playerId.equals(entry.ownerId()) && !entry.faceDown())
                         .map(ExiledCardEntry::card)
-                        .anyMatch(exiledCard -> exiledCard.hasType(CardType.CREATURE)
+                        .anyMatch(exiledCard -> gameQueryService.cardHasType(exiledCard, CardType.CREATURE, gameData)
                                 && gameData.isWarpedExileStay(exiledCard.getId()));
                 if (!hasCreature && !hasWarpedCreatureCard) return false;
             }
@@ -1553,7 +1554,7 @@ public class AdditionalSpellCostService {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(chosenObjectId);
         if (exiledEntry == null || !player.getId().equals(exiledEntry.ownerId())
                 || exiledEntry.faceDown()
-                || !exiledEntry.card().hasType(CardType.CREATURE)
+                || !gameQueryService.cardHasType(exiledEntry.card(), CardType.CREATURE, gameData)
                 || !gameData.isWarpedExileStay(exiledEntry.card().getId())) {
             throw new IllegalStateException("Must choose a warped creature card you own in exile to cast "
                     + card.getName());
@@ -1713,7 +1714,7 @@ public class AdditionalSpellCostService {
             }
             Card beheldCard = hand.get(effectiveIndex);
             if (beheldCard.getId().equals(card.getId())
-                    || !beheldCard.hasType(CardType.CREATURE)
+                    || !gameQueryService.cardHasType(beheldCard, CardType.CREATURE, gameData)
                     || !predicateEvaluationService.matchesCardPredicate(
                     beheldCard, new CardSubtypePredicate(chosenSubtype), beheldCard.getId(), gameData)) {
                 throw new IllegalStateException("Beheld cards must be creatures of the chosen type");
@@ -2381,7 +2382,8 @@ public class AdditionalSpellCostService {
                         new PermanentHasSubtypePredicate(subtype)))
                 .map(Permanent::getId).toList());
         gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> !card.getId().equals(castCardId) && card.hasType(CardType.CREATURE)
+                .filter(card -> !card.getId().equals(castCardId)
+                        && gameQueryService.cardHasType(card, CardType.CREATURE, gameData)
                         && predicateEvaluationService.matchesCardPredicate(card, new CardSubtypePredicate(subtype),
                         card.getId(), gameData))
                 .map(Card::getId).forEach(candidates::add);
@@ -2398,7 +2400,7 @@ public class AdditionalSpellCostService {
         return switch (cost) {
             case ChooseCreatureOrWarpedCardCost ignored -> gameData.exiledCards.stream()
                     .filter(entry -> playerId.equals(entry.ownerId()) && !entry.faceDown()
-                            && entry.card().hasType(CardType.CREATURE)
+                            && gameQueryService.cardHasType(entry.card(), CardType.CREATURE, gameData)
                             && gameData.isWarpedExileStay(entry.card().getId()))
                     .map(entry -> entry.card().getId()).toList();
             case PutOpponentOwnedExiledCardIntoGraveyardCost exile -> costHandlers().handlerFor(exile)
@@ -2433,7 +2435,7 @@ public class AdditionalSpellCostService {
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
                             new CardSubtypePredicate(behold.subtype()), card.getId(), gameData)).toList();
             case ChooseCreatureOrRevealCreatureCardCost ignored -> hand.stream().filter(notCast)
-                    .filter(card -> card.hasType(CardType.CREATURE)).toList();
+                    .filter(card -> gameQueryService.cardHasType(card, CardType.CREATURE, gameData)).toList();
             case RevealCardFromHandCost reveal -> handMatching(gameData, hand, notCast, reveal.predicate());
             default -> List.of();
         };
@@ -2872,7 +2874,8 @@ public class AdditionalSpellCostService {
             throw new IllegalStateException("Must reveal a creature card to cast " + card.getName());
         }
         Card toReveal = hand.get(effectiveIndex);
-        if (toReveal.getId().equals(card.getId()) || !toReveal.hasType(CardType.CREATURE)) {
+        if (toReveal.getId().equals(card.getId())
+                || !gameQueryService.cardHasType(toReveal, CardType.CREATURE, gameData)) {
             throw new IllegalStateException("Revealed card must be a creature to cast " + card.getName());
         }
         return new CreatureOrRevealedCardChoice(null, toReveal);

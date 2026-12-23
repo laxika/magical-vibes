@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.Collections;
@@ -52,6 +53,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
     private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
     private final CardRevealService cardRevealService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -82,7 +84,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         int choice = 0;
         if (state.chooseCardAnswer != null) {
             picked.addAll(state.chooseCardPicked);
-            if (tooFewCardTypes(choose, candidates, state.chooseCardAnswer)
+            if (tooFewCardTypes(gameData, choose, candidates, state.chooseCardAnswer)
                     || repeatsAName(choose, candidates, state.chooseCardAnswer)) {
                 // An answer short of the card types among them the choice needs, or naming a card name twice where
                 // the names have to differ, is no choice: it is asked again.
@@ -121,7 +123,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             int most = Math.min(wanted, available);
-            if (most <= 0 || tooFewCardTypes(choose, offered, offered.stream()
+            if (most <= 0 || tooFewCardTypes(gameData, choose, offered, offered.stream()
                     .map(located -> located.card().getId()).toList())) {
                 // Not even all the cards offered have the card types among them the choice needs: none is chosen.
                 continue;
@@ -166,14 +168,14 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
      * Whether a nonempty answer {@code chosenIds} has fewer card types among its cards than
      * {@link ChooseCardEffect#minCardTypes} ("with four or more card types among them").
      */
-    private static boolean tooFewCardTypes(ChooseCardEffect choose, List<LocatedCard> candidates,
-                                           List<UUID> chosenIds) {
+    private boolean tooFewCardTypes(GameData gameData, ChooseCardEffect choose, List<LocatedCard> candidates,
+                                    List<UUID> chosenIds) {
         if (choose.minCardTypes() == 0 || chosenIds.isEmpty()) {
             return false;
         }
         List<Card> chosen = candidates.stream().map(LocatedCard::card)
                 .filter(card -> chosenIds.contains(card.getId())).toList();
-        return AmountEvaluationService.countCardTypesAmongCards(chosen) < choose.minCardTypes();
+        return gameQueryService.cardTypesAmong(chosen, gameData, null).size() < choose.minCardTypes();
     }
 
     /**

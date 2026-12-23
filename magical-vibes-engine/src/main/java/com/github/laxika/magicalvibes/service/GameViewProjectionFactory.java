@@ -696,12 +696,10 @@ public class GameViewProjectionFactory {
         boolean graveyardAbilitiesLost = gameQueryService.graveyardCardsHaveLostAllAbilities(data);
         for (UUID pid : data.seatingOrder()) {
             List<Card> gy = data.playerGraveyards.get(pid);
-            List<CardSubtype> granted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(data, pid);
             graveyards.add(gy != null
                     ? gy.stream().map(c -> {
-                        List<CardSubtype> cardGranted = new ArrayList<>(granted);
-                        cardGranted.addAll(gameQueryService.computeGrantedGraveyardSubtypesForOwnedCreatureCard(
-                                data, pid, c));
+                        List<CardSubtype> cardGranted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
+                                data, pid, c);
                         var filteredPermission = viewerId != null && viewerId.equals(pid)
                                 ? castingPermissionService.findFilteredGraveyardPermission(data, pid, c)
                                 : Optional.<CastingPermissionService.FilteredGraveyardPermission>empty();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -33,6 +34,7 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -61,7 +63,7 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
         Card topCard = deck.getFirst();
         if (accepted) {
             putTopCardOntoBattlefield(gameData, player, topCard);
-        } else if (topCard.hasType(CardType.CREATURE)) {
+        } else if (gameQueryService.cardHasType(topCard, CardType.CREATURE, gameData)) {
             queueCreatureHandChoice(gameData, ability, topCard);
         } else {
             queueGraveyardChoice(gameData, ability, topCard);

@@ -42,10 +42,7 @@ public class CreateTokensForDistinctDiscardedCardTypesEffectHandler
             if (card == null) {
                 continue;
             }
-            if (card.getType() != null) {
-                cardTypes.add(card.getType());
-            }
-            cardTypes.addAll(card.getAdditionalTypes());
+            cardTypes.addAll(gameQueryService.getCardTypes(card, gameData, null));
         }
 
         if (!cardTypes.isEmpty()) {

@@ -118,19 +118,21 @@ class CastHistoryTest {
     @DisplayName("What a spell was as it became cast is read from its latest cast, not from its card")
     void asCastIsReadFromTheLatestCast() {
         Card spell = new Card();
-        SpellEvent.AsCast first = new SpellEvent.AsCast(Set.of(CardColor.RED), 2, 2, true, false, false, 2, true,
+        SpellEvent.AsCast first = new SpellEvent.AsCast(Set.of(CardColor.RED),
+                2, 2, Set.of(CardType.ARTIFACT), Set.of(), false, false, 2, true,
                 false, false);
-        SpellEvent.AsCast again = new SpellEvent.AsCast(Set.of(CardColor.BLUE), 5, 5, false, false, false, 5, false,
+        SpellEvent.AsCast again = new SpellEvent.AsCast(Set.of(CardColor.BLUE),
+                5, 5, Set.of(CardType.CREATURE), Set.of(), false, false, 5, false,
                 true, false);
         TurnHistory once = TurnHistory.EMPTY.append(cast(spell, alice, first), alice);
         TurnHistory twice = once.append(cast(spell, alice, again), alice);
 
         assertThat(CastHistory.colorsWhenCast(once, spell.getId())).containsExactly(CardColor.RED);
-        assertThat(CastHistory.castAsArtifact(once, spell.getId())).isTrue();
+        assertThat(CastHistory.latestCastOf(once, spell.getId()).wasOfType(CardType.ARTIFACT)).isTrue();
         assertThat(CastHistory.castUsingTreasureMana(once, spell.getId())).isTrue();
         assertThat(CastHistory.castWithConvokeGrant(once, spell.getId())).isFalse();
         assertThat(CastHistory.colorsWhenCast(twice, spell.getId())).containsExactly(CardColor.BLUE);
-        assertThat(CastHistory.castAsArtifact(twice, spell.getId())).isFalse();
+        assertThat(CastHistory.latestCastOf(twice, spell.getId()).wasOfType(CardType.ARTIFACT)).isFalse();
         assertThat(CastHistory.castUsingTreasureMana(twice, spell.getId())).isFalse();
         assertThat(CastHistory.castWithConvokeGrant(twice, spell.getId())).isTrue();
         assertThat(CastHistory.latestCastOf(twice, UUID.randomUUID())).isNull();
@@ -148,27 +150,25 @@ class CastHistoryTest {
                 .append(new SpellEvent.Cast(artifact, alice, Zone.HAND, null), alice)
                 .append(new SpellEvent.Cast(sorcery, alice, Zone.HAND, null), alice);
 
-        assertThat(CastHistory.castAsArtifact(history, artifact.getId())).isTrue();
-        assertThat(CastHistory.castAsArtifact(history, sorcery.getId())).isFalse();
+        assertThat(CastHistory.latestCastOf(history, artifact.getId()).wasOfType(CardType.ARTIFACT)).isTrue();
+        assertThat(CastHistory.latestCastOf(history, sorcery.getId()).wasOfType(CardType.ARTIFACT)).isFalse();
         assertThat(CastHistory.colorsWhenCast(history, sorcery.getId())).isNull();
     }
 
     @Test
-    @DisplayName("Kicked spells, mana spent, creature targets and warp are read per caster from the casts")
+    @DisplayName("Mana spent, creature targets and warp are read per caster from the casts")
     void castFactsByCaster() {
         Card kicked = new Card();
         Card plain = new Card();
         Card bobs = new Card();
         TurnHistory history = TurnHistory.EMPTY
-                .append(cast(kicked, alice, new SpellEvent.AsCast(Set.of(), 3, 3, false, true, false, 4, false, false,
+                .append(cast(kicked, alice, new SpellEvent.AsCast(Set.of(), 3, 3, null, null, true, false, 4, false, false,
                         false)), alice)
-                .append(cast(plain, alice, new SpellEvent.AsCast(Set.of(), 1, 1, false, false, false, 1, false, false,
+                .append(cast(plain, alice, new SpellEvent.AsCast(Set.of(), 1, 1, null, null, false, false, 1, false, false,
                         false)), alice)
-                .append(cast(bobs, bob, new SpellEvent.AsCast(Set.of(), 2, 2, false, false, true, 2, false, false,
+                .append(cast(bobs, bob, new SpellEvent.AsCast(Set.of(), 2, 2, null, null, false, true, 2, false, false,
                         true)), bob);
 
-        assertThat(CastHistory.kickedSpellIds(history, alice)).containsExactly(kicked.getId());
-        assertThat(CastHistory.kickedSpellIds(history, bob)).isEmpty();
         assertThat(CastHistory.manaSpentToCast(history, alice)).isEqualTo(5);
         assertThat(CastHistory.manaSpentToCast(history, bob)).isEqualTo(2);
         assertThat(CastHistory.castTargetingCreature(history, alice)).isFalse();
