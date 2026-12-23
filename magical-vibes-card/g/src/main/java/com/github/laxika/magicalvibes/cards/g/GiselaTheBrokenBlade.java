@@ -42,7 +42,7 @@ public class GiselaTheBrokenBlade extends Card {
                                         new PermanentNamedPredicate(BRUNA_NAME),
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))))),
-                new MeldWithNamedCreatureEffect(BRUNA_NAME));
+                new MeldWithNamedCreatureEffect("Gisela, the Broken Blade", BRUNA_NAME));
     }
 
     @Override

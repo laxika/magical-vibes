@@ -45,7 +45,7 @@ public class MishraClaimedByGix extends Card {
                                 new PermanentIsCreaturePredicate(),
                                 new PermanentIsAttackingPredicate(),
                                 new PermanentOwnedBySourceControllerPredicate()))))),
-                new MeldWithNamedCreatureEffect(PARTNER_NAME, new PermanentAllOfPredicate(List.of(
+                new MeldWithNamedCreatureEffect("Mishra, Claimed by Gix", PARTNER_NAME, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsAttackingPredicate())), true)));
     }

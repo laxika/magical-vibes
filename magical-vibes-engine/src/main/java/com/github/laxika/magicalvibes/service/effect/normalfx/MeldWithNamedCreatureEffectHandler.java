@@ -130,11 +130,12 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
     private void meld(GameData gameData, Permanent source, Permanent partner, UUID controllerId,
                       MeldWithNamedCreatureEffect e) {
         // CR 701.42b/701.42c: tokens, and permanents that are only copies of a meld card (their
-        // card is not the named partner), can't be melded. The exile still happens, a token ceases
-        // to exist in exile, and the card that is not a token stays exiled.
+        // own card is not that card of the meld pair), can't be melded. The exile still happens, a
+        // token ceases to exist in exile, and the card that is not a token stays exiled.
         Card meldResultTemplate = source.getOriginalCard().getBackFaceCard();
         if (source.getCard().isToken() || partner.getCard().isToken()
                 || meldResultTemplate == null
+                || !e.meldCardName().equals(source.getOriginalCard().getName())
                 || !e.partnerName().equals(partner.getOriginalCard().getName())) {
             permanentRemovalService.removePermanentToExile(gameData, source);
             permanentRemovalService.removePermanentToExile(gameData, partner);

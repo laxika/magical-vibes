@@ -49,7 +49,7 @@ public class UrzaLordProtector extends Card {
                                         new PermanentIsArtifactPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))
                         )),
-                        new MeldWithNamedCreatureEffect(PARTNER_NAME, new PermanentIsArtifactPredicate()))),
+                        new MeldWithNamedCreatureEffect("Urza, Lord Protector", PARTNER_NAME, new PermanentIsArtifactPredicate()))),
                 "{7}: If you both own and control Urza, Lord Protector and an artifact named The Mightstone "
                         + "and Weakstone, exile them, then meld them into Urza, Planeswalker. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED

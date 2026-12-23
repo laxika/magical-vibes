@@ -49,7 +49,7 @@ public class TitaniaVoiceOfGaea extends Card {
                                         new PermanentNamedPredicate(ARGOTH_NAME),
                                         new PermanentIsLandPredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))))),
-                new MeldWithNamedCreatureEffect(ARGOTH_NAME, new PermanentIsLandPredicate()));
+                new MeldWithNamedCreatureEffect("Titania, Voice of Gaea", ARGOTH_NAME, new PermanentIsLandPredicate()));
     }
 
     @Override

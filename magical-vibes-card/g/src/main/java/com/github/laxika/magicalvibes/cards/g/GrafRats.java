@@ -39,7 +39,7 @@ public class GrafRats extends Card {
                                         new PermanentNamedPredicate(PARTNER_NAME),
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))))),
-                new MeldWithNamedCreatureEffect(PARTNER_NAME));
+                new MeldWithNamedCreatureEffect("Graf Rats", PARTNER_NAME));
     }
 
     @Override

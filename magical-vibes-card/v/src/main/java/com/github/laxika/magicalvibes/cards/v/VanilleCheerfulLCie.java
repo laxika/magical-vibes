@@ -54,7 +54,7 @@ public class VanilleCheerfulLCie extends Card {
                                         new PermanentNamedPredicate(PARTNER_NAME),
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentOwnedBySourceControllerPredicate())))))),
-                UnlessPaysEffect.youMayPay("{3}{B}{G}", new MeldWithNamedCreatureEffect(PARTNER_NAME))
+                UnlessPaysEffect.youMayPay("{3}{B}{G}", new MeldWithNamedCreatureEffect("Vanille, Cheerful l'Cie", PARTNER_NAME))
                         .withPrompt("Pay {3}{B}{G} to meld Vanille and Fang?"));
     }
 

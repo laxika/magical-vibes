@@ -52,7 +52,7 @@ public class HanweirBattlements extends Card {
                                         new PermanentNamedPredicate(PARTNER_NAME),
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentOwnedBySourceControllerPredicate()))))),
-                        new MeldWithNamedCreatureEffect(PARTNER_NAME))),
+                        new MeldWithNamedCreatureEffect("Hanweir Battlements", PARTNER_NAME))),
                 "{3}{R}{R}, {T}: If you both own and control this land and a creature named Hanweir Garrison, "
                         + "exile them, then meld them into Hanweir, the Writhing Township."));
     }
