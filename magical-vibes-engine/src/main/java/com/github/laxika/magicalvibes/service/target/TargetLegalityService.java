@@ -5275,7 +5275,7 @@ public class TargetLegalityService {
 
     /**
      * The card whose characteristics the spell has on the stack. A spell cast as its Adventure or Omen
-     * face has only that face's characteristics (CR 720.3b for an Omen, CR 715.4 for an Adventure), so colors and subtypes for
+     * face has only that face's characteristics (CR 721.3b for an Omen, CR 716.3b for an Adventure), so colors and subtypes for
      * protection and hexproof checks come from the back face rather than the physical front card.
      */
     private Card castFaceCard(StackEntry entry) {

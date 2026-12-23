@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -337,7 +336,7 @@ public class CastAnnouncer {
      */
     public static Card transformedCharacteristics(Card card) {
         Card backFace = card.getBackFaceCard();
-        return backFace != null && !card.isModalDoubleFaced() && card.getCastingOption(AdventureCast.class).isEmpty()
+        return backFace != null && !card.isModalDoubleFaced() && !card.hasInsetSpell()
                 ? card.createRuntimeCopyWithFace(backFace) : null;
     }
 

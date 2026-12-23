@@ -51,7 +51,7 @@ public final class HandCastCardCharacteristicsService {
         }
         Card namedCopyFace = namedCopyFace(gameData, playerId, gameQueryService);
         Card castAs = namedCopyFace == null ? card : namedCopyFace;
-        return castAs.getCastingOption(AdventureCast.class).isPresent() ? granted : null;
+        return castAs.hasInsetSpell() ? granted : null;
     }
 
     private static Card effectiveCard(GameData gameData, UUID playerId, Card card,
@@ -65,7 +65,7 @@ public final class HandCastCardCharacteristicsService {
 
         Card effective = namedCopyFace == null ? card : card.createRuntimeCopyWithFace(namedCopyFace);
         if (grantsAdventure && (preferGrantedAdventure
-                || effective.getCastingOption(AdventureCast.class).isEmpty())) {
+                || !effective.hasInsetSpell())) {
             Card copy = effective.createRuntimeCopy();
             copy.setBackFaceCard(fetchHerbsFace());
             if (copy.getCastingOption(AdventureCast.class).isEmpty()) {

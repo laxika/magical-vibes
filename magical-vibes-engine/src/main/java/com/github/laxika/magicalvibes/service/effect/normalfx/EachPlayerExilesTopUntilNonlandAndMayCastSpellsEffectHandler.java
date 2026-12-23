@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -62,7 +61,7 @@ public class EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler
                 boolean offered = !exileEffect.opponentChoosesCard()
                         && exileFreeCastQueueSupport.offerFaces(gameData, card,
                         EachPlayerExilesTopUntilNonlandAndMayCastSpellsEffectHandler::isSpell);
-                if (card.hasType(CardType.LAND) && card.getCastingOption(AdventureCast.class).isPresent()) {
+                if (card.hasType(CardType.LAND) && card.hasInsetSpell()) {
                     adventureLandIds.add(card.getId());
                 }
                 if (!card.hasType(CardType.LAND)) {

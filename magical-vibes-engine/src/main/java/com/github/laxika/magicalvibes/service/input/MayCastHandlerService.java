@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -756,7 +755,7 @@ public class MayCastHandlerService {
 
     private Card castableAdventureFace(Card card) {
         if (card == null || card.hasType(CardType.LAND)
-                || card.getCastingOption(AdventureCast.class).isEmpty()) {
+                || !card.hasInsetSpell()) {
             return null;
         }
         Card adventureFace = card.getBackFaceCard();

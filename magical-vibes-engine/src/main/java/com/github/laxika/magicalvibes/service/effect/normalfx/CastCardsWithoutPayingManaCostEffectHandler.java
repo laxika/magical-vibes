@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -192,7 +191,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
                 .toList();
         List<Card> graveyardAdventureOffers = round.inGraveyards().stream()
                 .filter(card -> !graveyardOffers.contains(card))
-                .filter(card -> card.getCastingOption(AdventureCast.class).isPresent()
+                .filter(card -> card.hasInsetSpell()
                         && card.getBackFaceCard() != null
                         && spellFits.test(card.getBackFaceCard()) && fitsLimit.test(card.getBackFaceCard()))
                 .toList();
@@ -283,7 +282,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     /** A face-up exiled spell card, or adventurer card, with a face that fits castable within {@code limit}. */
     private static boolean castableFromExileWithin(GameData gameData, Card card, Integer limit,
                                                    Predicate<Card> spellFits) {
-        Card adventure = card.getCastingOption(AdventureCast.class).isPresent() ? card.getBackFaceCard() : null;
+        Card adventure = card.hasInsetSpell() ? card.getBackFaceCard() : null;
         boolean cardFits = spellFits.test(card)
                 && (limit == null || gameData.smallestSpellManaValueOf(card) <= limit);
         boolean adventureFits = adventure != null && spellFits.test(adventure)

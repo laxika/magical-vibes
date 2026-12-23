@@ -433,8 +433,7 @@ public class CastLegality {
 
     /** The Adventure or Omen {@code card} may be cast as, or {@code null}. */
     private static Card adventureOrOmenFace(Card card) {
-        return (card.getCastingOption(OmenCast.class).isPresent()
-                || card.getCastingOption(AdventureCast.class).isPresent()) ? card.getBackFaceCard() : null;
+        return card.hasInsetSpell() ? card.getBackFaceCard() : null;
     }
 
     /**

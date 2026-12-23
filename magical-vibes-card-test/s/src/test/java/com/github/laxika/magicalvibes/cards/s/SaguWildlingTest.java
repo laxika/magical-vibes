@@ -146,7 +146,7 @@ class SaguWildlingTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.castWithAlternateCost(player1, 0, List.of());
-        harness.castInstantWithBehold(player2, 0, wildling.getId(), List.of(), List.of());
+        harness.castInstantWithBehold(player2, 0, gd.stack.getLast().getCard().getId(), List.of(), List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);

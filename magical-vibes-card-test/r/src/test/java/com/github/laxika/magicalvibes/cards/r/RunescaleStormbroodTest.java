@@ -193,7 +193,7 @@ class RunescaleStormbroodTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, player2.getId());
         harness.castWithAlternateCost(player2, 0, spell.getId());
-        harness.castWithAlternateCost(player1, 0, firstOmen.getId());
+        harness.castWithAlternateCost(player1, 0, gd.stack.getLast().getCard().getId());
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(firstOmen);

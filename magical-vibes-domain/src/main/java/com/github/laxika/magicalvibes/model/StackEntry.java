@@ -2859,6 +2859,19 @@ public class StackEntry {
     }
 
     /**
+     * Records that this spell was cast as the Adventure (CR 716.3) or the Omen (CR 721.3) of {@code physicalCard}: as
+     * its Omen when the face cast is an omen card's own other face, else as its Adventure, one an effect granted it
+     * included.
+     */
+    public void setCastWithInsetSpellOf(Card physicalCard) {
+        boolean omen = physicalCard != null && physicalCard.getCastingOption(OmenCast.class).isPresent()
+                && physicalCard.getBackFaceCard() != null
+                && java.util.Objects.equals(physicalCard.getBackFaceCard().getName(), getCard().getName());
+        castWithOmen = omen;
+        castWithAdventure = !omen;
+    }
+
+    /**
      * The card that moves when this object leaves the stack: resolving, countered, fizzled, exiled,
      * or returned to a hand or library. For a spell cast as one half of a split card it is the whole
      * card with its combined characteristics (CR 709.4), never the half.

@@ -1,11 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.OmenCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -62,7 +60,6 @@ public class TurnFaceDownEffectHandler implements NormalEffectHandlerBean {
      * half there, which is no face of a double-faced card (CR 712.1).
      */
     private static boolean isDoubleFaced(Card card) {
-        return card.getBackFaceCard() != null && card.getCastingOption(AdventureCast.class).isEmpty()
-                && card.getCastingOption(OmenCast.class).isEmpty();
+        return card.getBackFaceCard() != null && !card.hasInsetSpell();
     }
 }

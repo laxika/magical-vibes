@@ -1612,35 +1612,6 @@ the ability resolves".
 
 ---
 
-## 189. An instant or sorcery cast as an Omen doesn't trigger Alania, Divergent Storm as the first instant or sorcery spell of the turn, but still uses up that condition
-
-**Found:** 2026-12-22, card review of BLB 204 (Alania, Divergent Storm).
-
-Alania, Divergent Storm (BLB 204) triggers whenever its controller casts a spell that is the first instant spell, the
-first sorcery spell or the first Otter spell other than Alania they've cast this turn. CR 721.3b says that while on the
-stack as an Omen, a spell has only its alternative characteristics. Coil and Catch, the instant Omen of Marang River
-Regent, is therefore an instant spell and must trigger Alania when it is the first instant cast that turn.
-
-SpellCastingService.playOmenCard puts the spell on the stack with the physical creature card as the entry's card and
-marks the entry with setCastWithOmen(true). The StackEntryIsFirstSpellOfKindThisTurnPredicate branch of
-TargetLegalityService.matchesStackEntryPredicate tests stackEntry.getCard() against each kind, so it sees a Dragon
-creature card, which is neither an instant nor a sorcery, and the ability doesn't trigger. The spells it counts come
-from the turn history, where SpellCastFinalizer.castCharacteristics has recorded the Omen face. The Omen is therefore
-counted as an instant or sorcery already cast, and the next instant or sorcery that turn gives a count of two and
-doesn't trigger Alania either.
-
-The likely fix is to test the kinds against castFaceCard(stackEntry), the helper in the same class that already returns
-the Omen or Adventure face for protection and color checks. That helper returns the face object itself, so the
-comparison with the source card's id used by CardIsSelfPredicate must keep using the physical card's id, for example
-through createRuntimeCopyWithFace as SpellTriggers.adventureHalfOnStack does. Other branches of
-matchesStackEntryPredicate that read stackEntry.getCard() directly, such as StackEntryCardTypeInPredicate and
-StackEntrySubtypeInPredicate, should be checked for the same problem with Omen spells.
-
-The failing test is AlaniaDivergentStormTest, "An instant Omen cast as the first instant spell of the turn triggers
-Alania". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 190. A mandatory choice of a card exiled with a permanent can be answered with no card, leaving the card in exile
 
 **Found:** 2026-12-22, card review of MB2 289 (Alberix, the Trade Planet).
@@ -2436,37 +2407,6 @@ does, judging the attachments before the creature is removed in the last known i
 
 The failing test is AnimalFriendTest, "Counts an attached artifact that Bludgeon Brawl made an Equipment". It has not
 been run yet.
-
----
-
-## 310. Casting a card as an Omen ignores every additional cost its caster announces, so a casualty granted by Anhelo, the Painter can't be paid for it
-
-**Found:** 2026-12-22, card review of NCC 1 (Anhelo, the Painter).
-
-Anhelo, the Painter (NCC 1) gives the first instant or sorcery spell its controller casts each turn casualty 2. CR
-721.3b says that while on the stack as an Omen, a spell has only its alternative characteristics, so Coil and Catch, the
-instant Omen of Marang River Regent (TDM 51), is an instant spell and has casualty 2 when it is the first one cast that
-turn. CR 702.153a makes casualty an optional additional cost, announced and paid under CR 601.2b and 601.2f-h, with a
-triggered ability that copies the spell when that cost was paid.
-
-SpellCastingService.beginsAnotherRoute sends an Omen cast to castOmenOrPlot and then playOmenCard, passing only the card
-index, X and the targets of the CastRequest. The request's cost payments are never read or validated on that path.
-playOmenCard pays the mana cost with paySpellManaCost and puts the spell on the stack without calling payTotalCost or
-payCasualty. The creature named for casualty is therefore not sacrificed, no copy ability triggers, and the player gets
-no error. The Omen is still recorded as an instant or sorcery cast this turn, so the next such spell doesn't get
-casualty either. Other optional help and costs that the normal cast pipeline handles, such as convoke creatures and
-granted conspire, are dropped in the same way because playOmenCard passes an empty convoke list and reads nothing else
-from the request.
-
-The likely fix is to cast an Omen through the same pipeline as an Adventure, with the alternative face as the spell
-being cast and the entry marked as cast with Omen, so that additional and keyword costs are offered, validated and paid
-like those of any other spell. A smaller fix would be to pass the whole request to playOmenCard and have it validate and
-pay the costs listed by CastCosts.imposedAndKeywordCosts for the Omen face. The casualty copy count is stored under the
-id of the card given to payCasualty and is read back in SpellEvents under the id of the card given to finishSpellCast,
-which is the physical card here, so the two ids must agree.
-
-The failing test is AnheloThePainterTest, "The casualty of the first instant or sorcery can be paid when it is cast as
-an Omen". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -5730,63 +5670,6 @@ combat by a control change.
 
 The failing test is BansheeOfTheDreadChoirTest, "Gaining control of the attacked planeswalker doesn't make myriad copy
 the Banshee for its former controller". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 639. An omen card in hand is never offered as its Omen by effects that let a player cast spells from hand without paying their mana costs
-
-**Found:** 2026-12-23, card review of MOM 218 (Baral and Kari Zev).
-
-Baral and Kari Zev (MOM 218) lets its controller cast a spell with lesser mana value that shares a card type with the
-triggering spell from their hand without paying its mana cost. As a player casts an omen card, they choose whether to
-cast it normally or as an Omen (CR 721.3), and when it is cast as an Omen only the alternative characteristics are
-evaluated to see if it can be cast (CR 721.3a). With Stoke the Flames (mana value 4, instant) as the triggering spell,
-Dirgur Island Dragon in hand must be offered as Skimming Strike, an instant with mana value 2.
-
-HandFreeCastOfferSupport.offers makes offers for the card itself, for split halves, for a modal double-faced back face
-and for an Adventure, which it recognises by the AdventureCast casting option. Omen cards carry OmenCast instead, are
-not modal double-faced cards, and have no branch of their own, so only the creature face is tested. If nothing else
-qualifies, the player gets no prompt and the "if you don't" token is created.
-MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler, CastCardsWithoutPayingManaCostEffectHandler and
-CastCardEffectHandler use the same class, so other free casts from hand, such as Maelstrom Archangel, share the gap.
-This is separate from entry 122, which is about the land check that comes before the Adventure offer.
-
-The likely fix is to add an Omen offer judged by the Omen face alone and to let
-MayCastHandlerService.handleMayCastFromHandWithoutPaying cast it as that face. The free cast needs an Omen route through
-the cast session, because SpellCastingService.playOmenCard always pays the mana cost. The resulting spell must be marked
-as cast with Omen so that it is shuffled into its owner's library as it resolves (CR 721.3d).
-
-The failing test is BaralAndKariZevTest, "Offers an Omen whose spell has lesser mana value and shares a card type (CR
-721.3a)". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 640. "Shares a card type with it" reads the creature card instead of the Omen when the triggering spell was cast as an Omen
-
-**Found:** 2026-12-23, card review of MOM 218 (Baral and Kari Zev).
-
-Baral and Kari Zev (MOM 218) triggers on its controller's first instant or sorcery spell each turn and lets them cast a
-cheaper spell that shares a card type with that spell. While on the stack as an Omen, a spell has only its alternative
-characteristics (CR 721.3b). When Marang River Regent is cast as Coil and Catch, an instant with mana value 4, the
-ability must offer cheaper instants such as Dark Ritual and must not offer creature spells such as Grizzly Bears.
-
-SpellCastingService.playOmenCard puts the spell on the stack with the physical creature card as the entry's card and
-marks it with setCastWithOmen(true). The trigger itself works, because SpellTriggers.adventureHalfOnStack reads the Omen
-face, and the mana value is right, because GameData.spellManaValueOf handles Omens. As the ability resolves, however,
-AmountEvaluationService.bindTriggeringSpellCardTypes takes the card types from
-CastingPermissionService.spellAsEffectsSeeIt(spell).getCard(), and that method replaces the characteristics only for
-face-down spells. It returns the Dragon creature card, so the filter becomes "creature". Grizzly Bears is offered and
-Dark Ritual is not. An Adventure cast from hand isn't affected, because its stack entry is built with the Adventure face
-as its card.
-
-The likely fix is to make spellAsEffectsSeeIt return a spell cast as an Omen with the Omen face's characteristics under
-the card's identity, for example through createRuntimeCopyWithFace as SpellTriggers.adventureHalfOnStack does, or to do
-the same in bindTriggeringSpellCardTypes. Entry 189 describes a similar misreading in
-TargetLegalityService.matchesStackEntryPredicate, but its cause is in different code and its fix would not correct this
-one.
-
-The failing test is BaralAndKariZevTest, "An instant cast as an Omen lets a cheaper instant be cast, not a creature
-spell (CR 721.3b)". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

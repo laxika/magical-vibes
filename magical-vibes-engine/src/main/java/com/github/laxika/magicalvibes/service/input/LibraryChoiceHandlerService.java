@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -4677,7 +4676,7 @@ public class LibraryChoiceHandlerService
     }
 
     private static boolean isAdventurer(Card card) {
-        return card.getBackFaceCard() != null && card.getCastingOption(AdventureCast.class).isPresent();
+        return card.getBackFaceCard() != null && card.hasInsetSpell();
     }
 
     private static Card adventureFace(Card card) {

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -213,7 +212,7 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
         java.util.function.Predicate<Card> faceFits = face -> isCastable(gameData, face, effect, entry)
                 && gameData.manaValueOf(face) <= manaValueLimit;
         if (effect.normalCost()) {
-            return faceFits.test(card) || card.getCastingOption(AdventureCast.class).isPresent()
+            return faceFits.test(card) || card.hasInsetSpell()
                     && card.getBackFaceCard() != null && faceFits.test(card.getBackFaceCard());
         }
         return exileFreeCastQueueSupport.offerFaces(gameData, card, faceFits);

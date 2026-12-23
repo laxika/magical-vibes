@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -208,7 +207,7 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
         }
         Card backFace = card.getBackFaceCard();
         return backFace != null
-                && (card.isModalDoubleFaced() || card.getCastingOption(AdventureCast.class).isPresent())
+                && (card.isModalDoubleFaced() || card.hasInsetSpell())
                 && predicateEvaluationService.matchesCardPredicate(backFace, castFilter, null, gameData);
     }
 

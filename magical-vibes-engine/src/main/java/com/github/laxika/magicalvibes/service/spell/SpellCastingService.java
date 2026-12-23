@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.BendingType;
@@ -32,6 +31,7 @@ import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastCostScope;
@@ -81,7 +81,6 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
-import com.github.laxika.magicalvibes.model.OmenCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -2077,17 +2076,16 @@ public class SpellCastingService {
         int cardIndex = request.cardIndex();
         if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
                 && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
-            if (hasAdventureToCast(gameData, player.getId(), attempted)) {
+            if (hasInsetSpellToCast(gameData, player.getId(), attempted)) {
                 CastRequest asAdventure = request.toBuilder().forceAlternateCost(false).adventure(true).build();
                 playCard(gameData, player, asAdventure.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE)
                         ? asAdventure.answering(com.github.laxika.magicalvibes.model.CastStep.FACE) : asAdventure);
                 return true;
             }
             if (!request.openSteps().isEmpty()) {
-                throw new IllegalArgumentException("An Omen cast or a plot can't be begun step by step");
+                throw new IllegalArgumentException("A plot can't be begun step by step");
             }
-            castOmenOrPlot(gameData, player, cardIndex, request.xValue(), request.targetId(), request.targetIds(),
-                    hand, attempted);
+            plotAttemptedCard(gameData, player, cardIndex, request.targetId(), request.targetIds(), hand, attempted);
             return true;
         }
         Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, request, attempted);
@@ -2149,7 +2147,7 @@ public class SpellCastingService {
 
     /**
      * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure
-     * ({@link #hasAdventureToCast}) or its Omen, or plots it: a cast request names those the way it forces an
+     * or its Omen ({@link #hasInsetSpellToCast}), or plots it: a cast request names those the way it forces an
      * alternative cost. An alternative cost the cast names ({@link GameData#announcedAlternativeCostId}) and a warp
      * cost are paid by the card itself, as only one alternative cost or alternative method of casting applies to a
      * spell (CR 601.2b, 118.9a).
@@ -2160,27 +2158,22 @@ public class SpellCastingService {
                 || gameData.hasGrantedCardAbility(attempted.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             return false;
         }
-        return hasAdventureToCast(gameData, playerId, attempted)
-                || attempted.getCastingOption(OmenCast.class).isPresent()
+        return hasInsetSpellToCast(gameData, playerId, attempted)
                 || attempted.getKeywords().contains(Keyword.PLOT);
     }
 
     /**
-     * Whether {@code playerId} may cast {@code attempted} as an Adventure: its own, or one a static effect grants it
-     * while it is in their hand (Starting Town NPC).
+     * Whether {@code playerId} may cast {@code attempted} as an Adventure or an Omen: its own, or an Adventure a static
+     * effect grants it while it is in their hand (Starting Town NPC).
      */
-    private boolean hasAdventureToCast(GameData gameData, UUID playerId, Card attempted) {
+    private boolean hasInsetSpellToCast(GameData gameData, UUID playerId, Card attempted) {
         return HandCastCardCharacteristicsService.effectiveCardIfInHand(gameData, playerId, attempted,
-                gameQueryService).getCastingOption(AdventureCast.class).isPresent();
+                gameQueryService).hasInsetSpell();
     }
 
-    private void castOmenOrPlot(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                List<UUID> targetIds, List<Card> hand, Card attempted) {
+    private void plotAttemptedCard(GameData gameData, Player player, int cardIndex, UUID targetId,
+                                   List<UUID> targetIds, List<Card> hand, Card attempted) {
         try {
-            if (attempted.getCastingOption(OmenCast.class).isPresent()) {
-                playOmenCard(gameData, player, cardIndex, xValue, targetId, targetIds);
-                return;
-            }
             if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
                 throw new IllegalStateException("Plot is only available from your own hand");
             }
@@ -2291,94 +2284,6 @@ public class SpellCastingService {
         if (gameData.bindNextInstantSorceryCastFromHandToHand(playerId)) {
             entry.setReturnToHandAfterResolving(true);
         }
-    }
-
-    /**
-     * Casts the Omen of the card at {@code cardIndex} of the hand or command zone the player casts from. Whether it may
-     * be cast at all is {@link CastLegality#check}'s, as for every other cast (prohibitions, the hand's restrictions,
-     * timing); its targets are judged as declared and its cost by paying it, so an unaffordable Omen fails with the
-     * payment's own message and leaves the card where it was.
-     */
-    private void playOmenCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                              UUID targetId, List<UUID> targetIds) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.castingSourceCards(playerId);
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalArgumentException("Invalid card index");
-        }
-
-        Card physicalCard = hand.get(cardIndex);
-        Card omenCard = physicalCard.getBackFaceCard();
-        if (omenCard == null || (!omenCard.hasType(CardType.SORCERY) && !omenCard.hasType(CardType.INSTANT))) {
-            throw new IllegalStateException("Card does not have a castable alternate face");
-        }
-        int effectiveXValue = xValue != null ? xValue : 0;
-        effectiveXValue = resolveCastTimeXValue(gameData, omenCard, playerId, effectiveXValue);
-        boolean commandCast = playerId.equals(gameData.commandCastPlayerId);
-        castLegality.check(gameData, new CastCandidate(playerId, omenCard, commandCast ? Zone.COMMAND : Zone.HAND,
-                commandCast ? playerId : handOwnerOf(gameData, playerId)), effectiveXValue);
-        validateXValueCap(gameData, omenCard, playerId, effectiveXValue);
-        if (gameData.manaCostOf(omenCard) != null && gameData.manaCostOf(omenCard).hasX()
-                && effectiveXValue < 0) {
-            throw new IllegalStateException("X value cannot be negative");
-        }
-
-        List<UUID> declaredTargetIds = targetIds != null ? targetIds : List.of();
-        if (targetId != null) {
-            if (EffectResolution.needsSpellTarget(omenCard.getCastingCostsAndSpellEffects())) {
-                targetLegalityService.validateSpellTargetOnStack(
-                        gameData, targetId, omenCard.getTargetFilter(), playerId, effectiveXValue);
-            } else {
-                targetLegalityService.validateSpellTargeting(
-                        gameData, omenCard, targetId, null, playerId, true, effectiveXValue);
-            }
-        }
-        if (!declaredTargetIds.isEmpty()) {
-            if (declaredTargetIds.size() > Math.max(1, omenCard.getMaxTargets())) {
-                throw new IllegalStateException("Too many targets");
-            }
-            for (UUID declaredTargetId : declaredTargetIds) {
-                if (EffectResolution.needsSpellTarget(omenCard.getCastingCostsAndSpellEffects())) {
-                    targetLegalityService.validateSpellTargetOnStack(
-                            gameData, declaredTargetId, omenCard.getTargetFilter(), playerId, effectiveXValue);
-                } else {
-                    targetLegalityService.validateSpellTargeting(
-                            gameData, omenCard, declaredTargetId, null, playerId, true, effectiveXValue);
-                }
-            }
-        }
-        List<CardEffect> effects = omenCard.getCastingCostsAndSpellEffects();
-        if (targetId == null && declaredTargetIds.isEmpty()
-                && omenCard.getMinTargets() > 0) {
-            throw new IllegalStateException("Spell requires a target");
-        }
-
-        paySpellManaCost(gameData, playerId, omenCard, effectiveXValue, List.of());
-        int manaSpent = gameData.getSpellCastManaSpent(omenCard.getId());
-        gameData.clearSpellCastManaSpent(omenCard.getId());
-        gameData.addSpellCastManaSpent(physicalCard.getId(), manaSpent);
-        hand.remove(cardIndex);
-
-        StackEntryType entryType = omenCard.hasType(CardType.INSTANT)
-                ? StackEntryType.INSTANT_SPELL : StackEntryType.SORCERY_SPELL;
-        Zone omenTargetZone = EffectResolution.needsSpellTarget(effects) ? Zone.STACK : null;
-        StackEntry entry;
-        if (!declaredTargetIds.isEmpty()) {
-            entry = new StackEntry(entryType, physicalCard, playerId, omenCard.getName(), effects,
-                    effectiveXValue, null, null, Map.of(), omenTargetZone, List.of(), declaredTargetIds);
-        } else if (targetId != null) {
-            entry = new StackEntry(entryType, physicalCard, playerId, omenCard.getName(), effects,
-                    effectiveXValue, targetId, null, Map.of(), omenTargetZone, List.of(), List.of());
-        } else {
-            entry = new StackEntry(entryType, physicalCard, playerId, omenCard.getName(), effects, effectiveXValue);
-        }
-        entry.setCastWithOmen(true);
-        entry.setSourceZone(gameData.castingSourceZone(playerId));
-        gameData.stack.add(entry);
-        finishSpellCast(gameData, playerId, physicalCard);
     }
 
     /**
@@ -3606,7 +3511,7 @@ public class SpellCastingService {
                 && physicalHandCard.getBackFaceCard() != null
                 || castingTransformedByEffect;
         if (adventure && (physicalHandCard.getBackFaceCard() == null
-                || physicalHandCard.getCastingOption(AdventureCast.class).isEmpty())) {
+                || !physicalHandCard.hasInsetSpell())) {
             throw new IllegalStateException("Card does not have an Adventure face");
         }
         // An aftermath half cast from a graveyard is that half alone (CR 702.127a, 709.3a).
@@ -8042,9 +7947,9 @@ public class SpellCastingService {
                     gameQueryService.findPermanentController(gameData, cast.targetIds().getFirst()));
         }
         entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
-        // Only an instant or sorcery records that it was cast as an Adventure (refactors entry 100).
+        // Only an instant or sorcery records that it was cast as an Adventure or Omen (refactors entry 100).
         if (!permanentSpell && cast.adventure()) {
-            entry.setCastWithAdventure(true);
+            entry.setCastWithInsetSpellOf(cast.physicalSourceCard());
         }
         if (permanentSpell) {
             // A permanent spell records any back face as cast transformed (refactors entry 100).
@@ -13781,7 +13686,7 @@ public class SpellCastingService {
         // rest of the cost stays payable, falling back to life otherwise (playability assumes
         // life is always an option).
         int previewLifeCost = 2 * phyrexianSymbolsPaidWithLife;
-        // A payment made outside a cast (an Omen's) opens a scope of its own for the passes below to price through.
+        // A payment made outside a cast opens a scope of its own for the passes below to price through.
         boolean ownCostScope = gameData.castInProgress == null;
         if (ownCostScope) {
             gameData.castInProgress = new CastCostScope();
@@ -15730,7 +15635,7 @@ public class SpellCastingService {
 
     /** Whether {@code face} is the Adventure of the adventurer card {@code card} (CR 716.3a). */
     private static boolean isAdventureFace(Card card, Card face) {
-        return face != card && card.getCastingOption(AdventureCast.class).isPresent()
+        return face != card && card.hasInsetSpell()
                 && card.getBackFaceCard() != null && face.getName().equals(card.getBackFaceCard().getName());
     }
 

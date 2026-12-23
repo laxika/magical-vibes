@@ -1458,7 +1458,7 @@ public class GraveyardChoiceHandlerService {
                 spellEntry.setPhysicalCard(pendingPhysicalCard);
             }
             if (pendingAdventure) {
-                spellEntry.setCastWithAdventure(true);
+                spellEntry.setCastWithInsetSpellOf(pendingPhysicalCard);
             }
             if (pendingKicked) {
                 spellEntry.setKicked(true);

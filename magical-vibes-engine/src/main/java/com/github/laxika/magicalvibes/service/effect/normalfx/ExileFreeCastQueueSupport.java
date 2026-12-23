@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -131,7 +130,7 @@ public class ExileFreeCastQueueSupport {
             return cardFits || backFits;
         }
         boolean adventureFits = card.getBackFaceCard() != null
-                && card.getCastingOption(AdventureCast.class).isPresent()
+                && card.hasInsetSpell()
                 && faceFits.test(card.getBackFaceCard());
         if (cardFits && adventureFits) {
             gameData.pendingFreeCastEitherFaceIds.add(card.getId());
@@ -156,7 +155,7 @@ public class ExileFreeCastQueueSupport {
                     ? gameData.manaValueOf(card) : Math.min(gameData.manaValueOf(card), gameData.manaValueOf(back));
         }
         Card adventure = card.getBackFaceCard();
-        if (adventure != null && card.getCastingOption(AdventureCast.class).isPresent()) {
+        if (adventure != null && card.hasInsetSpell()) {
             if (gameData.pendingFreeCastAdventureIds.contains(card.getId())) {
                 return gameData.manaValueOf(adventure);
             }
@@ -410,7 +409,7 @@ public class ExileFreeCastQueueSupport {
                     : gameData.pendingFreeCastFrontFaceIds.contains(cardId) ? java.util.EnumSet.of(SpellFace.CARD)
                     : java.util.EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE);
         }
-        if (card.getBackFaceCard() != null && card.getCastingOption(AdventureCast.class).isPresent()) {
+        if (card.getBackFaceCard() != null && card.hasInsetSpell()) {
             return otherFaceOnly ? java.util.EnumSet.of(SpellFace.ADVENTURE)
                     : gameData.pendingFreeCastEitherFaceIds.contains(cardId)
                     ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.ADVENTURE) : java.util.EnumSet.of(SpellFace.CARD);

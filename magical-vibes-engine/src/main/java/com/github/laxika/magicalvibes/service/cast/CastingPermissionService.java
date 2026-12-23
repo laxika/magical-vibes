@@ -2735,7 +2735,7 @@ public class CastingPermissionService {
      */
     public static Card adventureSpellCharacteristics(Card card) {
         Card adventure = card.getBackFaceCard();
-        if (adventure == null || card.getCastingOption(AdventureCast.class).isEmpty()
+        if (adventure == null || !card.hasInsetSpell()
                 || (!adventure.hasType(CardType.INSTANT) && !adventure.hasType(CardType.SORCERY))) {
             return null;
         }

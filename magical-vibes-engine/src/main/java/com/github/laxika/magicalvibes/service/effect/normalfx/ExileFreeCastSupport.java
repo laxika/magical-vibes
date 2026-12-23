@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.SpellFace;
@@ -138,7 +137,7 @@ public class ExileFreeCastSupport {
             faces.put("Cast " + card.getName(),
                     modalBackFace && !castsModalBackFaceWithoutMode(card) ? FACE_MODE_OFFSET : 0);
         }
-        if ((modalBackFace || back != null && card.getCastingOption(AdventureCast.class).isPresent())
+        if ((modalBackFace || back != null && card.hasInsetSpell())
                 && gameData.manaValueOf(back) <= maxManaValue && admits.test(back)) {
             faces.put("Cast " + back.getName(), 1);
         }

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -179,7 +178,7 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
             faces.add(SpellFace.CARD);
         }
         Card backFace = card.getBackFaceCard();
-        if (backFace != null && card.getCastingOption(AdventureCast.class).isPresent()
+        if (backFace != null && card.hasInsetSpell()
                 && offersFace(gameData, entry, look, controllerId, card.createRuntimeCopyWithFace(backFace),
                 manaValueBound)) {
             faces.add(SpellFace.ADVENTURE);

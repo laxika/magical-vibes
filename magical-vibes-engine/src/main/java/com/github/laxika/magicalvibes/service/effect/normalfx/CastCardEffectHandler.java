@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -503,7 +502,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private boolean isCastableAdventure(Card card) {
         Card adventureFace = card.getBackFaceCard();
         return !card.hasType(CardType.LAND)
-                && card.getCastingOption(AdventureCast.class).isPresent()
+                && card.hasInsetSpell()
                 && adventureFace != null
                 && (adventureFace.hasType(CardType.INSTANT) || adventureFace.hasType(CardType.SORCERY));
     }
