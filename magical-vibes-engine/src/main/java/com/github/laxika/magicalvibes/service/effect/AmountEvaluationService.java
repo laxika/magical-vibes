@@ -2678,16 +2678,6 @@ public class AmountEvaluationService {
                 found.add(manaCost);
             }
         }
-        // A creature that returns from its owner's graveyard counts its own mana cost: it was still
-        // in that graveyard as it entered (Embodiment of Agonies' "counts itself" ruling).
-        Permanent source = ctx.sourcePermanent();
-        Card sourceCard = ctx.sourceCard();
-        if (source != null && sourceCard != null && source.getEnteredFromGraveyardOwnerId() != null
-                && !sourceCard.isToken() && !sourceCard.hasType(CardType.LAND)
-                && gameData.manaCostStringOf(sourceCard) != null
-                && isPlayerInScope(gameData, source.getEnteredFromGraveyardOwnerId(), amount.scope(), ctx)) {
-            found.add(gameData.manaCostStringOf(sourceCard));
-        }
         return found.size();
     }
 

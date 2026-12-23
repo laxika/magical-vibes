@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.r.RiseOfTheDarkRealms;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +22,9 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GolgariGraveTroll.class, GrizzlyBears.class, GiantSpider.class, Shock.class, Forest.class})
+@CardUsed({GolgariGraveTroll.class, GrizzlyBears.class, GiantSpider.class, Shock.class, Forest.class,
+        HillGiant.class,
+        RiseOfTheDarkRealms.class})
 class GolgariGraveTrollTest extends BaseCardTest {
 
     @Test
@@ -205,5 +209,19 @@ class GolgariGraveTrollTest extends BaseCardTest {
 
     private void resolveDraw() {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+    }
+
+    @Test
+    @DisplayName("Returning with other creature cards, it counts itself and them, wherever it is in the graveyard")
+    void countsItselfAndCreatureCardsReturningWithIt() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GolgariGraveTroll(), new HillGiant()));
+
+        harness.castFromHand(player1, new RiseOfTheDarkRealms(), "{7}{B}{B}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Golgari Grave-Troll").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
+        assertThat(gd.playerGraveyards.get(player1.getId())).singleElement()
+                .isInstanceOf(RiseOfTheDarkRealms.class);
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.r.RiseOfTheDarkRealms;
+import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
@@ -21,7 +23,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({DearlyDeparted.class, DoomedTraveler.class, AbbeyGriffin.class, YixlidJailer.class,
-        DaruLancer.class, MarchOfTheMachines.class})
+        DaruLancer.class, MarchOfTheMachines.class,
+        EliteVanguard.class,
+        RiseOfTheDarkRealms.class})
 class DearlyDepartedTest extends BaseCardTest {
 
     @Test
@@ -225,5 +229,17 @@ class DearlyDepartedTest extends BaseCardTest {
         card.setSubtypes(List.of(CardSubtype.HUMAN));
         card.setManaCost("{2}");
         return card;
+    }
+
+    @Test
+    @DisplayName("A Human returning from the graveyard together with Dearly Departed still gets the counter")
+    void humanReturningWithDearlyDepartedGetsTheCounter() {
+        harness.setGraveyard(player1, List.of(new DearlyDeparted(), new EliteVanguard()));
+
+        harness.castFromHand(player1, new RiseOfTheDarkRealms(), "{7}{B}{B}");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Elite Vanguard").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
     }
 }

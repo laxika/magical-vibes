@@ -101,10 +101,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardBattl
 import com.github.laxika.magicalvibes.service.effect.normalfx.StoriedEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCreationReplacementSupport;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
-import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -117,6 +114,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.stream.Stream;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -393,9 +392,13 @@ public class BattlefieldPlacementService {
                 permanent.setProtectorPlayerId(gameQueryService.getOpponentId(gameData, controllerId));
             }
             EntryCounters entryCounters = new EntryCounters();
-            applyEnterWithCounters(gameData, controllerId, permanent, xValue, kicked,
-                    repeatedAdditionalCosts, request.convokeCreatureCount(), request.enterWithCounters(),
-                    request.sourceStackEntry(), entryCounters);
+            UUID enteringControllerId = controllerId;
+            withEnteringCardsStillInGraveyards(gameData, permanent, simultaneouslyEntered, () -> {
+                applyEnterWithCounters(gameData, enteringControllerId, permanent, xValue, kicked,
+                        repeatedAdditionalCosts, request.convokeCreatureCount(), request.enterWithCounters(),
+                        request.sourceStackEntry(), entryCounters);
+                applySpellEntryCounters(gameData, permanent, request.sourceStackEntry(), entryCounters);
+            });
             if (Boolean.TRUE.equals(request.unleashChoice())) {
                 entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, 1);
             }
@@ -405,7 +408,6 @@ public class BattlefieldPlacementService {
             if (request.riotHaste()) {
                 grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
             }
-            applySpellEntryCounters(gameData, permanent, request.sourceStackEntry(), entryCounters);
             applySpellGrantedSubtypes(gameData, controllerId, permanent);
             applySpellCastCharacteristics(gameData, permanent, request.sourceStackEntry());
             applyEntryReplacementEffects(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
@@ -414,11 +416,13 @@ public class BattlefieldPlacementService {
             if (discardReplacement != null) {
                 entryCounters.add(discardReplacement.counterType(), discardReplacement.counterCount());
             }
-            applyGraveyardEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered,
-                    entryCounters);
-            applyControlledPermanentEntryReplacements(gameData, controllerId, permanent, entryCounters);
-            applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered,
-                    entryCounters);
+            withEnteringCardsStillInGraveyards(gameData, permanent, simultaneouslyEntered, () -> {
+                applyGraveyardEnterWithAdditionalCounters(gameData, enteringControllerId, permanent,
+                        simultaneouslyEntered, entryCounters);
+                applyControlledPermanentEntryReplacements(gameData, enteringControllerId, permanent, entryCounters);
+                applyControlledCreaturesEnterWithAdditionalCounters(gameData, enteringControllerId, permanent,
+                        simultaneouslyEntered, entryCounters);
+            });
             applyAdditionalEnterCountersThisTurn(gameData, controllerId, permanent, entryCounters);
             applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
                     entryCounters);
@@ -2133,37 +2137,35 @@ public class BattlefieldPlacementService {
                         repeatedAdditionalCosts == null ? List.of() : repeatedAdditionalCosts, sourceCard,
                         sourceStackEntry, null, null, 0, 0, List.of(), false, convokeCreatureCount,
                         List.of()));
-        count += enteredFromGraveyardSelfCount(gameData, controllerId, permanent, sourceCard, enterWith.count());
         entryCounters.add(enterWith.type(), count);
     }
 
     /**
-     * Counts the entering card itself for each graveyard term of an enters-with-counters amount
-     * (the card is still in its graveyard as it enters, per the Unbreathing Horde ruling). Looks
-     * through {@link Sum} terms, so "each other Zombie you control and each Zombie card in your
-     * graveyard" counts the Horde itself when it returns from a graveyard.
+     * Runs {@code countingEntryCounters} with the graveyards as they were before the event: how a permanent enters is
+     * determined before it does (CR 614.12), while its own card and those entering from a graveyard with it
+     * ({@code simultaneouslyEntered}) are still there. So Unbreathing Horde counts itself when it returns from a
+     * graveyard (its ruling), and Ambitious Dragonborn a creature card that returns with it.
      */
-    private int enteredFromGraveyardSelfCount(GameData gameData, UUID controllerId, Permanent permanent,
-                                              Card sourceCard, DynamicAmount amount) {
-        if (amount instanceof Sum sum) {
-            int total = 0;
-            for (DynamicAmount term : sum.amounts()) {
-                total += enteredFromGraveyardSelfCount(gameData, controllerId, permanent, sourceCard, term);
+    private static void withEnteringCardsStillInGraveyards(GameData gameData, Permanent entering,
+                                                           List<Permanent> simultaneouslyEntered,
+                                                           Runnable countingEntryCounters) {
+        Map<List<Card>, Integer> added = new IdentityHashMap<>();
+        for (Permanent permanent : Stream.concat(simultaneouslyEntered.stream(), Stream.of(entering)).toList()) {
+            List<Card> graveyard = permanent.getEnteredFromGraveyardOwnerId() == null ? null
+                    : gameData.playerGraveyards.get(permanent.getEnteredFromGraveyardOwnerId());
+            Card card = permanent.getOriginalCard();
+            if (graveyard != null && !card.isToken()
+                    && graveyard.stream().noneMatch(other -> other.getId().equals(card.getId()))) {
+                graveyard.add(card);
+                added.merge(graveyard, 1, Integer::sum);
             }
-            return total;
         }
-        if (amount instanceof CardsInGraveyard graveyardCount
-                && !graveyardCount.excludeSourceCard()
-                && permanent.getEnteredFromGraveyardOwnerId() != null
-                && (graveyardCount.scope() == CountScope.ANY_PLAYER
-                || graveyardCount.scope() == CountScope.CONTROLLER
-                && permanent.getEnteredFromGraveyardOwnerId().equals(controllerId))
-                && predicateEvaluationService.matchesCardPredicate(
-                sourceCard, graveyardCount.filter(), null, gameData,
-                permanent.getEnteredFromGraveyardOwnerId())) {
-            return 1;
+        try {
+            countingEntryCounters.run();
+        } finally {
+            added.forEach((graveyard, count) ->
+                    graveyard.subList(graveyard.size() - count, graveyard.size()).clear());
         }
-        return 0;
     }
 
     private boolean matchesEnterWithCountersPredicate(GameData gameData, UUID controllerId, Card card,
