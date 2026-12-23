@@ -575,7 +575,9 @@ class LookAtTopCardsEffectHandlerTest {
             gd.playerBattlefields.get(player1Id).add(new Permanent(bfCard));
             gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
             gd.playerDecks.get(player1Id).add(createCard("Lightning Bolt"));
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenCallRealMethod();
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(), any()))
+                    .thenAnswer(call -> call.getArgument(1) instanceof CardSharesNameWithAPermanentPredicate
+                            && call.<Card>getArgument(0).hasName(bfCard.getName()));
 
             LookAtTopCardsEffect effect = LookAtTopCardsEffect.mayPutMatchingOntoBattlefield(
                     4, new CardSharesNameWithAPermanentPredicate());
