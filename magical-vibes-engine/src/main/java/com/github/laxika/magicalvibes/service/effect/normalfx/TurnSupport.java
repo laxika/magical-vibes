@@ -84,26 +84,13 @@ public class TurnSupport {
     }
 
     /**
-     * Ends the combat phase the game is in, if any, as an effect ends it (CR 725.1d, 725.2d): the "until end of combat"
+     * Ends the combat phase the game is in, if any, as an effect ends it (CR 725.1d): the "until end of combat"
      * effects end, and mana kept until end of combat empties with the pool from then on (CR 500.5).
      */
     public void clearCombatState(GameData gameData) {
         gameData.rulesEvents.occur(new TurnEvent.StepEnded(TurnStep.END_OF_COMBAT, gameData.activePlayerId));
         combatService.clearCombatState(gameData);
         gameData.playerManaPools.values().forEach(ManaPool::clearCombatMana);
-    }
-
-    public void endCombatPhase(GameData gameData) {
-        clearCombatState(gameData);
-        if (gameData.additionalCombatReturnActivePlayerId != null) {
-            gameData.activePlayerId = gameData.additionalCombatReturnActivePlayerId;
-            gameData.additionalCombatReturnActivePlayerId = null;
-        }
-        turnCleanupService.drainManaPools(gameData);
-        gameData.revertableManaActivations.clear();
-        gameData.resetPriorityToActivePlayer();
-        gameData.interaction.clearAwaitingInput();
-        gameData.currentStep = TurnStep.POSTCOMBAT_MAIN;
     }
 
     public void skipToCleanupStep(GameData gameData) {

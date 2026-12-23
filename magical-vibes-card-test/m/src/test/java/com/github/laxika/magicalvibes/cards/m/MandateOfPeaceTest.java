@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.CautiousSurvivor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IllusionistsGambit;
 import com.github.laxika.magicalvibes.cards.s.Silence;
@@ -78,6 +79,25 @@ class MandateOfPeaceTest extends BaseCardTest {
         harness.castFromHand(player1, new Silence(), "{W}");
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Silence");
+    }
+
+    @Test
+    @CardUsed(CautiousSurvivor.class)
+    @DisplayName("The main phase after the ended combat begins like any other, so its abilities trigger")
+    void abilitiesOfTheFollowingMainPhaseTrigger() {
+        addCreatureReady(player1, new CautiousSurvivor()).tap();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        harness.clearPriorityPassed();
+        gd.mainPhasesBegunThisTurn = 1;
+        harness.castFromHand(player1, new MandateOfPeace(), "{1}{W}");
+
+        harness.passBothPriorities();
+
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.assertLife(player1, 22);
     }
 
     @Test
