@@ -66,6 +66,7 @@ class HallowedHealerTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         resolveCombat();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 18);
         assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
@@ -170,6 +171,7 @@ class HallowedHealerTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(1, 2));
         resolveCombat();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 18);
     }

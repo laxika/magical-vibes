@@ -162,6 +162,7 @@ class FloweringFieldTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(first),
                 gd.playerBattlefields.get(player1.getId()).indexOf(second)));
         resolveCombat();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 15);
     }

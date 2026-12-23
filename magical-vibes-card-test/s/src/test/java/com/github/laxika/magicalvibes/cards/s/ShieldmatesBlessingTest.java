@@ -140,6 +140,7 @@ class ShieldmatesBlessingTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player1, List.of(0, 1));
         gs.declareBlockers(gd, player2, List.of());
         harness.passBothPriorities();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
 

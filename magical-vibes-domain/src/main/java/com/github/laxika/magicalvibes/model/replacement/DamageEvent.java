@@ -41,12 +41,14 @@ import java.util.function.Predicate;
  *                                recipient (CR 614.9); still combat damage of the same step
  * @param unpreventablePart       how much of the amount can't be prevented when the event presents several sources'
  *                                damage as one without portions; 0 otherwise
+ * @param undivided               damage a prevention prevents out of several sources' while its division among them is
+ *                                still to be chosen, still part of the amount; {@code null} otherwise
  */
 public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipientPermanentId,
                           Permanent explicitSource, int amount, boolean unpreventable, boolean cantBeRedirected,
                           int journalSlot, Set<String> appliedKeys,
                           boolean combat, List<DamagePortion> portions, boolean redirected,
-                          int unpreventablePart)
+                          int unpreventablePart, UndividedPrevention undivided)
         implements ReplacementEvent {
 
     public DamageEvent {
@@ -60,7 +62,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
     /** Damage to a player. */
     public static DamageEvent toPlayer(StackEntry entry, UUID playerId, int amount, boolean unpreventable) {
         return new DamageEvent(entry, playerId, null, null, amount, unpreventable, false,
-                -1, Set.of(), false, List.of(), false, 0);
+                -1, Set.of(), false, List.of(), false, 0, null);
     }
 
     /** Damage to a permanent controlled by {@code controllerId}. */
@@ -68,14 +70,14 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
                                           Permanent explicitSource, int amount, boolean unpreventable,
                                           boolean cantBeRedirected) {
         return new DamageEvent(entry, controllerId, permanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, -1, Set.of(), false, List.of(), false, 0);
+                cantBeRedirected, -1, Set.of(), false, List.of(), false, 0, null);
     }
 
     /** The combat damage one recipient is dealt in a damage step. */
     public static DamageEvent combat(StackEntry entry, UUID chooserId, UUID recipientPermanentId,
                                      boolean unpreventable, boolean cantBeRedirected, List<DamagePortion> portions) {
         return new DamageEvent(entry, chooserId, recipientPermanentId, null, 0, unpreventable, cantBeRedirected,
-                -1, Set.of(), true, portions, false, 0);
+                -1, Set.of(), true, portions, false, 0, null);
     }
 
     /**
@@ -88,7 +90,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         DamageEvent first = events.getFirst();
         return new DamageEvent(first.entry, first.recipientPlayerId, first.recipientPermanentId, null, 0,
                 events.stream().allMatch(DamageEvent::unpreventable), first.cantBeRedirected, -1, appliedKeys, false,
-                events.stream().map(DamagePortion::of).toList(), false, 0);
+                events.stream().map(DamagePortion::of).toList(), false, 0, null);
     }
 
     /**
@@ -105,7 +107,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         }
         return new DamageEvent(own.entry, recipientPlayerId, recipientPermanentId, own.explicitSource, newAmount,
                 cantBePrevented, cantBeRedirected, journalSlot, keys, false, List.of(), redirected,
-                newUnpreventablePart);
+                newUnpreventablePart, null);
     }
 
     /** Each source's part of this noncombat damage as damage of its own; this event alone when it has one source. */
@@ -167,6 +169,48 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
                 appliedKeys);
     }
 
+    /**
+     * This event once a prevention effect asked about all of it prevented {@code prevented} of its preventable damage.
+     * When that is only part of what several sources would deal, the affected player chooses which sources' damage it
+     * is (CR 615.7), so it stays {@link #undivided()} until {@link #withPreventedFromNext} took it off their portions.
+     */
+    public DamageEvent withPrevented(int prevented) {
+        int preventable = preventableAmount();
+        int first = nextPreventablePortion(0);
+        if (prevented <= 0) {
+            return this;
+        }
+        if (prevented >= preventable || first < 0 || nextPreventablePortion(first + 1) < 0) {
+            return withPreventableAmount(preventable - prevented);
+        }
+        return withUndivided(new UndividedPrevention(prevented, first));
+    }
+
+    /** The first portion from {@code index} on with damage that can be prevented, or -1. */
+    public int nextPreventablePortion(int index) {
+        for (int i = index; i < portions.size(); i++) {
+            if (portions.get(i).amount() > 0 && !portions.get(i).unpreventable()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** This event with {@code prevented} of the {@link #undivided()} prevention taken off its next portion. */
+    public DamageEvent withPreventedFromNext(int prevented) {
+        int index = undivided.nextPortion();
+        int left = undivided.amount() - prevented;
+        int next = left > 0 ? nextPreventablePortion(index + 1) : -1;
+        return withPortionAmount(index, portions.get(index).amount() - prevented)
+                .withUndivided(next < 0 ? null : new UndividedPrevention(left, next));
+    }
+
+    private DamageEvent withUndivided(UndividedPrevention newUndivided) {
+        return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
+                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart,
+                newUndivided);
+    }
+
     /** This event with portion {@code index} at {@code newAmount}. */
     public DamageEvent withPortionAmount(int index, int newAmount) {
         List<DamagePortion> updated = new ArrayList<>(portions);
@@ -197,7 +241,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
             }
         }
         return new DamageEvent(entry, controllerId, permanentId, explicitSource, Math.max(0, redirectedAmount),
-                unpreventable, cantBeRedirected, -1, keys, false, List.of(), false, 0);
+                unpreventable, cantBeRedirected, -1, keys, false, List.of(), false, 0, null);
     }
 
     /**
@@ -207,7 +251,7 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
      */
     public DamageEvent dealtThrough(StackEntry dealerEntry) {
         return new DamageEvent(dealerEntry, recipientPlayerId, recipientPermanentId, null, amount, unpreventable,
-                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart);
+                cantBeRedirected, journalSlot, appliedKeys, combat, portions, redirected, unpreventablePart, undivided);
     }
 
     /**
@@ -216,12 +260,12 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
      */
     public DamageEvent asRedirectedCombat(Set<String> spentKeys) {
         return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, journalSlot, spentKeys, combat, portions, true, unpreventablePart);
+                cantBeRedirected, journalSlot, spentKeys, combat, portions, true, unpreventablePart, undivided);
     }
 
     public DamageEvent withJournalSlot(int slot) {
         return new DamageEvent(entry, recipientPlayerId, recipientPermanentId, explicitSource, amount, unpreventable,
-                cantBeRedirected, slot, appliedKeys, combat, portions, redirected, unpreventablePart);
+                cantBeRedirected, slot, appliedKeys, combat, portions, redirected, unpreventablePart, undivided);
     }
 
     @Override
@@ -241,13 +285,13 @@ public record DamageEvent(StackEntry entry, UUID recipientPlayerId, UUID recipie
         return new DamageEvent(new StackEntry(entry), recipientPlayerId, recipientPermanentId,
                 explicitSource == null ? null : new Permanent(explicitSource), amount, unpreventable,
                 cantBeRedirected, journalSlot, appliedKeys, combat,
-                portions.stream().map(DamagePortion::copyForSimulation).toList(), redirected, unpreventablePart);
+                portions.stream().map(DamagePortion::copyForSimulation).toList(), redirected, unpreventablePart, undivided);
     }
 
     private DamageEvent with(int newAmount, List<DamagePortion> newPortions, UUID playerId, UUID permanentId,
                              Set<String> keys) {
         return new DamageEvent(entry, playerId, permanentId, explicitSource, newAmount, unpreventable,
-                cantBeRedirected, journalSlot, keys, combat, newPortions, redirected, unpreventablePart);
+                cantBeRedirected, journalSlot, keys, combat, newPortions, redirected, unpreventablePart, undivided);
     }
 
     /**

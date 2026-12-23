@@ -86,7 +86,8 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
         ApplyResult<DamageEvent> result = super.apply(gameData, event, option);
         if (option.kind() == ReplacementOption.Kind.PREVENTION
                 && result instanceof ApplyResult.Applied<DamageEvent> applied) {
-            int prevented = event.amount() - applied.event().amount();
+            int prevented = event.amount() - applied.event().amount()
+                    + (applied.event().undivided() == null ? 0 : applied.event().undivided().amount());
             if (prevented > 0) {
                 DamageDealtEvent.PreventedToPlayer notice =
                         new DamageDealtEvent.PreventedToPlayer(event.recipientPlayerId(), prevented);

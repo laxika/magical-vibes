@@ -66,6 +66,7 @@ class DawnflukeTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(firstAttacker),
                 gd.playerBattlefields.get(player1.getId()).indexOf(secondAttacker)));
         resolveCombat(player1);
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
         assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();

@@ -75,6 +75,7 @@ class DaruHealerTest extends BaseCardTest {
         int secondAttackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondAttacker);
         declareAttackers(player1, List.of(firstAttackerIndex, secondAttackerIndex));
         resolveCombat(player1);
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
         assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
@@ -169,6 +170,7 @@ class DaruHealerTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(2, 3, 4));
         resolveCombat(player1);
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
     }

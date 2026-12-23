@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.j.JayaVeneratedFiremage;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
 import com.github.laxika.magicalvibes.cards.a.AjanisSunstriker;
+import com.github.laxika.magicalvibes.cards.h.HealingSalve;
 import com.github.laxika.magicalvibes.cards.p.PhantomCentaur;
 import com.github.laxika.magicalvibes.cards.s.SilverKnight;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BandTogether.class, AirElemental.class, GrizzlyBears.class, LlanowarElves.class,
         CentaurNurturer.class, GoblinAssailant.class, JayaVeneratedFiremage.class, Excruciator.class,
-        PaladinEnVec.class, AjanisSunstriker.class, PhantomCentaur.class, SilverKnight.class})
+        PaladinEnVec.class, AjanisSunstriker.class, HealingSalve.class, PhantomCentaur.class, SilverKnight.class})
 class BandTogetherTest extends BaseCardTest {
 
     @Test
@@ -327,6 +328,27 @@ class BandTogetherTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isEqualTo(3);
         harness.assertLife(player1, 22);
+    }
+
+    @Test
+    @DisplayName("The target's controller chooses which creature's damage a limited shield prevents")
+    void controllerDividesALimitedShield() {
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new GoblinAssailant());
+        Permanent lifelinker = harness.addToBattlefieldAndReturn(player1, new AjanisSunstriker());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new HealingSalve()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0, 1, target.getId());
+        harness.passBothPriorities();
+
+        cast(target, other, lifelinker);
+        assertThat(target.getMarkedDamage()).isZero();
+        preventFirstSourcesDamage(player2);
+
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        harness.assertLife(player1, 21);
     }
 
     private void cast(Permanent target, Permanent first, Permanent second) {

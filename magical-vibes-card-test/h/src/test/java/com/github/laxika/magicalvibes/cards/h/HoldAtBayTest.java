@@ -35,7 +35,9 @@ class HoldAtBayTest extends BaseCardTest {
         }
 
         harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 18);
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
@@ -28,6 +29,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
@@ -538,6 +540,23 @@ public abstract class BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    /**
+     * {@code chooser} is asked whose damage a prevention shield prevents, because several sources would deal more than
+     * it can prevent at the same time (CR 615.7), and has as much of the first sources' damage prevented as possible.
+     */
+    protected void preventFirstSourcesDamage(Player chooser) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).as("a choice of whose damage is prevented").isNotNull();
+        while (choice != null) {
+            assertThat(choice.playerId()).isEqualTo(chooser.getId());
+            assertThat(choice.context()).isInstanceOfSatisfying(ChoiceContext.ReplacementEffectOrder.class,
+                    order -> assertThat(order.options()).allMatch(
+                            option -> option.kind() == ReplacementOption.Kind.DIVISION));
+            harness.handleListChoice(chooser, choice.keys().getFirst());
+            choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        }
     }
 
     /** Resolves combat with {@link #player1} attacking. */

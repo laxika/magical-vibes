@@ -401,7 +401,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     @Override
     public List<ReplacementOption> applicable(GameData gameData, DamageEvent event) {
-        if (event.amount() <= 0 || !handles(event)) {
+        if (event.amount() <= 0 || !handles(event) || event.undivided() != null) {
             return List.of();
         }
         List<ReplacementOption> options = new ArrayList<>();
@@ -479,11 +479,10 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
             DamageEvent view = wholeView(gameData, event, rule);
             ApplyResult<DamageEvent> result = invoke(gameData, rule, view, selected.instance(), forReal);
             if (rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE) {
-                return mapResult(result, after -> event.withPreventableAmount(
-                        Math.max(0, event.preventableAmount() - (view.amount() - after.amount()))));
+                return mapResult(result, after -> event.withPrevented(view.amount() - after.amount()));
             }
             return mapResult(result, after -> rule.kind() == ReplacementOption.Kind.PREVENTION
-                    ? event.withPreventableAmount(after.amount())
+                    ? event.withPrevented(event.preventableAmount() - after.amount())
                     : event.withAmount(after.amount()));
         }
         for (int i = 0; i < event.portions().size(); i++) {
@@ -567,7 +566,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         return new DamageEvent(entry, event.recipientPlayerId(), event.recipientPermanentId(),
                 event.toPermanent() ? source : null, amount, unpreventable || event.unpreventable(),
                 event.cantBeRedirected(), event.journalSlot(), event.appliedKeys(), true, List.of(),
-                event.redirected(), unpreventablePart);
+                event.redirected(), unpreventablePart, null);
     }
 
     /**

@@ -32,6 +32,8 @@ public record ReplacementOption(String key, GameText label, Kind kind, boolean p
         SELF_REPLACEMENT,
         REPLACEMENT,
         REDIRECT,
-        PREVENTION
+        PREVENTION,
+        /** Not an effect: one way to divide what a prevention prevents among several sources' damage (CR 615.7). */
+        DIVISION
     }
 }

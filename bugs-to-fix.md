@@ -1081,36 +1081,6 @@ flying". Neither has been run yet.
 
 ---
 
-## 54. A "prevent the next N damage" shield prevents simultaneous combat damage in source order instead of letting the shielded permanent's controller choose
-
-**Found:** 2026-12-22, card review of 5DN 1 (Abuna's Chant).
-
-Abuna's Chant can prevent the next 5 damage that would be dealt to target creature this turn. CR 615.7 says that if
-damage would be dealt to the shielded permanent or player by two or more applicable sources at the same time, the player
-or the controller of the permanent chooses which damage the shield prevents. All combat damage of a step is dealt
-simultaneously (CR 510.2), so a shielded attacker blocked by two creatures that deal more damage in total than the
-shield can prevent needs that choice.
-
-The engine never asks. CombatDamageService.processCollectedCombatDamage makes one DamageEvent per recipient with a
-DamagePortion per source. The shield is the PermanentPreventionShield step of
-DamagePreventionService.buildCreatureDamageSteps, which PermanentDamagePreventions.stepRule gives the WHOLE scope
-because it is not in PER_SOURCE_STEPS. DamageCandidateSource.run therefore applies it to the total preventable damage
-and calls DamageEvent.withPreventableAmount, whose spread method takes the prevented damage away from the portions in
-list order. The first source's damage is always prevented first and the last source's damage gets through. This changes
-the game when the sources differ, for example when one has deathtouch, lifelink or infect, or a trigger for dealing
-combat damage. Other limited shields that use the WHOLE scope go through the same code, such as Temper, Sacred Boon and
-the shared global shield.
-
-The likely fix is to have a limited shield ask the event's chooser how to divide the prevented damage among the
-preventable portions when there are at least two of them and the shield is smaller than their total, park the combat
-damage step while the choice is open, and then reduce the chosen portions with withPortionAmount. No question is needed
-when there is one source or the shield covers all of the damage.
-
-The failing test is AbunasChantTest, "The shielded creature's controller chooses which of two blockers' simultaneous
-damage is prevented".
-
----
-
 ## 55. Emerge loses the cost reduction of the creature sacrificed to pay for it
 
 **Found:** 2026-12-22, card review of INR 1 (Abundant Maw).

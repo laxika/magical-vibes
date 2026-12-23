@@ -884,7 +884,7 @@ public class DamagePreventionService {
                     int boonPrevented = gd.consumeSacredBoonShields(c.permanent().getId(), damage);
                     return damage - boonPrevented;
                 }));
-        steps.add(step("ControlledPermanentRedirectShield", "Redirect the damage (Divine Deflection)", ReplacementOption.Kind.REDIRECT, false,
+        steps.add(step("ControlledPermanentRedirectShield", "Redirect the damage (Divine Deflection)", prevention, false,
                 (gd, c, damage) -> preventable(gd, c) && controllerOf(gd, c.permanent()) != null
                         && hasControlledPermanentRedirectShield(gd, controllerOf(gd, c.permanent()), c.permanent().getId(),
                         null),

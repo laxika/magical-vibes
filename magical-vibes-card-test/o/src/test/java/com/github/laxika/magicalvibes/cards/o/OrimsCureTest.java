@@ -126,6 +126,7 @@ class OrimsCureTest extends BaseCardTest {
             addCreatureReady(player1, new FreshVolunteers()).setAttacking(true);
         }
         resolveCombat();
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 18);
     }

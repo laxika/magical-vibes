@@ -64,6 +64,7 @@ class FemerefHealerTest extends BaseCardTest {
         secondAttacker.setAttacking(true);
         secondAttacker.setAttackTarget(player2.getId());
         resolveCombat(player1);
+        preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
     }

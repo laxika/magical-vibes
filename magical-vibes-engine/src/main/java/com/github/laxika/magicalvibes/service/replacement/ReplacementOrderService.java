@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.replacement;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementEvent;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -45,6 +46,7 @@ import java.util.UUID;
 public class ReplacementOrderService {
 
     static final String PROMPT = "Choose the replacement or prevention effect to apply next.";
+    static final String DIVISION_PROMPT = "Choose which source's damage is prevented.";
     private static final int MAX_PREVIEW_LEAVES = 720;
 
     private final List<ReplacementCandidateSource<?>> sources;
@@ -86,7 +88,7 @@ public class ReplacementOrderService {
             if (candidates.isEmpty()) {
                 return new Outcome.Completed<>(current);
             }
-            if (candidates.size() > 1 && !orderIsIrrelevant(gameData, current, candidates)) {
+            if (candidates.size() > 1 && (isDivision(candidates) || !orderIsIrrelevant(gameData, current, candidates))) {
                 prompt(gameData, current, candidates);
                 return new Outcome.Prompted<>();
             }
@@ -146,6 +148,11 @@ public class ReplacementOrderService {
         for (Candidate<E> candidate : candidates) {
             collectOutcomes(gameData, preview(gameData, event, candidate), outcomes, leaves);
         }
+    }
+
+    /** Whether the candidates are the ways to divide a prevention among several sources' damage (CR 615.7). */
+    private static <E extends ReplacementEvent> boolean isDivision(List<Candidate<E>> candidates) {
+        return candidates.getFirst().option().kind() == ReplacementOption.Kind.DIVISION;
     }
 
     private <E extends ReplacementEvent> boolean orderIsIrrelevant(GameData gameData, E event,
@@ -235,8 +242,15 @@ public class ReplacementOrderService {
 
     private <E extends ReplacementEvent> void prompt(GameData gameData, E event, List<Candidate<E>> candidates) {
         List<ReplacementOption> options = candidates.stream().map(Candidate::option).toList();
+        boolean division = isDivision(candidates);
         List<ReplacementOptionPreview> previews = new ArrayList<>();
         for (Candidate<E> candidate : candidates) {
+            if (division) {
+                // However it is divided, the same amount is prevented.
+                int left = event.amount() - ((DamageEvent) event).undivided().amount();
+                previews.add(new ReplacementOptionPreview(candidate.option().key(), left, left));
+                continue;
+            }
             Set<E> outcomes = possibleOutcomes(gameData, preview(gameData, event, candidate));
             previews.add(new ReplacementOptionPreview(candidate.option().key(),
                     outcomes.stream().mapToInt(ReplacementEvent::amount).min().orElse(event.amount()),
@@ -245,7 +259,7 @@ public class ReplacementOrderService {
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                 chooser(gameData, event), null, null, new ChoiceContext.ReplacementEffectOrder(event, options, previews),
                 options.stream().map(option -> new ChoiceOption(option.key(), option.label())).toList(),
-                GameText.plain(PROMPT));
+                GameText.plain(division ? DIVISION_PROMPT : PROMPT));
         if (gameData.interaction.isAwaitingInput()) {
             gameData.queueInteraction(choice);
         } else {

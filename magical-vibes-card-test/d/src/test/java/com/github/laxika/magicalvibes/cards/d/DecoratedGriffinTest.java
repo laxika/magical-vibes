@@ -108,6 +108,7 @@ class DecoratedGriffinTest extends BaseCardTest {
         secondAttacker.setSummoningSick(false);
         secondAttacker.setAttacking(true);
         harness.resolveCombatDamage();
+        preventFirstSourcesDamage(player1);
         harness.assertLife(player1, 15);
     }
 

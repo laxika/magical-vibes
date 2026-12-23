@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.m.MagmaJet;
 import com.github.laxika.magicalvibes.cards.o.OupheVandals;
 import com.github.laxika.magicalvibes.cards.s.SparkElemental;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +19,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AbunasChant.class, OupheVandals.class, MagmaJet.class, LoxodonStalwart.class, SparkElemental.class})
+@CardUsed({AbunasChant.class, AjanisSunstriker.class, OupheVandals.class, MagmaJet.class, LoxodonStalwart.class, SparkElemental.class})
 class AbunasChantTest extends BaseCardTest {
 
     @Test
@@ -176,6 +177,66 @@ class AbunasChantTest extends BaseCardTest {
 
         // The blockers deal 6 damage at once and the shield prevents 5 of it, so player1 has to choose (CR 615.7).
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(attacker.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Only the damage its controller leaves unprevented is dealt, by the source that would deal it")
+    void onlyTheUnpreventedSourceDealsDamage() {
+        Permanent attacker = addCreatureReady(player1, new LoxodonStalwart());
+        AjanisSunstriker lifelinker = new AjanisSunstriker();
+        lifelinker.setPower(3);
+        Permanent firstBlocker = addCreatureReady(player2, lifelinker);
+        Permanent secondBlocker = addCreatureReady(player2, new SparkElemental());
+        harness.setLife(player2, 20);
+        cast(new int[]{1}, List.of(attacker.getId()), false);
+        attacker.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            harness.handleCombatDamageAssigned(player1, 0,
+                    Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 1));
+            PendingInteraction.ColorChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice.playerId()).isEqualTo(player1.getId());
+            assertThat(choice.options()).containsExactly(
+                    "Prevent 3 damage from Ajani's Sunstriker and 2 from Spark Elemental",
+                    "Prevent 2 damage from Ajani's Sunstriker and 3 from Spark Elemental");
+            harness.handleListChoice(player1, choice.options().getLast());
+            harness.passBothPriorities();
+        });
+
+        assertThat(attacker.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isZero();
+        harness.assertLife(player2, 21);
+    }
+
+    @Test
+    @DisplayName("A shield that covers everything both blockers deal asks nothing")
+    void coveringShieldAsksNothing() {
+        Permanent attacker = addCreatureReady(player1, new LoxodonStalwart());
+        Permanent firstBlocker = addCreatureReady(player2, new LoxodonStalwart());
+        SparkElemental weaker = new SparkElemental();
+        weaker.setPower(2);
+        Permanent secondBlocker = addCreatureReady(player2, weaker);
+        cast(new int[]{1}, List.of(attacker.getId()), false);
+        attacker.setAttacking(true);
+        firstBlocker.setBlocking(true);
+        firstBlocker.addBlockingTarget(0);
+        secondBlocker.setBlocking(true);
+        secondBlocker.addBlockingTarget(0);
+
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> {
+            resolveCombat();
+            harness.handleCombatDamageAssigned(player1, 0,
+                    Map.of(firstBlocker.getId(), 2, secondBlocker.getId(), 1));
+        });
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(attacker.getMarkedDamage()).isZero();
     }
 

@@ -116,6 +116,7 @@ class LoxodonAnchoriteTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player2, List.of(0, 1));
         gs.declareBlockers(gd, player1, List.of());
         resolveCombat(player2);
+        preventFirstSourcesDamage(player1);
 
         harness.assertLife(player1, 18);
     }

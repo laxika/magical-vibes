@@ -82,7 +82,7 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                         ctx -> GameText.plain("Redirect the next damage dealt to you (Martyrdom)"),
                         ctx -> redirected(ctx, prevention.applyPlayerNextDamageRedirectShields(
                                 ctx.gameData(), ctx.playerId(), ctx.entry().getSourcePermanentId(), ctx.amount()))),
-                effect("PlayerRedirectShield", REDIRECT,
+                effect("PlayerRedirectShield", ReplacementOption.Kind.PREVENTION,
                         ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                                 && prevention.hasPlayerRedirectShield(ctx.gameData(), ctx.playerId(), null),
                         ctx -> GameText.plain("Redirect the damage (Vengeful Archon)"),

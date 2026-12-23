@@ -76,6 +76,11 @@ Each recipient's damage is one `DamageEvent` with a `DamagePortion` per source, 
 Owner: `CombatDamageService` (`processCollectedCombatDamage`).
 Why: a step's combat damage is dealt at once; a myriad copy may damage another opponent.
 
+### Which source's damage a limited shield prevents is chosen (CR 615.7)
+When a whole-event prevention prevents only part of several sources' damage, the event stays `undivided` until its chooser divided the prevented amount, one source at a time, before anything else applies.
+Owner: `DamageEvent` (`withPrevented`), `PreventionDivisionSource`.
+Why: it decides lifelink, deathtouch and each source's damage triggers.
+
 ### A prevention that also does something else applies to unpreventable damage (CR 615.12)
 "Prevent that damage and [put that many counters]" acts on all the damage and prevents only the preventable part: give its rule the `WHOLE_INCLUDING_UNPREVENTABLE` scope (a creature step: `PermanentDamagePreventions.STEPS_INCLUDING_UNPREVENTABLE`) and read `DamageEvent.preventableAmount()`. "For each 1 damage prevented this way" is a plain prevention.
 Owner: `DamageCandidateSource` (`wholeView`), `DamagePreventionService` (`buildCreatureDamageSteps`).

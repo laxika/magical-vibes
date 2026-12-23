@@ -59,6 +59,7 @@ class SwiftManeuverTest extends BaseCardTest {
 
         declareAttackers(List.of(0, 1));
         resolveCombat();
+        preventFirstSourcesDamage(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
     }
