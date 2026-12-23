@@ -181,6 +181,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -2620,6 +2621,22 @@ public class SpellCastingService {
                     ChoiceOption.plain(step.options()), counterRemovalPrompt(gameData, step.promptPermanent())));
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
+        } catch (CastStoppedForTargetGroup stopped) {
+            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+            Map<String, Integer> groups = new LinkedHashMap<>();
+            for (int group : stopped.question.options()) {
+                groups.put(targetGroupLabel(stopped.card.getTargetGroups().get(group).getFilter(), group), group);
+            }
+            Card target = gameQueryService.findCardInGraveyardById(gameData, stopped.question.askedTargetId());
+            interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction
+                    .ColorChoice(player.getId(), null, null,
+                    new com.github.laxika.magicalvibes.model.ChoiceContext.CastTargetGroupChoice(announcedCast(
+                            gameData, player, request.toBuilder()
+                                    .chosenTargetGroups(stopped.question.chosenGroups()).build(), attempted), groups),
+                    ChoiceOption.plain(List.copyOf(groups.keySet())), GameText.plain("Choose what "
+                    + target.getName() + " is targeted as by " + stopped.card.getName() + ".")));
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return false;
         } catch (CastStoppedForAlternativeCost stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice question =
@@ -4675,10 +4692,13 @@ public class SpellCastingService {
                 && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() == 1
                 && group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
             var graveyardAssignment = targetGroupAssignmentService.assignOptionalGraveyardGroups(
-                    gameData, card, playerId, targetIds, effectiveXValue);
+                    gameData, card, targetIds, effectiveXValue, ctx.request().chosenTargetGroups());
             if (graveyardAssignment.isPresent()) {
-                targetIds = graveyardAssignment.get().orderedTargetIds();
-                modalTargetGroupSizes = graveyardAssignment.get().groupSizes();
+                if (graveyardAssignment.get().assignment() == null) {
+                    throw new CastStoppedForTargetGroup(card, graveyardAssignment.get());
+                }
+                targetIds = graveyardAssignment.get().assignment().orderedTargetIds();
+                modalTargetGroupSizes = graveyardAssignment.get().assignment().groupSizes();
             }
         }
         if (wasModal && targetId == null && modalGroups.size() > 1
@@ -6442,13 +6462,12 @@ public class SpellCastingService {
         } else if (!targetIds.isEmpty()
                 && card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
                 && needsGraveyardEffectTargeting && targetId == null) {
-            var assignment = targetGroupAssignmentService.assignDistinctColors(gameData, targetIds)
-                    .orElseThrow(() -> new IllegalStateException("Must choose at most one card for each color"));
+            // Each target was assigned the color it was chosen for before anything was paid.
             StackEntry entry = new StackEntry(
                     entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
                     null, null, Map.of(), Zone.GRAVEYARD,
-                    assignment.orderedTargetIds(), assignment.orderedTargetIds());
-            entry.setTargetGroupSizes(assignment.groupSizes());
+                    targetIds, targetIds);
+            entry.setTargetGroupSizes(modalTargetGroupSizes);
             return entry;
         } else if (!targetIds.isEmpty()
                 && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
@@ -8580,6 +8599,21 @@ public class SpellCastingService {
         private CastStoppedForCounterKind(CounterKindStep step) {
             super(null, null, false, false);
             this.step = step;
+        }
+    }
+
+    /**
+     * Thrown by a cast stopped, before it pays anything, to ask which target group a graveyard card that fits several
+     * is chosen for (CR 601.2c).
+     */
+    private static final class CastStoppedForTargetGroup extends RuntimeException {
+        private final transient Card card;
+        private final transient TargetGroupAssignmentService.GraveyardGroups question;
+
+        private CastStoppedForTargetGroup(Card card, TargetGroupAssignmentService.GraveyardGroups question) {
+            super(null, null, false, false);
+            this.card = card;
+            this.question = question;
         }
     }
 
@@ -12894,6 +12928,32 @@ public class SpellCastingService {
         chosen.add(CounterType.valueOf(kind));
         completeCastAfterCostSacrificeAnswers(gameData,
                 cast.withRequest(cast.request().toBuilder().chosenCounterTypes(chosen).build()));
+    }
+
+    /**
+     * Makes again the cast that stopped to ask which target group its next target is chosen for, with the group
+     * {@code option} names added to the groups chosen so far.
+     */
+    public void completeCastTargetGroupChoice(GameData gameData,
+                                              com.github.laxika.magicalvibes.model.ChoiceContext.CastTargetGroupChoice
+                                                      choice, String option) {
+        GameData.SpellCastReplay cast = choice.cast();
+        List<Integer> chosen = new ArrayList<>(cast.request().chosenTargetGroups());
+        chosen.add(choice.groups().get(option));
+        completeCastAfterCostSacrificeAnswers(gameData,
+                cast.withRequest(cast.request().toBuilder().chosenTargetGroups(chosen).build()));
+    }
+
+    /** What the caster reads for the target group at {@code index}: the color or card type its filter asks for. */
+    private static String targetGroupLabel(TargetFilter filter, int index) {
+        CardPredicate predicate = filter instanceof GraveyardCardPredicateTargetFilter graveyard
+                ? graveyard.predicate() : null;
+        String quality = switch (predicate) {
+            case CardColorPredicate color -> color.color().name();
+            case CardTypePredicate type -> type.cardType().name();
+            case null, default -> "Target " + (index + 1);
+        };
+        return quality.charAt(0) + quality.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     private void payLandPlayCost(GameData gameData, UUID playerId, Card card) {

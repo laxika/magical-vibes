@@ -50,7 +50,9 @@ import java.util.UUID;
  * {@code costChoices} carries the other choices a cast from a graveyard, exile or the top of a library announces
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
- * next kind is made again with it added (CR 601.2h). {@code assist} is the player who helps pay an assist cost and what
+ * next kind is made again with it added (CR 601.2h). {@code chosenTargetGroups} are the target groups, by index, the
+ * first of {@code targetIds} were chosen for, as far as the caster was asked: a graveyard card that fits several "up to
+ * one" groups (All Suns' Dawn's red and green card) is a target of the one its caster names (CR 601.2c). {@code assist} is the player who helps pay an assist cost and what
  * they pay, {@code null} until the caster is asked (CR 702.132a).
  *
  * <p>{@code openSteps} are the choices the request leaves for the engine to ask its caster ({@link CastStep}): none by
@@ -66,7 +68,8 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
-                          List<CounterType> chosenCounterTypes, CastAssist assist, Set<CastStep> openSteps) {
+                          List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
+                          Set<CastStep> openSteps) {
 
     public CastRequest {
         targetIds = copyOrEmpty(targetIds);
@@ -77,6 +80,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         costPayments = CostPayment.normalize(costPayments);
         costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
+        chosenTargetGroups = copyOrEmpty(chosenTargetGroups);
         openSteps = openSteps == null || openSteps.isEmpty() ? Set.of()
                 : Collections.unmodifiableSet(EnumSet.copyOf(openSteps));
     }
@@ -165,6 +169,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private List<CostPayment> costPayments = List.of();
         private CastCostChoices costChoices = CastCostChoices.NONE;
         private List<CounterType> chosenCounterTypes = List.of();
+        private List<Integer> chosenTargetGroups = List.of();
         private CastAssist assist;
         private Set<CastStep> openSteps = Set.of();
 
@@ -201,6 +206,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             costPayments = request.costPayments;
             costChoices = request.costChoices;
             chosenCounterTypes = request.chosenCounterTypes;
+            chosenTargetGroups = request.chosenTargetGroups;
             assist = request.assist;
             openSteps = request.openSteps;
         }
@@ -381,6 +387,11 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        public Builder chosenTargetGroups(List<Integer> chosenTargetGroups) {
+            this.chosenTargetGroups = chosenTargetGroups;
+            return this;
+        }
+
         public Builder chosenCounterTypes(List<CounterType> chosenCounterTypes) {
             this.chosenCounterTypes = chosenCounterTypes;
             return this;
@@ -398,7 +409,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes, assist, openSteps);
+                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist, openSteps);
         }
     }
 }

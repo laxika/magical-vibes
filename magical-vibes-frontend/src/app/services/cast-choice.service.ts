@@ -317,6 +317,7 @@ export function castStepLabel(step: string): string {
     case 'ASSIST': return 'another player may help pay';
     case 'PAYMENT': return 'activate mana abilities, then pay';
     case 'COUNTER_TYPE': return 'choose the counters to remove';
+    case 'TARGET_GROUP': return 'choose what a target is chosen as';
     case 'ALTERNATIVE_COST': return 'choose which cost to pay';
     case 'COST_OBJECT': return 'choose what pays its cost';
     case 'GRAVEYARD_TARGETS': return 'choose its graveyard targets';

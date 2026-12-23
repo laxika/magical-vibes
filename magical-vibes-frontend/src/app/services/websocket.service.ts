@@ -159,7 +159,7 @@ export interface CancelCastMessage {
 
 /**
  * The cast an interaction prompt asks a question of: the spell as cast so far, the step asked (a `CastStep` name, or
- * `COUNTER_TYPE`, `ALTERNATIVE_COST`, `COST_OBJECT`, `GRAVEYARD_TARGETS`, `DEATH_REPLACEMENT`) and whether a
+ * `COUNTER_TYPE`, `TARGET_GROUP`, `ALTERNATIVE_COST`, `COST_OBJECT`, `GRAVEYARD_TARGETS`, `DEATH_REPLACEMENT`) and whether a
  * `CancelCastMessage` gives it up now; the server's `CastInProgressView`.
  */
 export interface CastInProgress {

@@ -65,6 +65,19 @@ public sealed interface ChoiceContext {
     record CastCounterTypeChoice(GameData.SpellCastReplay cast) implements ChoiceContext {
     }
 
+    /**
+     * The caster of a spell with several "up to one target [quality] card" groups chooses which of them its next target
+     * is chosen for, when it fits more than one (CR 601.2c): {@code groups} maps each option to that group's index, and
+     * {@code cast} is the cast to make again, its request carrying the groups chosen so far
+     * ({@link CastRequest#chosenTargetGroups}).
+     */
+    record CastTargetGroupChoice(GameData.SpellCastReplay cast, java.util.Map<String, Integer> groups)
+            implements ChoiceContext {
+        public CastTargetGroupChoice {
+            groups = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(groups));
+        }
+    }
+
     /** A controller chooses which of their exiled permanents is replaced next. */
     record PermanentReplacementOrder(List<UUID> permanentIds) implements ChoiceContext {
         public PermanentReplacementOrder {

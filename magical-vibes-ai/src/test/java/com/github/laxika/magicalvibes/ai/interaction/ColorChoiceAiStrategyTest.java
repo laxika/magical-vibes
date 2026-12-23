@@ -126,6 +126,19 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("A target that fits several groups is chosen for the first of them")
+    void targetGroupChoicePicksAnOfferedGroup() {
+        var context = new ChoiceContext.CastTargetGroupChoice(null, java.util.Map.of("White", 0, "Red", 3));
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                context, List.of("White", "Red"), "Choose what the card is targeted as.");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.ListOptionChosen("White"));
+    }
+
+    @Test
     @DisplayName("Competing graveyard exile replacements pick the plain exile listed first")
     void graveyardExileReplacementChoicePicksFirstOption() {
         List<ChoiceContext.GraveyardExileReplacementChoice.Option> options = List.of(

@@ -66,6 +66,12 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.CastTargetGroupChoice) {
+            // Any group will do: each offered one leaves the spell's later targets a group of their own.
+            answerWith(ctx, interaction, interaction.keys().getFirst());
+            return;
+        }
+
         if (context instanceof ChoiceContext.GraveyardArrangement) {
             // The AI keeps the order the engine put the cards in.
             String chosen = interaction.keys().getFirst();

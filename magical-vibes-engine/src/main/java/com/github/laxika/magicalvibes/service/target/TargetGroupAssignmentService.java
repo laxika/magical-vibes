@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -68,42 +71,67 @@ public class TargetGroupAssignmentService {
     /**
      * Assigns each targeted graveyard card to a distinct optional graveyard target group whose
      * filter it satisfies, so a lone sorcery chosen for a "up to one instant and/or up to one
-     * sorcery" spell lands in the sorcery group rather than the first group.
+     * sorcery" spell lands in the sorcery group rather than the first group. When the targets can be assigned in
+     * several ways the caster chooses (CR 601.2c): the result then names the first target whose group is open and the
+     * groups it may be chosen for, each leaving the later targets a group.
+     *
+     * @param chosenGroups the groups, by index, the caster chose for the first of {@code targetIds}
+     * @return empty when the targets can't all be assigned
      */
-    public Optional<Assignment> assignOptionalGraveyardGroups(GameData gameData, Card card,
-            UUID controllerId, List<UUID> targetIds, int xValue) {
-        List<TargetGroup> groups = card.getTargetGroups();
-        int[] groupToTarget = new int[groups.size()];
-        Arrays.fill(groupToTarget, -1);
-        if (!assignGraveyardTarget(gameData, card, controllerId, xValue, targetIds, groups, groupToTarget, 0)) {
-            return Optional.empty();
+    public Optional<GraveyardGroups> assignOptionalGraveyardGroups(GameData gameData, Card card,
+            List<UUID> targetIds, int xValue, List<Integer> chosenGroups) {
+        List<Integer> chosen = new ArrayList<>(chosenGroups);
+        while (true) {
+            Map<List<Integer>, Assignment> assignments = new LinkedHashMap<>();
+            collectGraveyardAssignments(gameData, card, xValue, targetIds, chosen, new ArrayList<>(), assignments);
+            if (assignments.isEmpty()) {
+                return Optional.empty();
+            }
+            if (new HashSet<>(assignments.values()).size() == 1) {
+                return Optional.of(new GraveyardGroups(assignments.values().iterator().next(), null, List.of(), chosen));
+            }
+            int position = chosen.size();
+            List<Integer> options = assignments.keySet().stream().map(groups -> groups.get(position)).distinct()
+                    .sorted().toList();
+            if (options.size() > 1) {
+                return Optional.of(new GraveyardGroups(null, targetIds.get(position), options, chosen));
+            }
+            chosen.add(options.getFirst());
         }
-        List<UUID> ordered = new ArrayList<>();
-        List<Integer> sizes = new ArrayList<>();
-        for (int position : groupToTarget) {
-            sizes.add(position < 0 ? 0 : 1);
-            if (position >= 0) ordered.add(targetIds.get(position));
-        }
-        return Optional.of(new Assignment(ordered, sizes));
     }
 
-    private boolean assignGraveyardTarget(GameData gameData, Card card, UUID controllerId, int xValue,
-            List<UUID> targets, List<TargetGroup> groups, int[] groupToTarget, int targetIndex) {
-        if (targetIndex == targets.size()) return true;
+    /**
+     * Adds each way to give every target a group of its own, the first ones as {@code chosen} says, to
+     * {@code assignments}, keyed by the group of each target ({@code groupOfTarget} so far).
+     */
+    private void collectGraveyardAssignments(GameData gameData, Card card, int xValue, List<UUID> targets,
+            List<Integer> chosen, List<Integer> groupOfTarget, Map<List<Integer>, Assignment> assignments) {
+        List<TargetGroup> groups = card.getTargetGroups();
+        int targetIndex = groupOfTarget.size();
+        if (targetIndex == targets.size()) {
+            List<UUID> ordered = new ArrayList<>();
+            List<Integer> sizes = new ArrayList<>();
+            for (int groupIndex = 0; groupIndex < groups.size(); groupIndex++) {
+                int position = groupOfTarget.indexOf(groupIndex);
+                sizes.add(position < 0 ? 0 : 1);
+                if (position >= 0) ordered.add(targets.get(position));
+            }
+            assignments.put(List.copyOf(groupOfTarget), new Assignment(ordered, sizes));
+            return;
+        }
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targets.get(targetIndex));
         UUID ownerId = graveyardCard == null ? null : gameQueryService.findGraveyardOwnerById(gameData, graveyardCard.getId());
-        if (graveyardCard == null || ownerId == null) return false;
+        if (graveyardCard == null || ownerId == null) return;
         for (int groupIndex = 0; groupIndex < groups.size(); groupIndex++) {
-            if (groupToTarget[groupIndex] >= 0) continue;
+            if (groupOfTarget.contains(groupIndex)
+                    || targetIndex < chosen.size() && chosen.get(targetIndex) != groupIndex) continue;
             if (!(groups.get(groupIndex).getFilter() instanceof GraveyardCardPredicateTargetFilter filter)
                     || filter.predicate() != null && !predicateEvaluationService.matchesCardPredicate(
                     graveyardCard, filter.predicate(), card.getId(), gameData, ownerId, null, null, xValue)) continue;
-            groupToTarget[groupIndex] = targetIndex;
-            if (assignGraveyardTarget(gameData, card, controllerId, xValue, targets, groups, groupToTarget,
-                    targetIndex + 1)) return true;
-            groupToTarget[groupIndex] = -1;
+            groupOfTarget.add(groupIndex);
+            collectGraveyardAssignments(gameData, card, xValue, targets, chosen, groupOfTarget, assignments);
+            groupOfTarget.removeLast();
         }
-        return false;
     }
 
     /**
@@ -240,6 +268,19 @@ public class TargetGroupAssignmentService {
         public Assignment {
             orderedTargetIds = List.copyOf(orderedTargetIds);
             groupSizes = List.copyOf(groupSizes);
+        }
+    }
+
+    /**
+     * How the targets of a spell with several "up to one target [quality] card" groups are assigned to them: the only
+     * way, {@code assignment}; or, when it is {@code null}, a question for the caster, {@code options} being the groups
+     * {@code askedTargetId} may be chosen for and {@code chosenGroups} those of the targets before it.
+     */
+    public record GraveyardGroups(Assignment assignment, UUID askedTargetId, List<Integer> options,
+                                  List<Integer> chosenGroups) {
+        public GraveyardGroups {
+            options = List.copyOf(options);
+            chosenGroups = List.copyOf(chosenGroups);
         }
     }
 }

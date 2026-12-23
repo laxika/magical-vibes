@@ -403,30 +403,6 @@ their owner's hand". It was not run during the review; the defect was confirmed 
 
 ---
 
-## 219. The caster of All Suns' Dawn can't choose which color a multicolored card is targeted as
-
-**Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
-
-All Suns' Dawn (5DN 81) returns up to one target card of each color. Its official rulings say that you choose the color
-each target must be when you choose it as a target, and that a card targeted as a blue card is an illegal target if it
-isn't blue as the spell resolves. A player who targets a red, green and white card such as Naya Charm must therefore be
-able to choose whether it is the red, the green or the white card. The choice matters for whether the target is still
-legal if its color changes (CR 608.2b), and for which new targets a copy of the spell may be given (CR 707.10c).
-
-The engine makes the choice itself. The cast carries only a list of target ids without a color for each.
-TargetGroupAssignmentService.assignOptionalGraveyardGroups puts each card into the first free group it fits, in the
-order white, blue, black, red, green. SpellCastingService then calls TargetGroupAssignmentService.assignDistinctColors
-as it builds the stack entry, which also picks the colors itself. A lone Naya Charm is always targeted as the white
-card, and nothing asks the player.
-
-The likely fix is to let the cast announce a target group for each target, or to ask the caster for the color when a
-card fits more than one free group, and to use the automatic assignment only when there is just one possible assignment.
-
-No failing test was added in AllSunsDawnTest, because neither the cast request nor the test harness has a way to state
-the chosen color. The defect was confirmed by reading the code.
-
----
-
 ## 240. Aluren's flash permission lets a creature spell be cast at instant speed while its mana cost or another alternative cost is paid
 
 **Found:** 2026-12-22, card review of TMP 213 (Aluren).

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,8 +60,13 @@ class AllSunsDawnTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AllSunsDawn()));
         addMana();
 
-        harness.castAndResolveSorcery(player1, 0,
+        harness.castSorcery(player1, 0,
                 List.of(blueCard.getId(), firstNayaCharm.getId(), secondNayaCharm.getId()));
+        harness.handleListChoice(player1, "Red");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).keys())
+                .containsExactly("White", "Green");
+        harness.handleListChoice(player1, "White");
+        harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getId))
                 .containsExactlyInAnyOrder(blueCard.getId(), firstNayaCharm.getId(), secondNayaCharm.getId());
@@ -303,5 +309,66 @@ class AllSunsDawnTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(otherWhiteCard, otherBlueCard)
                 .doesNotContain(whiteCard, blueCard);
+    }
+
+    @Test
+    @DisplayName("The caster chooses which color a multicolored card is targeted as")
+    void casterChoosesTheColorOfAMulticoloredTarget() {
+        Card nayaCharm = new NayaCharm();
+        harness.setGraveyard(player1, List.of(nayaCharm));
+        harness.setHand(player1, List.of(new AllSunsDawn()));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(nayaCharm.getId()));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).keys())
+                .containsExactly("White", "Red", "Green");
+        assertThat(StoppedCastQuestion.of(gd).step()).isEqualTo(StoppedCastQuestion.TARGET_GROUP);
+
+        harness.handleListChoice(player1, "Green");
+
+        assertThat(gd.stack).singleElement().satisfies(spell -> {
+            assertThat(spell.getTargetGroupSizes()).containsExactly(0, 0, 0, 0, 1);
+            assertThat(spell.getTargetIds()).containsExactly(nayaCharm.getId());
+        });
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).contains(nayaCharm);
+    }
+
+    @Test
+    @DisplayName("A card targeted as the red card is an illegal target once it is only white")
+    void targetOfTheChosenColorBecomesIllegalWithoutThatColor() {
+        Card nayaCharm = new NayaCharm();
+        harness.setGraveyard(player1, List.of(nayaCharm));
+        harness.setHand(player1, List.of(new AllSunsDawn()));
+        addMana();
+        harness.castSorcery(player1, 0, List.of(nayaCharm.getId()));
+        harness.handleListChoice(player1, "Red");
+
+        harness.enterBattlefieldAndReturn(player1, new CelestialDawn());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(nayaCharm);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(nayaCharm);
+    }
+
+    @Test
+    @DisplayName("Nothing is asked when a multicolored card has only one color left to be targeted as")
+    void asksNothingWithOnePossibleAssignment() {
+        Card nayaCharm = new NayaCharm();
+        Card white = new AuriokChampion();
+        Card red = new FeedbackBolt();
+        harness.setGraveyard(player1, List.of(nayaCharm, white, red));
+        harness.setHand(player1, List.of(new AllSunsDawn()));
+        addMana();
+
+        harness.castSorcery(player1, 0, List.of(nayaCharm.getId(), white.getId(), red.getId()));
+
+        assertThat(gd.stack).singleElement().satisfies(spell -> {
+            assertThat(spell.getTargetGroupSizes()).containsExactly(1, 0, 0, 1, 1);
+            assertThat(spell.getTargetIds()).containsExactly(white.getId(), red.getId(), nayaCharm.getId());
+        });
     }
 }

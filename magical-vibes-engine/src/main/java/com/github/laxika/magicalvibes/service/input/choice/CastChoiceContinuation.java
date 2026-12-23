@@ -38,7 +38,8 @@ public class CastChoiceContinuation implements ListChoiceContinuation<ChoiceCont
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
         return Set.of(ChoiceContext.CastStepChoice.class, ChoiceContext.CastAlternativeCostChoice.class,
-                ChoiceContext.CastCounterTypeChoice.class, ChoiceContext.ActivatedAbilityForageCostChoice.class,
+                ChoiceContext.CastCounterTypeChoice.class, ChoiceContext.CastTargetGroupChoice.class,
+                ChoiceContext.ActivatedAbilityForageCostChoice.class,
                 ChoiceContext.ActivationCounterKindChoice.class);
     }
 
@@ -55,6 +56,12 @@ public class CastChoiceContinuation implements ListChoiceContinuation<ChoiceCont
             case ChoiceContext.CastAlternativeCostChoice cost -> {
                 if (!player.getId().equals(cost.cast().player().getId())) {
                     throw new IllegalStateException("Not your choice");
+                }
+            }
+            case ChoiceContext.CastTargetGroupChoice group -> {
+                if (!player.getId().equals(group.cast().player().getId())
+                        || !group.groups().containsKey(answer.key())) {
+                    throw new IllegalStateException("Not a target group to choose");
                 }
             }
             case ChoiceContext.ActivatedAbilityForageCostChoice ignored ->
@@ -75,6 +82,8 @@ public class CastChoiceContinuation implements ListChoiceContinuation<ChoiceCont
                     .completeCastAlternativeCostChoice(gameData, answer.key(), cost);
             case ChoiceContext.CastCounterTypeChoice counterType -> spellCastingService.getObject()
                     .completeCastCounterTypeChoice(gameData, counterType, answer.key());
+            case ChoiceContext.CastTargetGroupChoice group -> spellCastingService.getObject()
+                    .completeCastTargetGroupChoice(gameData, group, answer.key());
             case ChoiceContext.ActivatedAbilityForageCostChoice ignored -> abilityActivationService.getObject()
                     .handleForageCostChosen(gameData, player, "Sacrifice a Food".equals(answer.key()));
             case ChoiceContext.ActivationCounterKindChoice kind -> abilityActivationService.getObject()
