@@ -18233,3 +18233,27 @@ in a different card class that needs its own fix.
 
 The failing test is BasriDevotedPaladinTest, "-6 gives Basri +2/+2 and flying while he is a creature". It was not run
 during the review; the defect was confirmed by reading the code.
+
+---
+
+## 667. Basri, Tomorrow's Champion's cycling trigger doesn't give hexproof and indestructible to noncreature Cats
+
+**Found:** 2026-12-23, card review of DFT 3 (Basri, Tomorrow's Champion).
+
+Basri, Tomorrow's Champion (DFT 3) says "When you cycle this card, Cats you control gain hexproof and indestructible
+until end of turn." It doesn't say "creatures". CR 109.2 says that a description using a subtype without the word "card"
+means a permanent of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures.
+Firdoch Core (ECL 255) is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so it
+gains both keywords even while it isn't a creature. The set of affected objects is fixed when the effect begins (CR
+611.2c), so it must keep them if its own ability makes it a creature later that turn.
+
+The BasriTomorrowsChampion constructor registers the grant as a GrantKeywordEffect whose subject is
+Subjects.creaturesYouControl(), narrowed by PermanentHasSubtypePredicate(CardSubtype.CAT). That subject requires a
+creature, so GrantKeywordEffectHandler.resolveSet skips a noncreature Cat. This is the same kind of mistake as entries
+228 (Along the Crooked Way) and 586 (Azlask, the Swelling Scourge), but in a different card class.
+
+The likely fix is to use Subjects.permanentsYouControl() with the same Cat filter in the BasriTomorrowsChampion
+constructor. resolveSet already accepts any set of permanents, so no engine change should be needed.
+
+The failing test is in BasriTomorrowsChampionTest: "Cycling protects a noncreature Cat, which keeps the protection when
+it becomes a creature". It was not run during the review; the defect was confirmed by reading the code.
