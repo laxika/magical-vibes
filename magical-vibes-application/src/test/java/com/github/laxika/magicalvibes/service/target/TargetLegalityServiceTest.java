@@ -2761,6 +2761,12 @@ class TargetLegalityServiceTest {
             castEarlierThisTurn(gd, player1Id, firstSorcery);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(firstSorcery, player1Id), firstOfKind,
                     player1Id, null)).isTrue();
+            // A copy of a card is cast (CR 707.12), a copy put on the stack isn't (CR 707.10).
+            StackEntry sorceryCopy = new StackEntry(firstSorcery, player1Id);
+            sorceryCopy.setCopy(true);
+            assertThat(sut.matchesStackEntryPredicate(gd, sorceryCopy, firstOfKind, player1Id, null)).isFalse();
+            sorceryCopy.setCastCopy(true);
+            assertThat(sut.matchesStackEntryPredicate(gd, sorceryCopy, firstOfKind, player1Id, null)).isTrue();
             // A spell of none of the kinds never matches.
             castEarlierThisTurn(gd, player1Id, creature);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(creature, player1Id), firstOfKind,

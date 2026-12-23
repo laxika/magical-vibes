@@ -727,7 +727,7 @@ public record ConditionContext(
                 entry.isCollectEvidenceCostPaid(),
                 entry.isCastDuringMainPhase(), entry.getEventValue(), entry.isWaterbendCostPaid(),
                 entry.isGiftPromised(), entry.isRevealCardFromHandCostPaid(),
-                entry.isControlledDragonAsCast(), entry.getActivationTreasureManaSpent() > 0 || entry.isActivationUsedTreasureMana(), entry.isTeamworkCostPaid(), entry.isControlledModifiedCreatureAsCast(), entry.isCopy(),
+                entry.isControlledDragonAsCast(), entry.getActivationTreasureManaSpent() > 0 || entry.isActivationUsedTreasureMana(), entry.isTeamworkCostPaid(), entry.isControlledModifiedCreatureAsCast(), entry.isUncastCopy(),
                 entry.getAttackedTargetId(), entry.getResolutionResults(), entry.sourceCardGraveyardEntryVersion(),
                 entry.isCasualtyCostPaid(), entry.getTriggeringSpellSnapshot(), entry.getSacrificedPermanentSnapshot(),
                 entry);

@@ -11221,14 +11221,14 @@ public class GameQueryService {
 
     /**
      * Whether a resolved {@link GrantControllerSpellsCantBeCounteredThisTurnEffect} on the spell's controller protects
-     * it: the spell matches its filter and, for "spells you cast", is no copy.
+     * it: the spell matches its filter and, for "spells you cast", was cast.
      */
     private boolean grantedThisTurnProtects(GameData gameData, Card card, StackEntry stackEntry) {
         UUID controllerId = stackEntry.getControllerId();
         for (FloatingContinuousEffect floating : gameData.floatingEffectsOnPlayer(controllerId,
                 GrantControllerSpellsCantBeCounteredThisTurnEffect.class)) {
             var grant = (GrantControllerSpellsCantBeCounteredThisTurnEffect) floating.effect();
-            if ((!grant.castOnly() || !stackEntry.isCopy())
+            if ((!grant.castOnly() || !stackEntry.isUncastCopy())
                     && (grant.filter() == null || predicateEvaluationService.matchesCardPredicate(
                             card, grant.filter(), null, gameData, controllerId))) {
                 return true;
@@ -11252,7 +11252,7 @@ public class GameQueryService {
             ControllerSpellsCantBeCounteredEffect effect = active.effect();
             if (SubjectResolutionService.namesPlayer(active.source(), active.controllerId(), controllerId,
                     effect.players())
-                    && (!effect.castOnly() || stackEntry != null && !stackEntry.isCopy())
+                    && (!effect.castOnly() || stackEntry != null && !stackEntry.isUncastCopy())
                     && (!effect.noncreatureOnly() || !creatureSpell)
                     && (effect.cardTypes().isEmpty() || effect.cardTypes().stream().anyMatch(card::hasType))
                     && (effect.predicate() == null || predicateEvaluationService.matchesCardPredicate(

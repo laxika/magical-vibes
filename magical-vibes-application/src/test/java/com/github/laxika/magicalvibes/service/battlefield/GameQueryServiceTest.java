@@ -2739,7 +2739,7 @@ class GameQueryServiceTest {
         }
 
         @Test
-        @DisplayName("turn-scoped protection for spells you cast doesn't protect a copy of a creature spell")
+        @DisplayName("turn-scoped protection for spells you cast protects a copy of a creature card that was cast but not a copy of a spell")
         void controllerCastSpellProtectionSkipsCopies() {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                 GrantControllerSpellsCantBeCounteredThisTurnEffect.cast(new CardTypePredicate(CardType.CREATURE)),
@@ -2748,6 +2748,9 @@ class GameQueryServiceTest {
             gd.stack.getLast().setCopy(true);
 
             assertThat(gqs.isUncounterable(gd, copied)).isFalse();
+            // A copy of a card that was cast is a spell cast like any other (CR 707.12).
+            gd.stack.getLast().setCastCopy(true);
+            assertThat(gqs.isUncounterable(gd, copied)).isTrue();
         }
 
         @Test

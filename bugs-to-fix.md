@@ -6399,34 +6399,6 @@ death ability". It was not run during the review; the defect was confirmed by re
 
 ---
 
-## 338. A copy of a card that is cast from exile or a graveyard counts as not cast for "if this spell was cast from anywhere other than your hand"
-
-**Found:** 2026-12-22, card review of SOS 7 (Antiquities on the Loose).
-
-Antiquities on the Loose (SOS 7) says "Then if this spell was cast from anywhere other than your hand, put a +1/+1
-counter on each Spirit you control." When an effect tells a player to cast a copy of a card, the copy is created in the
-zone the card is in and is then really cast, following the rules for casting spells (CR 707.12). This differs from a
-copy of a spell put onto the stack, which isn't cast (CR 707.10). If Shiko, Paragon of the Way exiles Antiquities on the
-Loose from its controller's graveyard and that player casts the copy, the spell was cast from exile, so each Spirit they
-control, Shiko included, must get a +1/+1 counter.
-
-The engine puts no counters. SpellCastingService.stampExileCast marks the spell as both a copy and a cast copy, with
-exile as its source zone. ConditionContext.forStackEntry then fills copiedSpell from StackEntry.isCopy() alone and
-ignores isCastCopy(). The CastNotFromHand case of ConditionEvaluationService requires copiedSpell to be false, so the
-condition fails for the cast copy. The CastFromZone and WasCast cases in the same method read the same flag, so spells
-that ask whether they were cast, or cast from a particular zone, are affected in the same way. Otterball Antics, See the
-Truth and Twinned Vision also use CastNotFromHand.
-
-The likely fix is for ConditionContext.forStackEntry to pass entry.isCopy() && !entry.isCastCopy() as copiedSpell, the
-distinction StackEntry.manaSpentToCastThisSpell and StackResolutionService.createEnteringPermanent already make. The
-other condition in ConditionEvaluationService that reads copiedSpell should be checked against that meaning. Copies put
-onto the stack without being cast stay excluded.
-
-The failing test is AntiquitiesOnTheLooseTest, "A copy of the card that is cast from exile puts counters on each Spirit
-you control". It has not been run yet.
-
----
-
 ## 339. "Players have no maximum hand size" overrides a maximum hand size set by an effect with a later timestamp
 
 **Found:** 2026-12-22, card review of VIS 141 (Anvil of Bogardan).

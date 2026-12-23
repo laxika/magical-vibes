@@ -3043,12 +3043,20 @@ public class StackEntry {
      * of a spell isn't cast and mana isn't an object it copies (CR 707.10).
      */
     public int manaSpentToCastThisSpell() {
-        return copy && !castCopy ? 0 : manaSpentToCast;
+        return isUncastCopy() ? 0 : manaSpentToCast;
+    }
+
+    /**
+     * Whether this is a copy put onto the stack, which isn't cast (CR 707.10), and not a copy of a card that was cast
+     * (CR 707.12), which is a spell cast like any other.
+     */
+    public boolean isUncastCopy() {
+        return copy && !castCopy;
     }
 
     /** The mana produced by creatures spent to cast this spell, 0 for a copy that wasn't cast (CR 707.10). */
     public int creatureManaSpentToCastThisSpell() {
-        return copy && !castCopy ? 0 : creatureManaSpentToCast;
+        return isUncastCopy() ? 0 : creatureManaSpentToCast;
     }
 
     /** Records {@code colors} as the colors of mana spent to cast this spell; an immutable copy is kept. */

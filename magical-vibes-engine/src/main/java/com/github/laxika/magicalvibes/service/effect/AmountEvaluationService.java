@@ -530,7 +530,7 @@ public class AmountEvaluationService {
                             ? ctx.stackEntry().getManaSpentToCast()
                             : ctx.xValue();
             case SnowManaSpentToCast ignored ->
-                    ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isCopy() ? 0
+                    ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isUncastCopy() ? 0
                             : gameData.getSpellCastSnowManaSpent(spellPaymentCardId(ctx));
             case TreasureManaSpentToCast ignored ->
                     ctx.sourceCard() == null ? 0 : gameData.getSpellCastTreasureManaSpent(spellPaymentCardId(ctx));

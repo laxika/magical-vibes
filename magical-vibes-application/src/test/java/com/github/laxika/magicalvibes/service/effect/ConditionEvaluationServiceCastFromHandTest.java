@@ -79,6 +79,22 @@ class ConditionEvaluationServiceCastFromHandTest {
         assertThat(service.isMet(gd, new CastFromZone(Zone.HAND), triggerOf(fromOtherHand))).isFalse();
     }
 
+    @Test
+    @DisplayName("A copy of a card cast from exile was cast from there, while a copy put onto the stack wasn't cast")
+    void copyOfACardThatWasCastCountsAsCast() {
+        StackEntry copy = spellFromHand(null);
+        copy.setSourceZone(Zone.EXILE);
+        copy.setCopy(true);
+
+        assertThat(service.isMet(gd, new CastFromZone(Zone.EXILE), ConditionContext.forStackEntry(copy))).isFalse();
+        assertThat(service.isMet(gd, new CastNotFromHand(), ConditionContext.forStackEntry(copy))).isFalse();
+
+        copy.setCastCopy(true);
+
+        assertThat(service.isMet(gd, new CastFromZone(Zone.EXILE), ConditionContext.forStackEntry(copy))).isTrue();
+        assertThat(service.isMet(gd, new CastNotFromHand(), ConditionContext.forStackEntry(copy))).isTrue();
+    }
+
     private StackEntry spellFromHand(UUID ownerIdOverride) {
         StackEntry spell = new StackEntry(StackEntryType.SORCERY_SPELL, card(CardType.SORCERY), casterId, "Spell",
                 List.of());

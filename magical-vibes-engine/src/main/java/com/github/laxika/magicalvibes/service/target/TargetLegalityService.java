@@ -6118,7 +6118,7 @@ public class TargetLegalityService {
         if (predicate instanceof StackEntryIsFirstSpellOfKindThisTurnPredicate firstOfKind) {
             UUID casterId = stackEntry.getControllerId();
             UUID sourceCardId = source == null ? null : source.getOriginalCard().getId();
-            if (stackEntry.isCopy() || casterId == null) {
+            if (stackEntry.isUncastCopy() || casterId == null) {
                 return false;
             }
             List<Card> spellsCastThisTurn = gameData.getSpellsCastThisTurn(casterId);
