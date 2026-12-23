@@ -680,7 +680,7 @@ public class CastingCostService {
             ManaCost coloredCost = printedCost == null ? null : applyColoredManaCostReductions(
                     gameData, playerId, card, printedCost, snapshot, flashbackCost);
             int coloredModifier = coloredCost == null ? 0
-                    : coloredCost.getManaValue() - printedCost.getManaValue();
+                    : coloredCost.getManaValue() - coloredCost.getUnusedReduction() - printedCost.getManaValue();
             for (CollectedCostModifier modifier : afterOtherModifiers) {
                 delta += modifier.handler().modifyCostAfterOtherModifiers(
                         context, modifier.effect(), modifier.source(),

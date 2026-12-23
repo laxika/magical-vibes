@@ -46,6 +46,12 @@ public class ManaCost {
     }
 
     private final int genericCost;
+    /**
+     * The part of a reduction of this cost that its generic mana had no room for. Generic mana the payment adds, a cost
+     * increase or X, uses it up first: a total cost's reductions come after its increases (CR 601.2f). Not a part of
+     * the cost's mana value or its symbols.
+     */
+    private final int unusedReduction;
     private final Map<ManaColor, Integer> coloredCosts;
     private final Map<ManaColor, Integer> phyrexianCosts;
     private final List<HybridSymbol> hybridCosts;
@@ -128,6 +134,7 @@ public class ManaCost {
         }
 
         this.genericCost = generic;
+        this.unusedReduction = 0;
         this.coloredCosts = colored;
         this.phyrexianCosts = phyrexian;
         this.hybridCosts = hybrid;
@@ -137,11 +144,13 @@ public class ManaCost {
         this.cumulativeUpkeepPayment = cumulativeUpkeepPayment;
     }
 
-    private ManaCost(int genericCost, Map<ManaColor, Integer> coloredCosts,
+    /** @param netGeneric the generic mana, less than 0 by the reduction it had no room for */
+    private ManaCost(int netGeneric, Map<ManaColor, Integer> coloredCosts,
                      Map<ManaColor, Integer> phyrexianCosts, List<HybridSymbol> hybridCosts,
                      int snowCost, int legendarySourceCost, int xSymbolCount,
                      boolean cumulativeUpkeepPayment) {
-        this.genericCost = genericCost;
+        this.genericCost = Math.max(0, netGeneric);
+        this.unusedReduction = Math.max(0, -netGeneric);
         this.coloredCosts = enumMapOf(coloredCosts);
         this.phyrexianCosts = enumMapOf(phyrexianCosts);
         this.hybridCosts = List.copyOf(hybridCosts);
@@ -169,7 +178,7 @@ public class ManaCost {
         List<HybridSymbol> combinedHybrid = new ArrayList<>(hybridCosts);
         combinedHybrid.addAll(increase.hybridCosts);
         return new ManaCost(
-                genericCost + increase.genericCost,
+                netGeneric() + increase.netGeneric(),
                 combinedColored,
                 combinedPhyrexian,
                 combinedHybrid,
@@ -193,7 +202,8 @@ public class ManaCost {
     /**
      * Returns this cost after reducing it by the regular generic and colored components of
      * {@code reduction}. Matching colored components reduce the same colored requirements first;
-     * unmatched colored components reduce generic mana, as does the generic component.
+     * unmatched colored components reduce generic mana, as does the generic component. What the generic mana has no
+     * room for stays on the cost ({@link #getUnusedReduction}) and reduces the generic mana its payment adds.
      */
     public ManaCost reducedBy(ManaCost reduction) {
         if (reduction == null) {
@@ -217,7 +227,7 @@ public class ManaCost {
                     remainingColored, remainingPhyrexian, remainingHybrid, entry.getKey(), entry.getValue());
         }
         return new ManaCost(
-                Math.max(0, genericCost - genericReduction),
+                netGeneric() - genericReduction,
                 remainingColored, remainingPhyrexian, remainingHybrid, snowCost, legendarySourceCost, xSymbolCount,
                 cumulativeUpkeepPayment);
     }
@@ -244,7 +254,7 @@ public class ManaCost {
             removeMatchingHybridSymbols(remainingHybrid, entry.getKey(), remaining);
         }
         return new ManaCost(
-                genericCost, remainingColored, remainingPhyrexian, remainingHybrid, snowCost,
+                netGeneric(), remainingColored, remainingPhyrexian, remainingHybrid, snowCost,
                 legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
     }
 
@@ -460,6 +470,25 @@ public class ManaCost {
         return genericCost;
     }
 
+    /** How much generic mana added to this cost, by a cost increase or X, its reductions still take off. */
+    public int getUnusedReduction() {
+        return unusedReduction;
+    }
+
+    /**
+     * This cost without {@link #getUnusedReduction}: for a cost an effect defines as another reduced ("its foretell
+     * cost is its mana cost reduced by {2}"), whose own total cost reductions are applied only when it is paid.
+     */
+    public ManaCost withoutUnusedReduction() {
+        return unusedReduction == 0 ? this : new ManaCost(genericCost, coloredCosts, phyrexianCosts, hybridCosts,
+                snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
+    }
+
+    /** The generic mana of this cost, less than 0 by the reduction it had no room for. */
+    private int netGeneric() {
+        return genericCost - unusedReduction;
+    }
+
     public int getManaValue() {
         int total = genericCost + snowCost + legendarySourceCost;
         for (int count : coloredCosts.values()) {
@@ -541,7 +570,7 @@ public class ManaCost {
                         ? new HybridSymbol(hybrid.colors(), hybrid.genericAlternative(), true)
                         : hybrid)
                 .toList();
-        return new ManaCost(genericCost, remainingColored, additionalPhyrexian, remainingHybrids,
+        return new ManaCost(netGeneric(), remainingColored, additionalPhyrexian, remainingHybrids,
                 snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
     }
 
@@ -571,7 +600,7 @@ public class ManaCost {
                 remainingHybrid.add(hybrid);
             }
         }
-        return new ManaCost(genericCost, coloredCosts, remainingPhyrexian, remainingHybrid,
+        return new ManaCost(netGeneric(), coloredCosts, remainingPhyrexian, remainingHybrid,
                 snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
     }
 
@@ -904,7 +933,7 @@ public class ManaCost {
     /** The largest X (from 0) {@code payable} accepts, by binary search: more X never becomes payable again. */
     private int largestPayable(ManaPool pool, int additionalGenericCost, IntPredicate payable) {
         int low = 0;
-        int high = Math.max(0, pool.getTotalAllMana() - Math.min(0, additionalGenericCost));
+        int high = Math.max(0, pool.getTotalAllMana() + unusedReduction - Math.min(0, additionalGenericCost));
         while (low < high) {
             int candidate = low + (high - low + 1) / 2;
             if (payable.test(candidate)) {
@@ -1019,7 +1048,13 @@ public class ManaCost {
      * additional generic cost modifier (positive taxes, negative reductions).
      */
     public boolean canPayAsGeneric(ManaPool pool, int xValue, int additionalGenericCost) {
-        return pool.getTotal() >= getManaValue() + xValue * effectiveXMultiplier() + additionalGenericCost;
+        return pool.getTotal() >= totalAsGeneric(xValue, additionalGenericCost);
+    }
+
+    /** How much mana this cost, X and the generic change come to: a generic reduction takes off no other mana. */
+    private int totalAsGeneric(int xValue, int additionalGenericCost) {
+        return getManaValue() - genericCost
+                + Math.max(0, netGeneric() + xValue * effectiveXMultiplier() + additionalGenericCost);
     }
 
     /**
@@ -1060,9 +1095,9 @@ public class ManaCost {
 
     /** {@link #payAsGeneric(ManaPool, int, int)} for the payment {@code context} describes. */
     public void payAsGeneric(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
-        ManaCost allGeneric = new ManaCost(getManaValue(), Map.of(), Map.of(), List.of(), 0, 0, 0, false);
-        allGeneric.execute(pool, new Request(context,
-                xValue * effectiveXMultiplier() + additionalGenericCost, null, Map.of(), PlainSource.PLAIN_ONLY),
+        ManaCost allGeneric = new ManaCost(totalAsGeneric(xValue, additionalGenericCost), Map.of(), Map.of(),
+                List.of(), 0, 0, 0, false);
+        allGeneric.execute(pool, new Request(context, 0, null, Map.of(), PlainSource.PLAIN_ONLY),
                 coloredCosts.keySet());
     }
 
@@ -1434,7 +1469,7 @@ public class ManaCost {
                 monoHybrids.merge(hybrid, 1, Integer::sum);
             }
         }
-        int baseGeneric = genericCost + request.extraGeneric();
+        int baseGeneric = netGeneric() + request.extraGeneric();
         XPayment x = request.x();
         if (monoHybrids.isEmpty()) {
             return List.of(demand(pips, colorHybrids, baseGeneric, x));
@@ -1475,12 +1510,16 @@ public class ManaCost {
         }
     }
 
+    /**
+     * The demand of one way to pay. X is generic mana whichever colors may pay it (CR 107.4b), so a reduction the
+     * other generic mana had no room for ({@code generic} below 0) takes mana off it (CR 118.7a).
+     */
     private ManaPaymentSolver.Demand demand(int[] pips, Map<Set<ManaColor>, Integer> colorHybrids, int generic,
                                             XPayment x) {
         List<ManaPaymentSolver.HybridGroup> hybrids = new ArrayList<>(colorHybrids.size());
         colorHybrids.forEach((colors, count) -> hybrids.add(new ManaPaymentSolver.HybridGroup(colors, count)));
         return new ManaPaymentSolver.Demand(pips, hybrids, Math.max(0, generic),
-                x == null ? 0 : x.amount(), x == null ? Set.of() : x.colors(),
+                x == null ? 0 : Math.max(0, x.amount() + Math.min(0, generic)), x == null ? Set.of() : x.colors(),
                 x != null && x.eachColorOnce(), snowCost, legendarySourceCost);
     }
 
@@ -1730,7 +1769,7 @@ public class ManaCost {
                                              List<ManaColor> convokeContributions) {
         Map<ManaColor, Integer> remainingColored = new EnumMap<>(coloredCosts);
         List<HybridSymbol> remainingHybrids = new ArrayList<>(hybridCosts);
-        int remainingGeneric = Math.max(0, genericCost + additionalGenericCost);
+        int remainingGeneric = Math.max(0, netGeneric() + additionalGenericCost);
         List<ManaColor> contributions = convokeContributions != null
                 ? convokeContributions : List.of();
         Set<ConvokePaymentState> failedStates = new HashSet<>();
@@ -1741,7 +1780,7 @@ public class ManaCost {
     private ManaCost remainingConvokeCost(int additionalGenericCost, int genericOnlyContributions) {
         EnumMap<ManaColor, Integer> noPhyrexianCosts = new EnumMap<>(ManaColor.class);
         return new ManaCost(
-                Math.max(0, genericCost + additionalGenericCost - genericOnlyContributions), coloredCosts,
+                Math.max(0, netGeneric() + additionalGenericCost - genericOnlyContributions), coloredCosts,
                 noPhyrexianCosts, hybridCosts, 0, legendarySourceCost, 0, cumulativeUpkeepPayment);
     }
 

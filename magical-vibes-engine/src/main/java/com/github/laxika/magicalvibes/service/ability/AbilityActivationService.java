@@ -2063,7 +2063,7 @@ public class AbilityActivationService {
                 && !paysZeroRatherThanManaCost(gameData, playerId, ability, abilityCost, effectiveXValue);
         ManaCost manaCost = paysManaCost
                 ? effectiveAbilityManaCostForPayment(gameData, permanent, ability) : new ManaCost("{0}");
-        int genericCost = manaCost.getGenericCost();
+        int genericCost = manaCost.getGenericCost() - manaCost.getUnusedReduction();
         int xAndIncreases = effectiveXValue * manaCost.getXSymbolCount() + additionalGenericCost;
         AbilityCostReductions reductions = new AbilityCostReductions();
         if (abilityCost != null) {

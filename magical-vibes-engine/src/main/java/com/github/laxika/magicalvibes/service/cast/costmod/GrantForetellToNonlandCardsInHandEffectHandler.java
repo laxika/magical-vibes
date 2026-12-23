@@ -37,6 +37,7 @@ public class GrantForetellToNonlandCardsInHandEffectHandler implements CostModif
                 || card.getCastingOption(ForetellCast.class).isPresent()) {
             return null;
         }
-        return new ManaCost(gameData.baseManaCostOf(card)).reducedBy(new ManaCost("{2}"));
+        return new ManaCost(gameData.baseManaCostOf(card)).reducedBy(new ManaCost("{2}"))
+                .withoutUnusedReduction();
     }
 }

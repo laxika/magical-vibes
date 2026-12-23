@@ -13437,7 +13437,7 @@ public class SpellCastingService {
                 castTargetIds);
         if (convokeContributions != null
                 && convokeContributions.size() > cost.getManaValue() - cost.getGenericCost()
-                + Math.max(0, cost.getGenericCost() + additionalCost
+                + Math.max(0, cost.getGenericCost() - cost.getUnusedReduction() + additionalCost
                 + effectiveXValue * cost.getXSymbolCount())) {
             throw new IllegalStateException("Cannot convoke or improvise more mana than the spell's total cost");
         }
@@ -13509,7 +13509,7 @@ public class SpellCastingService {
             normallyPayable = false;
         } else if (convokeContributions != null && !convokeContributions.isEmpty()) {
             normallyPayable = cost.canPayWithConvoke(pool, spendContext,
-                    additionalCost + (cost.hasX() ? effectiveXValue : 0), convokeContributions);
+                    additionalCost + effectiveXValue * cost.getXSymbolCount(), convokeContributions);
         } else if (cost.hasX() && card.hasXColorRestriction()) {
             normallyPayable = cost.canPay(pool, spendContext, effectiveXValue, card.getXColorRestrictions(),
                     additionalCost);
@@ -13591,7 +13591,7 @@ public class SpellCastingService {
 
         if (convokeContributions != null && !convokeContributions.isEmpty()) {
             // X is part of the generic demand convoke can help pay (Chord of Calling).
-            cost.payWithConvoke(pool, spendContext, additionalCost + (cost.hasX() ? effectiveXValue : 0),
+            cost.payWithConvoke(pool, spendContext, additionalCost + effectiveXValue * cost.getXSymbolCount(),
                     convokeContributions);
         } else if (cost.hasX() && card.hasXColorRestriction()) {
             var spentOnX = cost.pay(pool, spendContext, effectiveXValue,
@@ -15369,7 +15369,8 @@ public class SpellCastingService {
                     && card.getCastingOption(ForetellCast.class).isEmpty()) {
                 String backFaceManaCost = gameData.baseManaCostOf(card.getBackFaceCard());
                 foretellCost = backFaceManaCost == null ? null
-                        : new ManaCost(backFaceManaCost).reducedBy(new ManaCost("{2}"));
+                        : new ManaCost(backFaceManaCost).reducedBy(new ManaCost("{2}"))
+                        .withoutUnusedReduction();
             }
             if (foretellCost != null) {
                 costs.add(HandAlternativeCost.exileMana(HandAlternativeCost.Source.FORETELL,

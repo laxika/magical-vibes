@@ -51,7 +51,8 @@ public class BecomeForetoldEffectHandler implements NormalEffectHandlerBean {
             }
             String baseManaCost = gameData.baseManaCostOf(card);
             ManaCost cost = baseManaCost == null
-                    ? null : new ManaCost(baseManaCost).reducedBy(new ManaCost("{" + foretold.reducedBy() + "}"));
+                    ? null : new ManaCost(baseManaCost).reducedBy(new ManaCost("{" + foretold.reducedBy() + "}"))
+                    .withoutUnusedReduction();
             if (gameData.markExiledCardAsForetold(card.getId(), ownerId, cost)) {
                 // The card is face down, so it isn't named (CR 406.3).
                 gameLogService.append(gameData, GameLog.text("The exiled card becomes foretold with its mana cost "

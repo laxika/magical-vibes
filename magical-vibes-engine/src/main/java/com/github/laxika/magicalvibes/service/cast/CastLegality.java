@@ -1386,7 +1386,7 @@ public class CastLegality {
         if (castingCostService.maximumDelveReduction(gameData, playerId, card, 0, additionalCost) == 0) {
             return 0;
         }
-        int genericDemand = cost.getGenericCost() + additionalCost;
+        int genericDemand = cost.getGenericCost() - cost.getUnusedReduction() + additionalCost;
         long availableCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                 .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
                 .count();

@@ -27,11 +27,6 @@ public class ReduceColoredCastCostForMatchingSpellsByAmountEffectHandler
     }
 
     @Override
-    public boolean appliesAfterOtherCostModifiers() {
-        return true;
-    }
-
-    @Override
     public int modifyCost(CostModificationContext context, CardEffect effect, CostModificationSource source) {
         return 0;
     }

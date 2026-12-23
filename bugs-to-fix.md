@@ -11193,38 +11193,6 @@ The defect was found during its review and confirmed by reading the code.
 
 ---
 
-## 514. A generic cost reduction doesn't lower an X that may be paid only with mana of certain colors
-
-**Found:** 2026-12-22, card review of INV 4 (Atalya, Samite Master).
-
-Atalya, Samite Master's ability costs {X}, {T} and says to spend only white mana on X. The {X} symbol is still generic
-mana in the cost (CR 107.4b), so an effect that reduces the cost by generic mana reduces it (CR 118.7a, and CR 601.2f
-through CR 602.2b). The official Training Grounds ruling of 2025-10-02 says that it reduces activation costs that
-include {X}, even if the ability states that {X} must be paid with a certain color of mana, as Crimson Hellkite's does.
-With Training Grounds on the battlefield, activating Atalya with X = 3 must therefore cost one white mana, with X still
-being 3.
-
-The engine demands three white mana. AbilityActivationService.getActivatedAbilityAdditionalGenericCost correctly counts
-X when it computes the reduction and returns -2. Then validateActivationLegality and payManaCost call the
-ManaCost.canPay and ManaCost.pay overloads that take the X color restrictions. Those put the reduction in
-Request.extraGeneric and the whole of X in a separate XPayment. ManaCost.demands adds the reduction only to the generic
-cost, and ManaCost.demand clamps that sum with Math.max(0, generic) while passing XPayment.amount through unchanged. Any
-reduction beyond the other generic mana in the cost is lost. An unrestricted X works, because its amount is added to the
-generic mana before the clamp.
-
-The same code pays for Crimson Hellkite and Crypt Rats, and for spells with a color-restricted X, whose reductions are
-lost in the same way once they exceed the cost's other generic mana. ManaCost.calculateMaxX with color restrictions uses
-the same check, so it also reports too small a maximum X.
-
-The likely fix is in ManaCost.demand: when the generic total is negative and there is a color-restricted X, subtract the
-excess reduction from the X amount, never below zero, before building the solver's demand. The announced value of X must
-stay the same. Callers that read how much mana of a color was spent on X should keep getting the mana actually spent.
-
-The failing test is AtalyaSamiteMasterTest, "A generic cost reduction lowers the white mana needed for X". It has not
-been run yet.
-
----
-
 ## 515. At Knifepoint doesn't give first strike to itself while it is an outlaw or to noncreature outlaws
 
 **Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
@@ -12115,37 +12083,6 @@ with a DiscardEffect.
 
 The failing test is in AvatarOfDiscordTest: "Library of Leng doesn't replace the discards, as "unless you discard two
 cards" is a cost". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 556. A colored cost reduction that may reduce generic mana is lost beyond the printed generic mana, so it doesn't cover cost increases or X
-
-**Found:** 2026-12-22, card review of TLA 207 (Avatar Aang // Aang, Master of Elements).
-
-Aang, Master of Elements (the back face of TLA 207) says "Spells you cast cost {W}{U}{B}{R}{G} less to cast. (This can
-reduce generic costs.)" A spell's total cost is its mana cost plus all additional costs and cost increases, minus all
-cost reductions (CR 601.2f). Colored reduction that the cost has no matching colored mana for reduces its generic mana
-instead (CR 118.7b, 118.7c). With Sphere of Resistance on the battlefield, Grizzly Bears costs {2}{G} before reductions,
-so Aang's controller casts it for {0}. Blaze with X = 4 costs {4}{R} before reductions and is also free.
-
-The engine charges {1} for the Bears and {4} for Blaze. CastingCostService.applyColoredManaCostReductions applies the
-reduction through ManaCost.reducedBy to the cost as printed, before any generic increase or X is known.
-ManaCost.reducedBy turns the unmatched colors into a generic reduction but clamps the result with Math.max(0,
-genericCost - genericReduction), and the rest is thrown away. SpellCastingService.computeSpellManaPaymentInternal then
-passes the generic increases from getTotalCostChange and the announced X to ManaCost.canPay and ManaCost.pay, which add
-them to the already reduced cost. CastLegality combines the two the same way, so such a spell isn't offered as castable
-either.
-
-Every colored reduction that may reduce generic mana goes through the same ManaCost.reducedBy call and is affected in
-the same way.
-
-The likely fix is to keep the generic reduction that ManaCost.reducedBy could not use and count it against the generic
-increases and X before the final total is clamped at zero. The cost could carry the leftover to its payment methods, or
-applyColoredManaCostReductions could report it so that the payment and castability checks subtract it from the generic
-change. A minimum total cost such as Trinisphere's must still be applied last.
-
-The failing tests are in AvatarAangTest: "The back face's unused colored reduction covers a generic cost increase" and
-"The back face's unused colored reduction covers the generic mana of X". They were added without being run.
 
 ---
 

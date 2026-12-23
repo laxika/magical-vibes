@@ -1761,4 +1761,74 @@ class ManaCostTest {
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
     }
+
+    @Nested
+    @DisplayName("A reduction greater than the generic mana of the cost")
+    class UnusedReduction {
+
+        private final ManaCost free = new ManaCost("{1}{G}").reducedBy(new ManaCost("{W}{U}{B}{R}{G}"));
+
+        @Test
+        @DisplayName("Takes off the generic mana a cost increase adds, and no more")
+        void takesOffIncrease() {
+            assertThat(free.getManaValue()).isZero();
+            assertThat(free.getUnusedReduction()).isEqualTo(3);
+            assertThat(free.canPay(new ManaPool(), ManaSpendContext.NONE, 0, 3)).isTrue();
+            assertThat(free.canPay(new ManaPool(), ManaSpendContext.NONE, 0, 4)).isFalse();
+            assertThat(free.increasedBy(new ManaCost("{4}")).getGenericCost()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Takes mana off X")
+        void takesOffX() {
+            ManaPool pool = poolOf(ManaColor.GREEN, 1);
+            ManaCost cost = new ManaCost("{X}{R}").reducedBy(new ManaCost("{R}{U}{U}"));
+
+            assertThat(cost.calculateMaxX(pool)).isEqualTo(3);
+            cost.pay(pool, 3);
+
+            assertThat(pool.getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("Takes mana off X that only some colors may pay, and the mana spent on X is what was paid")
+        void takesOffRestrictedX() {
+            ManaPool pool = poolOf(ManaColor.WHITE, 1);
+            ManaCost cost = new ManaCost("{X}");
+
+            assertThat(cost.calculateMaxX(pool, ManaColor.WHITE, -2)).isEqualTo(3);
+            assertThat(cost.pay(pool, 3, ManaColor.WHITE, -2)).isEqualTo(Map.of(ManaColor.WHITE, 1));
+            assertThat(pool.getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("Never takes off colored mana, even when mana of any type pays the cost")
+        void leavesColoredMana() {
+            ManaCost cost = new ManaCost("{1}{G}");
+
+            assertThat(cost.canPayAsGeneric(new ManaPool(), 0, -3)).isFalse();
+            assertThat(cost.canPayAsGeneric(poolOf(ManaColor.RED, 1), 0, -3)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Takes off what convoke would pay of a cost increase")
+        void takesOffConvokedIncrease() {
+            assertThat(free.canPayWithConvoke(new ManaPool(), 4, List.of(ManaColor.GREEN))).isTrue();
+            assertThat(free.canPayWithConvoke(new ManaPool(), 5, List.of(ManaColor.GREEN))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Is dropped from a cost defined as another one reduced")
+        void droppedFromDefinedCost() {
+            ManaCost defined = free.withoutUnusedReduction();
+
+            assertThat(defined.canPay(new ManaPool(), ManaSpendContext.NONE, 0, 1)).isFalse();
+        }
+
+        private ManaPool poolOf(ManaColor color, int amount) {
+            ManaPool pool = new ManaPool();
+            pool.add(color, amount);
+            return pool;
+        }
+    }
 }
