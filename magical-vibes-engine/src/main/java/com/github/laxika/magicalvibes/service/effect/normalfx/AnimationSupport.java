@@ -90,17 +90,6 @@ public class AnimationSupport {
         }
     }
 
-    /**
-     * CR 613.4: an animate-and-set-P/T effect's base P/T is a layer-7b entry with the
-     * animation's timestamp — a later-timestamp base-P/T setter (Diminish, Lignify) overrides
-     * it while the permanent stays a creature ({@code agent-docs/LAYER_SYSTEM.md}).
-     */
-    private void addAnimationBasePtFloatingEffect(GameData gameData, StackEntry entry, Permanent target,
-                                                  int power, int toughness, Duration duration) {
-        addFloating(gameData, AnimationSource.of(entry), target, new SetBasePowerToughnessEffect(power, toughness),
-                duration);
-    }
-
     private void addAnimationColorFloatingEffect(GameData gameData, AnimationSource source, Permanent target,
                                                  CardColor color, Duration duration) {
         if (color == null) return;
@@ -598,38 +587,8 @@ public class AnimationSupport {
         int power = amountEvaluationService.evaluate(gameData, effect.power(), ctx);
         int toughness = amountEvaluationService.evaluate(gameData, effect.toughness(), ctx);
 
-        addAnimationBasePtFloatingEffect(gameData, entry, target, power, toughness,
+        addAnimationFloatingEffects(gameData, entry, target, effect, power, toughness,
                 Duration.WHILE_SOURCE_ON_BATTLEFIELD);
-
-        for (CardSubtype subtype : effect.grantedSubtypes()) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
-                    new GrantSubtypeEffect(subtype, Subjects.target()), target.getId(), null, null,
-                    Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
-        }
-        gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
-                new GrantCardTypeEffect(CardType.CREATURE, Subjects.target()), target.getId(), null, null,
-                Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
-        for (CardType cardType : effect.grantedCardTypes()) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
-                    new GrantCardTypeEffect(cardType, Subjects.target()), target.getId(), null, null,
-                    Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
-        }
-        if (!effect.grantedKeywords().isEmpty()) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
-                    new GrantKeywordEffect(effect.grantedKeywords(), Subjects.target()), target.getId(), null, null,
-                    Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
-        }
-
-        if (effect.animatedColor() != null) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
-                    new GrantColorEffect(effect.animatedColor(), Subjects.target()), target.getId(), null, null,
-                    Duration.WHILE_SOURCE_ON_BATTLEFIELD, 0));
-        }
 
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
                 " becomes a " + power + "/" + toughness + " creature for as long as "
