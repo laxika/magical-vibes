@@ -96,6 +96,24 @@ public class PsychicBattleSupport {
     }
 
     /**
+     * Whether the targets at {@code positions} can all be changed to {@code newTargetId}, and no others: it must be legal
+     * for each of them, and the targets legal together (CR 115.3, 115.7a, 115.7b).
+     */
+    public boolean canChangeTargetsTo(GameData gameData, StackEntry entry, Set<Integer> positions, UUID newTargetId) {
+        List<UUID> targets = new ArrayList<>(targetIds(entry));
+        return gameQueryService.withQueryScope(gameData, () -> {
+            MultiSpellTargetLegality legality = targetLegalityService.newTargetLegality(gameData, entry);
+            for (int position : positions) {
+                if (!legality.allowsAt(position, newTargetId)) {
+                    return false;
+                }
+                targets.set(position, newTargetId);
+            }
+            return legality.allowsChanged(targets, positions);
+        });
+    }
+
+    /**
      * The targets the entry's only target may be: its current target when it is still legal, and each legal new one. A
      * target card that left its zone and came back is a legal new one (CR 400.7).
      */

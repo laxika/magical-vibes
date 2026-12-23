@@ -4126,7 +4126,7 @@ All stack-resolution ("normal") effects use one `@Component` handler class per e
 | Cast-cost modifiers (reductions/taxes) | `cast/costmod/*Handler` (see **COST_MODIFICATION_HANDLERS.md**) | `CostModificationSupport` |
 | Prevention | `normalfx/*EffectHandler` | `PreventionSupport` |
 | Turn effects | `normalfx/*EffectHandler` | `TurnSupport` |
-| Copy/retarget | `normalfx/*EffectHandler` | `CopySupport`, `TargetRedirectionSupport` |
+| Copy/retarget | `normalfx/*EffectHandler` | `CopySupport`, `PsychicBattleSupport` (each new target judged at its own position), `TargetRedirectionSupport` (a single target) |
 | Exile permanent | `normalfx/*EffectHandler` | `ExileSupport` |
 | Return from exile / egg counters | `normalfx/*EffectHandler` | `ExileSupport` |
 | Combat restrictions | `normalfx/*EffectHandler` | � |

@@ -9,16 +9,18 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Component
 @RequiredArgsConstructor
 public class ChangeAllTargetsOfTargetSpellToSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final TargetRedirectionSupport targetRedirectionSupport;
+    private final PsychicBattleSupport psychicBattleSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -37,31 +39,20 @@ public class ChangeAllTargetsOfTargetSpellToSourceEffectHandler implements Norma
             return;
         }
 
-        List<UUID> targetIds = targetOccurrences(targetSpell);
+        List<UUID> targetIds = psychicBattleSupport.targetIds(targetSpell);
         if (targetIds.isEmpty() || targetIds.stream().distinct().count() != 1) {
             return;
         }
 
         Permanent currentTarget = gameQueryService.findPermanentById(gameData, targetIds.getFirst());
-        if (currentTarget == null || !gameQueryService.isCreature(gameData, currentTarget)
-                || !targetRedirectionSupport.isValidNewTargetForSpell(gameData, targetSpell, sourcePermanent.getId())) {
+        Set<Integer> positions = IntStream.range(0, targetIds.size()).boxed().collect(Collectors.toSet());
+        if (currentTarget == null || currentTarget == sourcePermanent
+                || !gameQueryService.isCreature(gameData, currentTarget)
+                || !psychicBattleSupport.canChangeTargetsTo(
+                        gameData, targetSpell, positions, sourcePermanent.getId())) {
             return;
         }
-
-        if (targetSpell.getTargetId() != null) {
-            targetSpell.setTargetId(sourcePermanent.getId());
-        }
-        for (int i = 0; i < targetSpell.getDeclaredTargetIds().size(); i++) {
-            targetSpell.replaceTargetIdAt(i, sourcePermanent.getId());
-        }
-    }
-
-    private List<UUID> targetOccurrences(StackEntry targetSpell) {
-        List<UUID> targetIds = new ArrayList<>();
-        if (targetSpell.getTargetId() != null) {
-            targetIds.add(targetSpell.getTargetId());
-        }
-        targetIds.addAll(targetSpell.getDeclaredTargetIds());
-        return targetIds;
+        positions.forEach(position ->
+                psychicBattleSupport.replaceTarget(gameData, targetSpell, position, sourcePermanent.getId()));
     }
 }

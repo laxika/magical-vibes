@@ -35,7 +35,7 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
     private final CopySupport copySupport;
     private final GameLogService gameLogService;
     private final TargetLegalityService targetLegalityService;
-    private final TargetRedirectionSupport targetRedirectionSupport;
+    private final PsychicBattleSupport psychicBattleSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -92,21 +92,22 @@ public class GainControlOfTargetSpellAndCopyWithRandomTargetsEffectHandler
                 .orElse(null);
     }
 
+    /**
+     * Reselects each target at random among those legal for its own instance of the word "target", except
+     * {@code excludedControllerId} and their permanents. A target with no such legal target is unchanged.
+     */
     private void reselectTargetsAtRandom(GameData gameData, StackEntry targetSpell, UUID excludedControllerId) {
-        List<UUID> legalTargets = targetRedirectionSupport.collectValidTargetsIncludingCurrent(gameData, targetSpell)
-                .stream()
+        List<UUID> candidates = PsychicBattleSupport.collectCandidates(gameData, targetSpell).stream()
                 .filter(targetId -> !isExcludedTarget(gameData, targetId, excludedControllerId))
                 .toList();
-        if (legalTargets.isEmpty()) {
-            return;
-        }
-
-        if (targetSpell.getTargetId() != null) {
-            targetSpell.setTargetId(randomTarget(legalTargets));
-        }
-        List<UUID> declaredTargetIds = targetSpell.getDeclaredTargetIds();
-        for (int i = 0; i < declaredTargetIds.size(); i++) {
-            targetSpell.replaceTargetIdAt(i, randomTarget(legalTargets));
+        for (int position = 0; position < targetSpell.targetSlots().size(); position++) {
+            Set<Integer> changed = Set.of(position);
+            List<UUID> legalTargets = candidates.stream()
+                    .filter(targetId -> psychicBattleSupport.canChangeTargetsTo(gameData, targetSpell, changed, targetId))
+                    .toList();
+            if (!legalTargets.isEmpty()) {
+                psychicBattleSupport.replaceTarget(gameData, targetSpell, position, randomTarget(legalTargets));
+            }
         }
     }
 

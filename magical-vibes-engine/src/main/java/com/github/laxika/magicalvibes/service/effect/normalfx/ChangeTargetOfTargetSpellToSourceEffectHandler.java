@@ -13,14 +13,17 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link ChangeTargetOfTargetSpellToSourceEffect}: one target of the spell (the target spell, or the spell
- * the trigger was about while it is on the stack) becomes the new-target permanent if that is legal for the spell
- * (CR 115.7d); with several changeable targets the controller chooses which.
+ * the trigger was about while it is on the stack) becomes the new-target permanent (CR 115.7b). Only a target whose own
+ * instance of the word "target" allows that permanent, beside the other targets, can be changed; with several of those
+ * the controller chooses which.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,7 +31,7 @@ public class ChangeTargetOfTargetSpellToSourceEffectHandler implements NormalEff
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final TargetRedirectionSupport targetRedirectionSupport;
+    private final PsychicBattleSupport psychicBattleSupport;
     private final PlayerInputService playerInputService;
     private final SubjectResolutionService subjectResolutionService;
 
@@ -62,51 +65,29 @@ public class ChangeTargetOfTargetSpellToSourceEffectHandler implements NormalEff
         }
         UUID sourcePermanentId = newTarget.getId();
 
-        if (targetSpell.isSingleTarget() && targetSpell.getTargetCardIds().isEmpty()) {
-            if (sourcePermanentId.equals(onlyTargetOf(targetSpell))) {
-                gameLogService.append(gameData,
-                        GameLog.cardTextCard(targetSpell.getCard(), " already targets ", newTarget.getCard(), "."));
-                return;
-            }
-            if (targetRedirectionSupport.isValidNewTargetForSpell(gameData, targetSpell, sourcePermanentId)) {
-                changeTarget(gameData, targetSpell, onlyTargetOf(targetSpell), sourcePermanentId);
-            } else {
-                gameLogService.append(gameData, GameLog.cardTextCard(newTarget.getCard(), " is not a legal target for ", targetSpell.getCard(), ". Target not changed."));
-            }
+        List<UUID> targets = psychicBattleSupport.targetIds(targetSpell);
+        if (targets.stream().allMatch(sourcePermanentId::equals)) {
+            gameLogService.append(gameData,
+                    GameLog.cardTextCard(targetSpell.getCard(), " already targets ", newTarget.getCard(), "."));
             return;
         }
-
-        List<UUID> declaredTargets = targetSpell.getDeclaredTargetIds();
-        if (targetSpell.getTargetId() == null && targetSpell.getTargetCardIds().isEmpty()
-                && declaredTargets.size() > 1) {
-            if (!targetRedirectionSupport.isValidNewTargetForSpell(gameData, targetSpell, sourcePermanentId)) {
-                gameLogService.append(gameData, GameLog.cardTextCard(newTarget.getCard(), " is not a legal target for ", targetSpell.getCard(), ". Target not changed."));
-                return;
-            }
-            List<UUID> changeable = declaredTargets.stream()
-                    .filter(id -> !id.equals(sourcePermanentId))
-                    .distinct()
-                    .toList();
-            if (changeable.isEmpty()) {
-                gameLogService.append(gameData,
-                        GameLog.cardTextCard(targetSpell.getCard(), " already targets ", newTarget.getCard(), "."));
-                return;
-            }
-            if (changeable.size() == 1) {
-                changeTarget(gameData, targetSpell, changeable.getFirst(), sourcePermanentId);
-                return;
-            }
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChangeSpellTargetToSource(
-                    targetSpell.getTargetableId(), sourcePermanentId));
-            playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(),
-                    changeable.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
-                    changeable.stream().filter(gameData.playerIds::contains).toList(),
-                    "Choose the target of " + targetSpell.getCard().getName() + " to change to "
-                            + newTarget.getCard().getName() + ".");
+        List<UUID> changeable = changeablePositions(gameData, targetSpell, sourcePermanentId).stream()
+                .map(targets::get).distinct().toList();
+        if (changeable.isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardTextCard(newTarget.getCard(), " is not a legal target for ", targetSpell.getCard(), ". Target not changed."));
             return;
         }
-
-        gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " has no effect (", targetSpell.getCard(), " has no target that can be changed)."));
+        if (changeable.size() == 1) {
+            changeTarget(gameData, targetSpell, changeable.getFirst(), newTarget);
+            return;
+        }
+        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChangeSpellTargetToSource(
+                targetSpell.getTargetableId(), sourcePermanentId));
+        playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(),
+                changeable.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
+                changeable.stream().filter(gameData.playerIds::contains).toList(),
+                "Choose the target of " + targetSpell.getCard().getName() + " to change to "
+                        + newTarget.getCard().getName() + ".");
     }
 
     /** Applies the target chosen to be changed by a multi-target spell or ability. */
@@ -114,28 +95,31 @@ public class ChangeTargetOfTargetSpellToSourceEffectHandler implements NormalEff
                                PermanentChoiceContext.ChangeSpellTargetToSource context) {
         StackEntry targetSpell = gameQueryService.findStackEntryByCardId(gameData, context.spellTargetableId());
         Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (targetSpell == null || sourcePermanent == null
-                || !targetSpell.getDeclaredTargetIds().contains(chosenTargetId)
-                || !targetRedirectionSupport.isValidNewTargetForSpell(
-                        gameData, targetSpell, context.sourcePermanentId())) {
-            return;
+        if (targetSpell != null && sourcePermanent != null) {
+            changeTarget(gameData, targetSpell, chosenTargetId, sourcePermanent);
         }
-        changeTarget(gameData, targetSpell, chosenTargetId, context.sourcePermanentId());
     }
 
-    private UUID onlyTargetOf(StackEntry targetSpell) {
-        return targetSpell.getTargetId() != null ? targetSpell.getTargetId() : targetSpell.getDeclaredTargetIds().getFirst();
+    /** The positions of the targets that can be changed to {@code newTargetId}, each as the only change. */
+    private List<Integer> changeablePositions(GameData gameData, StackEntry targetSpell, UUID newTargetId) {
+        List<UUID> targets = psychicBattleSupport.targetIds(targetSpell);
+        return IntStream.range(0, targets.size()).boxed()
+                .filter(position -> !newTargetId.equals(targets.get(position)))
+                .filter(position -> psychicBattleSupport.canChangeTargetsTo(
+                        gameData, targetSpell, Set.of(position), newTargetId))
+                .toList();
     }
 
-    private void changeTarget(GameData gameData, StackEntry targetSpell, UUID oldTargetId, UUID newTargetId) {
-        if (targetSpell.getTargetId() != null) {
-            targetSpell.setTargetId(newTargetId);
-        } else {
-            targetSpell.replaceTargetIdAt(targetSpell.getDeclaredTargetIds().indexOf(oldTargetId), newTargetId);
-        }
-        Permanent newTarget = gameQueryService.findPermanentById(gameData, newTargetId);
-        if (newTarget != null) {
-            gameLogService.append(gameData, GameLog.cardTextCard(targetSpell.getCard(), "'s target is changed to ", newTarget.getCard(), "."));
-        }
+    /** Changes the first changeable target that is {@code oldTargetId}. */
+    private void changeTarget(GameData gameData, StackEntry targetSpell, UUID oldTargetId, Permanent newTarget) {
+        List<UUID> targets = psychicBattleSupport.targetIds(targetSpell);
+        changeablePositions(gameData, targetSpell, newTarget.getId()).stream()
+                .filter(position -> oldTargetId.equals(targets.get(position)))
+                .findFirst()
+                .ifPresent(position -> {
+                    psychicBattleSupport.replaceTarget(gameData, targetSpell, position, newTarget.getId());
+                    gameLogService.append(gameData, GameLog.cardTextCard(targetSpell.getCard(),
+                            "'s target is changed to ", newTarget.getCard(), "."));
+                });
     }
 }

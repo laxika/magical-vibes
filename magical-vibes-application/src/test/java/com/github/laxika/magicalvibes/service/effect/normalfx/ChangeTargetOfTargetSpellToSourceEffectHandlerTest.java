@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.service.target.MultiSpellTargetLegality;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -35,16 +35,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -58,7 +55,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
     @Mock private PlayerInputService playerInputService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
-    @InjectMocks private TargetRedirectionSupport targetRedirectionSupport;
+    @InjectMocks private PsychicBattleSupport psychicBattleSupport;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -83,8 +80,17 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
 
         // Default: every candidate is a legal new target
         lenient().when(targetLegalityService.isLegalNewTarget(any(), any(), anyInt(), any())).thenReturn(true);
+        lenient().when(targetLegalityService.newTargetLegality(any(), any())).thenAnswer(call -> {
+            GameData gameData = call.getArgument(0);
+            StackEntry judged = call.getArgument(1);
+            return new MultiSpellTargetLegality((position, target) ->
+                    targetLegalityService.isLegalNewTarget(gameData, judged, position, target),
+                    targets -> true, new int[judged.targetSlots().size()]);
+        });
+        lenient().when(gameQueryService.withQueryScope(any(), any())).thenAnswer(
+                call -> ((java.util.function.Supplier<?>) call.getArgument(1)).get());
         changeTargetToSourceHandler = new ChangeTargetOfTargetSpellToSourceEffectHandler(
-                gameQueryService, gameLogService, targetRedirectionSupport, playerInputService,
+                gameQueryService, gameLogService, psychicBattleSupport, playerInputService,
                 new SubjectResolutionService(gameQueryService, predicateEvaluationService, targetLegalityService));
 
     }
@@ -371,7 +377,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Does not redirect spell with only targetCardIds (e.g. graveyard multi-target)")
+            @DisplayName("Doesn't redirect a spell whose only target is a card in a graveyard")
             void doesNotRedirectSpellWithOnlyTargetCardIds() {
                 Card redirectCard = createCard("Spellskite");
                 Card targetSpellCard = createCard("Surgical Extraction");
@@ -386,8 +392,11 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
 
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
 
+                when(targetLegalityService.isLegalNewTarget(eq(gd), any(), eq(0), eq(sourcePermanent.getId())))
+                        .thenReturn(false);
+
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
-                assertThat(captureLogMessage()).contains("has no target that can be changed");
+                assertThat(captureLogMessage()).contains("not a legal target");
             }
 }

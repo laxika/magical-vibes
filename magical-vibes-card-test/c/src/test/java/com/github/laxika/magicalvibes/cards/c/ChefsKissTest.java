@@ -6,6 +6,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.PlagueSpores;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ChefsKiss.class, Counterspell.class, GrizzlyBears.class, IvoryMask.class, Shock.class,
-        BlacksmithsSkill.class, Disembowel.class, SeedsOfStrength.class})
+        BlacksmithsSkill.class, Disembowel.class, SeedsOfStrength.class,
+        DryadArbor.class, Forest.class, PlagueSpores.class})
 class ChefsKissTest extends BaseCardTest {
 
     @Test
@@ -192,5 +196,28 @@ class ChefsKissTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Reselects each target among those its own instance of \"target\" allows")
+    void reselectsEachTargetForItsOwnInstance() {
+        Permanent arbor = harness.addToBattlefieldAndReturn(player1, new DryadArbor());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        PlagueSpores spell = new PlagueSpores();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(spell));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.addMana(player2, ManaColor.RED, 3);
+        harness.castSorcery(player2, 0, List.of(arbor.getId(), arbor.getId()));
+        harness.passPriority(player2);
+
+        harness.setHand(player1, List.of(new ChefsKiss()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, spell.getId());
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack).allSatisfy(entry -> assertThat(entry.getDeclaredTargetIds())
+                .containsExactly(bears.getId(), forest.getId()));
     }
 }
