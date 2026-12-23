@@ -14,7 +14,7 @@ public class AmuletOfSafekeeping extends Card {
     public AmuletOfSafekeeping() {
         addTrigger(Triggers.youBecomeTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPays(1));
-        addStaticEffect(new StaticBoostEffect(-1, 0, Subjects.otherCreatures(),
+        addStaticEffect(new StaticBoostEffect(-1, 0, Subjects.allCreatures(),
                 new PermanentIsTokenPredicate()));
     }
 }

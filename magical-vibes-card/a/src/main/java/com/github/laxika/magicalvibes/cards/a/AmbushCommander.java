@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -27,10 +25,8 @@ public class AmbushCommander extends Card {
     public AmbushCommander() {
         addStaticEffect(new AnimatePermanentsEffect(
                 new Fixed(1), new Fixed(1), List.of(CardSubtype.ELF), Set.of(), null,
-                Set.of(), Subjects.otherPermanents(), Duration.STATIC,
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentHasSubtypePredicate(CardSubtype.FOREST),
-                        new PermanentControlledBySourceControllerPredicate())), Set.of(CardColor.GREEN)));
+                Set.of(), Subjects.permanentsYouControl(), Duration.STATIC,
+                new PermanentHasSubtypePredicate(CardSubtype.FOREST), Set.of(CardColor.GREEN)));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

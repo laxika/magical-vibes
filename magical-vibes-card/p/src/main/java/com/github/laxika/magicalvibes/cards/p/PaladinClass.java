@@ -47,7 +47,7 @@ public class PaladinClass extends Card {
 
         addStaticEffect(new ConditionalEffect(
                 new SourceCounterThreshold(1, CounterType.LEVEL),
-                new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl())));
+                new StaticBoostEffect(1, 1, Subjects.creaturesYouControl())));
 
         DynamicAmount otherAttackingCreatures = new Sum(
                 new PermanentCount(new PermanentIsAttackingPredicate(), CountScope.CONTROLLER),

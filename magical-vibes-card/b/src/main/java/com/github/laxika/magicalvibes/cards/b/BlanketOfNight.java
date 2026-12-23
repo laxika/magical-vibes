@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class BlanketOfNight extends Card {
 
     public BlanketOfNight() {
-        addStaticEffect(new GrantSubtypeEffect(CardSubtype.SWAMP, Subjects.otherLands()));
-
+        addStaticEffect(new GrantSubtypeEffect(CardSubtype.SWAMP, Subjects.allLands()));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.f.FoulOrchard;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.j.JunglebornPioneer;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.d.DunesOfTheDead;
 import com.github.laxika.magicalvibes.cards.h.HostileDesert;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -165,5 +167,19 @@ class BloodSunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castEnchantment(player1, 0);
         resolveAllTriggers();
+    }
+
+    @Test
+    @CardUsed({BloodSun.class, AshayaSoulOfTheWild.class, Opalescence.class})
+    @DisplayName("Blood Sun loses its own abilities while it is a land and still affects the other lands")
+    void losesItsOwnAbilitiesWhileALand() {
+        Permanent bloodSun = harness.addToBattlefieldAndReturn(player1, new BloodSun());
+        Permanent desert = harness.addToBattlefieldAndReturn(player1, new HostileDesert());
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+
+        assertThat(gqs.isLand(gd, bloodSun)).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, bloodSun).losesAllNonManaAbilities()).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, desert).losesAllNonManaAbilities()).isTrue();
     }
 }

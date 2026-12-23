@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronMyr;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.t.TitanForge;
 import com.github.laxika.magicalvibes.cards.m.MycosynthWellspring;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.StaticBonus;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -223,5 +225,23 @@ class BludgeonBrawlTest extends BaseCardTest {
         assertThat(gqs.computeStaticBonus(gd, wellspring).losesAllAbilities()).isTrue();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({BludgeonBrawl.class, GrizzlyBears.class, MycosynthLattice.class})
+    @DisplayName("Bludgeon Brawl is itself an Equipment with equip {3} while it is an artifact")
+    void isItselfAnEquipmentWhileAnArtifact() {
+        Permanent brawl = harness.addToBattlefieldAndReturn(player1, new BludgeonBrawl());
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        assertThat(gqs.hasEffectiveSubtype(gd, brawl, CardSubtype.EQUIPMENT)).isTrue();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(brawl.getAttachedTo()).isEqualTo(bears.getId());
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
     }
 }

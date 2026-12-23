@@ -26,7 +26,7 @@ public class AltarOfTheGoyf extends Card {
                 BoostEffect.target(cardTypes, cardTypes));
 
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.TRAMPLE, Subjects.otherCreaturesYouControl(),
+                Keyword.TRAMPLE, Subjects.creaturesYouControl(),
                 new PermanentHasSubtypePredicate(CardSubtype.LHURGOYF)));
     }
 }

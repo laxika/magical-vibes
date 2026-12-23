@@ -34,11 +34,11 @@ public class DanLewis extends Card {
         ));
 
         addStaticEffect(new GrantSubtypeEffect(
-                CardSubtype.EQUIPMENT, Subjects.otherPermanents(), false, noncreatureNonEquipmentArtifact));
+                CardSubtype.EQUIPMENT, Subjects.allPermanents(), false, noncreatureNonEquipmentArtifact));
         addStaticEffect(new GrantEffectEffect(
                 new StaticBoostEffect(1, 0, Subjects.attachedCreature()),
-                Subjects.otherPermanents(), noncreatureNonEquipmentArtifact));
+                Subjects.allPermanents(), noncreatureNonEquipmentArtifact));
         addStaticEffect(new GrantActivatedAbilityEffect(
-                new EquipActivatedAbility("{1}"), Subjects.otherPermanents(), noncreatureNonEquipmentArtifact));
+                new EquipActivatedAbility("{1}"), Subjects.allPermanents(), noncreatureNonEquipmentArtifact));
     }
 }

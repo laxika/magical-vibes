@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -71,5 +72,15 @@ class UrzaChiefArtificerTest extends BaseCardTest {
         assertThat(construct.getCard().getAdditionalTypes()).contains(CardType.ARTIFACT);
         assertThat(gqs.getEffectivePower(gd, construct)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, construct)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({UrzaChiefArtificer.class, MycosynthLattice.class})
+    @DisplayName("Urza has menace while he is an artifact creature")
+    void hasMenaceWhileAnArtifactCreature() {
+        Permanent urza = harness.addToBattlefieldAndReturn(player1, new UrzaChiefArtificer());
+        harness.addToBattlefield(player1, new MycosynthLattice());
+
+        assertThat(gqs.hasKeyword(gd, urza, Keyword.MENACE)).isTrue();
     }
 }

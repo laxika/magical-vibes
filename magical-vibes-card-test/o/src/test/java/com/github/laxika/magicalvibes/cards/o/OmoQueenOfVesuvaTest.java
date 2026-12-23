@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -180,5 +181,17 @@ class OmoQueenOfVesuvaTest extends BaseCardTest {
 
     private Permanent addReadyOmoWithoutTargets() {
         return addCreatureReady(player1, new OmoQueenOfVesuva());
+    }
+
+    @Test
+    @CardUsed({OmoQueenOfVesuva.class, AshayaSoulOfTheWild.class})
+    @DisplayName("Omo is every land type while she is a land with an everything counter")
+    void isEveryLandTypeWhileALandWithACounter() {
+        Permanent omo = harness.addToBattlefieldAndReturn(player1, new OmoQueenOfVesuva());
+        omo.setCounterCount(CounterType.EVERYTHING, 1);
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+
+        assertThat(gqs.effectiveLandTypes(gd, omo)).contains(CardSubtype.ISLAND, CardSubtype.CAVE, CardSubtype.GATE);
+        assertThat(gqs.hasEffectiveSubtype(gd, omo, CardSubtype.GOBLIN)).isFalse();
     }
 }

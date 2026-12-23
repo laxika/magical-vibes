@@ -31,10 +31,10 @@ public class LifeAndLimb extends Card {
                 new Fixed(1),
                 new Fixed(1),
                 List.of(CardSubtype.SAPROLING, CardSubtype.FOREST), Set.of(), null,
-                Set.of(CardType.LAND), Subjects.otherPermanents(), Duration.STATIC,
+                Set.of(CardType.LAND), Subjects.allPermanents(), Duration.STATIC,
                 FOREST_OR_SAPROLING, Set.of(CardColor.GREEN)));
         addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapFor(ManaColor.GREEN), Subjects.otherPermanents(),
+                ManaAbilities.tapFor(ManaColor.GREEN), Subjects.allPermanents(),
                 new PermanentHasSubtypePredicate(CardSubtype.FOREST)));
     }
 }

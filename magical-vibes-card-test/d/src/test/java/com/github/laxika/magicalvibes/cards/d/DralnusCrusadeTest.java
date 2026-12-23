@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.b.BoggartShenanigans;
 import com.github.laxika.magicalvibes.cards.m.MireKavu;
 import com.github.laxika.magicalvibes.cards.m.MoggJailer;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -95,5 +97,21 @@ class DralnusCrusadeTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);
         assertThat(gqs.getEffectiveColors(gd, goblin)).containsExactly(CardColor.RED);
         assertThat(gqs.effectiveCreatureSubtypes(gd, goblin)).containsExactly(CardSubtype.GOBLIN);
+    }
+
+    @Test
+    @CardUsed({DralnusCrusade.class, Opalescence.class, Xenograft.class})
+    @DisplayName("The Crusade affects itself while it is a Goblin creature")
+    void affectsItselfWhileAGoblin() {
+        harness.addToBattlefield(player1, new Opalescence());
+        Permanent xenograft = harness.addToBattlefieldAndReturn(player1, new Xenograft());
+        xenograft.setChosenSubtype(CardSubtype.GOBLIN);
+        Permanent crusade = harness.addToBattlefieldAndReturn(player1, new DralnusCrusade());
+
+        assertThat(gqs.effectiveCreatureSubtypes(gd, crusade))
+                .containsExactlyInAnyOrder(CardSubtype.GOBLIN, CardSubtype.ZOMBIE);
+        assertThat(gqs.getEffectiveColors(gd, crusade)).containsExactly(CardColor.BLACK);
+        assertThat(gqs.getEffectivePower(gd, crusade)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, crusade)).isEqualTo(4);
     }
 }

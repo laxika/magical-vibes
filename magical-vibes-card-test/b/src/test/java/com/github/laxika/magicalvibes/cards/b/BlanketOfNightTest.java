@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.Archangel;
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.q.Quicksand;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -160,5 +163,17 @@ class BlanketOfNightTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+    }
+
+    @Test
+    @CardUsed({BlanketOfNight.class, AshayaSoulOfTheWild.class, Opalescence.class})
+    @DisplayName("Blanket of Night is itself a Swamp while it is a land")
+    void isItselfASwampWhileALand() {
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+        Permanent blanket = harness.addToBattlefieldAndReturn(player1, new BlanketOfNight());
+
+        assertThat(gqs.effectiveBasicLandTypes(gd, blanket))
+                .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
     }
 }

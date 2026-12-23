@@ -27,7 +27,7 @@ public class BludgeonBrawl extends Card {
 
         // Each noncreature, non-Equipment artifact is an Equipment
         addStaticEffect(new GrantSubtypeEffect(
-                CardSubtype.EQUIPMENT, Subjects.otherPermanents(), false, filter));
+                CardSubtype.EQUIPMENT, Subjects.allPermanents(), false, filter));
 
         // ...with equip {X} and "Equipped creature gets +X/+0," where X is that artifact's mana value
         addStaticEffect(new GrantEquipByManaValueEffect(filter));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.SteadfastPaladin;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -249,5 +250,19 @@ class PaladinClassTest extends BaseCardTest {
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
         return addCreatureReady(player, new SteadfastPaladin());
+    }
+
+    @Test
+    @CardUsed({PaladinClass.class, Opalescence.class})
+    @DisplayName("At level 2 the Class gives itself +1/+1 while it is a creature")
+    void levelTwoBoostsItselfWhileACreature() {
+        Permanent paladinClass = harness.addToBattlefieldAndReturn(player1, new PaladinClass());
+        harness.addToBattlefield(player1, new Opalescence());
+        assertThat(gqs.getEffectivePower(gd, paladinClass)).isEqualTo(1);
+
+        levelUpToTwo(paladinClass);
+
+        assertThat(gqs.getEffectivePower(gd, paladinClass)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, paladinClass)).isEqualTo(2);
     }
 }

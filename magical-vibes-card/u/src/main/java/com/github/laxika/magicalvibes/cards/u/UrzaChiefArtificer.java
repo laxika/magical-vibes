@@ -34,7 +34,7 @@ public class UrzaChiefArtificer extends Card {
                         new PermanentIsCreaturePredicate())), CountScope.CONTROLLER)));
 
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.MENACE, Subjects.otherCreaturesYouControl(), new PermanentIsArtifactPredicate()));
+                Keyword.MENACE, Subjects.creaturesYouControl(), new PermanentIsArtifactPredicate()));
 
         CreateTokenEffect constructToken = new CreateTokenEffect(
                 1,

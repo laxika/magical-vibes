@@ -27,7 +27,7 @@ public class InsidiousRoots extends Card {
 
     public InsidiousRoots() {
         addStaticEffect(new GrantActivatedAbilityEffect(
-                ManaAbilities.tapForAnyColor(), Subjects.otherCreaturesYouControl(), new PermanentIsTokenPredicate()));
+                ManaAbilities.tapForAnyColor(), Subjects.creaturesYouControl(), new PermanentIsTokenPredicate()));
 
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(Triggers.NONTOKEN_CREATURE, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE, SequenceEffect.of(

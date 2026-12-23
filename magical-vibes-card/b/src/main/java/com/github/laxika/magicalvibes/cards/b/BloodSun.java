@@ -13,6 +13,6 @@ public class BloodSun extends Card {
 
     public BloodSun() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(1));
-        addStaticEffect(LosesAllAbilitiesEffect.exceptManaAbilities(Subjects.otherLands()));
+        addStaticEffect(LosesAllAbilitiesEffect.exceptManaAbilities(Subjects.allLands()));
     }
 }

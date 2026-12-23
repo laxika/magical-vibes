@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FungalPlots;
 import com.github.laxika.magicalvibes.cards.c.CeaseDesist;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GravestoneStrider;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -192,5 +193,20 @@ class InsidiousRootsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(target);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({InsidiousRoots.class, Opalescence.class})
+    @DisplayName("A token copy of Insidious Roots gives itself the mana ability while it is a creature")
+    void tokenCopyGivesItselfTheManaAbilityWhileACreature() {
+        InsidiousRoots copy = new InsidiousRoots();
+        copy.setToken(true);
+        Permanent roots = harness.addToBattlefieldAndReturn(player1, copy);
+        assertThat(gqs.computeStaticBonus(gd, roots).grantedActivatedAbilities()).isEmpty();
+
+        harness.addToBattlefield(player1, new Opalescence());
+
+        assertThat(gqs.isCreature(gd, roots)).isTrue();
+        assertThat(gqs.computeStaticBonus(gd, roots).grantedActivatedAbilities()).hasSize(1);
     }
 }

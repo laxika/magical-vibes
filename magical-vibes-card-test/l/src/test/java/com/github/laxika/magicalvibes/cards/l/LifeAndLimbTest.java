@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.s.SaprolingMigration;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -165,5 +167,23 @@ class LifeAndLimbTest extends BaseCardTest {
         assertThat(gqs.isLand(gd, saproling)).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, saproling, CardSubtype.FOREST)).isFalse();
         assertThat(gqs.hasEffectiveSubtype(gd, saproling, CardSubtype.SAPROLING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({LifeAndLimb.class, AshayaSoulOfTheWild.class, Opalescence.class})
+    @DisplayName("Life and Limb is itself a 1/1 green Saproling with the Forest mana ability while it is a Forest")
+    void animatesItselfWhileAForest() {
+        harness.addToBattlefield(player1, new Opalescence());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+        Permanent lifeAndLimb = harness.addToBattlefieldAndReturn(player1, new LifeAndLimb());
+
+        assertThat(gqs.effectiveBasicLandTypes(gd, lifeAndLimb)).containsExactly(CardSubtype.FOREST);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, lifeAndLimb)).containsExactly(CardSubtype.SAPROLING);
+        assertThat(gqs.getEffectivePower(gd, lifeAndLimb)).isEqualTo(1);
+        assertThat(gqs.getEffectiveToughness(gd, lifeAndLimb)).isEqualTo(1);
+        assertThat(gqs.getEffectiveColors(gd, lifeAndLimb)).containsExactly(CardColor.GREEN);
+        lifeAndLimb.setSummoningSick(false);
+        harness.activateAbility(player1, 2, 0, null, null);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 }

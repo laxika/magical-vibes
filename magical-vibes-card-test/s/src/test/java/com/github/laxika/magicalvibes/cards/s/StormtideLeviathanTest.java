@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -237,5 +238,16 @@ class StormtideLeviathanTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({StormtideLeviathan.class, AshayaSoulOfTheWild.class})
+    @DisplayName("Stormtide Leviathan is itself an Island while it is a land")
+    void isItselfAnIslandWhileALand() {
+        Permanent leviathan = harness.addToBattlefieldAndReturn(player1, new StormtideLeviathan());
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
+
+        assertThat(gqs.effectiveBasicLandTypes(gd, leviathan))
+                .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.ISLAND);
     }
 }

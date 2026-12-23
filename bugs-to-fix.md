@@ -4888,31 +4888,6 @@ twice". It has not been run yet.
 
 ---
 
-## 239. Altar of the Goyf doesn't give itself trample while it is a Lhurgoyf creature
-
-**Found:** 2026-12-22, card review of MH2 220 (Altar of the Goyf).
-
-Altar of the Goyf (MH2 220) is a Kindred Artifact with the subtype Lhurgoyf and says "Lhurgoyf creatures you control
-have trample." The wording is not "other Lhurgoyf creatures", and a static ability's continuous effect applies at any
-given moment to whatever its text indicates (CR 611.3a). The official ruling of 2021-06-18 says that if the Altar
-somehow becomes a creature and the effect lets it keep its other types, it will give itself trample. Rise and Shine
-makes it an artifact creature, and an effect worded that way lets the object retain its prior card types and subtypes
-(CR 205.1b), so the Altar must then have trample.
-
-The engine leaves it without trample. The AltarOfTheGoyf constructor registers its GrantKeywordEffect with the subject
-Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds no keyword. This is the same
-kind of mistake as entries 91, 186 and 228, but in a different card class.
-
-The likely fix is to use Subjects.creaturesYouControl() with the same Lhurgoyf filter in the AltarOfTheGoyf constructor.
-GrantKeywordSelfEffectHandler already evaluates the subject and filter against the source, so no engine change should be
-needed.
-
-The failing test is AltarOfTheGoyfTest, "Altar gives itself trample while it is a creature". It was not run during the
-review; the defect was confirmed by reading the code.
-
----
-
 ## 240. Aluren's flash permission lets a creature spell be cast at instant speed while its mana cost or another alternative cost is paid
 
 **Found:** 2026-12-22, card review of TMP 213 (Aluren).
@@ -5102,29 +5077,6 @@ and died before the trigger resolves".
 
 ---
 
-## 251. Amazing Alliance doesn't give itself +1/+1 while it is a creature
-
-**Found:** 2026-12-22, card review of SPE 2 (Amazing Alliance).
-
-Amazing Alliance (SPE 2) says "Creatures you control get +1/+1." The wording is not "other creatures you control", and a
-static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so the
-enchantment gets the bonus itself while it is a creature. With Opalescence on the battlefield it is a creature with base
-power and toughness 3/3 (set in layer 7b, CR 613.4b), and its own +1/+1 applies in layer 7c (CR 613.4c), so it must be
-4/4.
-
-The engine leaves it 3/3. The AmazingAlliance constructor registers its StaticBoostEffect with the subject
-Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
-of mistake as entries 91, 186, 228 and 239, but in a different card class.
-
-The likely fix is to use Subjects.creaturesYouControl() in the AmazingAlliance constructor. StaticBoostSelfEffectHandler
-already evaluates the subject against the source, so no engine change should be needed.
-
-The failing test is AmazingAllianceTest, "Amazing Alliance gives itself +1/+1 while it is a creature". It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 252. A copy of a modal spell whose only chosen mode targets a spell can't be given a new target
 
 **Found:** 2026-12-22, card review of SPM 25 (Amazing Acrobatics).
@@ -5259,34 +5211,6 @@ enteredFromGraveyardSelfCount.
 
 The failing test, added from reading the code and not run, is AmbitiousDragonbornTest, "Counts a creature card that
 leaves your graveyard for the battlefield at the same time".
-
----
-
-## 257. "Forests you control are 1/1 green Elf creatures" leaves out Ambush Commander itself when it is a Forest
-
-**Found:** 2026-12-22, card review of SCG 111 (Ambush Commander).
-
-Ambush Commander (SCG 111, DD1 1, EVG 1) reads "Forests you control are 1/1 green Elf creatures that are still lands".
-The wording is not "other Forests", so the ability also applies to the Commander whenever it is itself a Forest, for
-example while its controller has Ashaya, Soul of the Wild, which makes nontoken creatures Forest lands in addition to
-their other types. The type change is applied in layer 4 (CR 613.1d), the Commander's effect depends on Ashaya's because
-that effect changes what it applies to (CR 613.8a), and its base power and toughness are then set to 1/1 in layer 7b (CR
-613.4b).
-
-The engine leaves the Commander 2/2. The AmbushCommander constructor registers AnimatePermanentsEffect with
-Subjects.otherPermanents(), which excludes the source. Changing the subject alone is not enough:
-LayerSystemService.applyStaticInstanceViaHandlers, which collects the layer 5 color and the layer 7b power and
-toughness, skips the source for the ordinary static handler and only reaches it through a self handler, and the static
-AnimatePermanentsEffectHandler has no self counterpart. LifeAndLimb (PLC 133, TSR 215) uses the same subject for "All
-Forests and all Saprolings" and would leave itself out in the same way if it became a Forest.
-
-The likely fix is to use Subjects.permanentsYouControl() with the Forest filter in AmbushCommander and
-Subjects.allPermanents() in LifeAndLimb, and to register a static self handler for AnimatePermanentsEffect that
-evaluates a group subject and its filter against the source. This is the same kind of mistake as the "Land creatures you
-control have vigilance" and "Vehicles you control have" entries, but on another effect that also lacks the self handler
-those grants already have.
-
-Failing test: AmbushCommanderTest, "Ambush Commander is itself a 1/1 while it is a Forest".
 
 ---
 
@@ -5594,30 +5518,6 @@ with it.
 
 The failing test is AmonkhetRacewayTest, "Speed that already increased this turn does not increase again when an
 opponent loses life in the cleanup step". It has not been run yet; the expected failure comes from reading the code.
-
----
-
-## 270. Amulet of Safekeeping doesn't give itself -1/-0 while it is a creature token
-
-**Found:** 2026-12-22, card review of M19 226 (Amulet of Safekeeping).
-
-Amulet of Safekeeping (M19 226) says "Creature tokens get -1/-0." The wording is not "other creature tokens", and a
-static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so a token
-copy of the Amulet gets the penalty from its own ability while it is a creature. For example, Cogwork Assembler can
-create a token copy of an Amulet while March of the Machines is on the battlefield. The token is a 2/2 artifact creature
-that must get -1/-0 from the original Amulet and -1/-0 from itself in layer 7c (CR 613.4c), so it must be 0/2.
-
-The engine makes the token 1/2. The AmuletOfSafekeeping constructor registers its StaticBoostEffect with the subject
-Subjects.otherCreatures() and a PermanentIsTokenPredicate filter. That subject carries the "not the source" restriction,
-so StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same
-kind of mistake as entries 186, 239 and 251, but in a different card class.
-
-The likely fix is to use Subjects.allCreatures() in the AmuletOfSafekeeping constructor, as IllnessInTheRanks already
-does for "Creature tokens get -1/-1". StaticBoostSelfEffectHandler already evaluates the subject and the filter against
-the source, so no engine change should be needed.
-
-The failing test is AmuletOfSafekeepingTest, "A token copy of the Amulet gives itself -1/-0 while it is a creature". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -6214,30 +6114,6 @@ Willing and Shelter already put another effect after the same protection choice.
 counter placed, because the target's legality is checked only once, as the spell starts to resolve (CR 608.2b).
 
 The failing test is AngelicInterventionTest, "The protection is chosen before the +1/+1 counter is put on the creature".
-
----
-
-## 305. Angelic Shield doesn't give itself +0/+1 while it is a creature
-
-**Found:** 2026-12-22, card review of INV 228 (Angelic Shield).
-
-Angelic Shield (INV 228) says "Creatures you control get +0/+1." The wording is not "other creatures you control", and a
-static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a), so the
-enchantment gets the bonus itself while it is a creature. With Opalescence on the battlefield it is a creature with base
-power and toughness 2/2 (set in layer 7b, CR 613.4b), and its own +0/+1 applies in layer 7c (CR 613.4c), so it must be
-2/3.
-
-The engine leaves it 2/2. The AngelicShield constructor registers its StaticBoostEffect with the subject
-Subjects.otherCreaturesYouControl(). That subject carries the "not the source" restriction, so
-StaticBoostSelfEffectHandler.apply finds that the boost doesn't name the source and adds nothing. This is the same kind
-of mistake as entries 91, 186, 228, 239 and 251, but in a different card class.
-
-The likely fix is to use Subjects.creaturesYouControl() in the AngelicShield constructor, as Glorious Anthem already
-does. StaticBoostSelfEffectHandler already evaluates the subject against the source, so no engine change should be
-needed.
-
-The failing test is AngelicShieldTest, "Angelic Shield gives itself +0/+1 while it is a creature". It was not run during
-the review; the defect was confirmed by reading the code.
 
 ---
 

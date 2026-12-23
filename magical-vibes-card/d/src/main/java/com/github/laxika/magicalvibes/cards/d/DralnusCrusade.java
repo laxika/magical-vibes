@@ -18,6 +18,6 @@ public class DralnusCrusade extends Card {
         var goblins = new PermanentHasSubtypePredicate(CardSubtype.GOBLIN);
         addStaticEffect(new StaticBoostEffect(1, 1, Subjects.allCreatures(), goblins));
         addStaticEffect(new GrantColorEffect(CardColor.BLACK, Subjects.allPermanents(), true, goblins));
-        addStaticEffect(new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.otherPermanents(), false, goblins));
+        addStaticEffect(new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.allPermanents(), false, goblins));
     }
 }

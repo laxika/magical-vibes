@@ -16,7 +16,7 @@ import java.util.List;
 public class AngelicShield extends Card {
 
     public AngelicShield() {
-        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(0, 1, Subjects.creaturesYouControl()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

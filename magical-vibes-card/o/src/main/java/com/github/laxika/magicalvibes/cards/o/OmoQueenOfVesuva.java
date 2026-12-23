@@ -56,6 +56,6 @@ public class OmoQueenOfVesuva extends Card {
 
         addStaticEffect(new GrantAllCreatureTypesToOwnCreaturesEffect(
                 Subjects.allCreatures(), NONLAND_CREATURE));
-        CardSubtype.rulesLandTypes().forEach(subtype -> addStaticEffect(new GrantSubtypeEffect(subtype, Subjects.otherPermanents(), false, LAND)));
+        CardSubtype.rulesLandTypes().forEach(subtype -> addStaticEffect(new GrantSubtypeEffect(subtype, Subjects.allPermanents(), false, LAND)));
     }
 }

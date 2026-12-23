@@ -21,7 +21,7 @@ import java.util.List;
 public class AmazingAlliance extends Card {
 
     public AmazingAlliance() {
-        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()));
+        addStaticEffect(new StaticBoostEffect(1, 1, Subjects.creaturesYouControl()));
 
         PermanentAllOfPredicate attackingLegendary = new PermanentAllOfPredicate(List.of(
                 new PermanentIsAttackingPredicate(),

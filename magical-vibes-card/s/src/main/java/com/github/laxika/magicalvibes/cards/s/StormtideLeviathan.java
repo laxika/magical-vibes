@@ -22,7 +22,7 @@ public class StormtideLeviathan extends Card {
     public StormtideLeviathan() {
         // All lands are Islands in addition to their other types.
         addStaticEffect(new GrantSubtypeEffect(
-                CardSubtype.ISLAND, Subjects.otherPermanents(), false, new PermanentIsLandPredicate()
+                CardSubtype.ISLAND, Subjects.allPermanents(), false, new PermanentIsLandPredicate()
         ));
 
         // Creatures without flying or islandwalk can't attack.
