@@ -1241,15 +1241,8 @@ public class PredicateEvaluationService {
                 Permanent sourcePermanent = sourcePermanentId == null
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                Integer sourcePower = sourcePermanent != null
-                        ? gameQueryService.getEffectivePower(gameData, sourcePermanent)
-                        : sourcePermanentSnapshot != null && sourcePermanentSnapshot.getLastKnownPower() != null
-                        ? sourcePermanentSnapshot.getLastKnownPower()
-                        : sourcePowerAtTrigger != null
-                        ? sourcePowerAtTrigger
-                        : sourcePermanentSnapshot != null
-                        ? gameQueryService.ownPower(gameData, sourcePermanentSnapshot)
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
+                        sourcePowerAtTrigger, sourceCardId);
                 yield sourcePower != null && cardManaValue(gameData, card) <= sourcePower;
             }
             case CardManaValueEqualsSourceCountersPredicate p -> {
@@ -1300,11 +1293,8 @@ public class PredicateEvaluationService {
                 Permanent sourcePermanent = sourcePermanentId == null
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                Integer sourcePower = sourcePermanent != null
-                        ? gameQueryService.getEffectivePower(gameData, sourcePermanent)
-                        : sourcePowerAtTrigger != null
-                        ? sourcePowerAtTrigger
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
+                        sourcePowerAtTrigger, sourceCardId);
                 yield sourcePower != null && cardManaValue(gameData, card) < sourcePower;
             }
             case CardManaValueLessThanSourceCountersPredicate p -> {
@@ -1391,11 +1381,8 @@ public class PredicateEvaluationService {
                 Permanent sourcePermanent = sourcePermanentId == null
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                Integer sourcePower = sourcePermanent != null
-                        ? gameQueryService.getEffectivePower(gameData, sourcePermanent)
-                        : sourcePowerAtTrigger != null
-                        ? sourcePowerAtTrigger
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
+                        sourcePowerAtTrigger, sourceCardId);
                 Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
                 yield sourcePower != null && power != null && power <= sourcePower;
             }
@@ -1406,15 +1393,8 @@ public class PredicateEvaluationService {
                 Permanent sourcePermanent = sourcePermanentId == null
                         ? findPermanentByOriginalCardId(gameData, sourceCardId)
                         : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                Integer sourcePower = sourcePermanent != null
-                        ? gameQueryService.getEffectivePower(gameData, sourcePermanent)
-                        : sourcePowerAtTrigger != null
-                        ? sourcePowerAtTrigger
-                        : sourcePermanentSnapshot != null
-                        ? sourcePermanentSnapshot.getLastKnownPower() != null
-                        ? sourcePermanentSnapshot.getLastKnownPower()
-                        : gameQueryService.ownPower(gameData, sourcePermanentSnapshot)
-                        : basePowerOfCardInAnyZone(gameData, sourceCardId);
+                Integer sourcePower = sourcePower(gameData, sourcePermanent, sourcePermanentSnapshot,
+                        sourcePowerAtTrigger, sourceCardId);
                 Integer power = gameQueryService.getEffectiveCardPower(gameData, card);
                 yield sourcePower != null && power != null && power < sourcePower;
             }
@@ -3193,7 +3173,7 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                int sourcePower = gameQueryService.getEffectivePower(gameData, sourcePermanent);
+                int sourcePower = sourcePower(gameData, sourcePermanent);
                 int targetToughness = gameQueryService.getEffectiveToughness(gameData, permanent);
                 yield targetToughness < sourcePower;
             }
@@ -3231,9 +3211,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = filterContext.sourcePermanentSnapshot();
                 }
                 Integer sourcePower = sourcePermanent != null
-                        ? Integer.valueOf(!sourceIsLive && sourcePermanent.getLastKnownPower() != null
-                                ? sourcePermanent.getLastKnownPower()
-                                : gameQueryService.getEffectivePower(gameData, sourcePermanent))
+                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
                         : basePowerOfCardInAnyZone(gameData, sourceCardId);
                 if (sourcePower == null) {
                     yield false;
@@ -3253,9 +3231,7 @@ public class PredicateEvaluationService {
                     sourcePermanent = filterContext.sourcePermanentSnapshot();
                 }
                 Integer sourcePower = sourcePermanent != null
-                        ? !sourceIsLive && sourcePermanent.getLastKnownPower() != null
-                                ? sourcePermanent.getLastKnownPower()
-                                : gameQueryService.getEffectivePower(gameData, sourcePermanent)
+                        ? Integer.valueOf(sourcePower(gameData, sourcePermanent))
                         : basePowerOfCardInAnyZone(gameData, sourceCardId);
                 if (sourcePower == null) {
                     yield false;
@@ -5660,6 +5636,39 @@ public class PredicateEvaluationService {
      */
     private static ScopedChoices sourceChoices(Permanent source, FilterContext context) {
         return source.choicesFor(context == null ? null : context.gainLink());
+    }
+
+    /**
+     * The power of an ability's source that a filter compares with: the live source's, else its last known power
+     * (CR 608.2h), else the power recorded as the ability triggered, else the snapshot's own, else, for a source that is
+     * not a permanent yet, its card's base power. {@code null} when nothing is known.
+     */
+    private Integer sourcePower(GameData gameData, Permanent live, Permanent snapshot, Integer powerAtTrigger,
+                                UUID sourceCardId) {
+        if (live != null) {
+            return sourcePower(gameData, live);
+        }
+        if (snapshot != null && snapshot.getLastKnownPower() != null) {
+            return snapshot.getLastKnownPower();
+        }
+        if (powerAtTrigger != null) {
+            return powerAtTrigger;
+        }
+        return snapshot != null ? Integer.valueOf(gameQueryService.ownPower(gameData, snapshot))
+                : basePowerOfCardInAnyZone(gameData, sourceCardId);
+    }
+
+    /**
+     * The power of {@code source}, an ability's source on the battlefield or its last-known copy, as "this creature's
+     * power" reads it: 0 while it isn't a creature, whatever is printed on it (CR 208.3).
+     */
+    public int sourcePower(GameData gameData, Permanent source) {
+        if (source.getLastKnownPower() != null
+                && gameQueryService.findPermanentById(gameData, source.getId()) == null) {
+            return source.getLastKnownPower();
+        }
+        return gameQueryService.isCreature(gameData, source)
+                ? gameQueryService.getEffectivePower(gameData, source) : 0;
     }
 
     /**

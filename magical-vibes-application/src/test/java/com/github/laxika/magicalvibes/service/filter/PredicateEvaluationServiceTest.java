@@ -674,6 +674,37 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("A source that isn't a creature has power 0 for card and permanent power filters")
+        void noncreatureSourceHasPowerZero() {
+            Card sourceCard = createCreature("Former creature", 3, 3, CardColor.WHITE);
+            sourceCard.setType(CardType.ENCHANTMENT);
+            addPermanent(player1Id, sourceCard);
+            Card oneMana = createCreature("One mana", 1, 1, CardColor.BLUE);
+            oneMana.setManaCost("{1}");
+            Permanent target = addPermanent(player2Id, createCreature("Target", 1, 1, CardColor.BLUE));
+            FilterContext ctx = FilterContext.of(gd).withSourceCardId(sourceCard.getId());
+
+            assertThat(evaluator.matchesCardPredicate(
+                    oneMana, new CardManaValueLessThanSourcePowerPredicate(), sourceCard.getId(), gd, player1Id)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(
+                    target, new PermanentPowerAtMostSourcePowerPredicate(), ctx)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(
+                    target, new PermanentPowerLessThanSourcePowerPredicate(), ctx)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A source that left is read by its last known power, not the power it had as the ability triggered")
+        void departedSourceIsReadByItsLastKnownPower() {
+            Permanent snapshot = new Permanent(createCreature("Departed", 2, 2, CardColor.WHITE));
+            snapshot.setLastKnownPower(4);
+            Card threeMana = createCreature("Three mana", 1, 1, CardColor.BLUE);
+            threeMana.setManaCost("{3}");
+
+            assertThat(evaluator.matchesCardPredicate(threeMana, new CardManaValueLessThanSourcePowerPredicate(),
+                    snapshot.getCard().getId(), gd, player1Id, snapshot.getId(), 2, null, snapshot)).isTrue();
+        }
+
+        @Test
         @DisplayName("CardManaValueLessThanSourceCountersPredicate is strict")
         void cardManaValueLessThanSourceCountersPredicateIsStrict() {
             Card sourceCard = createCreature("Underdark Beholder", 6, 6, CardColor.BLACK);

@@ -2703,36 +2703,6 @@ while Alesha attacks the player". It has not been run yet.
 
 ---
 
-## 196. A "mana value less than or equal to this creature's power" restriction uses the printed power of a source on the battlefield that isn't a creature
-
-**Found:** 2026-12-22, card review of FDN 115 (Alesha, Who Laughs at Fate).
-
-Alesha, Who Laughs at Fate (FDN 115) returns "target creature card with mana value less than or equal to Alesha's power
-from your graveyard to the battlefield" at the beginning of her controller's end step if that player attacked this turn.
-CR 208.3 says that a noncreature permanent has no power or toughness, even if it's a card with a power and toughness
-printed on it. If One with the Stars (THB 59) has made Alesha only an enchantment, she keeps the ability but has no
-power, and the official ruling of 2020-01-24 on One with the Stars says that an ability of the enchanted permanent that
-refers to its power or toughness uses 0. So if another creature attacked, only a creature card with mana value 0 is a
-legal target.
-
-The engine offers cards with mana value up to 2. The CardManaValueAtMostSourcePowerPredicate case of
-PredicateEvaluationService.matchesCardPredicate reads GameQueryService.getEffectivePower for a source that is on the
-battlefield, without asking whether it is a creature, and that method returns the printed power plus modifiers for a
-noncreature permanent. The same case is used when the target is chosen and when it is checked on resolution. The
-CardManaValueLessThanSourcePowerPredicate case reads the live source in the same way, so cards that use either predicate
-are affected. This is separate from the entry about the last known power of a source that wasn't a creature when it left
-the battlefield, because here the source is still on the battlefield.
-
-The likely fix is to use 0 as the source's power in these cases when GameQueryService.isCreature is false for the source
-permanent, as the SourcePower case of AmountEvaluationService already does for a source on the battlefield. The
-neighbouring predicates in PredicateEvaluationService that compare a card's or permanent's power with the source's power
-should be checked at the same time.
-
-The failing test is in AleshaWhoLaughsAtFateTest: "Raid has no legal target with mana value 2 while Alesha isn't a
-creature and has no power". It has not been run yet.
-
----
-
 ## 198. Alex Wilder, Runaway boosts a creature that an opponent cast when it enters under Alex's controller's control
 
 **Found:** 2026-12-22, card review of MSC 677 (Alex Wilder, Runaway).

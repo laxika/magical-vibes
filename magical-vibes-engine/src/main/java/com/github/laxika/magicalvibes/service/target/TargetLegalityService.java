@@ -6525,7 +6525,7 @@ public class TargetLegalityService {
                 return false;
             }
             int manaValue = gameData.spellManaValueOf(stackEntry);
-            return manaValue == gameQueryService.getEffectivePower(gameData, source);
+            return manaValue == predicateEvaluationService.sourcePower(gameData, source);
         }
         if (predicate instanceof StackEntryManaValueAtMostSourcePowerPredicate) {
             if (source == null) {
@@ -6533,7 +6533,7 @@ public class TargetLegalityService {
             }
             int manaValue = gameData.spellManaValueOf(stackEntry);
             int sourcePower = sourcePowerAtLastKnown != null
-                    ? sourcePowerAtLastKnown : gameQueryService.getEffectivePower(gameData, source);
+                    ? sourcePowerAtLastKnown : predicateEvaluationService.sourcePower(gameData, source);
             return manaValue <= sourcePower;
         }
         if (predicate instanceof StackEntryManaValuePowerOrToughnessEqualsPredicate fixedNumber) {
