@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -1424,10 +1426,12 @@ public class SpellTriggers {
         // "A card exiled with this": the card was cast from exile while exiled with the ability's source, the
         // permanent, the face-up plane (The Matrix of Time) or the permanent that registered the ability (Apple of
         // Eden, Isu Relic), which the cast event names since the card has left exile; by an ability of the copy effect
-        // supplying the triggered ability, so a copy doesn't trigger on what it exiled before (CR 607.1, 707.7).
+        // supplying the triggered ability, so a copy doesn't trigger on what it exiled before (CR 607.1, 707.7). A delayed
+        // ability made with the cards one resolution exiled is about those alone.
         if (predicate instanceof StackEntryIsCardExiledWithSourcePredicate) {
             UUID sourceId = match.exiledWithSourceId();
-            return sourceId != null && sourceId.equals(exiledSourcePermanentId)
+            Card castCard = spellEntry.getPhysicalCard() != null ? spellEntry.getPhysicalCard() : spellEntry.getCard();
+            return match.exiledByItsMaker(castCard.getId()) && sourceId != null && sourceId.equals(exiledSourcePermanentId)
                     && Objects.equals(match.exiledWithCopyScopeId(), exiledCopyScopeId);
         }
         if (predicate instanceof StackEntryCouldTargetAnotherPermanentPredicate couldTarget) {
@@ -1587,7 +1591,8 @@ public class SpellTriggers {
         // the permanent that registered the ability, which the land-play event names since the land has left exile.
         if (trigger.exiledWithSource()) {
             UUID sourceId = match.exiledWithSourceId();
-            if (sourceId == null || !sourceId.equals(landPlayed.exiledSourcePermanentId())
+            if (!match.exiledByItsMaker(landPlayed.landCard().getId())
+                    || sourceId == null || !sourceId.equals(landPlayed.exiledSourcePermanentId())
                     || !Objects.equals(match.exiledWithCopyScopeId(), landPlayed.exiledCopyScopeId())) {
                 return false;
             }
@@ -2071,6 +2076,18 @@ public class SpellTriggers {
             return permanent != null ? permanent.getId()
                     : sourcePlanarObject != null ? sourcePlanarObject.getId()
                     : delayed != null ? delayed.sourcePermanentId() : null;
+        }
+
+        /**
+         * Whether {@code cardId}, a card just cast or played from exile, is one the resolution that created the delayed
+         * ability exiled, still in that stay when it left (CR 603.7c, 400.7); {@code true} for an ability that isn't
+         * about one resolution's exiled cards.
+         */
+        boolean exiledByItsMaker(UUID cardId) {
+            ResolutionResults made = delayed == null ? ResolutionResults.EMPTY : delayed.referents().stepResults();
+            return !made.outcomes().containsKey(StepKind.EXILE)
+                    || made.outcome(StepKind.EXILE).movedCards().stream().anyMatch(moved -> moved.cardId().equals(cardId)
+                    && moved.entryVersion() == gameData.exileEntryVersions.getOrDefault(cardId, 0L));
         }
 
         /**

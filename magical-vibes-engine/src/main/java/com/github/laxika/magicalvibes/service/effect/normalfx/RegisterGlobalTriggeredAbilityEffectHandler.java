@@ -1,16 +1,22 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.filter.StackEntryIsCardExiledWithSourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
+import com.github.laxika.magicalvibes.model.trigger.LandPlayTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -60,6 +66,13 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
         // "Until the end of defending player's next turn" ends with the watched player's turn, else the controller's.
         UUID expirationPlayerId = untilEndOfNextTurn && registration.watched() != null && watchedPlayerId != null
                 ? watchedPlayerId : null;
+        // "Whenever you play a land or cast a spell this way" is about the cards this resolution exiled, each in that stay
+        // in exile, so a copy of the ability makes one about its own cards (CR 603.7c, 707.10).
+        ResolutionResults made = entry.getResolutionResults();
+        DelayedReferents referents = aboutCardsExiledWithSource(ability) && made.outcomes().containsKey(StepKind.EXILE)
+                ? DelayedReferents.NONE.withStepResults(ResolutionResults.EMPTY.withOutcome(StepKind.EXILE,
+                RegisterDelayedStepTriggerEffectHandler.exiled(gameData, made.outcome(StepKind.EXILE))))
+                : DelayedReferents.NONE;
         // A "when you next ..." one is used up the first time it triggers (CR 603.7b); each keeps the number the
         // resolution noted ("copy that spell X times").
         gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
@@ -67,13 +80,23 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
                 untilNextTurn || untilEndOfNextTurn ? gameData.turnNumber : -1, expirationPlayerId,
                 watchedPermanentId, entry.getSourcePermanentId(), watchedPlayerId,
                 linkedExiledCardId(gameData, entry), false, registration.next())
-                .keepingNotedAmount(entry.getResolutionResults()));
+                .withReferents(referents).keepingNotedAmount(made));
         String until = untilEndOfNextTurn ? "until the end of " + (expirationPlayerId != null
                 ? gameData.playerIdToName.get(expirationPlayerId) + "'s" : "their") + " next turn"
                 : untilNextTurn ? "until their next turn" : "until end of turn";
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 " registers a global triggered ability " + until + "."));
         log.info("Game {} - {} registers a global triggered ability {}", gameData.id, entry.getCard().getName(), until);
+    }
+
+    /** Whether {@code ability} triggers on a card "exiled with this" being cast or played. */
+    private static boolean aboutCardsExiledWithSource(TriggeredAbility ability) {
+        return ability.conditions().stream().anyMatch(condition -> switch (condition.trigger()) {
+            case SpellTrigger spell -> spell.filter() != null
+                    && spell.filter().stackEntry() instanceof StackEntryIsCardExiledWithSourcePredicate;
+            case LandPlayTrigger land -> land.exiledWithSource();
+            default -> false;
+        });
     }
 
     /** Whether {@code ability} has a combat trigger on its own creature ("whenever this creature ..."). */

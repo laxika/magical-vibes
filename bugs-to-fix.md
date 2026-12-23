@@ -7109,35 +7109,6 @@ doesn't trigger". It was not run during the review; the defect was confirmed by 
 
 ---
 
-## 353. A copied Apple of Eden, Isu Relic ability makes the owner draw two cards for each card played instead of one
-
-**Found:** 2026-12-22, card review of ACR 70 (Apple of Eden, Isu Relic).
-
-Apple of Eden's ability creates a delayed triggered ability: "Until end of turn, whenever you play a land or cast a
-spell this way, its owner draws a card." "This way" means a card played through the resolution that created the delayed
-ability. A copy of an ability is itself an ability (CR 707.10), so when Rings of Brighthearth or Lithoform Engine copies
-the activation, each resolution creates its own delayed ability about its own exiled cards. If both target the same
-opponent, the copy exiles the hand and the original finds it empty. Casting one of the exiled cards should then make its
-owner draw one card.
-
-The engine makes the owner draw two. AppleOfEdenIsuRelic registers its draw triggers with
-Triggers.youCastSpell().exiledWithThis() and Triggers.youPlayLand().exiledWithThis().
-RegisterGlobalTriggeredAbilityEffectHandler.resolve records only the source permanent's id for them.
-CopySupport.createCopyStackEntry gives the copy the same source permanent id, so the original and the copy register
-identical triggers. SpellTriggers.matchesCastSpellPredicate and SpellTriggers.collectLandPlayAbility compare only that
-source id and the copy scope, so both delayed abilities match every card exiled with that Apple, whichever resolution
-exiled it.
-
-The likely fix is to record the cards exiled by the registering resolution (its StepKind.EXILE step) on the
-TemporaryGlobalTriggeredAbility, each bound to its stay in exile, and to have the trigger match only those cards when
-they are cast or played. RegisterDelayedStepTriggerEffect.aboutExiled already binds the end-step return to its own cards
-in this way.
-
-The failing test is AppleOfEdenIsuRelicTest, "When the ability is copied, casting a card the copy exiled makes its owner
-draw only one card".
-
----
-
 ## 354. April O'Neil, Hacktivist ignores card types granted to spells, so a creature spell that Encroaching Mycosynth makes an artifact counts as only one card type
 
 **Found:** 2026-12-22, card review of TMT 29 (April O'Neil, Hacktivist).

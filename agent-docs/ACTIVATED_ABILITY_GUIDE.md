@@ -1227,7 +1227,7 @@ triggered ability the spell has: `addTrigger(Triggers.youCastSpell()….grantedT
 | `Triggers.creatureDies(DAMAGED_BY_THIS)` | A creature damaged by this permanent dies |
 | `Triggers.playerCastsSpell()` | Any player casts a spell |
 | `Triggers.youCastSpell()` | Controller casts a spell ("whenever you cast...") |
-| `Triggers.youCastSpell().exiledWithThis()`, `Triggers.youPlayLand().exiledWithThis()` | A card exiled with this permanent (or plane) is played from exile (Voltaic Visionary, Prowl, Share the Spoils, The Matrix of Time) |
+| `Triggers.youCastSpell().exiledWithThis()`, `Triggers.youPlayLand().exiledWithThis()` | A card exiled with this permanent (or plane) is played from exile (Voltaic Visionary, Prowl, Share the Spoils, The Matrix of Time); in a `RegisterGlobalTriggeredAbilityEffect` after an EXILE step, a card that resolution exiled ("this way", Apple of Eden, Isu Relic) |
 | `Triggers.ringTemptsYou()` | The controller is tempted by the Ring |
 | `Triggers.youCopySpell()` | Controller copies an instant or sorcery spell |
 | `Triggers.yourSpellCausesYouToGainCardAdvantage()` | A spell the controller controls finishes resolving and gives them card advantage (Toofer, Keeper of the Full Grip): read by its own reader, not by an effect's class |
