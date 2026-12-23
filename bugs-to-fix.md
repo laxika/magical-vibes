@@ -15629,33 +15629,6 @@ Guardian produced". It has not been run yet; the defect was found by reading the
 
 ---
 
-## 582. Axgard Armory's search for an Aura and an Equipment counts as two library searches
-
-**Found:** 2026-12-23, card review of KHM 250 (Axgard Armory).
-
-Axgard Armory (KHM 250) says "Search your library for an Aura card and/or an Equipment card, reveal them, put them into
-your hand, then shuffle." That is a single search. Even an effect that gives several search instructions before one
-shuffle makes the player search the library only once (CR 701.23h). An opponent's Archivist of Oghma or Ob Nixilis,
-Unshackled must therefore trigger once, and an opponent's Aven Mindcensor must limit the whole search to the same top
-four cards.
-
-The AxgardArmory constructor builds the ability from two SearchLibraryEffect steps, made by
-searchForSubtypeWithoutShuffling, and a final ShuffleLibraryEffect. Neither search sets continuesPreviousSearch, so
-SearchLibraryEffectHandler.doResolve calls LibrarySearchSupport.beginSearch for both. The second call records another
-search through recordSearch, which makes the opponent's search abilities trigger a second time. It also fixes a new set
-of searchable cards through fixSearchableCards. If the Aura was taken from the top four cards, the card that was fifth
-has moved up and can now be found as the Equipment.
-
-The likely fix is to call asContinuationOfPreviousSearch() on the Equipment search in AxgardArmory, as Invert // Invent
-does for its sorcery search. The handler then uses LibrarySearchSupport.continueSearch, which records nothing and keeps
-the cards fixed by the first part.
-
-The failing tests are in AxgardArmoryTest: "Finding both an Aura and an Equipment is one search for an opponent's search
-trigger" and "With an opponent's Aven Mindcensor, finding the Aura does not bring the fifth card into the search". They
-were not run during the review.
-
----
-
 ## 583. Axgard Artisan creates a Treasure for a later +1/+1 counter placement in a turn if it didn't have its ability during the first one
 
 **Found:** 2026-12-23, card review of MOM 332 (Axgard Artisan).

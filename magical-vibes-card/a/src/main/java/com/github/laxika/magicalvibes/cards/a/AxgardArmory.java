@@ -31,7 +31,7 @@ public class AxgardArmory extends Card {
                 List.of(
                         new SacrificeSelfCost(),
                         searchForSubtypeWithoutShuffling(CardSubtype.AURA),
-                        searchForSubtypeWithoutShuffling(CardSubtype.EQUIPMENT),
+                        searchForSubtypeWithoutShuffling(CardSubtype.EQUIPMENT).asContinuationOfPreviousSearch(),
                         new ShuffleLibraryEffect(false)
                 ),
                 "{1}{R}{R}{W}, {T}, Sacrifice this land: Search your library for an Aura card and/or an Equipment card, reveal them, put them into your hand, then shuffle."
