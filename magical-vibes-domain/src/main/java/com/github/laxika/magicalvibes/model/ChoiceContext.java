@@ -1236,6 +1236,18 @@ public sealed interface ChoiceContext {
             sourcePermanentIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(sourcePermanentIds));
         }
     }
+
+    /**
+     * The player picks the face of a double-faced card a resolving effect lets them play (CR 712.9): one of its land
+     * faces to play, or its nonland front face to cast. {@code offer} is the accepted offer, carried out again with the
+     * face; {@code faces} are the faces by their option keys.
+     */
+    record ResolutionPlayFaceChoice(PendingMayAbility offer, java.util.Map<String, SpellFace> faces)
+            implements ChoiceContext {
+        public ResolutionPlayFaceChoice {
+            faces = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(faces));
+        }
+    }
     /**
      * Krark's Thumb: the flipping player chooses which result of a replaced coin flip to keep when the
      * physical flips disagree. {@code coinIndex} is the logical flip's position in

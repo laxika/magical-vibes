@@ -6,11 +6,13 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPlayLandOrCastFreeEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import java.util.List;
@@ -25,12 +27,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEffectHandlerBean {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
-
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
+    private final ResolutionPlayFaces resolutionPlayFaces;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -57,27 +56,21 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
                         + sourceName + ")."));
 
         Card topCard = deck.getFirst();
-        if (topCard.hasType(CardType.LAND)) {
-            int landsPlayed = gameData.landDropsUsedThisTurn(controllerId);
-            if (!controllerId.equals(gameData.activePlayerId)
-                    || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, controllerId)) {
-                putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);
-                return;
-            }
-        } else {
-            int maxManaValue = amountEvaluationService.evaluate(gameData, lookEffect.maxManaValue(),
-                    AmountContext.forStackEntry(entry, null));
-            if (topCard.isCastOnlyFromGraveyard() || gameData.manaValueOf(topCard) > maxManaValue) {
-                putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);
-                return;
-            }
+        int maxManaValue = amountEvaluationService.evaluate(gameData, lookEffect.maxManaValue(),
+                AmountContext.forStackEntry(entry, null));
+        boolean castable = !topCard.hasType(CardType.LAND) && !topCard.isCastOnlyFromGraveyard()
+                && gameData.manaValueOf(topCard) <= maxManaValue;
+        boolean playableAsLand = resolutionPlayFaces.playableAsLand(gameData, controllerId, topCard, Zone.LIBRARY);
+        if (!castable && !playableAsLand) {
+            putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);
+            return;
         }
 
-        String action = topCard.hasType(CardType.LAND) ? "Play " : "Cast ";
+        String action = playableAsLand ? "Play " : "Cast ";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 topCard,
                 controllerId,
-                List.of(lookEffect),
+                List.of(new LookAtTopCardMayPlayLandOrCastFreeEffect(maxManaValue)),
                 GameText.builder()
                         .ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — " + action)

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.g.GladeOfThePumpSpells;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
@@ -287,5 +288,27 @@ class ChitinousCrawlerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         return glade;
+    }
+
+    @Test
+    @CardUsed({KazanduMammoth.class})
+    @DisplayName("An exiled creature card with a land back face can be played as the land")
+    void descendPlaysTheLandBackFaceOfACreatureCard() {
+        KazanduMammoth mammoth = new KazanduMammoth();
+        List<Card> graveyard = new ArrayList<>();
+        graveyard.add(mammoth);
+        IntStream.range(0, 7).mapToObj(ignored -> (Card) new Plains()).forEach(graveyard::add);
+        harness.setGraveyard(player1, graveyard);
+        harness.addToBattlefield(player1, new ChitinousCrawler());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Play Kazandu Valley");
+
+        assertThat(findPermanent(player1, "Kazandu Valley").getOriginalCard()).isSameAs(mammoth);
+        assertThat(gd.findExiledCard(mammoth.getId())).isNull();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

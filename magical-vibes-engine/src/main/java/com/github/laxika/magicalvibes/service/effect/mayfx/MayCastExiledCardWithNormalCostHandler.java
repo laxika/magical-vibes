@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
@@ -29,6 +33,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
+    private final ResolutionPlayFaces resolutionPlayFaces;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,9 +50,16 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
 
         if (accepted && ability.targetCardId() != null) {
             var exiled = gameData.findExiledCard(ability.targetCardId());
-            if (exiled != null && exiled.card().hasType(com.github.laxika.magicalvibes.model.CardType.LAND)) {
+            Card face = exiled == null ? null : exiled.card();
+            if (face != null && (effect.play() || face.hasType(CardType.LAND))) {
+                face = resolutionPlayFaces.choose(gameData, player, ability, face, Zone.EXILE, card -> true);
+                if (face == null) {
+                    return;
+                }
+            }
+            if (face != null && face.hasType(CardType.LAND)) {
                 spellCastingService.playLandFromExileDuringResolution(
-                        gameData, player, ability.targetCardId(), true);
+                        gameData, player, ability.targetCardId(), face, true);
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }

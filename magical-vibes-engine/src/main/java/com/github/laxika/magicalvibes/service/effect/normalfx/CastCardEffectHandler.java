@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -62,6 +63,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private final AmountEvaluationService amountEvaluationService;
     private final CastingPermissionService castingPermissionService;
     private final HandFreeCastOfferSupport handFreeCastOfferSupport;
+    private final ResolutionPlayFaces resolutionPlayFaces;
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
@@ -334,7 +336,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      * "You may play that card" ({@code CastCardEffect.play}): the first card the subject names in a library or in exile
      * is offered. A land is offered with a "may" as the caster's land play, only when they could play it now
      * (CR 305.2a, 305.3; {@code MayCastHandlerService.handlePlayLandFromLibraryChoice} plays a library land,
-     * {@code MayCastExiledCardWithNormalCostHandler} an exiled one); a nonland library card is offered as the free cast
+     * {@code MayCastExiledCardWithNormalCostHandler} an exiled one), and so is a nonland card with a land back face,
+     * whose player then picks the face (CR 712.9); any other nonland library card is offered as the free cast
      * of a library card, a nonland exiled card for its mana cost or, free, as the exile free-cast offer. A card that can
      * be neither stays where it is.
      */
@@ -350,14 +353,15 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         Card card = located.card();
-        if (card.hasType(CardType.LAND)) {
-            if (!castingPermissionService.canPlayLandDuringResolution(gameData, casterId, card)
-                    || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, located.zone())) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " can't be played now."));
-                return;
-            }
+        boolean playableAsLand = resolutionPlayFaces.playableAsLand(gameData, casterId, card, located.zone());
+        if (card.hasType(CardType.LAND) && !playableAsLand) {
+            gameLogService.append(gameData, GameLog.cardThen(card, " can't be played now."));
+            return;
+        }
+        if (card.hasType(CardType.LAND) || playableAsLand
+                && (located.zone() == Zone.LIBRARY || !effect.withoutPayingManaCost())) {
             List<CardEffect> offer = located.zone() == Zone.EXILE
-                    ? List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false))
+                    ? List.of(MayCastExiledCardWithNormalCostEffect.toPlay())
                     : List.of(effect);
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, offer,
                     GameText.builder()

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
+import com.github.laxika.magicalvibes.cards.b.BarkchannelPathway;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
@@ -697,5 +699,56 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
+    }
+
+    /** Activates Djinn of Wishes with {@code card} on top of the library and accepts the offer to play it. */
+    private void revealAndAccept(Card card) {
+        addDjinnToBattlefield();
+        gd.playerDecks.get(player1.getId()).addFirst(card);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+    }
+
+    @Test
+    @CardUsed({BarkchannelPathway.class})
+    @DisplayName("A revealed modal double-faced land is played with the face its player chooses")
+    void revealedModalLandIsPlayedAsTheChosenFace() {
+        BarkchannelPathway pathway = new BarkchannelPathway();
+        revealAndAccept(pathway);
+        harness.handleListChoice(player1, "Play Tidechannel Pathway");
+
+        assertThat(findPermanent(player1, "Tidechannel Pathway").getOriginalCard()).isSameAs(pathway);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(pathway);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({KazanduMammoth.class})
+    @DisplayName("A revealed creature card with a land back face can be played as the land")
+    void revealedSpellWithLandBackFaceIsPlayedAsTheLand() {
+        KazanduMammoth mammoth = new KazanduMammoth();
+        revealAndAccept(mammoth);
+        harness.handleListChoice(player1, "Play Kazandu Valley");
+
+        assertThat(findPermanent(player1, "Kazandu Valley").getOriginalCard()).isSameAs(mammoth);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({KazanduMammoth.class})
+    @DisplayName("A revealed creature card with a land back face can be cast for free instead")
+    void revealedSpellWithLandBackFaceIsCastInstead() {
+        KazanduMammoth mammoth = new KazanduMammoth();
+        revealAndAccept(mammoth);
+        harness.handleListChoice(player1, "Cast Kazandu Mammoth");
+
+        assertThat(gd.stack.getLast().getPhysicalCard()).isSameAs(mammoth);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Kazandu Mammoth");
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
     }
 }

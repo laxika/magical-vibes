@@ -1102,6 +1102,35 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the face chosen for the card a resolving effect lets a player play")
+    void deepCopyPreservesResolutionPlayFace() {
+        gd.resolutionPlayFace = com.github.laxika.magicalvibes.model.SpellFace.BACK_FACE;
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.resolutionPlayFace).isEqualTo(com.github.laxika.magicalvibes.model.SpellFace.BACK_FACE);
+        copy.resolutionPlayFace = null;
+        assertThat(gd.resolutionPlayFace).isEqualTo(com.github.laxika.magicalvibes.model.SpellFace.BACK_FACE);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the cards an activated ability on the stack exiled as its cost")
+    void deepCopyPreservesActivatedAbilityExiledCards() {
+        Card exiled = new Card();
+        com.github.laxika.magicalvibes.model.StackEntry ability = new com.github.laxika.magicalvibes.model.StackEntry(
+                com.github.laxika.magicalvibes.model.StackEntryType.ACTIVATED_ABILITY, new Card(),
+                java.util.UUID.randomUUID(), "Ability", List.of());
+        ability.setActivatedAbilityExiledCards(List.of(exiled));
+        gd.stack.add(ability);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.stack.getFirst().getActivatedAbilityExiledCards()).hasSize(1);
+        copy.stack.getFirst().setActivatedAbilityExiledCards(List.of());
+        assertThat(gd.stack.getFirst().getActivatedAbilityExiledCards()).containsExactly(exiled);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the alternative cost announced for the cast in progress")
     void deepCopyPreservesAnnouncedAlternativeCost() {
         gd.announcedAlternativeCostId = "perpetual-1";

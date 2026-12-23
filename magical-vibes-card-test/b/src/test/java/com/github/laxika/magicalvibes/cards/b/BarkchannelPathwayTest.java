@@ -186,4 +186,28 @@ class BarkchannelPathwayTest extends BaseCardTest {
                 .isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(hollow);
     }
+
+    @Test
+    @DisplayName("The back face chosen as Howltooth Hollow's ability resolves is the land that is played")
+    void playedDuringResolutionAsTheChosenBackFace() {
+        BarkchannelPathway pathway = new BarkchannelPathway();
+        Permanent hollow = harness.addToBattlefieldAndReturn(player1, new HowltoothHollow());
+        gd.setImprintedCard(hollow.getCard(), pathway);
+        gd.addToExile(player1.getId(), pathway);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Play Tidechannel Pathway");
+
+        Permanent land = findPermanent(player1, "Tidechannel Pathway");
+        assertThat(land.getOriginalCard()).isSameAs(pathway);
+        assertThat(gd.findExiledCard(pathway.getId())).isNull();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
 }

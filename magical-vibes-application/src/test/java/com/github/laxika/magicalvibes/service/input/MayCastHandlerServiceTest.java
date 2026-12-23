@@ -109,6 +109,8 @@ class MayCastHandlerServiceTest {
 
     @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
+    @Mock private com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces resolutionPlayFaces;
+
     @InjectMocks
     private MayCastHandlerService svc;
 
@@ -121,6 +123,8 @@ class MayCastHandlerServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(resolutionPlayFaces.choose(any(), any(), any(), any(), any(), any()))
+                .thenAnswer(call -> call.getArgument(3));
         player1 = new Player(PLAYER1_ID, "Alice");
         player2 = new Player(PLAYER2_ID, "Bob");
 
@@ -1306,6 +1310,28 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingMayAbilities).containsExactly(other);
             assertThat(gd.proposedCastOfferRounds).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A modal double-faced land is played from the graveyard with the chosen back face up")
+        void landPlayedFromGraveyardEntersWithTheChosenFace() {
+            Card land = createLand("Front Land");
+            Card back = createLand("Back Land");
+            land.setBackFaceCard(back);
+            land.setModalDoubleFaced(true);
+            when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
+            when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(PLAYER1_ID);
+            when(resolutionPlayFaces.choose(eq(gd), eq(player1), any(), eq(land), eq(Zone.GRAVEYARD), any()))
+                    .thenReturn(back);
+            when(spellCastingService.canPlayLandDuringResolution(gd, PLAYER1_ID, back, Zone.GRAVEYARD)).thenReturn(true);
+
+            svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
+                    new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
+
+            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID),
+                    argThat((Permanent permanent) -> permanent.getCard() == back && permanent.getOriginalCard() == land),
+                    eq(Zone.GRAVEYARD));
+            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(back);
         }
 
         private void allowPlaying(Card card) {

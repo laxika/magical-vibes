@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.cards.t.TurntimberSymbiosis;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.b.BigScore;
@@ -262,5 +263,21 @@ class ZiatorasEnvoyTest extends BaseCardTest {
     private void resolveCombatAndTrigger() {
         resolveCombat();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({TurntimberSymbiosis.class})
+    @DisplayName("A top card whose spell is above the damage limit can still be played as its land back face")
+    void tooExpensiveSpellIsPlayedAsItsLandBackFace() {
+        TurntimberSymbiosis symbiosis = new TurntimberSymbiosis();
+        harness.setLibrary(player1, List.of(symbiosis));
+        addAttackingEnvoy();
+
+        resolveCombatAndTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(findPermanent(player1, "Turntimber, Serpentine Wood").getOriginalCard()).isSameAs(symbiosis);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Turntimber Symbiosis"));
     }
 }

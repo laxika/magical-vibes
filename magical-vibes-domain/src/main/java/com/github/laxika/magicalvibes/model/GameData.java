@@ -8246,6 +8246,12 @@ public class GameData {
      */
     public String announcedAlternativeCostId;
     /**
+     * The face its player chose for the card a resolving effect lets them play ({@link SpellFace#CARD} or
+     * {@link SpellFace#BACK_FACE}, CR 712.9), or {@code null} when it wasn't asked. Set only while the accepted offer
+     * is carried out again with that answer.
+     */
+    public SpellFace resolutionPlayFace;
+    /**
      * While a player's entry is set, the spell that player is casting may be paid for with mana spent as these
      * permissions let it be (CR 609.4b): the ones the permission it is cast with gives (an exiled card's, a graveyard
      * grant's, the top of a library's) or the effect casting it during its resolution. Set only around that cast.
@@ -10307,6 +10313,7 @@ public class GameData {
         copy.castSourceHandOwnerId = this.castSourceHandOwnerId;
         copy.castSourceHandIndex = this.castSourceHandIndex;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
+        copy.resolutionPlayFace = this.resolutionPlayFace;
         copy.castSpendPermissions.putAll(this.castSpendPermissions);
         copy.announcedCastPermissionId = this.announcedCastPermissionId;
         copy.announcedGrantedAdventure = this.announcedGrantedAdventure;

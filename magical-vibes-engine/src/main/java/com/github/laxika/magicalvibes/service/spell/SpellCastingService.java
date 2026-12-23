@@ -9546,38 +9546,48 @@ public class SpellCastingService {
     }
 
     /**
-     * Plays an exiled land when a resolving effect permits it, retaining land-play restrictions, and says whether it
-     * was played. {@code payingItsCost} says the effect lets it be played for its costs, so a land with a mana cost
+     * As {@link #playLandFromExileDuringResolution(GameData, Player, UUID, Card, boolean)}, with the card's front face
+     * up.
+     */
+    public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId,
+                                                     boolean payingItsCost) {
+        ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
+        return exiledEntry != null && playLandFromExileDuringResolution(gameData, player, exileCardId,
+                exiledEntry.card(), payingItsCost);
+    }
+
+    /**
+     * Plays an exiled land with its face {@code landFace} up (CR 712.9) when a resolving effect permits it, retaining
+     * land-play restrictions, and says whether it was played. {@code payingItsCost} says the effect lets it be played for its costs, so a land with a mana cost
      * (Glade of the Pump Spells) is played only by paying it; an effect that plays it without paying its mana cost, or
      * for another cost already paid, asks for none.
      */
     public boolean playLandFromExileDuringResolution(GameData gameData, Player player, UUID exileCardId,
-                                                     boolean payingItsCost) {
+                                                     Card landFace, boolean payingItsCost) {
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
         }
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null
                 || !castingPermissionService.canPlayLandForMadness(
-                gameData, player.getId(), exiledEntry.card())
+                gameData, player.getId(), landFace)
                 || landPlayLegality.cantEnterFrom(gameData, exiledEntry.card(), Zone.EXILE)) {
             return false;
         }
 
         Card card = exiledEntry.card();
         if (payingItsCost) {
-            if (!landPlayLegality.canPayPlayCost(gameData, player.getId(), card,
+            if (!landPlayLegality.canPayPlayCost(gameData, player.getId(), landFace,
                     gameData.playerManaPools.get(player.getId()))) {
                 gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " can't pay the mana cost to play ", card, "."));
+                        player.getUsername() + " can't pay the mana cost to play ", landFace, "."));
                 return false;
             }
-            payLandPlayCost(gameData, player.getId(), card);
+            payLandPlayCost(gameData, player.getId(), landFace);
         }
         boolean entersTapped = gameData.exilePlayPermission(exileCardId).filter(ExilePlayPermissionEffect::entersTapped).isPresent();
         commitExileCast(gameData, player.getId(), exileCardId,
                 false, false, false, false, false, card);
-        Card landFace = selectedModalDoubleFacedLandFace(card, 0);
 
         Permanent permanent = new Permanent(card);
         permanent.setCard(landFace);
