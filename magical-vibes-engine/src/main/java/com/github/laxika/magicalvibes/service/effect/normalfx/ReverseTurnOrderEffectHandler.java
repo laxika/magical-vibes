@@ -10,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Collections;
-
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -26,9 +24,7 @@ public class ReverseTurnOrderEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        synchronized (gameData.orderedPlayerIds) {
-            Collections.reverse(gameData.orderedPlayerIds);
-        }
+        gameData.reverseTurnOrder();
         gameLogService.append(gameData, GameLog.text("The turn order is reversed."));
         log.info("Game {} reversed its turn order", gameData.id);
     }

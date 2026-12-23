@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -156,5 +157,30 @@ class AeonEngineTest extends BaseCardTest {
         assertThat(view.lifeTotals().get(player2Index)).isEqualTo(9);
         assertThat(view.playerNames().get(player1Index)).isEqualTo(gd.playerIdToName.get(player1.getId()));
         assertThat(view.playerNames().get(player2Index)).isEqualTo(gd.playerIdToName.get(player2.getId()));
+    }
+
+    @Test
+    @DisplayName("A state update after the turn order reverses lists every player where the game was joined with them")
+    void stateUpdatesKeepTheSeatsOfJoinGame() {
+        harness.setLife(player1, 17);
+        harness.setLife(player2, 9);
+        harness.addToBattlefield(player1, new AeonEngine());
+        harness.addToBattlefield(player1, new TimeWarp());
+        GameViewProjectionFactory views = GameTestEngineContext.get().getBean(GameViewProjectionFactory.class);
+        JoinGame joined = views.getJoinGame(gd, player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        GameStateMessage update = views.createGameStateMessages(gd, List.of(), List.of(player2.getId()))
+                .get(player2.getId());
+        int player1Index = joined.playerIds().indexOf(player1.getId());
+        int player2Index = joined.playerIds().indexOf(player2.getId());
+        assertThat(update.lifeTotals().get(player1Index)).isEqualTo(17);
+        assertThat(update.lifeTotals().get(player2Index)).isEqualTo(9);
+        assertThat(update.battlefields().get(player1Index)).hasSize(1);
+        assertThat(update.battlefields().get(player2Index)).isEmpty();
+        assertThat(update.deckSizes().get(player1Index)).isEqualTo(gd.playerDecks.get(player1.getId()).size());
+        assertThat(views.getJoinGame(gd, player2.getId()).playerIds()).isEqualTo(joined.playerIds());
     }
 }

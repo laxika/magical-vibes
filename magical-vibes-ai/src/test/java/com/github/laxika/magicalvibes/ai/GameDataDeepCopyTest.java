@@ -2697,4 +2697,20 @@ class GameDataDeepCopyTest {
         assertThat(copy.graveyardTimestamp(card.getId())).isZero();
         assertThat(gd.graveyardTimestamp(card.getId())).isEqualTo(timestamp);
     }
+
+    @Test
+    @DisplayName("Deep copy keeps a reversed turn order and the seats behind it, independently")
+    void deepCopyKeepsReversedTurnOrder() {
+        List<UUID> seats = gd.seatingOrder();
+        gd.reverseTurnOrder();
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.seatingOrder()).isEqualTo(seats);
+        copy.reverseTurnOrder();
+
+        assertThat(copy.orderedPlayerIds).isEqualTo(seats);
+        assertThat(copy.seatingOrder()).isEqualTo(seats);
+        assertThat(gd.orderedPlayerIds).isNotEqualTo(seats);
+        assertThat(gd.seatingOrder()).isEqualTo(seats);
+    }
 }

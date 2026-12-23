@@ -122,7 +122,10 @@ public class GameData {
     /** For an {@link #allRandom} game: the set code the random decks draw from, or {@code null} for all sets. */
     public volatile String randomSetCode;
     public final Set<UUID> playerIds = ConcurrentHashMap.newKeySet();
+    /** The players in turn order; {@link #reverseTurnOrder()} changes it during the game. See {@link #seatingOrder()}. */
     public final List<UUID> orderedPlayerIds = Collections.synchronizedList(new ArrayList<>());
+    /** Whether {@link #orderedPlayerIds} currently runs against the order the players were seated in. */
+    public volatile boolean turnOrderReversed;
     public final List<String> playerNames = Collections.synchronizedList(new ArrayList<>());
     public final Map<UUID, String> playerIdToName = new ConcurrentHashMap<>();
     public final Map<UUID, String> playerDeckChoices = new ConcurrentHashMap<>();
@@ -3252,6 +3255,26 @@ public class GameData {
     /** Returns the next CR 613.7 timestamp (strictly increasing, starting at 1). */
     public long nextTimestamp() {
         return ++timestampCounter;
+    }
+
+    /** Reverses the game's turn order. Every player keeps their seat ({@link #seatingOrder()}). */
+    public void reverseTurnOrder() {
+        synchronized (orderedPlayerIds) {
+            Collections.reverse(orderedPlayerIds);
+            turnOrderReversed = !turnOrderReversed;
+        }
+    }
+
+    /**
+     * The players in the order they were seated in, which no effect changes and in which {@link #playerNames} is
+     * kept. Everything a client reads by a player's index is built in this order.
+     */
+    public List<UUID> seatingOrder() {
+        synchronized (orderedPlayerIds) {
+            List<UUID> seats = new ArrayList<>(orderedPlayerIds);
+            if (turnOrderReversed) Collections.reverse(seats);
+            return seats;
+        }
     }
 
     /**
@@ -10658,6 +10681,7 @@ public class GameData {
 
         // --- List<UUID> (synchronized) ---
         copy.orderedPlayerIds.addAll(this.orderedPlayerIds);
+        copy.turnOrderReversed = this.turnOrderReversed;
         copy.playerNames.addAll(this.playerNames);
 
         // --- Map<UUID, String/Integer> ---

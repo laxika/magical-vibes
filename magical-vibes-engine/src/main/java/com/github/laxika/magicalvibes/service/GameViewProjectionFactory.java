@@ -353,7 +353,7 @@ public class GameViewProjectionFactory {
     Board getBoard(GameData data) {
         List<List<PermanentView>> battlefields = new ArrayList<>();
         Map<UUID, PrivateBoardText> privateText = new HashMap<>();
-        for (UUID pid : data.orderedPlayerIds) {
+        for (UUID pid : data.seatingOrder()) {
             List<Permanent> bf = data.playerBattlefields.get(pid);
             if (bf == null) {
                 battlefields.add(new ArrayList<>());
@@ -691,7 +691,7 @@ public class GameViewProjectionFactory {
         Map<UUID, Map<CastOption.Face, Set<String>>> availableRoutes = viewerId != null
                 ? availableGraveyardRoutes(data, viewerId) : Map.of();
         boolean graveyardAbilitiesLost = gameQueryService.graveyardCardsHaveLostAllAbilities(data);
-        for (UUID pid : data.orderedPlayerIds) {
+        for (UUID pid : data.seatingOrder()) {
             List<Card> gy = data.playerGraveyards.get(pid);
             List<CardSubtype> granted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(data, pid);
             graveyards.add(gy != null
@@ -728,7 +728,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getHandSizes(GameData data) {
         List<Integer> sizes = new ArrayList<>();
-        for (UUID pid : data.orderedPlayerIds) {
+        for (UUID pid : data.seatingOrder()) {
             List<Card> hand = data.playerHands.get(pid);
             sizes.add(hand != null ? hand.size() : 0);
         }
@@ -869,7 +869,7 @@ public class GameViewProjectionFactory {
         }
 
         List<List<CardView>> result = new ArrayList<>();
-        for (UUID pid : data.orderedPlayerIds) {
+        for (UUID pid : data.seatingOrder()) {
             if (revealedPlayerIds.contains(pid)) {
                 List<Card> deck = data.playerDecks.get(pid);
                 if (deck != null && !deck.isEmpty()) {
@@ -886,7 +886,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getDeckSizes(GameData data) {
         List<Integer> sizes = new ArrayList<>();
-        for (UUID pid : data.orderedPlayerIds) {
+        for (UUID pid : data.seatingOrder()) {
             List<Card> deck = data.playerDecks.get(pid);
             sizes.add(deck != null ? deck.size() : 0);
         }
@@ -903,7 +903,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getLifeTotals(GameData gameData) {
         List<Integer> totals = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
+        for (UUID pid : gameData.seatingOrder()) {
             totals.add(gameData.getLife(pid));
         }
         return totals;
@@ -911,7 +911,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getPoisonCounters(GameData gameData) {
         List<Integer> counters = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
+        for (UUID pid : gameData.seatingOrder()) {
             counters.add(gameData.playerPoisonCounters.getOrDefault(pid, 0));
         }
         return counters;
@@ -919,7 +919,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getEnergyCounters(GameData gameData) {
         List<Integer> counters = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
+        for (UUID pid : gameData.seatingOrder()) {
             counters.add(gameData.playerEnergyCounters.getOrDefault(pid, 0));
         }
         return counters;
@@ -927,7 +927,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getRadCounters(GameData gameData) {
         List<Integer> counters = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
+        for (UUID pid : gameData.seatingOrder()) {
             counters.add(gameData.playerRadCounters.getOrDefault(pid, 0));
         }
         return counters;
@@ -935,7 +935,7 @@ public class GameViewProjectionFactory {
 
     List<Integer> getSpeeds(GameData gameData) {
         List<Integer> speeds = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
+        for (UUID pid : gameData.seatingOrder()) {
             speeds.add(gameData.playerSpeeds.getOrDefault(pid, 0));
         }
         return speeds;
@@ -1585,7 +1585,7 @@ public class GameViewProjectionFactory {
                 data.gameName,
                 data.status,
                 new ArrayList<>(data.playerNames),
-                new ArrayList<>(data.orderedPlayerIds),
+                data.seatingOrder(),
                 gameLogViewFactory.createAll(data.gameLog, playerId),
                 data.currentStep,
                 data.activePlayerId,

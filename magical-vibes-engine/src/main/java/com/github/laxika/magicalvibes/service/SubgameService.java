@@ -90,6 +90,7 @@ public class SubgameService {
         child.format = parent.format;
         child.playerIds.addAll(parent.playerIds);
         child.orderedPlayerIds.addAll(parent.orderedPlayerIds);
+        child.turnOrderReversed = parent.turnOrderReversed;
         child.playerNames.addAll(parent.playerNames);
         child.playerIdToName.putAll(parent.playerIdToName);
         child.playerDeckChoices.putAll(parent.playerDeckChoices);

@@ -4370,7 +4370,7 @@ Samite Blessing uses `PreventDamageFromChosenSourceEffect.nextDamageToTargetCrea
 | `RollPlanarDieEffect` | `()` | Rolls the planar die without increasing the special-action cost. |
 | `BlankPlanarDieRollsCauseChaosEffect` | `()` | Encounter effect that makes blank planar-die rolls trigger chaos while the source phenomenon remains face up. |
 | `PlanarDiePlaneswalkToChaosEffect` | `()` | no handler: the replacement "if a player would planeswalk as a result of rolling the planar die, chaos ensues instead", floated by `GrantStaticEffectToPlayerEffect.untilYourNextTurn(...)` and read for whoever's roll it is; the normal phenomenon lifecycle still planeswalks away from the phenomenon. Fixed Point in Time (`WHO` 582). |
-| `ReverseTurnOrderEffect` | `()` | Reverses `GameData.orderedPlayerIds`, changing the direction of future turns. Used by Time Distortion. |
+| `ReverseTurnOrderEffect` | `()` | Reverses `GameData.orderedPlayerIds` (`GameData.reverseTurnOrder`), changing the direction of future turns; the view keeps every player's seat (`seatingOrder()`). Used by Time Distortion. |
 | `BombardmentEffect` | `()` | SPELL effect that replaces each card owned by the resolving controller outside the battlefield with a red `{R}` Missile sorcery until end of turn: a floating effect on the controller whose payload keeps each changed card's original; a card changing zones leaves it, and the duration clock restores the rest at cleanup. Used by Bombardment (MB1 #53). |
 
 See [PLANECHASE.md](PLANECHASE.md) for planar triggers and command-zone source handling.
