@@ -94,4 +94,19 @@ class ClashOfElementsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
     }
+
+    @Test
+    @DisplayName("Can't target a spell, only a nonland permanent")
+    void cannotTargetASpell() {
+        FireElemental creatureSpell = new FireElemental();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(creatureSpell));
+        harness.addMana(player2, ManaColor.RED, 5);
+        harness.castCreature(player2, 0);
+        harness.passPriority(player2);
+        prepareCast();
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, creatureSpell.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
 }

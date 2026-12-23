@@ -501,7 +501,8 @@ public class MayCastHandlerService {
             for (StackEntry stackEntry : gameData.stack) {
                 UUID targetId = stackEntry.getTargetableId();
                 if (targetLegalityService.checkSpellTargetOnStack(
-                        gameData, targetId, card.getTargetFilter(), controllerId, null).isEmpty()) {
+                        gameData, targetId, TargetLegalityService.stackTargetFilter(card.getTargetFilter(), spellEffects),
+                        controllerId, null).isEmpty()) {
                     validTargets.add(targetId);
                 }
             }

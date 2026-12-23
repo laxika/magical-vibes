@@ -243,4 +243,18 @@ class AetherGustTest extends BaseCardTest {
         harness.castInstant(player1, 0, targetId);
     }
 
+    @Test
+    @DisplayName("Aether Gust can't be cast while the only spell to target is blue")
+    void notCastableWithOnlyABlueSpell() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new FireElemental());
+        AetherGust blueSpell = new AetherGust();
+        harness.setHand(player2, List.of(blueSpell));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castInstant(player2, 0, elemental.getId());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, elemental));
+
+        assertThat(harness.getValidTargetService()
+                .hasValidTargetsForSpell(gd, new AetherGust(), player1.getId())).isFalse();
+    }
 }

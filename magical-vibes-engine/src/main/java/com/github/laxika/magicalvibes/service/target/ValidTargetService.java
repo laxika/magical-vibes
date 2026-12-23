@@ -304,7 +304,8 @@ public class ValidTargetService {
 
         if (allowedTargets.equals(Set.of(TargetType.SPELL_ON_STACK))) {
             TargetFilter filter = positionIndex < targetFilters.size() ? targetFilters.get(positionIndex)
-                    : modeFilter != null ? modeFilter : card.getTargetFilter(Boolean.TRUE.equals(kicked));
+                    : TargetLegalityService.stackTargetFilter(modeFilter != null ? modeFilter
+                            : card.getTargetFilter(Boolean.TRUE.equals(kicked)), card.getCastingCostsAndSpellEffects());
             List<UUID> stackIds = gameData.stack.stream().map(com.github.laxika.magicalvibes.model.StackEntry::getTargetableId)
                     .filter(id -> !excludeIds.contains(id))
                     .filter(id -> targetLegalityService.checkSpellTargetOnStack(gameData, id, filter,
@@ -889,6 +890,8 @@ public class ValidTargetService {
         if (EffectResolution.needsSpellTarget(targetingEffects)) {
             Permanent source = abilitySourcePermanentId == null ? null
                     : gameQueryService.findPermanentById(gameData, abilitySourcePermanentId);
+            TargetFilter stackFilter =
+                    TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), targetingEffects);
             List<UUID> stackIds = gameData.stack.stream().map(com.github.laxika.magicalvibes.model.StackEntry::getTargetableId)
                     .filter(id -> !excludeIds.contains(id))
                     .filter(id -> targetLegalityService.checkSpellTargetOnStack(gameData, id,
@@ -1989,7 +1992,8 @@ public class ValidTargetService {
 
         if (allowedTargets.contains(TargetType.SPELL_ON_STACK)) {
             if (gameData.stack.stream().anyMatch(entry -> targetLegalityService.checkSpellTargetOnStack(
-                    gameData, entry.getTargetableId(), card.getTargetFilter(Boolean.TRUE.equals(kicked)), controllerId,
+                    gameData, entry.getTargetableId(), TargetLegalityService.stackTargetFilter(
+                            card.getTargetFilter(Boolean.TRUE.equals(kicked)), spellEffects), controllerId,
                     null, maxXValue, kicked).isEmpty())) return true;
         }
 

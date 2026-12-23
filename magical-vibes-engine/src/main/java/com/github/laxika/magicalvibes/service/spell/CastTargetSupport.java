@@ -530,7 +530,8 @@ public class CastTargetSupport {
             for (var stackEntry : gameData.stack) {
                 UUID targetId = stackEntry.getTargetableId();
                 if (targetLegalityService.checkSpellTargetOnStack(
-                        gameData, targetId, card.getTargetFilter(), controllerId).isEmpty()) {
+                        gameData, targetId, TargetLegalityService.stackTargetFilter(card.getTargetFilter(),
+                                card.getCastingCostsAndSpellEffects()), controllerId).isEmpty()) {
                     validTargets.add(targetId);
                 }
             }

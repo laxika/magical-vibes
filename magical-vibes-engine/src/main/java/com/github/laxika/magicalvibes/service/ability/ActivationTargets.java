@@ -220,7 +220,8 @@ public class ActivationTargets {
         }
         boolean xFromDiscard = announcedX == null && ability.getEffects().stream()
                 .anyMatch(effect -> effect instanceof HandCardCost cost && cost.trackManaValue());
-        targetLegalityService.checkSpellTargetOnStack(gameData, targetId, ability.getTargetFilter(), playerId,
+        targetLegalityService.checkSpellTargetOnStack(gameData, targetId, TargetLegalityService.stackTargetFilter(
+                        ability.getTargetFilter(), ability.getEffects()), playerId,
                         permanent, xFromDiscard ? null : Integer.valueOf(xValue), null, ability.getGainLink())
                 .ifPresent(reason -> {
                     throw new IllegalStateException(reason);
@@ -321,7 +322,7 @@ public class ActivationTargets {
         } else {
             if (ability.targetsSpellOnStack(null)) {
                 targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(),
-                        ability.getTargetFilter(), playerId);
+                        TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId);
             }
             targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
                     request.targetId(), null, card, request.x());
@@ -397,8 +398,8 @@ public class ActivationTargets {
         // "Counter target spell or ability" (Nimble Obstructionist's cycling) with no target announced is the legal
         // choice of none for an ability that may target nothing (CR 601.2c).
         if (ability.isNeedsSpellTarget() && request.targetId() != null) {
-            targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(), ability.getTargetFilter(),
-                    playerId);
+            targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(),
+                    TargetLegalityService.stackTargetFilter(ability.getTargetFilter(), effects), playerId);
         }
     }
 

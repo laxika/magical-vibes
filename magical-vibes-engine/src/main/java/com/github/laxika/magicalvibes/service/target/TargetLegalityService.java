@@ -305,6 +305,27 @@ public class TargetLegalityService {
     }
 
     /**
+     * The restriction on a target that is a spell or ability on the stack: {@code filter}, else the one spell
+     * restriction {@code effects} declare in their own target spec ("target spell or permanent that's red or green",
+     * Aether Gust); {@code null} when they declare none, or several that belong to different targets.
+     */
+    public static TargetFilter stackTargetFilter(TargetFilter filter, List<CardEffect> effects) {
+        if (filter != null || effects == null) {
+            return filter;
+        }
+        List<StackEntryPredicate> declared = effects.stream()
+                .map(effect -> effect.targetSpec().declaredTarget())
+                .filter(java.util.Objects::nonNull)
+                .flatMap(target -> target.leaf(TargetPredicate.Kind.SPELL).stream())
+                .map(leaf -> ((TargetPredicate.Spells) leaf).inner())
+                .filter(predicate -> !(predicate instanceof StackEntryTruePredicate))
+                .distinct().toList();
+        return declared.size() == 1
+                ? new StackEntryPredicateTargetFilter(declared.getFirst(), "Target spell doesn't match the restriction")
+                : null;
+    }
+
+    /**
      * Whether every one of {@code targetIds} (at least one) is a target its spell's caster chose before the cast
      * stopped to ask its mana payment ({@link GameData#castTargetsChosenBeforePayment}): legal when it was chosen, it
      * stays the spell's target even if a mana ability activated during the payment made it illegal (CR 601.2c,
@@ -1560,7 +1581,7 @@ public class TargetLegalityService {
                 && isSpellOnStack(gameData, targetId)) {
             TargetFilter stackTargetFilter = effectiveTargetFilter instanceof StackEntryPredicateTargetFilter
                     ? effectiveTargetFilter
-                    : null;
+                    : stackTargetFilter((TargetFilter) null, spellEffects);
             return checkSpellTargetOnStack(gameData, targetId, stackTargetFilter,
                     controllerId, null, xValue, kicked).map(GameText::plain);
         }
@@ -2655,7 +2676,7 @@ public class TargetLegalityService {
         TargetFilter filter = primaryTargetFilter(gameData, entry);
         if (targetsStack(gameData, entry, effects)) {
             return checkSpellTargetOnStack(gameData, candidateId,
-                    targetFilterForCast(stackTargetFilter(entry, filter), entry.isKicked(), entry.isGiftPromised(),
+                    targetFilterForCast(stackTargetFilter(stackTargetFilter(entry, filter), effects), entry.isKicked(), entry.isGiftPromised(),
                             entry.isTeamworkCostPaid()),
                     entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false,
                     entry.getGainLink()).isEmpty();
@@ -2743,7 +2764,8 @@ public class TargetLegalityService {
                     || entry.getTargetZone() == Zone.STACK && entry.getTargetId() == null
                     && entry.getTargetingCard().getTargetGroups().isEmpty();
             return targetsSpells && checkSpellTargetOnStack(gameData, candidateId,
-                    filter instanceof StackEntryPredicateTargetFilter ? filter : null, entry.getControllerId(),
+                    filter instanceof StackEntryPredicateTargetFilter ? filter
+                            : stackTargetFilter((TargetFilter) null, effects), entry.getControllerId(),
                     entry.getSourcePermanentSnapshot(), entry.getXValue(), false, entry.getGainLink()).isEmpty();
         }
         if (gameQueryService.findCardInGraveyardById(gameData, candidateId) != null) {
@@ -4385,6 +4407,8 @@ public class TargetLegalityService {
                             || effectiveTargetFilter instanceof OwnedPermanentPredicateTargetFilter) {
                         effectiveTargetFilter = null;
                     }
+                    effectiveTargetFilter = stackTargetFilter(effectiveTargetFilter,
+                            flatTargetEffects(gameData, entry, i));
                     legal = checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
                             entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false,
                             entry.getGainLink())
@@ -5063,7 +5087,7 @@ public class TargetLegalityService {
             TargetFilter primaryFilter = primaryTargetFilter(gameData, entry);
             TargetFilter effectiveTargetFilter = primaryFilter instanceof StackEntryPredicateTargetFilter
                     ? targetFilterForCast(primaryFilter, entry.isKicked(), entry.isGiftPromised(), entry.isTeamworkCostPaid())
-                    : null;
+                    : stackTargetFilter((TargetFilter) null, entry.getEffectsToResolve());
             // The target was already selected legally. Generated triggers can refer to an
             // ability without carrying the spell-only filters used during target selection.
             if (!(effectiveTargetFilter instanceof StackEntryPredicateTargetFilter filter)) {

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.filter.StackEntryTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
+import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -3812,5 +3815,21 @@ class TargetLegalityServiceTest {
 
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, strict)).isTrue();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Without a filter of its own a spell's stack target is held to what its effect declares")
+    void stackTargetFilterComesFromTheEffects() {
+        CardEffect gust = new PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect();
+        CardEffect anySpell = new PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
+                new PermanentTruePredicate(), new StackEntryTruePredicate());
+        StackEntryPredicateTargetFilter own =
+                new StackEntryPredicateTargetFilter(new StackEntryTruePredicate(), "own");
+
+        assertThat(TargetLegalityService.stackTargetFilter(null, List.of(gust)))
+                .isInstanceOfSatisfying(StackEntryPredicateTargetFilter.class, filter -> assertThat(filter.predicate())
+                        .isEqualTo(new StackEntryColorInPredicate(Set.of(CardColor.RED, CardColor.GREEN))));
+        assertThat(TargetLegalityService.stackTargetFilter(null, List.of(anySpell))).isNull();
+        assertThat(TargetLegalityService.stackTargetFilter(own, List.of(gust))).isSameAs(own);
     }
 }

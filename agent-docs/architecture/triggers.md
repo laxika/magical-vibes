@@ -670,7 +670,8 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
 - **Other.** A random permanent or player target
   (Witch Hunt, Furnace Layer) is picked among legal ones (CR 603.3d); it is a target, so "becomes the target" abilities
   trigger and targeting an opponent is a crime (CR 700.13). A spell-or-ability target is offered what its
-  `StackEntryPredicateTargetFilter` admits (`TargetLegalityService.checkSpellTargetOnStack`). Choices offer players as
+  `StackEntryPredicateTargetFilter` admits (`TargetLegalityService.checkSpellTargetOnStack`), else what its effect's own target spec declares
+  (`TargetLegalityService.stackTargetFilter`). Choices offer players as
   players, filtered by the player filter, with the record's triggering permanent and X; the group walk applies each
   effect's restriction (Irma, Part-Time Mutant).
 

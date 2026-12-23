@@ -5058,7 +5058,8 @@ public class LibraryChoiceHandlerService
             for (StackEntry stackEntry : gameData.stack) {
                 UUID targetId = stackEntry.getTargetableId();
                 if (targetLegalityService.checkSpellTargetOnStack(gameData, targetId,
-                        card.getTargetFilter(), controllerId, null, 0).isEmpty()) {
+                        TargetLegalityService.stackTargetFilter(card.getTargetFilter(),
+                                card.getCastingCostsAndSpellEffects()), controllerId, null, 0).isEmpty()) {
                     validTargets.add(targetId);
                 }
             }

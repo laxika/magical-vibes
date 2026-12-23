@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.e.EnvironmentalSciences;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
@@ -182,5 +183,21 @@ class DivideByZeroTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+    }
+
+    @Test
+    @DisplayName("Cannot target a spell with mana value 0")
+    @CardUsed(Ornithopter.class)
+    void cannotTargetZeroManaValueSpell() {
+        Card ornithopter = new Ornithopter();
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(ornithopter));
+        harness.castCreature(player2, 0);
+        harness.passPriority(player2);
+        harness.setHand(player1, List.of(new DivideByZero()));
+        addMana();
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, ornithopter.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

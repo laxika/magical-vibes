@@ -4435,8 +4435,9 @@ public class SpellCastingService {
                         : card.getTargetGroups().stream().map(TargetGroup::getFilter)
                         .filter(StackEntryPredicateTargetFilter.class::isInstance).findFirst().orElse(null);
                 targetLegalityService.validateSpellTargetOnStack(
-                        gameData, targetId, stackTargetFilter, playerId, effectiveXValue, kicked,
-                        giftPromised);
+                        gameData, targetId,
+                        TargetLegalityService.stackTargetFilter(stackTargetFilter, targetingSpellEffects),
+                        playerId, effectiveXValue, kicked, giftPromised);
             }
         }
 
