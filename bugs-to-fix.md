@@ -17986,3 +17986,87 @@ Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change 
 
 The failing test is in BaronStruckerHYDRAOverlordTest: "Triggers when a noncreature Villain enters under your control".
 It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 658. A cost that counts colored mana symbols among graveyard cards counts only the first half of a split card
+
+**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
+
+Baron Helmut Zemo (MSH 87) has the boast cost "Exile any number of black cards from your graveyard with fifteen or more
+black mana symbols among their mana costs." In every zone except the stack a split card has the characteristics of its
+two halves combined (CR 709.4), and its mana cost is the combined mana costs of those halves (CR 709.4b). Unholy Annex
+// Ritual Chamber, with {2}{B} and {3}{B}{B}, therefore has three black mana symbols in the graveyard. Together with
+twelve Dark Rituals it pays the cost.
+
+The engine counts one symbol for that card and refuses the activation, because it finds only thirteen.
+CollectEvidenceCostHandler.value calls countColorSymbols on GameData.manaCostOf(card), which returns the card's stored
+mana cost. FaceOracleMapper.toOracleData strips everything after the first half from that cost, and
+toSplitCardOracleData keeps the value for the whole card. The mana value form of the same cost isn't affected, because
+the combined mana value is stored separately. Entries 260, 506 and 603 describe other code that reads the first half's
+stored cost, but their fixes don't touch this cost handler.
+
+The likely fix is for CollectEvidenceCostHandler.value to add up the colored symbols of every half in
+Card.getSplitHalves when the card is a split card. A shared query for the combined mana cost of a card off the stack
+would also serve other counts of mana symbols among cards.
+
+The failing test is BaronHelmutZemoTest, "Boast counts the black mana symbols of both halves of a split card". It has
+not been run; the defect was confirmed by reading the code.
+
+---
+
+## 659. A copy of an adventurer card that an effect lets a player cast can't be cast as its Adventure
+
+**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
+
+Baron Helmut Zemo (MSH 87) says "Copy those exiled cards. You may cast up to three of the copies without paying their
+mana costs." The existence and values of an adventurer card's alternative characteristics are part of its copiable
+values (CR 716.2b), and a player who plays an adventurer card chooses whether to play it normally or as an Adventure (CR
+716.3). The official rulings on Foulmire Knight (2019-10-04) add that an effect that lets a player cast a spell without
+paying its mana cost may be applied to the Adventure. A copy of Foulmire Knight may therefore be cast as Profane
+Insight.
+
+The engine casts the copy as the creature without asking. CopyImprintedCardAndMayCastCopyEffectHandler creates its
+copies with CopySupport.createCardCopyToCast, which keeps the back face of a modal double-faced card but drops an
+adventurer card's Adventure face and its AdventureCast casting option. ExileFreeCastQueueSupport.admittedFaces then
+finds no Adventure and admits only the card itself. Even with the Adventure kept, admittedFaces would offer both faces
+only for a card listed in GameData.pendingFreeCastEitherFaceIds, and queueCopiesForFreeCast never adds the copies to it.
+Other cards that cast copies of adventurer cards through CopyImprintedCardAndMayCastCopyEffect use the same copy method.
+
+The likely fix is for createCardCopyToCast to keep the Adventure as CopySupport.createCopyCardWithAdventure already
+does, and for the copies to be registered through ExileFreeCastQueueSupport.offerFaces before they are queued, so the
+caster chooses the face.
+
+The failing test is BaronHelmutZemoTest, "A copy of an adventurer card may be cast as its Adventure". It has not been
+run; the defect was confirmed by reading the code.
+
+---
+
+## 660. An ability that copies the cards exiled for its cost and lets its controller cast the copies skips a card that left exile before it resolved
+
+**Found:** 2026-12-23, card review of MSH 87 (Baron Helmut Zemo).
+
+Baron Helmut Zemo (MSH 87) exiles black cards from the graveyard as its boast cost, and the ability then says "Copy
+those exiled cards." The cards are not targets. An effect that needs information from a specific object uses that
+object's last known information if it is no longer in the public zone it was expected to be in (CR 608.2h). If one of
+the exiled cards is put into its owner's graveyard in response, for example with Pull from Eternity, the ability must
+still copy it as it last existed in exile and offer that copy with the others.
+
+The engine offers no copy of that card. CopyImprintedCardAndMayCastCopyEffectHandler.offerCopiesOfSubjectCards asks
+SubjectResolutionService.cardsToDuplicate for the cards. That method has last known information branches for several
+subjects but none for CardSubject.ExiledAsCost, which falls through to locatedCards.
+SubjectResolutionService.exiledAsCost then looks up each recorded id with GameData.findExiledCard and drops a card that
+is no longer in exile.
+
+Entry 596 describes the same symptom for Back from the Brink, but its fix doesn't reach this ability. That fix is in
+CreateTokenCopyOfCardEffectHandler and reads StackEntry.exiledCostCardSnapshot, which holds one card. For Zemo's cost,
+ActivatedAbilityExecutionService.PaidCosts.of records only the ids of the exiled cards, which AbilityStackEntryFactory
+stores in activatedAbilityExiledCardIds, so the stack entry has no snapshot to fall back to.
+
+The likely fix is to record the cards themselves on the stack entry when a cost exiles several, and to give
+cardsToDuplicate a branch for ExiledAsCost that uses the recorded card, located in exile, when it has left that zone.
+The subject itself should keep naming only cards still in exile for effects that move or play them, because a card that
+has changed zones is a new object (CR 400.7).
+
+The failing test is BaronHelmutZemoTest, "Boast still copies an exiled card that left exile before the ability
+resolved". It has not been run; the defect was confirmed by reading the code.
