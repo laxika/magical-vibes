@@ -127,6 +127,12 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         YOU_PUT_LORE_COUNTER,
         /** Counters were put on {@code permanent} itself: its own "whenever counters are put on this". */
         SELF_PLACED,
+        /**
+         * Counters of one more kind were put on {@code permanent} by the placement a {@link #SELF_PLACED} event already
+         * reported: seen by its own abilities about a number of counters of a kind, not again by "whenever one or more
+         * counters are put on this".
+         */
+        SELF_PLACED_FURTHER_KIND,
         /** {@code playerId} put counters on {@code permanent}, a creature, seen by their other permanents. */
         YOU_PUT_ON_ANOTHER_CREATURE,
         /** {@code playerId} put counters on {@code permanent}, a creature they control, seen by their opponents. */
@@ -137,10 +143,6 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         PLUS_ONE_ON_ANOTHER_CREATURE,
         /** A +1/+1 counter placement on {@code permanent}: its own, its controller's other creatures', Humans'. */
         PLUS_ONE_PLACED,
-        /** A +1/+1 counter placement on {@code permanent} itself, by its controller. */
-        PLUS_ONE_ON_SELF,
-        /** {@code amount} +1/+1 counters on {@code permanent}, seen by its controller's other permanents. */
-        PLUS_ONE_ON_ANOTHER_NON_HYDRA,
         /** {@code amount} +1/+1 counters on {@code permanent}, which {@code controllerId} controls. */
         PLUS_ONE_ON_CONTROLLED_PERMANENT,
         /** {@code amount} +1/+1 counters on {@code permanent}, a creature, seen from its controller's graveyard. */

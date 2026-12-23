@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CounterType;
+import java.util.Map;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -21,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
 import java.util.stream.IntStream;
 
 /**
@@ -84,18 +83,9 @@ public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandl
         }
 
         source.setCounterCount(e.counterType(), current + toAdd);
-        permanentCounterSupport.notifyCountersPlaced(
-                gameData, entry, source, toAdd, e.counterType());
-        if (e.counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
-            permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                    gameData, source, entry.getControllerId());
-            UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
-            if (controllerId != null) {
-                permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
-                        gameData, source, toAdd, entry.getControllerId());
-            }
-        }
-        
+        permanentCounterSupport.announceCountersPut(gameData, source, Map.of(e.counterType(), toAdd),
+                entry.getControllerId());
+
         gameLogService.append(gameData, GameLog.builder().card(source.getCard()).text(" gets " + toAdd + " counter(s).").build());
         log.info("Game {} - {} gets {} {} counter(s)", gameData.id,
                 source.getCard().getName(), toAdd, e.counterType());

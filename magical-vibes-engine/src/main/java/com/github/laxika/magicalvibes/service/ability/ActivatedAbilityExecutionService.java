@@ -1291,31 +1291,14 @@ public class ActivatedAbilityExecutionService {
                 gameData.temporaryGlobalTriggeredAbilities.add(delayed.delayed(playerId,
                         permanent.getCard(), permanent.getId(), gameData.turnNumber));
             } else if (effect instanceof PutCountersEffect counters
-                    && counters.subject() instanceof PermanentSubject.Source
-                    && !gameQueryService.cantHaveCounters(gameData, permanent)) {
+                    && counters.subject() instanceof PermanentSubject.Source) {
                 // "Add one mana of any color. Put a brick counter on this artifact." (Pyramid of the
                 // Pantheon). A mana ability resolves without the stack, so the counter is placed
                 // inline here rather than through the normal effect-handler path.
                 int count = amountEvaluationService.evaluate(gameData, counters.amount(),
                         AmountContext.forManaAbility(permanent, playerId));
-                count = gameQueryService.replaceCounters(
-                        gameData, permanent, counters.counterType(), count);
-                if (count > 0) {
-                    permanent.setCounterCount(counters.counterType(),
-                            permanent.getCounterCount(counters.counterType()) + count);
-                    if (counters.counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
-                        permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                                gameData, permanent, playerId);
-                        permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
-                                gameData, permanent, count, playerId);
-                    }
-                    String counterName = counters.counterType().name().toLowerCase();
-                    String counterText = count == 1
-                            ? "a " + counterName + " counter"
-                            : count + " " + counterName + " counters";
-                    gameLogService.append(gameData, GameLog.textCardText(
-                            player.getUsername() + " puts " + counterText + " on ", permanent.getCard(), "."));
-                }
+                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, null, permanent,
+                        counters.counterType(), count, playerId);
             } else if (effect instanceof SkipNextUntapEffect skip
                     && skip.subject() instanceof PermanentSubject.Source) {
                 // "{T}, Exert this creature: Add …" (Oasis Ritualist). Exert is modeled as

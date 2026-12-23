@@ -1542,39 +1542,6 @@ The failing test is in AcidicSliverTest: "A noncreature Sliver permanent also ha
 
 ---
 
-## 68. Renown's +1/+1 counters don't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
-
-**Found:** 2026-12-22, card review of ORI 128 (Acolyte of the Inferno).
-
-Renown N means "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and
-it becomes renowned" (CR 702.112a). Those are counters put on a creature on the battlefield, so they are what "counters
-being put on an object" refers to (CR 122.6), and an ability whose trigger event is such a placement triggers
-automatically (CR 603.2). With Stalwart Successor on the battlefield ("Whenever one or more counters are put on a
-creature you control, if it's the first time counters have been put on that creature this turn, put a +1/+1 counter on
-that creature"), Acolyte of the Inferno becoming renowned must end with two +1/+1 counters.
-
-The engine leaves it with one. RenownEffectHandler.resolve doesn't use the common placement path
-PermanentCounterSupport.placeCounterOnPermanent. It writes the counters with Permanent.setCounterCount and then calls a
-hand-picked few of the notification methods: firePlusOnePlusOneCountersPutOnSelfTriggers,
-recordPlusOnePlusOneCounterPlacedOnCreature, recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
-firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The events that PermanentCounterSupport.emitCountersPut
-emits for every other placement are missing: ON_CONTROLLED_CREATURE (Stalwart Successor, Hollowmurk Siege),
-PLUS_ONE_PLACED with its Human watcher (Cloaked Cadet), PLUS_ONE_ON_ANOTHER_CREATURE and PLUS_ONE_ON_OTHER_HERO, and the
-general placement events of notifyCountersPlaced and notifySelfCountersPlaced (All Will Be One's "whenever you put one
-or more counters on a permanent or player", Rikku, Resourceful Guardian). Every card with RenownEffect is affected.
-
-The likely fix is to have RenownEffectHandler place the counters with
-PermanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, amount), which
-also applies the replacements and prohibitions, and to drop the handler's own replacement call and notifications so that
-nothing triggers twice. The creature must still become renowned when no counter could be placed.
-MonstrosityEffectHandler and ExploreEffectHandler also write +1/+1 counters directly and should be checked for the same
-omission.
-
-The failing test is in AcolyteOfTheInfernoTest: "The renown counter triggers an ability watching for counters put on a
-creature you control".
-
----
-
 ## 69. A noncreature permanent put onto the battlefield from an opponent's library by Acquire never triggers enters abilities, neither its own nor those of other permanents
 
 **Found:** 2026-12-22, card review of 5DN 21 (Acquire).
@@ -5943,39 +5910,6 @@ They were not run during the review; the defect was confirmed by reading the cod
 
 ---
 
-## 229. Monstrosity's +1/+1 counters don't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
-
-**Found:** 2026-12-22, card review of PIP 91 (Alpha Deathclaw).
-
-Monstrosity N means "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous" (CR
-701.37a). Those counters are put on an object on the battlefield, which is what "counters being put on an object" refers
-to (CR 122.6), and an ability whose trigger event matches such a placement triggers automatically (CR 603.2). With
-Stalwart Successor on the battlefield ("Whenever one or more counters are put on a creature you control, if it's the
-first time counters have been put on that creature this turn, put a +1/+1 counter on that creature"), an Alpha Deathclaw
-that resolves Monstrosity 4 must end with five +1/+1 counters.
-
-The engine leaves it with four. MonstrosityEffectHandler.resolve doesn't use the common placement path
-PermanentCounterSupport.placeCounterOnPermanent. It writes the counters with Permanent.setCounterCount and then calls
-only recordPlusOnePlusOneCounterPlacedOnCreature, recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
-firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The other events that
-PermanentCounterSupport.emitCountersPut raises for an ordinary placement are missing: ON_CONTROLLED_CREATURE (Stalwart
-Successor), PLUS_ONE_PLACED with the creature's own +1/+1 counter abilities and the Human watcher,
-PLUS_ONE_ON_ANOTHER_CREATURE, PLUS_ONE_ON_OTHER_HERO, and the general placement events of notifyCountersPlaced and
-notifySelfCountersPlaced (All Will Be One's "whenever you put one or more counters on a permanent or player"). Every
-card with MonstrosityEffect is affected. Entry 68 describes the same omission in RenownEffectHandler and asks for this
-handler to be checked. This is the confirmation for monstrosity, which needs its own change.
-
-The likely fix is to have MonstrosityEffectHandler place the counters with
-PermanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, amount), which
-also applies the replacements and prohibitions, and to drop the handler's own replacement call and notifications so that
-nothing is replaced or triggered twice. The permanent must still become monstrous, and its becomes-monstrous abilities
-must still trigger, when no counter could be placed.
-
-The failing test is in AlphaDeathclawTest: "The monstrosity counters trigger an ability watching for counters put on a
-creature you control".
-
----
-
 ## 230. Noncombat damage to a creature from a source with both lifelink and wither or infect doesn't gain its controller any life
 
 **Found:** 2026-12-22, card review of DKA 82 (Alpha Brawl).
@@ -6479,39 +6413,6 @@ then continue through normal resolution and enter as itself.
 
 The failing test is in AlteredEgoTest: "Cast while Humility removes its abilities, it enters as itself without a copy
 choice or counters". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 249. Explore's +1/+1 counter doesn't trigger several "whenever counters are put on a creature" abilities, such as Stalwart Successor's
-
-**Found:** 2026-12-22, card review of LCI 221 (Amalia Benavides Aguirre).
-
-When a permanent explores and no land card is revealed, its controller puts a +1/+1 counter on it (CR 701.44a). That
-counter is put on an object on the battlefield, which is what "counters being put on an object" refers to (CR 122.6),
-and an ability whose trigger event matches the placement triggers automatically (CR 603.2). With Stalwart Successor on
-the battlefield ("Whenever one or more counters are put on a creature you control, if it's the first time counters have
-been put on that creature this turn, put a +1/+1 counter on that creature"), an Amalia Benavides Aguirre that explores a
-nonland card must end with two +1/+1 counters.
-
-The engine leaves her with one. ExploreEffectHandler.putExploreCounter doesn't use the common placement path
-PermanentCounterSupport.placeCounterOnPermanent. It writes the counter with Permanent.setCounterCount and then calls
-only notifyCountersPlaced, recordPlusOnePlusOneCounterPlacedOnCreature,
-recordPlusOnePlusOneCounterPlacedOnControlledPermanent and
-firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers. The other events that
-PermanentCounterSupport.emitCountersPut raises for an ordinary placement are missing: ON_CONTROLLED_CREATURE (Stalwart
-Successor), PLUS_ONE_PLACED, PLUS_ONE_ON_ANOTHER_CREATURE, PLUS_ONE_ON_OTHER_HERO and the permanent's own SELF_PLACED
-event. Every card with ExploreEffect is affected. Entry 68 describes the same omission in RenownEffectHandler and asks
-for this handler to be checked, and entry 229 confirms it for monstrosity. This is the confirmation for explore, which
-needs its own change.
-
-The likely fix is to have putExploreCounter place the counter with
-PermanentCounterSupport.placeCounterOnPermanentForPlayer, naming the exploring permanent's controller as the player who
-puts it. That path also applies the replacements and prohibitions, so the handler's own replacement call and
-notifications must be dropped to keep anything from being replaced or triggered twice. The permanent must still count as
-having explored when no counter could be placed.
-
-The failing test is in AmaliaBenavidesAguirreTest: "The explore counter triggers an ability watching for counters put on
-a creature you control".
 
 ---
 

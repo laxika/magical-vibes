@@ -77,23 +77,9 @@ public class RiotHandler implements MayEffectHandlerBean {
         }
         Permanent source = ability.sourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-        boolean choseCounter = accepted && source != null
-                && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source);
-        boolean counterPlaced = false;
-        if (choseCounter) {
-            int placed = gameQueryService.doublePlusOnePlusOneCounters(gameData, source, 1);
-            if (placed > 0) {
-                source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + placed);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, source, player.getId());
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, source, placed);
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                        gameData, source, placed, player.getId());
-                counterPlaced = true;
-            }
-        }
+        boolean counterPlaced = accepted && source != null
+                && permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, null, source,
+                CounterType.PLUS_ONE_PLUS_ONE, 1, player.getId()) > 0;
         if (!counterPlaced && source != null) {
             gameData.addEffectOnPermanent(ability.sourceCard().getName(), source.getId(), ability.controllerId(),
                     new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), source.getId(), Duration.PERMANENT);

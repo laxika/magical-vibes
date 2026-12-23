@@ -2983,9 +2983,8 @@ public class DamagePreventionService {
             GameData gameData, Permanent permanent, int count) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         if (controllerId != null && count > 0) {
-            int previousCount = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - count;
             permanentCounterSupportProvider.getObject().announceCountersPut(gameData, permanent,
-                    CounterType.PLUS_ONE_PLUS_ONE, count, previousCount, controllerId);
+                    Map.of(CounterType.PLUS_ONE_PLUS_ONE, count), controllerId);
         }
     }
 

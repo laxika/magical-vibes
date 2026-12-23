@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -47,13 +46,8 @@ public class RevealSubtypeOrEntersWithCountersHandler implements MayEffectHandle
         Permanent source = ability.sourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
         if (accepted && source != null) {
-            int placed = permanentCounterSupport.placeCounterOnPermanent(gameData, null, source,
-                    revealOrCounters.counterType(), revealOrCounters.counterCount());
-            if (revealOrCounters.counterType() == CounterType.PLUS_ONE_PLUS_ONE
-                    && placed > 0) {
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                        gameData, source, placed, player.getId());
-            }
+            permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, null, source,
+                    revealOrCounters.counterType(), revealOrCounters.counterCount(), player.getId());
             List<Card> hand = gameData.playerHands.get(ability.controllerId());
             Card revealed = hand == null ? null : hand.stream()
                     .filter(card -> card.getSubtypes().stream().anyMatch(revealOrCounters.subtypes()::contains))

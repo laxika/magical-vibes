@@ -82,6 +82,7 @@ class FlickerEffectHandlerTest {
     @Mock private GrantKeywordEffectHandler grantKeywordEffectHandler;
     @Mock private CloneService cloneService;
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    @Mock private PermanentCounterSupport permanentCounterSupport;
 
     private GameData gd;
     private UUID player1Id;
@@ -115,7 +116,8 @@ class FlickerEffectHandlerTest {
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.state.StateTriggerService.class),
                 new com.github.laxika.magicalvibes.service.effect.SubjectResolutionService(gameQueryService,
                         predicateEvaluationService,
-                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)));
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
+                permanentCounterSupport);
         // The mocked removal exiles what it is handed, so an immediate flicker finds the card to return.
         org.mockito.Mockito.lenient().when(permanentRemovalService.removePermanentToExile(any(), any()))
                 .thenAnswer(invocation -> {
@@ -523,16 +525,14 @@ class FlickerEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player1Id);
-            when(gameQueryService.doublePlusOnePlusOneCounters(
-                    eq(gd), any(Permanent.class), eq(player1Id), eq(1))).thenReturn(1);
 
             handler.resolve(gd, entry, effect);
 
             ArgumentCaptor<Permanent> returnedCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(player1Id), returnedCaptor.capture(), anySet(), anyList());
-            assertThat(returnedCaptor.getValue().getCounterCount(
-                    com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+            verify(permanentCounterSupport).placeCounterOnPermanentForPlayer(gd, entry, returnedCaptor.getValue(),
+                    com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id);
             assertThat(returnedCaptor.getValue().isTapped()).isFalse();
         }
 
@@ -554,8 +554,7 @@ class FlickerEffectHandlerTest {
             ArgumentCaptor<Permanent> returnedCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(player2Id), returnedCaptor.capture(), anySet(), anyList());
-            assertThat(returnedCaptor.getValue().getCounterCount(
-                    com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+            org.mockito.Mockito.verifyNoInteractions(permanentCounterSupport);
             assertThat(returnedCaptor.getValue().isTapped()).isTrue();
         }
     }

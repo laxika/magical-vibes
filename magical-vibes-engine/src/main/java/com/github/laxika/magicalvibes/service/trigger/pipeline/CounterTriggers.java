@@ -150,7 +150,9 @@ public class CounterTriggers {
             case YOU_PUT_TIME_COUNTERS -> youPutTimeCounters(gameData, permanent, playerId, amount);
             case YOU_PUT_LORE_COUNTER -> youPutLoreCounter(gameData, permanent, playerId);
             case SELF_PLACED -> selfPlaced(gameData, permanent, event.counterType(), event.previousCount(),
-                    event.first());
+                    event.first(), false);
+            case SELF_PLACED_FURTHER_KIND -> selfPlaced(gameData, permanent, event.counterType(),
+                    event.previousCount(), event.first(), true);
             case YOU_PUT_ON_ANOTHER_CREATURE -> youPutCountersOnAnotherCreature(gameData, permanent,
                     event.counterType(), amount, playerId);
             case OPPONENT_PUTS_ON_OWN_CREATURE -> opponentPutsCountersOnOwnCreature(gameData, permanent,
@@ -159,15 +161,12 @@ public class CounterTriggers {
             case PLUS_ONE_ON_ANOTHER_CREATURE -> youPutPlusOneOnAnotherCreature(gameData, permanent, amount,
                     playerId);
             case PLUS_ONE_PLACED -> plusOnePlaced(gameData, permanent, playerId, event.excluded(), amount);
-            case PLUS_ONE_ON_SELF -> plusOneOnSelf(gameData, permanent, playerId, 1);
-            case PLUS_ONE_ON_ANOTHER_NON_HYDRA -> plusOneOnAnotherNonHydra(gameData, permanent, amount, playerId,
-                    event.excluded());
             case PLUS_ONE_ON_CONTROLLED_PERMANENT -> plusOneOnControlledPermanent(gameData, permanent,
                     event.controllerId(), amount, playerId, event.first());
             case GRAVEYARD_PLUS_ONE_ON_CREATURE -> graveyardPlusOneOnCreature(gameData, permanent,
                     event.controllerId(), amount);
-            case ON_CONTROLLED_CREATURE -> onControlledCreature(gameData, permanent, event.controllerId(), amount,
-                    playerId, event.first());
+            case ON_CONTROLLED_CREATURE -> onControlledCreature(gameData, permanent, event.controllerId(), playerId,
+                    event.first());
             case MINUS_ONE_PLACED -> minusOnePlaced(gameData, permanent, amount, playerId);
             case LOYALTY_ON_PLANESWALKERS -> loyaltyOnPlaneswalkers(gameData, playerId, amount);
             case YOU_PUT_LOYALTY_COUNTERS -> youPutLoyaltyCounters(gameData, permanent, playerId, amount);
@@ -386,14 +385,15 @@ public class CounterTriggers {
      * Counters were put on {@code target} itself: its own "whenever one or more counters are put on this" ("when the
      * [Nth] counter is put on this" for the counters that cross it), and a Class's "when this becomes level N".
      * A granted ability with a limit (Danny Pink's "draw a card", once each turn) triggers only on the turn's first
-     * placement.
+     * placement. {@code furtherKind}: another kind of the same placement was reported already, so only the abilities
+     * about a number of counters of a kind read this one (CR 603.2c).
      */
     private void selfPlaced(GameData gameData, Permanent target, CounterType counterType, int previousCount,
-                            boolean firstPlacementThisTurn) {
+                            boolean firstPlacementThisTurn, boolean furtherKind) {
         if (target == null) {
             return;
         }
-        selfCountersPut(gameData, target, counterType, previousCount, firstPlacementThisTurn);
+        selfCountersPut(gameData, target, counterType, previousCount, firstPlacementThisTurn, furtherKind);
         if (counterType == CounterType.LEVEL) {
             selfReachesLevelTwo(gameData, target, previousCount);
             selfReachesLevelThree(gameData, target, previousCount);
@@ -401,11 +401,13 @@ public class CounterTriggers {
     }
 
     private void selfCountersPut(GameData gameData, Permanent target, CounterType counterType, int previousCount,
-                                 boolean firstPlacementThisTurn) {
+                                 boolean firstPlacementThisTurn, boolean furtherKind) {
         List<TriggeredAbility> own = target.getCard().getTriggeredAbilities();
         List<TriggeredAbility> found = abilities.abilities(gameData, target, COUNTERS_ON_THIS).stream()
                 .filter(ability -> own.contains(ability) || firstPlacementThisTurn
                         || ability.options().limit() == TriggerLimit.NONE)
+                .filter(ability -> !furtherKind
+                        || ability.options().eventCondition() instanceof SourceCounterThreshold)
                 .toList();
         if (found.isEmpty()) {
             return;
@@ -755,39 +757,36 @@ public class CounterTriggers {
 
     /**
      * "Whenever one or more counters are put on a creature you control" (and "you put", Mikey & Leo): once for each
-     * counter; "if it's the first time counters have been put on that creature this turn" (Stalwart Successor) is
-     * {@code firstCountersThisTurn}, for each creature.
+     * placement, however many counters it is (CR 603.2c); "if it's the first time counters have been put on that
+     * creature this turn" (Stalwart Successor) is {@code firstCountersThisTurn}, for each creature.
      */
-    private void onControlledCreature(GameData gameData, Permanent creature, UUID controllerId, int count,
+    private void onControlledCreature(GameData gameData, Permanent creature, UUID controllerId,
                                       UUID placingPlayerId, boolean firstCountersThisTurn) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         if (battlefield == null) {
             return;
         }
         for (Permanent source : new ArrayList<>(battlefield)) {
-            List<TriggeredAbility> found = abilities.abilities(gameData, source, COUNTERS_ON_CREATURE_YOU_CONTROL);
-            for (int i = 0; i < count; i++) {
-                for (TriggeredAbility ability : found) {
-                    CounterTrigger trigger = counterTrigger(ability, COUNTERS_ON_CREATURE_YOU_CONTROL);
-                    if (trigger.event() == CounterTrigger.CounterEvent.YOU_PUT_COUNTERS
-                            && !Objects.equals(placingPlayerId, controllerId)) {
-                        continue;
-                    }
-                    if (trigger.qualifier() != null && !predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, creature, trigger.qualifier())) {
-                        continue;
-                    }
-                    if (ability.options().limit() == TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE
-                            && !firstCountersThisTurn) {
-                        continue;
-                    }
-                    putPlacementAbility(gameData, ability, source, controllerId,
-                            ConditionContext.forPermanent(source, controllerId)
-                                    .withTriggeringPermanentId(creature.getId()), creature.getId(), entry -> {
-                                entry.setTriggeringPermanentId(creature.getId());
-                                entry.setTriggeringPermanentControllerId(controllerId);
-                            });
+            for (TriggeredAbility ability : abilities.abilities(gameData, source, COUNTERS_ON_CREATURE_YOU_CONTROL)) {
+                CounterTrigger trigger = counterTrigger(ability, COUNTERS_ON_CREATURE_YOU_CONTROL);
+                if (trigger.event() == CounterTrigger.CounterEvent.YOU_PUT_COUNTERS
+                        && !Objects.equals(placingPlayerId, controllerId)) {
+                    continue;
                 }
+                if (trigger.qualifier() != null && !predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, creature, trigger.qualifier())) {
+                    continue;
+                }
+                if (ability.options().limit() == TriggerLimit.ONCE_EACH_TURN_FOR_EACH_CREATURE
+                        && !firstCountersThisTurn) {
+                    continue;
+                }
+                putPlacementAbility(gameData, ability, source, controllerId,
+                        ConditionContext.forPermanent(source, controllerId)
+                                .withTriggeringPermanentId(creature.getId()), creature.getId(), entry -> {
+                            entry.setTriggeringPermanentId(creature.getId());
+                            entry.setTriggeringPermanentControllerId(controllerId);
+                        });
             }
         }
     }

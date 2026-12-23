@@ -87,6 +87,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final StateTriggerService stateTriggerService;
     private final SubjectResolutionService subjectResolutionService;
+    private final PermanentCounterSupport permanentCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -727,25 +728,15 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, returnControllerId, card, null, false);
             }
 
-            if (counterAfterEntering
-                    && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, returned, returnControllerId)) {
-                int returnCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                        gameData, returned, returnControllerId, e.plusOnePlusOneCountersOnReturn());
-                if (returnCounters > 0) {
-                    returned.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, returnCounters);
-                }
+            if (counterAfterEntering) {
+                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, returned,
+                        CounterType.PLUS_ONE_PLUS_ONE, e.plusOnePlusOneCountersOnReturn(), entry.getControllerId());
             }
 
             if (e.addCounterIfReturnedUnderControllerOtherwiseTap()) {
                 if (returnControllerId.equals(entry.getControllerId())) {
-                    if (!gameQueryService.cantHavePlusOnePlusOneCounters(gameData, returned, returnControllerId)) {
-                        int returnCounters = gameQueryService.doublePlusOnePlusOneCounters(
-                                gameData, returned, returnControllerId, 1);
-                        if (returnCounters > 0) {
-                            returned.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                                    returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + returnCounters);
-                        }
-                    }
+                    permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, returned,
+                            CounterType.PLUS_ONE_PLUS_ONE, 1, entry.getControllerId());
                 } else {
                     returned.tap();
                 }

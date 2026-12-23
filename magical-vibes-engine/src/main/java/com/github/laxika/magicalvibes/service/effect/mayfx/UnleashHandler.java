@@ -66,18 +66,9 @@ public class UnleashHandler implements MayEffectHandlerBean {
         if (accepted) {
             Permanent source = ability.sourcePermanentId() != null
                     ? gameQueryService.findPermanentById(gameData, ability.sourcePermanentId()) : null;
-            if (source != null && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
-                int placed = gameQueryService.doublePlusOnePlusOneCounters(gameData, source, 1);
-                if (placed > 0) {
-                    source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                            source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + placed);
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                            gameData, source, player.getId());
-                    permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                            gameData, source, placed);
-                    permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                            gameData, source, placed, player.getId());
-                }
+            if (source != null) {
+                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, null, source,
+                        CounterType.PLUS_ONE_PLUS_ONE, 1, player.getId());
             }
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " unleashes ", ability.sourceCard(), " (+1/+1 counter)."));
             log.info("Game {} - {} unleashes {}", gameData.id, player.getUsername(), ability.sourceCard().getName());

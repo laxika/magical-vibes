@@ -151,23 +151,10 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void putExploreCounter(GameData gameData, StackEntry entry, Permanent source, UUID controllerId) {
-        if (source != null && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
-            int placed = gameQueryService.doublePlusOnePlusOneCounters(gameData, source, 1);
-            if (placed > 0) {
-                source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + placed);
-                permanentCounterSupport.notifyCountersPlaced(
-                        gameData, entry, source, placed, CounterType.PLUS_ONE_PLUS_ONE);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, source, controllerId);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, source, placed);
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                        gameData, source, placed, controllerId);
-                gameLogService.append(gameData, GameLog.cardThen(source.getCard(),
-                        placed == 1 ? " gets a +1/+1 counter." : " gets " + placed + " +1/+1 counters."));
-            }
+        if (source != null) {
+            permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+                    CounterType.PLUS_ONE_PLUS_ONE, 1, controllerId);
         }
-
     }
 
     private ExploreReplacementCounts countExploreReplacements(GameData gameData, Permanent exploringPermanent) {

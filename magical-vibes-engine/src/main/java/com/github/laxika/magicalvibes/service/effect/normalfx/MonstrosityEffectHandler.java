@@ -43,25 +43,12 @@ public class MonstrosityEffectHandler implements NormalEffectHandlerBean {
         }
 
         var monstrosity = (MonstrosityEffect) effect;
-        if (!gameQueryService.cantHaveCounters(gameData, source)) {
-            int amount = amountEvaluationService.evaluate(gameData, monstrosity.amount(),
-                    AmountContext.forStackEntry(entry, source));
-            amount = gameQueryService.doublePlusOnePlusOneCounters(gameData, source, amount);
-            if (amount > 0) {
-                source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + amount);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, source, entry.getControllerId());
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, source, amount);
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                        gameData, source, amount, entry.getControllerId());
-                gameLogService.append(gameData, GameLog.builder().card(source.getCard())
-                        .text(" gets " + amount + " +1/+1 counter(s) and becomes monstrous.").build());
-                log.info("Game {} - {} becomes monstrous with {} +1/+1 counter(s)", gameData.id,
-                        source.getCard().getName(), amount);
-            }
-        }
+        int amount = amountEvaluationService.evaluate(gameData, monstrosity.amount(),
+                AmountContext.forStackEntry(entry, source));
+        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+                CounterType.PLUS_ONE_PLUS_ONE, amount, entry.getControllerId());
+        gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " becomes monstrous."));
+        log.info("Game {} - {} becomes monstrous", gameData.id, source.getCard().getName());
         source.setMonstrous(true);
 
         var controllerId = gameQueryService.findPermanentController(gameData, source.getId());

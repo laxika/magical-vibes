@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
 import com.github.laxika.magicalvibes.cards.d.DarkthicketWolf;
+import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.i.IntangibleVirtue;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
@@ -22,11 +23,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GutterGrime.class, DarkthicketWolf.class, BlasphemousAct.class, IntangibleVirtue.class,
-        Naturalize.class, Solemnity.class})
+        Naturalize.class, Solemnity.class, DoublingSeason.class})
 class GutterGrimeTest extends BaseCardTest {
 
     @CardUsed({GutterGrime.class, DarkthicketWolf.class, BlasphemousAct.class, IntangibleVirtue.class,
-            Naturalize.class, Solemnity.class})
+            Naturalize.class, Solemnity.class, DoublingSeason.class})
     @Nested
     @DisplayName("Triggered ability")
     class TriggeredAbilityTests {
@@ -65,6 +66,22 @@ class GutterGrimeTest extends BaseCardTest {
 
             assertThat(gqs.getEffectivePower(gd, ooze)).isEqualTo(1);
             assertThat(gqs.getEffectiveToughness(gd, ooze)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Doubling Season doubles the slime counter it gets")
+        void doublingSeasonDoublesSlimeCounter() {
+            Permanent grime = harness.addToBattlefieldAndReturn(player1, new GutterGrime());
+            harness.addToBattlefield(player1, new DoublingSeason());
+            harness.addToBattlefield(player1, new DarkthicketWolf());
+            harness.setHand(player2, List.of(new BlasphemousAct()));
+            harness.addMana(player2, ManaColor.RED, 9);
+            harness.forceActivePlayer(player2);
+
+            harness.castAndResolveSorcery(player2, 0, 0);
+            harness.passBothPriorities();
+
+            assertThat(grime.getCounterCount(CounterType.SLIME)).isEqualTo(2);
         }
 
         @Test

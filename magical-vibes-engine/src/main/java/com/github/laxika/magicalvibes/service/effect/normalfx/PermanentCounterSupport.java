@@ -111,29 +111,17 @@ public class PermanentCounterSupport {
         if (counters <= 0 || gameQueryService.cantHavePlusOnePlusOneCounters(gameData, target)) {
             return;
         }
-        int previousCount = target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         counters = gameQueryService.replaceCounters(gameData, target, CounterType.PLUS_ONE_PLUS_ONE,
                 counters, placingPlayerId);
         if (counters <= 0) {
             return;
         }
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + counters);
-        notifyCountersPlaced(gameData, entry, target, counters, CounterType.PLUS_ONE_PLUS_ONE);
-        notifySelfCountersPlaced(gameData, entry, target, CounterType.PLUS_ONE_PLUS_ONE, previousCount, counters);
-        recordPlusOnePlusOneCounterPlacedOnCreature(gameData, target, placingPlayerId);
-        recordCounterPlacedOnCreature(gameData, target, placingPlayerId);
-        recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                gameData, target, counters, placingPlayerId);
-        firePlusOnePlusOneCountersPutOnOtherControlledHeroTriggers(
-                gameData, target, counters, placingPlayerId);
-        firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(
-                gameData, target, counters, placingPlayerId);
+        announceCountersPut(gameData, target, Map.of(CounterType.PLUS_ONE_PLUS_ONE, counters), placingPlayerId);
 
         String counterText = counters == 1 ? "a +1/+1 counter" : counters + " +1/+1 counters";
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " gets " + counterText + "."));
         log.info("Game {} - {} gets {} +1/+1 counter(s)", gameData.id, target.getCard().getName(), counters);
-
-        firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, List.of(), counters);
     }
 
     public void placeCountersOnPermanents(GameData gameData, StackEntry entry, List<UUID> permanentIds, CounterType counterType) {
@@ -142,7 +130,6 @@ public class PermanentCounterSupport {
             Permanent perm = gameQueryService.findPermanentById(gameData, permId);
             if (perm != null && !gameQueryService.cantHaveCounters(gameData, perm)) {
                 UUID placingPlayerId = placingPlayerId(gameData, entry, perm);
-                int previousCount = perm.getCounterCount(counterType);
                 int placed = gameQueryService.replaceCounters(gameData, perm, counterType, 1,
                         placingPlayerId);
                 if (placed <= 0) {
@@ -165,13 +152,7 @@ public class PermanentCounterSupport {
                     }
                     default -> throw new IllegalArgumentException("Unsupported counter type for placement: " + counterType);
                 }
-                recordCounterPlacedOnCreature(gameData, perm, placingPlayerId);
-                if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-                    recordPlusOnePlusOneCounterPlacedOnCreature(gameData, perm, placingPlayerId);
-                }
-                notifyCountersPlaced(gameData, entry, perm, placed, counterType);
-                notifySelfCountersPlaced(gameData, entry, perm, counterType, previousCount, placed);
-                fireCounterPutOnControlledCreatureTriggers(gameData, perm, placed, placingPlayerId);
+                announceCountersPut(gameData, perm, Map.of(counterType, placed), placingPlayerId);
                 affectedCards.add(perm.getCard());
             }
         }
@@ -571,7 +552,7 @@ public class PermanentCounterSupport {
         };
         if (counterName == null || count <= 0) return 0;
 
-        emitCountersPut(gameData, target, counterType, count, previousCount, counterPlacingPlayerId, batched);
+        emitCountersPut(gameData, target, Map.of(counterType, count), counterPlacingPlayerId, batched, List.of());
         if (!logged) {
             return count;
         }
@@ -595,48 +576,101 @@ public class PermanentCounterSupport {
     }
 
     /**
-     * Emits the events of {@code placingPlayerId} having put {@code count} counters of {@code counterType} on
-     * {@code target}, which already has them and had {@code previousCount} of the kind before: every counter
-     * placement's, whatever put them (a spell or ability, a cost, a damage replacement), so each "whenever counters are
-     * put" ability and the turn's history see it.
+     * Emits the events of {@code placingPlayerId} having put the counters {@code placed} on {@code target}, which
+     * already has them: every counter placement's, whatever put them (a spell or ability, a cost, a damage
+     * replacement), so each "whenever counters are put" ability and the turn's history see it. Counters of several
+     * kinds are one placement (proliferate gives a permanent one more of each kind it has, CR 701.34a): an ability
+     * about one kind sees that kind's counters, one about "one or more counters" of any kind triggers once with their
+     * total (CR 603.2c).
      */
-    public void announceCountersPut(GameData gameData, Permanent target, CounterType counterType, int count,
-                                    int previousCount, UUID placingPlayerId) {
-        if (target == null || count <= 0) {
-            return;
+    public void announceCountersPut(GameData gameData, Permanent target, Map<CounterType, Integer> placed,
+                                    UUID placingPlayerId) {
+        announceCountersPut(gameData, target, placed, placingPlayerId, List.of());
+    }
+
+    /**
+     * {@link #announceCountersPut(GameData, Permanent, Map, UUID)}, whose +1/+1 counters the "on another creature" and
+     * "on a Human" abilities of {@code excludedSources} don't see: the permanents {@code target} entered with.
+     */
+    public void announceCountersPut(GameData gameData, Permanent target, Map<CounterType, Integer> placed,
+                                    UUID placingPlayerId, List<Permanent> excludedSources) {
+        if (target != null) {
+            emitCountersPut(gameData, target, placed, placingPlayerId, false, excludedSources);
         }
-        emitCountersPut(gameData, target, counterType, count, previousCount, placingPlayerId, false);
     }
 
     /**
      * {@link #announceCountersPut}; a placement of a {@code batched} one leaves the "one or more" events about the
      * whole batch to its caller ({@link #firePlacementBatchEvents}).
      */
-    private void emitCountersPut(GameData gameData, Permanent target, CounterType counterType, int count,
-                                 int previousCount, UUID placingPlayerId, boolean batched) {
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-            firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, List.of(), count);
-        }
-        notifyCountersPlaced(gameData, null, target, counterType, count, placingPlayerId);
-        notifySelfCountersPlaced(gameData, null, target, counterType, previousCount, count);
-        recordCounterPlacedOnCreature(gameData, target, placingPlayerId);
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-            recordPlusOnePlusOneCounterPlacedOnCreature(gameData, target, placingPlayerId);
-            recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, count, placingPlayerId);
-            if (!batched) {
-                firePlusOnePlusOneCountersPutOnOtherControlledHeroTriggers(gameData, target, count, placingPlayerId);
+    private void emitCountersPut(GameData gameData, Permanent target, Map<CounterType, Integer> placedByKind,
+                                 UUID placingPlayerId, boolean batched, List<Permanent> excludedSources) {
+        Map<CounterType, Integer> placed = new EnumMap<>(CounterType.class);
+        placedByKind.forEach((kind, count) -> {
+            if (count > 0) {
+                placed.put(kind, count);
             }
-            firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(gameData, target, count, placingPlayerId);
+        });
+        if (placed.isEmpty()) {
+            return;
         }
-        if (counterType == CounterType.LOYALTY && !batched) {
-            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, placingPlayerId, count);
+        int total = placed.values().stream().reduce(0, SaturatingMath::add);
+        int plusOnes = placed.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
+        int minusOnes = placed.getOrDefault(CounterType.MINUS_ONE_MINUS_ONE, 0);
+        int loyalty = placed.getOrDefault(CounterType.LOYALTY, 0);
+        if (plusOnes > 0) {
+            emitPlusOnePlaced(gameData, target, placingPlayerId, excludedSources, plusOnes);
+            fireCounterPutOnControlledCreatureTriggers(gameData, target, total, placingPlayerId);
+        }
+        if (placed.size() == 1) {
+            notifyCountersPlaced(gameData, null, target, placed.keySet().iterator().next(), total, placingPlayerId);
+        } else {
+            // The abilities about any kind see one placement; those that read the kind see each kind's.
+            notifyCountersPlaced(gameData, null, target, null, total, placingPlayerId);
+            placed.forEach((kind, count) -> emitKindPlaced(gameData, target, kind, count, placingPlayerId));
+        }
+        boolean furtherKind = false;
+        for (Map.Entry<CounterType, Integer> kind : placed.entrySet()) {
+            int previousCount = target.getCounterCount(kind.getKey()) - kind.getValue();
+            notifySelfCountersPlaced(gameData, target, kind.getKey(), previousCount, kind.getValue(), furtherKind);
+            furtherKind = true;
+        }
+        recordCounterPlacedOnCreature(gameData, target, placingPlayerId);
+        if (plusOnes > 0) {
+            recordPlusOnePlusOneCounterPlacedOnCreature(gameData, target, placingPlayerId);
+            recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, plusOnes, placingPlayerId);
+            if (!batched) {
+                firePlusOnePlusOneCountersPutOnOtherControlledHeroTriggers(gameData, target, plusOnes,
+                        placingPlayerId);
+            }
+            firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(gameData, target, plusOnes, placingPlayerId);
+        }
+        if (loyalty > 0 && !batched) {
+            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, placingPlayerId, loyalty);
         }
         // Flourishing Defenses etc.: "whenever a -1/-1 counter is put on a creature."
-        if (counterType == CounterType.MINUS_ONE_MINUS_ONE) {
-            fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, target, count, placingPlayerId);
-        } else if (counterType != CounterType.PLUS_ONE_PLUS_ONE) {
-            fireCounterPutOnControlledCreatureTriggers(gameData, target, count, placingPlayerId);
+        if (minusOnes > 0) {
+            emitMinusOnePlaced(gameData, target, minusOnes, placingPlayerId);
         }
+        if (plusOnes == 0) {
+            fireCounterPutOnControlledCreatureTriggers(gameData, target, total, placingPlayerId);
+        }
+    }
+
+    /** The events about one kind of a placement of several kinds, for the abilities that read the kind. */
+    private void emitKindPlaced(GameData gameData, Permanent target, CounterType kind, int count,
+                                UUID placingPlayerId) {
+        if (kind == CounterType.LORE) {
+            for (int i = 0; i < count; i++) {
+                gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.YOU_PUT_LORE_COUNTER, target, placingPlayerId,
+                        kind, 1));
+            }
+        } else if (kind == CounterType.TIME) {
+            gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.YOU_PUT_TIME_COUNTERS, target, placingPlayerId,
+                    kind, count));
+        }
+        fireYouPutCountersOnAnotherCreatureTriggers(gameData, target, kind, count, placingPlayerId);
+        fireOpponentPutsCountersOnControlledCreatureTriggers(gameData, target, kind, count, placingPlayerId);
     }
 
     /**
@@ -978,9 +1012,17 @@ public class PermanentCounterSupport {
      */
     public void notifySelfCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
                                          CounterType counterType, int previousCount, int amount) {
+        notifySelfCountersPlaced(gameData, target, counterType, previousCount, amount, false);
+    }
+
+    /** As above; {@code furtherKind} says the same placement already reported another kind of its counters. */
+    private void notifySelfCountersPlaced(GameData gameData, Permanent target, CounterType counterType,
+                                          int previousCount, int amount, boolean furtherKind) {
         if (target != null && amount > 0) {
             boolean firstPlacementThisTurn = !CounterHistory.countersPutOn(gameData.turnHistory(), target.getId());
-            gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.SELF_PLACED, target, null, counterType, amount)
+            gameData.rulesEvents.occur(CounterChangeEvent.of(
+                            furtherKind ? Kind.SELF_PLACED_FURTHER_KIND : Kind.SELF_PLACED, target, null, counterType,
+                            amount)
                     .withPrevious(previousCount, firstPlacementThisTurn));
         }
     }
@@ -1023,10 +1065,17 @@ public class PermanentCounterSupport {
         if (count <= 0 || creature == null || !gameQueryService.isCreature(gameData, creature)) {
             return;
         }
+        emitMinusOnePlaced(gameData, creature, count, placingPlayerId);
+        fireCounterPutOnControlledCreatureTriggers(gameData, creature, count, placingPlayerId);
+    }
+
+    private void emitMinusOnePlaced(GameData gameData, Permanent creature, int count, UUID placingPlayerId) {
+        if (!gameQueryService.isCreature(gameData, creature)) {
+            return;
+        }
         recordCounterPlacedOnCreature(gameData, creature, placingPlayerId);
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.MINUS_ONE_PLACED, creature, placingPlayerId,
                 CounterType.MINUS_ONE_MINUS_ONE, count));
-        fireCounterPutOnControlledCreatureTriggers(gameData, creature, count, placingPlayerId);
     }
 
     public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target) {
@@ -1054,9 +1103,14 @@ public class PermanentCounterSupport {
      */
     public void firePlusOnePlusOneCounterTriggers(GameData gameData, Permanent target,
                                                    UUID placingPlayerId, List<Permanent> excludedSources, int count) {
+        emitPlusOnePlaced(gameData, target, placingPlayerId, excludedSources, count);
+        fireCounterPutOnControlledCreatureTriggers(gameData, target, 1, placingPlayerId);
+    }
+
+    private static void emitPlusOnePlaced(GameData gameData, Permanent target, UUID placingPlayerId,
+                                          List<Permanent> excludedSources, int count) {
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLUS_ONE_PLACED, target, placingPlayerId,
                 CounterType.PLUS_ONE_PLUS_ONE, count).withPermanents(List.of(), excludedSources));
-        fireCounterPutOnControlledCreatureTriggers(gameData, target, 1, placingPlayerId);
     }
 
     /**
@@ -1113,29 +1167,6 @@ public class PermanentCounterSupport {
         }
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.YOU_PUT_LOYALTY_COUNTERS, planeswalker,
                 placingPlayerId, CounterType.LOYALTY, count));
-    }
-
-    /** Emits one +1/+1 counter put on {@code target} by its controller, which its own abilities see. */
-    void firePlusOnePlusOneCountersPutOnSelfTriggers(GameData gameData, Permanent target) {
-        gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLUS_ONE_ON_SELF, target, controllerOf(gameData, target),
-                CounterType.PLUS_ONE_PLUS_ONE, 1));
-    }
-
-    public void firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-            GameData gameData, Permanent target, int count, UUID placingPlayerId) {
-        firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                gameData, target, count, placingPlayerId, List.of());
-    }
-
-    /**
-     * Emits {@code count} +1/+1 counters put on {@code target}, which its controller's other permanents (but
-     * {@code excludedSources}) see.
-     */
-    public void firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-            GameData gameData, Permanent target, int count, UUID placingPlayerId,
-            List<Permanent> excludedSources) {
-        gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLUS_ONE_ON_ANOTHER_NON_HYDRA, target, placingPlayerId,
-                CounterType.PLUS_ONE_PLUS_ONE, count).withPermanents(List.of(), excludedSources));
     }
 
     /** Records that {@code placingPlayerId} put counters on {@code target} ({@link CounterHistory}). */

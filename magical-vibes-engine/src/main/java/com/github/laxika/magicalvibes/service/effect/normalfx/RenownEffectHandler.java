@@ -47,24 +47,10 @@ public class RenownEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        if (!gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
-            int amount = gameQueryService.doublePlusOnePlusOneCounters(gameData, source, e.amount());
-            if (amount > 0) {
-                source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + amount);
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnSelfTriggers(gameData, source);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, source, entry.getControllerId());
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, source, amount);
-                permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherNonHydraCreatureTriggers(
-                        gameData, source, amount, entry.getControllerId());
-                gameLogService.append(gameData, GameLog.builder().card(source.getCard())
-                        .text(" gets " + amount + " +1/+1 counter(s) and becomes renowned.").build());
-                log.info("Game {} - {} becomes renowned with {} +1/+1 counter(s)", gameData.id,
-                        source.getCard().getName(), amount);
-            }
-        }
+        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+                CounterType.PLUS_ONE_PLUS_ONE, e.amount(), entry.getControllerId());
+        gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " becomes renowned."));
+        log.info("Game {} - {} becomes renowned", gameData.id, source.getCard().getName());
         source.setRenowned(true);
 
         UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
