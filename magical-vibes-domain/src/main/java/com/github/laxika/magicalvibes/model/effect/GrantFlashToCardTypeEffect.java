@@ -10,6 +10,9 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *
  * <p>{@code appliesToAllPlayers} widens the grant to every player rather than only the source's
  * controller — "Any player may cast creature spells … as though they had flash" (Aluren).
+ *
+ * <p>{@code grantsKeyword}: the cards themselves have flash (Teferi, Mage of Zhalfir), so a matching land may be played
+ * at that time as well; "cast spells as though they had flash" plays no land (CR 305.1, 702.8a).
  */
 public record GrantFlashToCardTypeEffect(CardPredicate filter, boolean appliesToAllPlayers,
                                          boolean alternativeCostOnly, boolean grantsKeyword) implements CardEffect {

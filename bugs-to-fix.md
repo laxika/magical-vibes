@@ -85,19 +85,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 8. "Cast spells as though they had flash" lets a creature land be played at instant speed
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77b).
-
-`LandPlayLegality` lets a creature land be played outside a main phase when it may be played with flash timing, per
-Dryad Arbor's ruling (FUT 174: a Dryad Arbor that gains flash, or that you may *play* as though it had flash, ignores
-the land-timing rules on your turn). It asks `CastingPermissionService.canCastWithTiming`, which also counts grants
-that only let *spells* be cast as though they had flash (Vedalken Orrery). Playing a land isn't casting a spell
-(CR 305.1), so those grants must not apply. The fix separates "play as though it had flash" (Scout's Warning, Teferi,
-Mage of Zhalfir granting flash) from "cast spells as though they had flash" for land plays, with an Orrery test.
-
----
-
 ## 9. A land played while an effect resolves doesn't pay that land's own play cost
 
 **Found:** 2026-12-20, refactors entry 77 (stage 77b).

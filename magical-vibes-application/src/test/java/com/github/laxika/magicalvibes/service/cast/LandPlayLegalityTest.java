@@ -28,7 +28,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -133,8 +132,7 @@ class LandPlayLegalityTest {
             Card arbor = creatureLand();
             gd.currentStep = TurnStep.DECLARE_ATTACKERS;
             putSpellOnStack();
-            when(castingPermissionService.canCastWithTiming(gd, playerId, arbor, true, false, false))
-                    .thenReturn(true);
+            when(castingPermissionService.mayPlayLandWithFlashTiming(gd, playerId, arbor)).thenReturn(true);
 
             assertThat(refusal(arbor, Zone.HAND)).isNull();
         }
@@ -144,8 +142,7 @@ class LandPlayLegalityTest {
         void creatureLandWithFlashTimingKeepsOtherRestrictions() {
             Card arbor = creatureLand();
             gd.currentStep = TurnStep.DECLARE_ATTACKERS;
-            lenient().when(castingPermissionService.canCastWithTiming(eq(gd), eq(playerId), eq(arbor), anyBoolean(),
-                    anyBoolean(), anyBoolean())).thenReturn(true);
+            lenient().when(castingPermissionService.mayPlayLandWithFlashTiming(gd, playerId, arbor)).thenReturn(true);
             when(castingPermissionService.canPlayLandDuringResolution(gd, playerId, arbor)).thenReturn(false);
 
             assertThat(refusal(arbor, Zone.HAND)).isEqualTo("Card is not playable");

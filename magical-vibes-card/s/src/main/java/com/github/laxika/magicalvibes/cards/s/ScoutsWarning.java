@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 public class ScoutsWarning extends Card {
 
     public ScoutsWarning() {
-        addSpellEffect(new GrantFlashToNextMatchingSpellEffect(new CardTypePredicate(CardType.CREATURE)));
+        addSpellEffect(GrantFlashToNextMatchingSpellEffect.nextCardPlayed(new CardTypePredicate(CardType.CREATURE)));
         addSpellEffect(new DrawCardEffect(1));
     }
 }

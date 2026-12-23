@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.d.DrossCrocodile;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.n.NightsWhisper;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VedalkenOrrery.class, DrossCrocodile.class, NightsWhisper.class})
+@CardUsed({VedalkenOrrery.class, DrossCrocodile.class, NightsWhisper.class, DryadArbor.class})
 class VedalkenOrreryTest extends BaseCardTest {
 
     @Test
@@ -141,5 +142,20 @@ class VedalkenOrreryTest extends BaseCardTest {
                 .hasMessageContaining("not playable");
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Vedalken Orrery");
+    }
+
+    @Test
+    @DisplayName("A land creature can't be played outside a main phase, as playing a land isn't casting a spell (CR 305.1)")
+    void landCreatureGetsNoInstantTiming() {
+        harness.addToBattlefield(player1, new VedalkenOrrery());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new DryadArbor()));
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).isEmpty();
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertNotOnBattlefield(player1, "Dryad Arbor");
     }
 }

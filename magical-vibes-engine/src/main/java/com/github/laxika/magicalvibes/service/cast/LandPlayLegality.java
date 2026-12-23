@@ -156,8 +156,8 @@ public class LandPlayLegality {
 
     /**
      * Whether now is a time {@code land} may be played: a main phase with an empty stack (CR 305.1), or any time its
-     * player could cast an instant when it is a creature land that has flash or may be played as though it had flash
-     * (CR 702.8a; Dryad Arbor's ruling: "you can ignore the normal timing rules for when during your turn you can play
+     * player could cast an instant when it has flash or may be played as though it had flash
+     * ({@link CastingPermissionService#mayPlayLandWithFlashTiming}, CR 702.8a; Dryad Arbor's ruling: "you can ignore the normal timing rules for when during your turn you can play
      * a land, but not any other restrictions"). The turn and the land plays left are asked apart.
      */
     private boolean landPlayTimingAllows(GameData gameData, UUID playerId, Card land) {
@@ -170,8 +170,7 @@ public class LandPlayLegality {
         if (mainPhase && stackEmpty) {
             return true;
         }
-        return land.hasType(CardType.CREATURE) && castingPermissionService.canCastWithTiming(gameData, playerId, land,
-                playerId.equals(gameData.activePlayerId), false, stackEmpty);
+        return castingPermissionService.mayPlayLandWithFlashTiming(gameData, playerId, land);
     }
 
     /**

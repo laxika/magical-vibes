@@ -42,7 +42,7 @@ public class GrantFlashToNextMatchingSpellEffectHandler implements NormalEffectH
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var grant = (GrantFlashToNextMatchingSpellEffect) effect;
         CardPredicate predicate = subjectResolutionService.bindChosenValues(gameData, entry, effect, grant.predicate());
-        gameData.addPlayerEffect(entry, new GrantFlashToNextMatchingSpellEffect(predicate),
+        gameData.addPlayerEffect(entry, new GrantFlashToNextMatchingSpellEffect(predicate, grant.playsLand()),
                 entry.getControllerId(), Duration.UNTIL_MATCHING_SPELL_CAST);
         String spell = spellDescription(predicate);
         gameLogService.append(gameData, GameLog.builder()

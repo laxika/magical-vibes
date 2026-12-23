@@ -1392,6 +1392,23 @@ public class CastingPermissionService {
                 || conditionEvaluationService.isMet(gameData, condition, ConditionContext.forCasting(playerId));
     }
 
+    /**
+     * Whether {@code playerId} may play {@code land} any time they could cast an instant: it has flash, its own or
+     * granted (CR 702.8a), or an effect lets them play it as though it had flash. "You may cast spells as though they
+     * had flash" doesn't, as playing a land isn't casting a spell (CR 305.1); for the same reason,
+     * being held to casting spells at sorcery timing doesn't matter here.
+     */
+    public boolean mayPlayLandWithFlashTiming(GameData gameData, UUID playerId, Card land) {
+        return cardHasFlash(gameData, land)
+                || gameData.floatingEffectsOnPlayer(playerId, GrantFlashToNextMatchingSpellEffect.class).stream()
+                .map(floating -> (GrantFlashToNextMatchingSpellEffect) floating.effect())
+                .anyMatch(grant -> grant.playsLand() && predicateEvaluationService.matchesCardPredicate(
+                        land, grant.predicate(), null, gameData, playerId))
+                || gameQueryService.activeStaticEffects(gameData, playerId, GrantFlashToCardTypeEffect.class).stream()
+                .anyMatch(grant -> grant.effect().grantsKeyword() && predicateEvaluationService.matchesCardPredicate(
+                        land, grant.effect().filter(), null, gameData, playerId));
+    }
+
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card) {
         return hasFlashGrantForCard(gameData, playerId, card, true);
     }
