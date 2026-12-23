@@ -17757,3 +17757,55 @@ attach several Equipment at once need the choice made by the controller of those
 
 The failing test is in BarbedSpikeTest, with the display name "The player who stole Barbed Spike chooses which doubled
 Thopter it equips". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 650. Reversing a land tap doesn't take back the damage a triggered mana ability such as Barbflare Gremlin's made the land deal
+
+**Found:** 2026-12-23, card review of DSC 26 (Barbflare Gremlin).
+
+Barbflare Gremlin (DSC 26) says "Whenever a player taps a land for mana, if this creature is tapped, that player adds
+one mana of any type that land produced. Then that land deals 1 damage to that player." This is a triggered mana
+ability, so it resolves immediately after the land's mana ability (CR 605.4a). When a player reverses the mana abilities
+they activated for a play they don't complete, no effects apply as a result of an undone action (CR 734.1), so the
+damage must be taken back with the mana, or the activation must not be reversible at all.
+
+The engine undoes only part of it. AbilityActivationService.tapPermanent records every basic land tap through
+recordRevertableManaActivation, and ActivatedAbilityExecutionService does the same for a land's written mana ability.
+The record holds the mana added and the deferred stack triggers. The Gremlin's ability has already resolved through
+TapTriggers.resolveAtOnce by then, so its additional mana is in the record but its damage is not.
+AbilityActivationService.revertManaActivations then untaps the land and removes both mana, while the player stays at 19
+life. Other triggered mana abilities that also deal damage, such as Overabundance's, should be affected in the same way.
+
+The likely fix is to treat an activation as not revertable once a triggered mana ability it caused did anything besides
+adding mana, and to clear revertableManaActivations as ActivatedAbilityExecutionService already does for a mana ability
+with side effects such as a pain land's damage.
+
+The failing test is in BarbflareGremlinTest: "Reversing a land tap takes back the land's damage too, or leaves the whole
+tap in place". It has not been run yet; the defect was found by reading the code.
+
+---
+
+## 651. Reversing a land tap leaves the additional mana in the pool when its type was chosen for a triggered mana ability
+
+**Found:** 2026-12-23, card review of DSC 26 (Barbflare Gremlin).
+
+Barbflare Gremlin (DSC 26) adds one mana of any type the tapped land produced. When the land is Simic Growth Chamber,
+which adds {G}{U}, the player chooses the type. If the player then reverses the land's mana ability, the mana from the
+triggered mana ability it caused must go too, because no effects apply as a result of an undone action (CR 734.1).
+
+The engine leaves the chosen mana in the pool. ActivatedAbilityExecutionService works out whether a mana choice is
+pending before it emits TapEvent.LandTappedForMana. AddOneOfEachManaTypeProducedByLandEffectHandler opens its choice
+only while that event is handled, so the activation is not parked and is recorded at once by
+AbilityActivationService.recordRevertableManaActivation with only the land's own {G}{U}.
+FixedManaColorThenEffectsContinuation.apply later adds the chosen mana without updating that record.
+AbilityActivationService.revertManaActivations finds {G}{U} in the pool, removes it and untaps the land, and the third
+mana remains. The land can be tapped again, so this can be repeated for more mana. Other abilities that ask for the type
+of the additional mana through the same handler, such as Mana Flare's, should be affected too, as their choice is also
+answered after the record is made.
+
+The likely fix is to check for an open triggered mana choice after the land-tap event and either park the activation
+until it is answered, so that the record includes the chosen mana, or leave the activation out of the undo window.
+
+The failing test is in BarbflareGremlinTest: "Reversing a land tap doesn't leave the chosen additional mana in the
+pool". It has not been run yet; the defect was found by reading the code.
