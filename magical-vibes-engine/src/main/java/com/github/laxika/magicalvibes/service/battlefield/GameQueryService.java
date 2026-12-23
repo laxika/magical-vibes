@@ -7103,6 +7103,26 @@ public class GameQueryService {
         return power + powerBonus;
     }
 
+    /**
+     * The "stations as though its power were N greater" bonus: its own abilities unless it lost them, plus the
+     * layered granted effects, which keep another permanent's rule (Stoic Star-Captain) through a loss (CR 613.1f).
+     */
+    public int stationPowerBonus(GameData gameData, Permanent permanent) {
+        StaticBonus layered = computeStaticBonus(gameData, permanent);
+        int bonus = layered.losesAllAbilities() ? 0 : permanent.getCard().getStaticEffects().stream()
+                .mapToInt(GameQueryService::stationPowerBonus)
+                .sum();
+        return bonus + layered.grantedEffects().stream()
+                .mapToInt(GameQueryService::stationPowerBonus)
+                .sum();
+    }
+
+    private static int stationPowerBonus(CardEffect effect) {
+        return effect instanceof CrewAndSaddlePowerModifierEffect modifier
+                && modifier.appliesTo(CrewAndSaddlePowerModifierEffect.Action.STATION)
+                ? modifier.powerBonus() : 0;
+    }
+
     private boolean hasMountOrVehicleSubtype(GameData gameData, Permanent permanent) {
         if (effectiveCreatureSubtypes(gameData, permanent).contains(CardSubtype.MOUNT)) {
             return true;

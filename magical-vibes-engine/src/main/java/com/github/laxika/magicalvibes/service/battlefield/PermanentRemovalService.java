@@ -255,6 +255,20 @@ public class PermanentRemovalService {
     }
 
     /**
+     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, the power and toughness {@code permanent}
+     * has right now and what it adds to its power when it stations a permanent, for a later look at it as it last
+     * existed (CR 608.2h). A permanent that isn't a creature has no power or toughness, whatever is printed on it
+     * (CR 208.3), so it records 0.
+     */
+    public void recordLastKnownPowerAndToughness(GameData gameData, Permanent lastKnown, Permanent permanent) {
+        boolean creature = gameQueryService.isCreature(gameData, permanent);
+        lastKnown.setLastKnownPower(creature ? gameQueryService.getEffectivePower(gameData, permanent) : 0);
+        lastKnown.setLastKnownToughness(creature ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0);
+        lastKnown.setLastKnownStationPowerBonus(creature
+                ? gameQueryService.stationPowerBonus(gameData, permanent) : 0);
+    }
+
+    /**
      * Records on {@code permanent} how many Auras and Equipment are attached to it right now, so
      * a snapshot taken before it leaves can later answer "as long as it is equipped" from last-known
      * information (CR 608.2h).
@@ -309,8 +323,7 @@ public class PermanentRemovalService {
                 if (controllerId == null) continue;
                 Permanent snapshot = new Permanent(permanent);
                 snapshot.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
-                snapshot.setLastKnownPower(gameQueryService.getEffectivePower(gameData, permanent));
-                snapshot.setLastKnownToughness(gameQueryService.getEffectiveToughness(gameData, permanent));
+                recordLastKnownPowerAndToughness(gameData, snapshot, permanent);
                 recordLastKnownAttachmentCounts(gameData, snapshot);
                 snapshot.setCard(snapshotEffectivePermanentCard(gameData, permanent));
                 snapshotEffectiveSubtypes(gameData, snapshot);
@@ -1212,9 +1225,8 @@ public class PermanentRemovalService {
         gameData.rulesEvents.beginBatch();
         try {
             ZoneChangeCounterSupport.preserve(gameData, target);
-            snapshotChosenPermanentStats(gameData, target,
-                    gameQueryService.getEffectivePower(gameData, target),
-                    gameQueryService.getEffectiveToughness(gameData, target));
+            recordLastKnownPowerAndToughness(gameData, target, target);
+            snapshotChosenPermanentStats(gameData, target);
             // Replacement effect: exile instead of going to graveyard (CR 614.6)
             if (tryApplyExileReplacementEffect(gameData, target, true, "going to the graveyard")) {
                 return;
@@ -1241,7 +1253,7 @@ public class PermanentRemovalService {
             target.setLastKnownToughness(dyingToughnessAtDeath);
             RemovedPermanentInfo info = processRemovalCleanup(gameData, target, controllerId, wasCreature, wasLand,
                     hadPrintedAbilitiesBeforeRemoval(gameData, target), lastKnownCard,
-                    wasCreature ? dyingPowerAtDeath : null, Zone.GRAVEYARD, grantedZoneChangeAbilities,
+                    dyingPowerAtDeath, Zone.GRAVEYARD, grantedZoneChangeAbilities,
                     creatureDeathTriggersSuppressed);
 
             processGraveyardAndTriggers(gameData, target, wasCreature,
@@ -2298,13 +2310,18 @@ public class PermanentRemovalService {
                 Permanent removalSnapshot = gameData.simultaneousDyingPermanents.get(target.getId());
                 boolean hadPrintedAbilities = hadPrintedAbilitiesBeforeRemoval(gameData, target);
                 recordLostPrintedAbilityWatchersBeforeLeave(gameData, target);
-                target.setLastKnownToughness(removalSnapshot != null && removalSnapshot.getLastKnownToughness() != null
-                        ? removalSnapshot.getLastKnownToughness() : gameQueryService.getEffectiveToughness(gameData, target));
+                if (removalSnapshot != null && removalSnapshot.getLastKnownPower() != null
+                        && removalSnapshot.getLastKnownToughness() != null) {
+                    // As it was before anything left in the same event (CR 603.10a, 608.2h).
+                    target.setLastKnownPower(removalSnapshot.getLastKnownPower());
+                    target.setLastKnownToughness(removalSnapshot.getLastKnownToughness());
+                    target.setLastKnownStationPowerBonus(removalSnapshot.getLastKnownStationPowerBonus());
+                } else {
+                    recordLastKnownPowerAndToughness(gameData, target, target);
+                }
                 target.setLastKnownColors(removalSnapshot != null
                         ? gameData.colorsOf(removalSnapshot.getCard())
                         : Set.copyOf(gameQueryService.getEffectiveColors(gameData, target)));
-                target.setLastKnownPower(gameData.simultaneousDyingPowers.getOrDefault(
-                        target.getId(), gameQueryService.getEffectivePower(gameData, target)));
                 rememberAttachmentsOfDepartingPermanent(gameData, target);
                 recordLastKnownAttachmentCounts(gameData, target);
                 Set<Keyword> lastKnownDamageKeywords = EnumSet.noneOf(Keyword.class);
@@ -2368,9 +2385,7 @@ public class PermanentRemovalService {
                 }
                 snapshotBeheldPower(gameData, target);
                 snapshotTriggeringPermanentKeywords(gameData, target);
-                snapshotChosenPermanentStats(gameData, target,
-                        gameQueryService.getEffectivePower(gameData, target),
-                        gameQueryService.getEffectiveToughness(gameData, target));
+                snapshotChosenPermanentStats(gameData, target);
                 boolean wasCreature = gameQueryService.isCreature(gameData, target);
                 boolean wasLand = gameQueryService.isLand(gameData, target);
                 unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, target, target.getAttachedTo(), playerId);
@@ -2428,14 +2443,13 @@ public class PermanentRemovalService {
                         entry.setTriggeringPermanentToughnessAtTrigger(target.getLastKnownToughness());
                     }
                 }
-                Integer powerAtDeparture = wasCreature ? gameQueryService.getEffectivePower(gameData, target) : null;
                 List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
                 boolean deathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
                 battlefield.remove(target);
                 ZoneChangeCounterSupport.preserve(gameData, target);
                 preserveBlockedStatusWhenBlockerLeaves(gameData, target);
                 return Optional.of(processRemovalCleanup(gameData, target, playerId, wasCreature, wasLand,
-                        hadPrintedAbilities, lastKnownCard, powerAtDeparture, destination, grantedZoneChangeAbilities,
+                        hadPrintedAbilities, lastKnownCard, target.getLastKnownPower(), destination, grantedZoneChangeAbilities,
                         deathTriggersSuppressed));
             }
         }
@@ -2478,19 +2492,25 @@ public class PermanentRemovalService {
         }
     }
 
-    private void snapshotBeheldPower(GameData gameData, Permanent target) {
+    /** The beheld {@code target}'s last known power, on every stack entry that beheld it, as it leaves (CR 608.2h). */
+    private static void snapshotBeheldPower(GameData gameData, Permanent target) {
         for (StackEntry entry : gameData.stackEntriesAndTriggerRecords()) {
             if (target.getId().equals(entry.getBeholdPermanentId())) {
-                entry.setBeholdPower(Math.max(0, gameQueryService.getEffectivePower(gameData, target)));
+                entry.setBeholdPower(Math.max(0, target.getLastKnownPower()));
             }
         }
     }
 
-    private void snapshotChosenPermanentStats(GameData gameData, Permanent target, int power, int toughness) {
+    /**
+     * The last known power, toughness and station bonus of {@code target}, on every stack entry it was tapped or chosen
+     * for, as it leaves (CR 608.2h). The power stays negative if it was: a station bonus is added to it.
+     */
+    private static void snapshotChosenPermanentStats(GameData gameData, Permanent target) {
         for (StackEntry entry : gameData.stackEntriesAndTriggerRecords()) {
             if (target.getId().equals(entry.getChosenPermanentId())) {
-                entry.setChosenPermanentPowerAtLastKnown(Math.max(0, power));
-                entry.setChosenPermanentToughnessAtLastKnown(Math.max(0, toughness));
+                entry.setChosenPermanentPowerAtLastKnown(target.getLastKnownPower());
+                entry.setChosenPermanentToughnessAtLastKnown(target.getLastKnownToughness());
+                entry.setChosenPermanentStationPowerBonusAtLastKnown(target.getLastKnownStationPowerBonus());
             }
         }
     }
@@ -2514,7 +2534,7 @@ public class PermanentRemovalService {
      */
     private RemovedPermanentInfo processRemovalCleanup(
             GameData gameData, Permanent target, UUID controllerId, boolean wasCreature, boolean wasLand,
-            boolean hadPrintedAbilities, Card lastKnownCard, Integer powerAtDeparture, Zone destination,
+            boolean hadPrintedAbilities, Card lastKnownCard, int powerAtDeparture, Zone destination,
             List<TriggeredAbility> grantedZoneChangeAbilities, boolean deathTriggersSuppressed) {
         Permanent departureSnapshot = new Permanent(target);
         departureSnapshot.setLastKnownLostPrintedAbilities(!hadPrintedAbilities);

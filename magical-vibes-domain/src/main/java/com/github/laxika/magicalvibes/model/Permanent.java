@@ -363,10 +363,14 @@ public class Permanent {
     private boolean transformed;
     /** Number of face changes, used to prevent an older ability from transforming this object again. */
     @Setter private int transformationSequence;
-    /** Effective toughness recorded immediately before this object leaves the battlefield. */
+    /** Effective toughness recorded immediately before this object leaves the battlefield, 0 if it wasn't a creature
+     *  (CR 208.3). */
     @Setter private Integer lastKnownToughness;
-    /** Effective power recorded immediately before this permanent leaves the battlefield. */
+    /** Effective power recorded immediately before this permanent leaves the battlefield, 0 if it wasn't a creature
+     *  (CR 208.3). */
     @Setter private Integer lastKnownPower;
+    /** The "stations permanents as though its power were N greater" bonus it had immediately before it left. */
+    @Setter private int lastKnownStationPowerBonus;
     /** Colors immediately before this permanent left the battlefield. */
     @Setter private Set<CardColor> lastKnownColors;
     /** Card types immediately before this permanent left the battlefield, every continuous effect applied. */
@@ -708,6 +712,7 @@ public class Permanent {
         this.transformationSequence = source.transformationSequence;
         this.lastKnownToughness = source.lastKnownToughness;
         this.lastKnownPower = source.lastKnownPower;
+        this.lastKnownStationPowerBonus = source.lastKnownStationPowerBonus;
         this.lastKnownColors = source.lastKnownColors == null ? null : Set.copyOf(source.lastKnownColors);
         this.lastKnownCardTypes = source.lastKnownCardTypes == null ? null : Set.copyOf(source.lastKnownCardTypes);
         this.lastKnownSubtypes = source.lastKnownSubtypes == null ? null : Set.copyOf(source.lastKnownSubtypes);

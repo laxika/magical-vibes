@@ -1010,6 +1010,8 @@ public class StackEntry {
     @Setter private Integer chosenPermanentPowerAtLastKnown;
     /** Last-known effective toughness of a permanent chosen for stationing. */
     @Setter private Integer chosenPermanentToughnessAtLastKnown;
+    /** The "stations permanents as though its power were N greater" bonus the chosen permanent had as it left. */
+    @Setter private int chosenPermanentStationPowerBonusAtLastKnown;
     /** Graveyard card whose power and toughness were captured just before a graveyard return moved it. */
     @Setter private UUID returnedGraveyardCardId;
     /** Power of {@link #returnedGraveyardCardId} as it last existed in the graveyard. */
@@ -1836,6 +1838,7 @@ public class StackEntry {
         this.chosenPermanentId = source.chosenPermanentId;
         this.chosenPermanentPowerAtLastKnown = source.chosenPermanentPowerAtLastKnown;
         this.chosenPermanentToughnessAtLastKnown = source.chosenPermanentToughnessAtLastKnown;
+        this.chosenPermanentStationPowerBonusAtLastKnown = source.chosenPermanentStationPowerBonusAtLastKnown;
         this.returnedGraveyardCardId = source.returnedGraveyardCardId;
         this.returnedGraveyardCardPowerAtLastKnown = source.returnedGraveyardCardPowerAtLastKnown;
         this.returnedGraveyardCardToughnessAtLastKnown = source.returnedGraveyardCardToughnessAtLastKnown;

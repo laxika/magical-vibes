@@ -320,7 +320,6 @@ import com.github.laxika.magicalvibes.model.amount.WebSlingingReturnedCreatureMa
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CountAsNamedCardForSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.UseToughnessForStationEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -1685,17 +1684,22 @@ public class AmountEvaluationService {
         Permanent chosen = gameQueryService.findPermanentById(gameData, ctx.chosenPermanentId());
         if (chosen == null) {
             StackEntry entry = ctx.stackEntry();
-            Integer power = ctx.chosenPermanentPowerAtTrigger();
+            if (ctx.chosenPermanentPowerAtTrigger() == null) {
+                return 0;
+            }
+            int lastKnownPower = ctx.chosenPermanentPowerAtTrigger();
+            if (entry != null && stationing(ctx)) {
+                lastKnownPower += entry.getChosenPermanentStationPowerBonusAtLastKnown();
+            }
             Integer toughness = entry == null ? null : entry.getChosenPermanentToughnessAtLastKnown();
-            if (usesToughnessForStationing(gameData, ctx)
-                    && toughness != null && power != null && toughness > power) {
+            if (usesToughnessForStationing(gameData, ctx) && toughness != null && toughness > lastKnownPower) {
                 return Math.max(0, toughness);
             }
-            return power == null ? 0 : Math.max(0, power);
+            return Math.max(0, lastKnownPower);
         }
         int power = gameQueryService.getEffectivePower(gameData, chosen);
-        if (ctx.sourcePermanent() != null && ctx.sourcePermanent().getCard().hasKeyword(Keyword.STATION)) {
-            power += stationPowerBonus(gameData, chosen);
+        if (stationing(ctx)) {
+            power += gameQueryService.stationPowerBonus(gameData, chosen);
         }
         if (usesToughnessForStationing(gameData, ctx)) {
             int toughness = gameQueryService.getEffectiveToughness(gameData, chosen);
@@ -1706,30 +1710,13 @@ public class AmountEvaluationService {
         return Math.max(0, power);
     }
 
-    /**
-     * The "stations as though its power were N greater" bonus: its own abilities unless it lost them, plus the
-     * layered granted effects, which keep another permanent's rule (Stoic Star-Captain) through a loss (CR 613.1f).
-     */
-    private int stationPowerBonus(GameData gameData, Permanent permanent) {
-        GameQueryService.StaticBonus layered = gameQueryService.computeStaticBonus(gameData, permanent);
-        int bonus = layered.losesAllAbilities() ? 0 : permanent.getCard().getStaticEffects().stream()
-                .mapToInt(AmountEvaluationService::stationPowerBonus)
-                .sum();
-        return bonus + layered.grantedEffects().stream()
-                .mapToInt(AmountEvaluationService::stationPowerBonus)
-                .sum();
-    }
-
-    private static int stationPowerBonus(CardEffect effect) {
-        return effect instanceof CrewAndSaddlePowerModifierEffect modifier
-                && modifier.appliesTo(CrewAndSaddlePowerModifierEffect.Action.STATION)
-                ? modifier.powerBonus() : 0;
+    /** Whether the amount is read for the ability of a permanent with station. */
+    private static boolean stationing(AmountContext ctx) {
+        return ctx.sourcePermanent() != null && ctx.sourcePermanent().getCard().hasKeyword(Keyword.STATION);
     }
 
     private boolean usesToughnessForStationing(GameData gameData, AmountContext ctx) {
-        if (ctx.sourcePermanent() == null
-                || !ctx.sourcePermanent().getCard().hasKeyword(Keyword.STATION)
-                || ctx.controllerId() == null) {
+        if (!stationing(ctx) || ctx.controllerId() == null) {
             return false;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());

@@ -485,6 +485,7 @@ public class CopySupport {
         copy.setChosenPermanentId(source.getChosenPermanentId());
         copy.setChosenPermanentPowerAtLastKnown(source.getChosenPermanentPowerAtLastKnown());
         copy.setChosenPermanentToughnessAtLastKnown(source.getChosenPermanentToughnessAtLastKnown());
+        copy.setChosenPermanentStationPowerBonusAtLastKnown(source.getChosenPermanentStationPowerBonusAtLastKnown());
         copy.setTriggeringPermanentPowerAtTrigger(source.getTriggeringPermanentPowerAtTrigger());
         // ... the creature type and the number of modes chosen as it was cast.
         copy.setChosenSubtype(source.getChosenSubtype());

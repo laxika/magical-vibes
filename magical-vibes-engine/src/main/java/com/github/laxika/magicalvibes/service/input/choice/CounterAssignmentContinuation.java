@@ -149,8 +149,7 @@ public class CounterAssignmentContinuation implements ListChoiceContinuation<Cho
         if (source != null) {
             sourceSnapshot = new Permanent(source);
             sourceSnapshot.setCard(permanentRemovalService.getObject().snapshotEffectivePermanentCard(gameData, source));
-            sourceSnapshot.setLastKnownPower(gameQueryService.getEffectivePower(gameData, source));
-            sourceSnapshot.setLastKnownToughness(gameQueryService.getEffectiveToughness(gameData, source));
+            permanentRemovalService.getObject().recordLastKnownPowerAndToughness(gameData, sourceSnapshot, source);
             sourceSnapshot.setLastKnownColors(Set.copyOf(gameQueryService.getEffectiveColors(gameData, source)));
         }
         Permanent announcedSourceSnapshot = sourceSnapshot;
