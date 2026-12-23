@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AlloyGolem;
+import com.github.laxika.magicalvibes.cards.c.CollectiveRestraint;
 import com.github.laxika.magicalvibes.cards.g.GalinasKnight;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -16,9 +18,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlloyGolem.class, BarrinsUnmaking.class, BenalishLancer.class, BlindSeer.class,
-        BloodstoneCameo.class, GalinasKnight.class})
+        BloodstoneCameo.class, CollectiveRestraint.class, GalinasKnight.class, Island.class})
 class BarrinsUnmakingTest extends BaseCardTest {
 
     @Test
@@ -162,6 +165,54 @@ class BarrinsUnmakingTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Benalish Lancer");
         harness.assertInHand(player2, "Benalish Lancer");
+    }
+
+    @Test
+    @DisplayName("Returns a permanent controlled by another player to its owner's hand")
+    void returnsStolenPermanentToOwnersHand() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new BenalishLancer());
+        setOwnerAndController(target, player2, player1);
+
+        castBarrinsUnmaking(target);
+
+        harness.assertNotOnBattlefield(player1, "Benalish Lancer");
+        harness.assertInHand(player2, "Benalish Lancer");
+        harness.assertNotInHand(player1, "Benalish Lancer");
+    }
+
+    @Test
+    @DisplayName("Can return the caster's own noncreature permanent")
+    void returnsOwnEnchantment() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new CollectiveRestraint());
+
+        castBarrinsUnmaking(target);
+
+        harness.assertNotOnBattlefield(player1, "Collective Restraint");
+        harness.assertInHand(player1, "Collective Restraint");
+        harness.assertInGraveyard(player1, "Barrin's Unmaking");
+    }
+
+    @Test
+    @DisplayName("Can target a land but does nothing because an Island is colorless")
+    void doesNothingToIsland() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new Island());
+        harness.addToBattlefield(player1, new CollectiveRestraint());
+
+        castBarrinsUnmaking(target);
+
+        harness.assertOnBattlefield(player2, "Island");
+        harness.assertNotInHand(player2, "Island");
+        harness.assertInGraveyard(player1, "Barrin's Unmaking");
+    }
+
+    @Test
+    @DisplayName("Cannot target a player")
+    void cannotTargetPlayer() {
+        harness.setHand(player1, List.of(new BarrinsUnmaking()));
+        addCastingMana();
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     private Permanent addColoredPermanent(Player owner, String name, CardColor... colors) {
