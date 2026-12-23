@@ -35,7 +35,7 @@ public class UthrosResearchCraft extends Card {
 
     public UthrosResearchCraft() {
         addTrigger(Triggers.youCastSpell().withFilter(new CardTypePredicate(CardType.ARTIFACT)),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(3, CounterType.CHARGE)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(3, CounterType.CHARGE)),
                 new DrawCardEffect(1),
                 PutCountersEffect.onSelf(CounterType.CHARGE));
 

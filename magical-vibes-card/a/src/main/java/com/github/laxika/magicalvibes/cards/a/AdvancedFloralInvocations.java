@@ -52,7 +52,7 @@ public class AdvancedFloralInvocations extends Card {
                 "this Class is level 2"));
 
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
                 new PerpetuallyBoostCreatureCardsInGraveyardEffect(1, 1));
 
         addStaticEffect(new ConditionalEffect(

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.CreatureDiedUnderYourControlThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
@@ -28,10 +27,8 @@ public class BarrensteppeSiege extends Card {
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(
-                                new SourceHasChosenMode("Mardu"),
-                                new CreatureDiedUnderYourControlThisTurn()))),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode("Mardu"))
+                        .withInterveningIf(new CreatureDiedUnderYourControlThisTurn()),
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.eachOpponent()));
     }
 }

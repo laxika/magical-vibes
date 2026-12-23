@@ -53,7 +53,7 @@ public class PartyDude extends Card {
                 "This Class must be level 2."));
 
         addTrigger(Triggers.dies(Triggers.ARTIFACT, ObjectRelation.OPPONENT_CONTROLS),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceClassLevelAtLeast(2)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
                 new DrawCardEffect());
 
         target(TargetFilters.attackingCreature(), 0, 1)

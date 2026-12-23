@@ -50,7 +50,7 @@ public class CoolButRude extends Card {
                 "This Class must be level 2."));
 
         addTrigger(Triggers.youDiscardCard(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
                 DealDamageEffect.to(Subjects.eachOpponent(), 2));
         addTrigger(Triggers.reachesLevelThree(), new SearchLibraryEffect(),
                 new DiscardEffect(1, Subjects.you(), true));

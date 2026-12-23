@@ -46,7 +46,7 @@ public class AdvancedReconstruction extends Card {
                 "this Class is level 1"));
 
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
-                TriggerOptions.ONE_OR_MORE.withInterveningIf(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                TriggerOptions.ONE_OR_MORE.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
                 DealDamageEffect.to(Subjects.eachOpponent(), 2));
 
         addActivatedAbility(new ActivatedAbility(

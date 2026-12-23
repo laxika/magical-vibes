@@ -72,7 +72,7 @@ public class ScavengersTalent extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY), "Target must be a player"));
         addTrigger(Triggers.sacrificed(null, ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceClassLevelAtLeast(2)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
                 new MillEffect(2, Subjects.targetPlayer()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),

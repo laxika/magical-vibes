@@ -54,11 +54,11 @@ public class LeadersTalent extends Card {
                                 Triggers.CREATURE,
                                 new PermanentHasCountersPredicate(CounterType.ANY))),
                         ObjectRelation.YOU_CONTROL),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceClassLevelAtLeast(2)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(2)),
                 new GainLifeEffect(2));
 
         addTrigger(Triggers.youCastSpell().anySpell(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceClassLevelAtLeast(3)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(3)),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentIsCreaturePredicate()));
     }
 }

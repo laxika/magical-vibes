@@ -56,10 +56,8 @@ public class IntermediateChirography extends Card {
                 "this Class is level 2"));
 
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(
-                                new SourceCounterThreshold(2, CounterType.LEVEL),
-                                new ModifiedCreatureDiedUnderYourControlThisTurn()))),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL))
+                        .withInterveningIf(new ModifiedCreatureDiedUnderYourControlThisTurn()),
                 inklingToken());
     }
 

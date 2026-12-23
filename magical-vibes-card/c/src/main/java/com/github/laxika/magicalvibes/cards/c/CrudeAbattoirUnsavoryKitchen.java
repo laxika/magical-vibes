@@ -30,7 +30,7 @@ public class CrudeAbattoirUnsavoryKitchen extends Card {
         target(TargetFilters.creature()).addTrigger(Triggers.doorUnlocked(0), DealDamageEffect.toTargetCreature(2));
 
         addTrigger(Triggers.sourceYouControlDealsNoncombatDamageToCreature(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceRoomDoorUnlocked(1)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceRoomDoorUnlocked(1)),
                 new PerpetuallyBoostCreatureCardInHandEffect(2, Set.of(Keyword.HASTE)));
     }
 }

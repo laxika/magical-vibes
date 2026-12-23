@@ -37,7 +37,7 @@ public class DefiledCryptCadaverLab extends Card {
                 CardColor.BLACK, List.of(CardSubtype.HORROR), Set.of(), Set.of(CardType.ENCHANTMENT));
         addTrigger(new TriggerCondition(Triggers.leavesGraveyard(null, ObjectRelation.YOU_OWN)),
                 TriggerOptions.ONE_OR_MORE.withLimit(TriggerLimit.ONCE_EACH_TURN)
-                        .withInterveningIf(new SourceRoomDoorUnlocked(0)),
+                        .withEventCondition(new SourceRoomDoorUnlocked(0)),
                 horrorToken);
 
         ReturnCardFromGraveyardEffect returnCreature = ReturnCardFromGraveyardEffect.builder()

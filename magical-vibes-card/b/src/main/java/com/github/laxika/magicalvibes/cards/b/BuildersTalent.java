@@ -57,7 +57,7 @@ public class BuildersTalent extends Card {
                                         new PermanentNotPredicate(new PermanentIsCreaturePredicate()),
                                         new PermanentNotPredicate(new PermanentIsLandPredicate()))),
                                 ObjectRelation.YOU_CONTROL),
-                        TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                        TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
 
         addActivatedAbility(new ActivatedAbility(

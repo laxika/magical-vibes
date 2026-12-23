@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * Counters (CR 122.1) are put on or removed from a permanent or a player, or a keyword action that is about counters
  * happens: a permanent becomes renowned (CR 702.112b) or monstrous (CR 701.37b), evolves (CR 702.100b) or trains
- * (CR 702.149c), a Class gains a level (CR 716.2a), a player gets energy (CR 107.14) or proliferates (CR 701.34a).
+ * (CR 702.149c), a Class gains a level (CR 717.2a), a player gets energy (CR 107.14) or proliferates (CR 701.34a).
  * Counters a permanent enters with are put on it too (CR 122.6). Build it through {@link Triggers}.
  *
  * @param event    what happens: which counters, put or removed, and whether a particular player must put them
@@ -177,9 +177,9 @@ public record CounterTrigger(CounterEvent event, ObjectRelation relation, Perman
         EVOLVES,
         /** A creature trains (CR 702.149c). */
         TRAINS,
-        /** A Class becomes level 2 (CR 716.2a). */
+        /** A Class becomes level 2 (CR 717.2a). */
         REACHES_LEVEL_TWO,
-        /** A Class becomes level 3 (CR 716.2a). */
+        /** A Class becomes level 3 (CR 717.2a). */
         REACHES_LEVEL_THREE,
         /** You get one or more energy counters (CR 107.14). */
         YOU_GET_ENERGY,

@@ -63,12 +63,10 @@ public class HuntersTalent extends Card {
                                 new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target()));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(
-                                new SourceClassLevelAtLeast(3),
-                                new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
-                                        new PermanentIsCreaturePredicate(),
-                                        new PermanentPowerAtLeastPredicate(4))))))),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceClassLevelAtLeast(3))
+                        .withInterveningIf(new ControlsPermanentCount(1, new PermanentAllOfPredicate(List.of(
+                                new PermanentIsCreaturePredicate(),
+                                new PermanentPowerAtLeastPredicate(4))))),
                 new DrawCardEffect(1));
     }
 }

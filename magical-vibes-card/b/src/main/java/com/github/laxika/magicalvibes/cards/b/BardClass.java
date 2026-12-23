@@ -72,7 +72,7 @@ public class BardClass extends Card {
         ));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardSupertypePredicate(CardSupertype.LEGENDARY)),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 new ExileTopCardMayPlayThisTurnEffect(2, false));
     }
 }

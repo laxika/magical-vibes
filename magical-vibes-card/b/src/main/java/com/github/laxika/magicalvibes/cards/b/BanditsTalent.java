@@ -58,12 +58,11 @@ public class BanditsTalent extends Card {
                 "This Class must be level 2."));
 
         addTrigger(Triggers.upkeep(ActivePlayer.OPPONENT),
-                TriggerOptions.DEFAULT.withInterveningIf(
-                        new AllOf(List.of(new SourceCounterThreshold(1, CounterType.LEVEL),
-                                new ActivePlayerHandAtMost(1)))),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL))
+                        .withInterveningIf(new ActivePlayerHandAtMost(1)),
                 new LoseLifeEffect(2, Subjects.targetPlayer()));
         addTrigger(Triggers.drawStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 new DrawCardEffect(new PlayersWithCardsInHandAtMost(CountScope.OPPONENTS, 1)));
     }
 }

@@ -47,7 +47,7 @@ public class WizardClass extends Card {
                 "this Class is level 2"));
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.youDrawCard(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1));
     }
 }

@@ -29,7 +29,7 @@ public class BarbarianClass extends Card {
         addStaticEffect(new RollWithAdvantageEffect());
 
         target(TargetFilters.creatureYouControl()).addTrigger(Triggers.youRollOneOrMoreDice(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(1, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(1, CounterType.LEVEL)),
                 SequenceEffect.of(
                         BoostEffect.target(2, 0),
                         new GrantKeywordEffect(Keyword.MENACE, Subjects.target())));

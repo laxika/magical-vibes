@@ -83,7 +83,7 @@ public class SorcererClass extends Card {
         ));
 
         addTrigger(Triggers.youCastSpell().withFilter(instantOrSorcery),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 new DealDamageToEachOpponentFromTriggeringSpellEffect(
                         new SpellsCastThisTurn(instantOrSorcery, CountScope.CONTROLLER)));
     }

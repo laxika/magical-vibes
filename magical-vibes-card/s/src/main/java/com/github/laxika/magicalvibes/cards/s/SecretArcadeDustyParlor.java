@@ -42,7 +42,7 @@ public class SecretArcadeDustyParlor extends Card {
 
         target(TargetFilters.creature(), 0, 1).addTrigger(Triggers.youCastSpell()
                         .withFilter(new CardTypePredicate(CardType.ENCHANTMENT)),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceRoomDoorUnlocked(1)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceRoomDoorUnlocked(1)),
                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new TargetSpellManaValue()));
     }
 }

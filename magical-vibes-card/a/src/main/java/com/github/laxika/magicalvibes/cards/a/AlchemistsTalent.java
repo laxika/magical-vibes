@@ -68,7 +68,7 @@ public class AlchemistsTalent extends Card {
                 "this Class is level 2"));
 
         addTrigger(Triggers.youCastSpell().paidWithTreasureMana(),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 DealDamageEffect.to(Subjects.eachOpponent(), new TargetSpellManaValue()));
     }
 }

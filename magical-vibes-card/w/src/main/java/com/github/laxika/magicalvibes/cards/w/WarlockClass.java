@@ -52,7 +52,7 @@ public class WarlockClass extends Card {
                 "this Class is level 2"));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
+                TriggerOptions.DEFAULT.withEventCondition(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 LoseLifeEffect.eachTheirOwn(
                 new LifeLostThisTurn(CountScope.CONTROLLER), Subjects.eachOpponent()));
     }
