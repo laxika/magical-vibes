@@ -149,6 +149,52 @@ class BarkKnuckleBoxerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spending another four mana later in the turn does not trigger again")
+    void triggersOnlyOncePerTurn() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Permanent boxer = harness.addToBattlefieldAndReturn(player1, new BarkKnuckleBoxer());
+        harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock(),
+                new Shock(), new Shock(), new Shock(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 8);
+
+        for (int spell = 1; spell <= 8; spell++) {
+            harness.castInstant(player1, 0, player2.getId());
+            assertThat(gd.stack).hasSize(spell == 4 ? 2 : 1);
+            harness.passBothPriorities();
+            if (spell == 4) {
+                assertThat(gqs.hasKeyword(gd, boxer, Keyword.INDESTRUCTIBLE)).isTrue();
+                harness.passBothPriorities();
+            }
+            assertThat(gd.stack).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("A Boxer whose own cost spends the fourth mana does not trigger that turn")
+    void doesNotTriggerWhenItsOwnCostCrossesThreshold() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock(), new BarkKnuckleBoxer(), new Shock()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        for (int i = 0; i < 3; i++) {
+            harness.castAndResolveInstant(player1, 0, player2.getId());
+        }
+        harness.castCreature(player1, 0);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        Permanent boxer = findPermanent(player1, "Bark-Knuckle Boxer");
+
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, boxer, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
     @DisplayName("Its controller can expend four during an opponent's turn")
     void triggersDuringOpponentsTurn() {
         harness.forceActivePlayer(player2);
