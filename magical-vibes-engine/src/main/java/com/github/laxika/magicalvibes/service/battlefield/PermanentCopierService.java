@@ -217,6 +217,7 @@ public class PermanentCopierService {
         copy.setType(target.getType());
         copy.setAdditionalTypes(target.getAdditionalTypes());
         copy.copyRoomDoorsFrom(target);
+        copy.copyInsetFrameFrom(target);
         copy.setManaCost(target.getManaCost());
         Card currentCard = clonePerm.getCard();
         copy.setColor(copyColor ? target.getColor() : currentCard.getColor());

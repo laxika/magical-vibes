@@ -1174,10 +1174,11 @@ public class TokenCopySupport {
         tokenCard.setManaCost(sourceCard.getManaCost() != null ? sourceCard.getManaCost() : "");
         tokenCard.copyRoomDoorsFrom(sourceCard);
         tokenCard.setToken(true);
+        // An inset frame stays part of the copy and ignores the copy exceptions (CR 723.3c).
+        tokenCard.copyInsetFrameFrom(sourceCard);
         if (sourceCard.getBackFaceCard() != null && !sourceCard.isModalDoubleFaced()) {
             Card backFace = sourceCard.getBackFaceCard();
             if (backFace.hasType(CardType.INSTANT) || backFace.hasType(CardType.SORCERY)) {
-                // A prepare spell stays part of the copy and ignores the copy exceptions (CR 722.3c).
                 tokenCard.setBackFaceCard(backFace);
             } else {
                 tokenCard.setBackFaceCard(buildTokenCopyCard(backFace, effect,

@@ -2418,6 +2418,48 @@ public class Card {
                 .findFirst();
     }
 
+    /**
+     * Whether this card may be cast as the spell in its inset frame, its other face: an Adventure (CR 716.3) or an Omen
+     * (CR 721.3). A prepare spell isn't one: only a copy of it is cast ({@link #hasPrepareSpell}).
+     */
+    public boolean hasInsetSpell() {
+        return backFaceCard != null
+                && (getCastingOption(AdventureCast.class).isPresent() || getCastingOption(OmenCast.class).isPresent());
+    }
+
+    /**
+     * Whether this card's other face is a prepare spell, the inset frame of a preparation card (CR 723.2a): an instant
+     * or sorcery that is no Adventure, no Omen, no face of a modal double-faced card and not what a Siege transforms
+     * into.
+     */
+    public boolean hasPrepareSpell() {
+        return backFaceCard != null && !modalDoubleFaced && !hasInsetSpell()
+                && !hasType(CardType.BATTLE) && !hasType(CardType.INSTANT) && !hasType(CardType.SORCERY)
+                && (backFaceCard.hasType(CardType.INSTANT) || backFaceCard.hasType(CardType.SORCERY));
+    }
+
+    /**
+     * Whether this card has a back face that is a face of its own, as a double-faced card has, not an inset frame, an
+     * aftermath half or the permanent it melds into.
+     */
+    public boolean hasOtherCardFace() {
+        return backFaceCard != null && !meldCard && !hasInsetSpell() && !hasPrepareSpell() && !isAftermathSplitCard();
+    }
+
+    /**
+     * Gives this copy the inset frame of {@code source}, unchanged by the copy's exceptions: the existence and values of
+     * an Adventure, an Omen or a prepare spell are copiable values (CR 716.2b, 721.2b, 723.2b, 723.3c). The back face of
+     * a double-faced card is no such frame, so it isn't given.
+     */
+    public void copyInsetFrameFrom(Card source) {
+        if (!source.hasInsetSpell() && !source.hasPrepareSpell()) {
+            return;
+        }
+        setBackFaceCard(source.backFaceCard);
+        source.getCastingOption(AdventureCast.class).ifPresent(this::addCastingOption);
+        source.getCastingOption(OmenCast.class).ifPresent(this::addCastingOption);
+    }
+
     /** Whether this card's casting permissions prohibit casting it from every zone except graveyard. */
     public boolean isCastOnlyFromGraveyard() {
         return getCastingOption(GraveyardCast.class)

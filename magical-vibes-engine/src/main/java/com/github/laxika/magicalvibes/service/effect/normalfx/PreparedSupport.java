@@ -1,11 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -29,7 +26,7 @@ public class PreparedSupport {
 
     /**
      * Marks {@code permanent} prepared: exiles a castable copy of its prepare spell for {@code controllerId}.
-     * No-op when already prepared or when the permanent has no prepare spell.
+     * No-op when already prepared or when the permanent has no prepare spell (CR 723.3a).
      *
      * @return {@code true} when the permanent became prepared
      */
@@ -37,7 +34,7 @@ public class PreparedSupport {
         if (permanent == null || permanent.isPrepared() || controllerId == null) {
             return false;
         }
-        if (!hasPrepareSpell(permanent.getCard())) {
+        if (!permanent.getCard().hasPrepareSpell()) {
             return false;
         }
 
@@ -51,24 +48,8 @@ public class PreparedSupport {
     }
 
     /**
-     * True when the card's back face is a prepare spell: an instant or sorcery that is not the
-     * adventure half of an Adventure creature. Only such creatures can become prepared.
-     */
-    private static boolean hasPrepareSpell(Card card) {
-        Card backFace = card.getBackFaceCard();
-        if (backFace == null) {
-            return false;
-        }
-        if (card.getKeywords().contains(Keyword.PREPARED)) {
-            return true;
-        }
-        return (backFace.hasType(CardType.INSTANT) || backFace.hasType(CardType.SORCERY))
-                && card.getCastingOption(AdventureCast.class).isEmpty();
-    }
-
-    /**
      * Removes the exiled prepare-spell copy of a prepared permanent that is leaving the battlefield
-     * by phasing out (CR 722.3c: the copy stays in exile only while the prepared permanent remains
+     * by phasing out (CR 723.3c: the copy stays in exile only while the prepared permanent remains
      * on the battlefield). The permanent keeps its prepared designation.
      */
     public void releasePreparedCopyOnPhaseOut(GameData gameData, Permanent permanent) {
@@ -84,12 +65,12 @@ public class PreparedSupport {
     }
 
     /**
-     * Exiles a new prepare-spell copy for a prepared permanent that phases in (CR 722.3c). No-op
+     * Exiles a new prepare-spell copy for a prepared permanent that phases in (CR 723.3c). No-op
      * unless the permanent is prepared and currently has no copy in exile.
      */
     public void recreatePreparedCopyOnPhaseIn(GameData gameData, Permanent permanent, UUID controllerId) {
         if (permanent == null || !permanent.isPrepared() || permanent.getPreparedSpellCardId() != null
-                || controllerId == null || permanent.getCard().getBackFaceCard() == null) {
+                || controllerId == null || !permanent.getCard().hasPrepareSpell()) {
             return;
         }
         Card copy = exilePrepareSpellCopy(gameData, permanent, controllerId);

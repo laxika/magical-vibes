@@ -336,29 +336,6 @@ sacrifice".
 
 ---
 
-## 39. A modal double-faced creature with an instant or sorcery back face can become prepared
-
-**Found:** 2026-12-22, card review of SOS 170 (Abigale, Poet Laureate // Heroic Stanza).
-
-CR 723.3a says a permanent can't gain the prepared designation unless it has a prepare spell, and CR 723.2a defines a
-prepare spell as the inset frame of a preparation card. The back face of a modal double-faced card is not one, so when
-Skycoach Waypoint's "Target creature becomes prepared" targets Flamescroll Celebrant (its back face is the instant Revel
-in Silence), nothing should happen.
-
-PreparedSupport.hasPrepareSpell returns true for every card whose getBackFaceCard() is an instant or sorcery, unless the
-card has an AdventureCast casting option. It never looks at Card.isModalDoubleFaced(). PreparedSupport.preparePermanent
-therefore marks Flamescroll Celebrant prepared, exiles a copy of Revel in Silence and gives the creature's controller
-permission to cast it. The same check is used by every effect that prepares a creature other than its source, such as
-those of Biblioplex Tomekeeper and Codie, Ravenous Codex.
-
-The likely fix is for hasPrepareSpell to return false for a modal double-faced card, or better, to recognise a prepare
-spell by an explicit marker on preparation cards instead of inferring it from the back face's card type.
-
-The failing test is AbigalePoetLaureateHeroicStanzaTest, "A modal double-faced creature with an instant back face has no
-prepare spell and can't become prepared". It has not been run locally.
-
----
-
 ## 42. A permanent that entered this turn and then became a copy of a power-up creature doesn't get the power-up discount
 
 **Found:** 2026-12-22, card review of MSH 198 (Abomination, Terrifying Titan).
@@ -830,34 +807,6 @@ fail in this case, but it would be more accurate as an event condition as well.
 
 The failing test is AdvancedFloralInvocationsTest, "Level two boost still resolves if the Class became a copy of another
 creature after it triggered".
-
----
-
-## 93. A permanent that becomes a copy of a preparation card loses its prepare spell and can't become prepared
-
-**Found:** 2026-12-22, card review of SOS 72 (Adventurous Eater // Have a Bite).
-
-Adventurous Eater says "This creature enters prepared." The existence and values of a prepare spell's alternative
-characteristics are part of the object's copiable values (CR 723.2b), and when an object enters as a copy, copied
-abilities that replace the enters-the-battlefield event take effect (CR 707.5). A Clone that enters as a copy of
-Adventurous Eater must therefore enter prepared, with a copy of Have a Bite in exile that its controller may cast. The
-official ruling of 2026-03-20 also says that a permanent that becomes a copy of a prepared creature has the alternative
-characteristics, so another effect can prepare it later.
-
-Instead the Clone enters unprepared and nothing is exiled. PermanentCopierService.applyCloneCopy builds a new Card and
-copies the name, types, abilities and other values of the copied card, but never its back face card, which is where the
-engine keeps the prepare spell. The copied BecomePreparedEffect is still applied as the Clone enters, but
-PreparedSupport.hasPrepareSpell returns false because getBackFaceCard() is null, so PreparedSupport.preparePermanent
-does nothing. For the same reason, later effects such as Skycoach Waypoint can't prepare the copy. Every preparation
-card is affected, as is every copy effect that goes through applyCloneCopy. Token copies are not affected, because
-TokenCopySupport.buildTokenCopyCard keeps an instant or sorcery back face.
-
-The likely fix is for applyCloneCopy to keep the copied card's back face when it is a prepare spell, unchanged by any
-copy exceptions (CR 723.3c). The back faces of transforming and modal double-faced cards should not be carried over by
-that change, so the check has to recognise a prepare spell specifically.
-
-The failing test is AdventurousEaterHaveABiteTest, "A Clone entering as a copy of Adventurous Eater enters prepared and
-may cast Have a Bite". It has not been run; the failure is expected from reading the code.
 
 ---
 
