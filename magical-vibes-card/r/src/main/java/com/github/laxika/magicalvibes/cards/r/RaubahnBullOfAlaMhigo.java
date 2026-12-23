@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class RaubahnBullOfAlaMhigo extends Card {
 
     public RaubahnBullOfAlaMhigo() {
+        setAllowSharedTargets(true);
         addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(),
                 UnlessPaysEffect.counterUnlessPaysLife(new SourcePower()));
 

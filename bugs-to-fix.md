@@ -4534,31 +4534,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 538. Auriok Windwalker and Brass Squire can't choose an Equipment that is also a creature for both of their targets
-
-**Found:** 2026-12-22, card review of 5DN 5 (Auriok Windwalker).
-
-Auriok Windwalker (5DN 5) says "{T}: Attach target Equipment you control to target creature you control." The ability
-uses the word "target" in two places, so the same object can be chosen once for each of them as long as it fits both (CR
-115.3, and CR 601.2c applied to activated abilities by CR 602.2b). An Ensouled Scimitar that its own ability has made a
-creature is both an Equipment and a creature its controller controls, so it is a legal choice for both targets. The
-ability then resolves without moving it, because an Equipment can't equip itself (CR 301.5c, 701.3b), but the activation
-is legal: Auriok Windwalker becomes tapped and the Scimitar becomes the target of an ability.
-
-The engine refuses the activation. TargetLegalityService.validateMultiTargetAbility passes
-ActivatedAbility.isAllowSharedTargets() to validateMultiTargetCount, which requires every target to be different unless
-that flag is set, and throws "All targets must be different". The AuriokWindwalker class never sets the flag.
-BrassSquire builds the identical ability and has the same defect.
-
-The likely fix is to call withAllowSharedTargets() on the activated ability in both card classes, as other cards with
-overlapping target restrictions do. The attachment itself needs no change, because EquipSupport.canAttach already
-refuses to attach a permanent to itself.
-
-The failing test is AuriokWindwalkerTest, "An animated Equipment can be chosen for both targets and does not become
-attached to itself". It has not been run yet; the defect was confirmed by reading the code.
-
----
-
 ## 539. Aurora Shifter loses its beginning of combat ability after it becomes a copy, because the copy handler doesn't look inside reflexive abilities
 
 **Found:** 2026-12-22, card review of M3C 45 (Aurora Shifter).
@@ -5466,32 +5441,6 @@ the rest.
 
 The failing test is BarkOfDoranTest, "Controller may choose toughness when a mana value assignment effect also applies".
 It has not been run yet; the failure is expected from reading the code.
-
----
-
-## 661. Barret, Avalanche Leader can't choose an Equipment that is also a Rebel for both targets of its beginning of combat ability
-
-**Found:** 2026-12-23, card review of FIC 79 (Barret, Avalanche Leader).
-
-Barret, Avalanche Leader (FIC 79) says "At the beginning of combat on your turn, attach up to one target Equipment you
-control to target Rebel you control." The ability uses the word "target" in two places, so the same object can be chosen
-once for each of them as long as it fits both (CR 115.3, and CR 601.2c applied to triggered abilities by CR 603.3d).
-With Maskwood Nexus on the battlefield, an unattached Lizard Blades is an Equipment and a creature of every creature
-type, so it is a legal choice for both targets. The ability then resolves without moving it, because an Equipment can't
-equip itself (CR 301.5c, 701.3b), but the choice of targets is legal.
-
-The engine doesn't offer it. ETBTokenTargetService.groupTargets removes every permanent for which targetAlreadyChosen
-returns true, and that method rejects a target chosen for an earlier group unless Card.isAllowSharedTargets() is set.
-The BarretAvalancheLeader constructor declares its two target groups but never sets that flag, so after Lizard Blades is
-chosen as the Equipment it is missing from the Rebel choices.
-
-The likely fix is to call setAllowSharedTargets(true) in the BarretAvalancheLeader constructor, as other cards with
-overlapping target restrictions do. The attachment itself needs no change, because EquipSupport.canAttach already
-refuses to attach a permanent to itself. The documented defect of Auriok Windwalker and Brass Squire is similar, but it
-concerns the separate flag on their activated abilities, so fixing those cards doesn't fix this one.
-
-The failing test is BarretAvalancheLeaderTest, "An Equipment that is also a Rebel can be chosen for both targets and
-does not attach to itself". It has not been run; the defect was confirmed by reading the code.
 
 ---
 

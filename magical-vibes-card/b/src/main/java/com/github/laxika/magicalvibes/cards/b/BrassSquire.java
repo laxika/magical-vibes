@@ -28,6 +28,6 @@ public class BrassSquire extends Card {
                 ),
                 2,  // minTargets
                 2   // maxTargets
-        ));
+        ).withAllowSharedTargets());
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -168,5 +169,23 @@ class WeaponsVendorTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    @Test
+    @CardUsed({WeaponsVendor.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        addVendorReady();
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        advanceToCombat(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
+        harness.handlePermanentChosen(player1, blades.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

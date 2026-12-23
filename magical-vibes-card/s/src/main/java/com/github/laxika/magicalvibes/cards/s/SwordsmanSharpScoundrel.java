@@ -21,6 +21,7 @@ import java.util.List;
 public class SwordsmanSharpScoundrel extends Card {
 
     public SwordsmanSharpScoundrel() {
+        setAllowSharedTargets(true);
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
                 "Target must be an Equipment you control"), 0, 1);

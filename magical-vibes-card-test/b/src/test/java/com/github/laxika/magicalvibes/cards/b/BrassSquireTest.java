@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.StriderHarness;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -255,5 +256,20 @@ class BrassSquireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(originalHost.getId());
+    }
+
+    @Test
+    @CardUsed({BrassSquire.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent squire = addCreatureReady(player1, new BrassSquire());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(blades.getId(), blades.getId()));
+        assertThat(squire.isTapped()).isTrue();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

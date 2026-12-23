@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.b.BoneSaw;
 import com.github.laxika.magicalvibes.cards.b.BrassKnuckles;
 import com.github.laxika.magicalvibes.cards.d.DogmeatEverLoyal;
@@ -310,5 +311,23 @@ class CodsworthHandyHelperTest extends BaseCardTest {
 
     private int battlefieldIndex(Permanent permanent) {
         return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+    }
+
+    @Test
+    @CardUsed({CodsworthHandyHelper.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent codsworth = addCodsworthReady(player1);
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(blades.getId(), blades.getId()));
+        assertThat(codsworth.isTapped()).isTrue();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

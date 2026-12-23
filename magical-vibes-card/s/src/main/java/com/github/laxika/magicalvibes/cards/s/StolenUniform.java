@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class StolenUniform extends Card {
 
     public StolenUniform() {
+        setAllowSharedTargets(true);
         target(TargetFilters.creatureYouControl());
         target(new PermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),

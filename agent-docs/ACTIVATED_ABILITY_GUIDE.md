@@ -644,6 +644,9 @@ new ActivatedAbility(requiresTap, manaCost, effects, description,
 
 **Use when:** The ability targets multiple permanents or players. Each position in `multiTargetFilters` (a `List<TargetFilter>`) constrains the corresponding target selection. Use `PlayerPredicateTargetFilter` for player-targeting positions or permanent filters for permanent-targeting positions. `minTargets` and `maxTargets` define the required count. The frontend enters multi-target selection mode when `maxTargets > 1`. Targets are passed via `StackEntry.getTargetIds()`.
 
+For separate instances of "target" that may choose the same object (an Equipment that is also a creature), add
+`.withAllowSharedTargets()`; a card's spell and triggers use `setAllowSharedTargets(true)`.
+
 Cards: `BrassSquire` (2 targets: Equipment + creature), `SoulConduit` (2 targets: player + player)
 
 **Filterless "any target" group** ("−6: deals 6 damage to each of up to six targets" — Chandra, the Firebrand): pass `multiTargetFilters = List.of()` with `minTargets 0` / `maxTargets 6` on the full ctor. With no global and no per-position filter, `ValidTargetService`/`TargetLegalityService` derive the slot type from the effects' `targetSpec()`: when every permanent-targeting effect also targets players the slot is "any target", so players are offered alongside creatures and planeswalkers and every other permanent type is rejected. A filterless group is routed onto the multi-target path by `maxTargets > 1` even though `isMultiTarget()` (per-position filters) is false — X-scaled groups stay on the single-target path.

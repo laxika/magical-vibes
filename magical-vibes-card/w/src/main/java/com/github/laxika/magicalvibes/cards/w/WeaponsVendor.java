@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class WeaponsVendor extends Card {
 
     public WeaponsVendor() {
+        setAllowSharedTargets(true);
         AttachSourceEquipmentToTargetCreatureEffect attach =
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(0), Subjects.target(1));
         target(new ControlledPermanentPredicateTargetFilter(

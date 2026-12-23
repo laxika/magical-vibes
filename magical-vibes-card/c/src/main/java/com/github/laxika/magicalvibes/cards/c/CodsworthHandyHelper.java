@@ -69,6 +69,6 @@ public class CodsworthHandyHelper extends Card {
                         TargetFilters.creatureYouControl()),
                 2,
                 2
-        ));
+        ).withAllowSharedTargets());
     }
 }

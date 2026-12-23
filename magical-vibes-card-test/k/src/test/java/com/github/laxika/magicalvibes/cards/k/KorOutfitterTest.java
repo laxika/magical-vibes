@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.c.CliffThreader;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.t.TrustyMachete;
@@ -160,5 +161,20 @@ class KorOutfitterTest extends BaseCardTest {
         assertThat(equipment.getAttachedTo()).isEqualTo(previousHost.getId());
         harness.assertInHand(player1, "Cliff Threader");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({KorOutfitter.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        castKorOutfitter();
+        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
+        harness.handlePermanentChosen(player1, blades.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

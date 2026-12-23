@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -148,5 +149,21 @@ class SwordsmanSharpScoundrelTest extends BaseCardTest {
         assertThat(equipment.getAttachedTo()).isNull();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({SwordsmanSharpScoundrel.class, DocOcksHenchmen.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        addCreatureReady(player1, new SwordsmanSharpScoundrel());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        harness.castFromHand(player1, new DocOcksHenchmen(), "{2}{U}");
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
+        harness.handlePermanentChosen(player1, blades.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

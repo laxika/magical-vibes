@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -212,4 +213,19 @@ class BlacksmithsTalentTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
+    @Test
+    @CardUsed({BlacksmithsTalent.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent talent = harness.addToBattlefieldAndReturn(player1, new BlacksmithsTalent());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        levelUp(player1, talent, 0);
+        advanceToCombat(player1);
+        harness.handlePermanentChosen(player1, blades.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(blades.getId());
+        harness.handlePermanentChosen(player1, blades.getId());
+        harness.passBothPriorities();
+        assertThat(gd.stack).isEmpty();
+        assertThat(blades.getAttachedTo()).isNull();
+    }
 }

@@ -38,6 +38,7 @@ import java.util.Set;
 public class BlacksmithsTalent extends Card {
 
     public BlacksmithsTalent() {
+        setAllowSharedTargets(true);
         List<Ability> swordEffects = List.of(StaticAbility.of(new StaticBoostEffect(1, 1, Subjects.attachedCreature())));
         CreateTokenEffect swordToken = new CreateTokenEffect(
                 CardType.ARTIFACT, 1, "Sword", 0, 0,

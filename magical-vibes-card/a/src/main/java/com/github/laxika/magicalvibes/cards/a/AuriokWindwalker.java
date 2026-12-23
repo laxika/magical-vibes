@@ -29,6 +29,6 @@ public class AuriokWindwalker extends Card {
                 ),
                 2,
                 2
-        ));
+        ).withAllowSharedTargets());
     }
 }

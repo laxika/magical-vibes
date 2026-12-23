@@ -22,6 +22,7 @@ import java.util.List;
 public class NoctisHeirApparent extends Card {
 
     public NoctisHeirApparent() {
+        setAllowSharedTargets(true);
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
                 "Target must be an Equipment you control"));

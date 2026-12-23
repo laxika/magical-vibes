@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class IronHillsStalwart extends Card {
 
     public IronHillsStalwart() {
+        setAllowSharedTargets(true);
         target(new ControlledPermanentPredicateTargetFilter(
                 new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT),
                 "Target must be an Equipment you control"));

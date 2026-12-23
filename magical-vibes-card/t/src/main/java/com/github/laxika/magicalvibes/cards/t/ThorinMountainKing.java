@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class ThorinMountainKing extends Card {
 
     public ThorinMountainKing() {
+        setAllowSharedTargets(true);
         AttachSourceEquipmentToTargetCreatureEffect attach =
                 new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(1), Subjects.target(0));
         // The reflexive ability's "up to one target creature" is its own target, chosen as it goes on the stack.

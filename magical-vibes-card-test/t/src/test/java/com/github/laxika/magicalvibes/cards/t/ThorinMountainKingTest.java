@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -148,5 +149,19 @@ class ThorinMountainKingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0, targetIds);
+    }
+
+    @Test
+    @CardUsed({ThorinMountainKing.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+
+        castThorin(List.of(blades.getId(), blades.getId()));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Thorin, Mountain-king");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }

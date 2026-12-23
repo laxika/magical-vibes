@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.a.Arachnoid;
 import com.github.laxika.magicalvibes.cards.a.AvariceTotem;
 import com.github.laxika.magicalvibes.cards.e.EnsouledScimitar;
@@ -137,5 +138,17 @@ class MagneticTheftTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MagneticTheft()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, List.of(equipment.getId(), creature.getId()));
+    }
+
+    @Test
+    @CardUsed({MagneticTheft.class, LizardBlades.class})
+    @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
+    void equipmentCreatureCanBeBothTargets() {
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+
+        castMagneticTheft(blades, blades);
+
+        harness.assertInGraveyard(player1, "Magnetic Theft");
+        assertThat(blades.getAttachedTo()).isNull();
     }
 }
