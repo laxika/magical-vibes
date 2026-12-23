@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -14,7 +15,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawBeforeConniveReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
-import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect.Part;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -29,7 +30,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBean {
 
-    private final DrawService drawService;
     private final PlayerInteractionSupport playerInteractionSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
@@ -114,20 +114,33 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 
+    /**
+     * One permanent's connive, an instruction at a time (CR 608.2c): what follows a draw is a later step of the
+     * resolution, so it waits for the choices the draw asks for, such as dredge.
+     */
     private void connive(GameData gameData, StackEntry entry, DrawDiscardAndConniveEffect e, UUID sourcePermanentId) {
         UUID controllerId = connivingPlayerId(gameData, entry, e, sourcePermanentId);
+        PermanentSubject conniver = sourcePermanentId == null ? e.subject() : Subjects.named(sourcePermanentId);
 
-        int replacementDraws = gameQueryService.countPlayerControlledStaticEffects(
-                gameData, controllerId, DrawBeforeConniveReplacementEffect.class);
-        for (int i = 0; i < replacementDraws; i++) {
-            drawService.resolveDrawCard(gameData, controllerId);
+        if (e.part() == Part.WHOLE) {
+            int replacementDraws = gameQueryService.countPlayerControlledStaticEffects(
+                    gameData, controllerId, DrawBeforeConniveReplacementEffect.class);
+            if (replacementDraws > 0) {
+                continueWith(entry, new DrawDiscardAndConniveEffect(e.amount(), conniver, Part.DRAWS));
+                playerInteractionSupport.applyDrawCards(gameData, controllerId, replacementDraws);
+                return;
+            }
         }
         Permanent source = sourcePermanentId == null
                 ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         int amount = Math.max(0, amountEvaluationService.evaluate(gameData, e.amount(),
                 AmountContext.forStackEntry(entry, source)));
+        if (e.part() != Part.DISCARDS) {
+            continueWith(entry, new DrawDiscardAndConniveEffect(new Fixed(amount), conniver, Part.DISCARDS));
+            playerInteractionSupport.applyDrawCards(gameData, controllerId, amount);
+            return;
+        }
 
-        playerInteractionSupport.applyDrawCards(gameData, controllerId, amount);
         gameData.pendingConnive = null;
         List<Card> hand = gameData.playerHands.get(controllerId);
         int discardAmount = Math.min(amount, hand == null ? 0 : hand.size());
@@ -151,6 +164,10 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
         } else if (discardAmount == 0 && lastKnownSource != null) {
             ActionEvents.connived(gameData, lastKnownSource, controllerId);
         }
+    }
+
+    private static void continueWith(StackEntry entry, DrawDiscardAndConniveEffect rest) {
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(rest));
     }
 
     /**

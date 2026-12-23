@@ -20,13 +20,31 @@ import java.util.Objects;
  * @param subject who connives: {@code source()} ("this creature connives"), {@code target()} ("target creature
  *                connives", every target of a bound multi-target group), {@code triggering()} ("it connives"),
  *                {@code convokedThisSpell()} (Lethal Scheme) or one named permanent
+ * @param part    from which of its instructions on the permanent connives; cards name {@link Part#WHOLE}, and the
+ *                resolution goes on with the later parts once the choices of the draws before them are made
  */
-public record DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject subject)
+public record DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject subject, Part part)
         implements CardDrawingEffect {
+
+    /** From where on one permanent's connive is followed. */
+    public enum Part {
+        /** All of it, with the draw a "would connive, instead you draw a card, then" replacement adds. */
+        WHOLE,
+        /** After that replacement: the draws, then the rest. */
+        DRAWS,
+        /** After the draws: the discards and the counters. */
+        DISCARDS
+    }
 
     public DrawDiscardAndConniveEffect {
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(subject, "subject");
+        Objects.requireNonNull(part, "part");
+    }
+
+    /** "[Permanent] connives N." */
+    public DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject subject) {
+        this(amount, subject, Part.WHOLE);
     }
 
     /** "This creature connives N." */
@@ -66,7 +84,7 @@ public record DrawDiscardAndConniveEffect(DynamicAmount amount, PermanentSubject
 
     @Override
     public DynamicAmount drawnCardAmount() {
-        return amount;
+        return part == Part.DISCARDS ? new Fixed(0) : amount;
     }
 
     @Override

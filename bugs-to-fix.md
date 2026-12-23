@@ -161,32 +161,6 @@ during its resolution".
 
 ---
 
-## 17. Connive goes on to its discard while its draw is still waiting for a dredge or other draw replacement choice
-
-**Found:** 2026-12-22, card review of MSH 44 (A.I.M. Scientists).
-
-CR 701.50a has the permanent's controller draw a card, then discard a card. A replacement of that draw, such as dredge
-(CR 702.52a), is part of the draw instruction and has to be completed before the discard, and the instructions are
-followed in the order written (CR 608.2c). A player who dredges Stinkweed Imp for A.I.M. Scientists' connive must be
-able to discard the Imp and get the +1/+1 counter.
-
-DrawDiscardAndConniveEffectHandler.connive calls applyDrawCards and then at once computes the discard amount from the
-hand and calls resolveDiscardCards, without checking whether the draw stopped for a choice. DrawService opens the dredge
-prompt as a GraveyardChoice, and the DiscardChoice begun right after it replaces it, because
-InteractionState.beginInteraction overwrites the active interaction outside a nested prompt window. With cards in hand,
-the player is never offered dredge, and discards without having drawn. With an empty hand, the discard amount is
-computed as zero, so the connived event fires early and no discard follows once the dredge choice is answered. The
-handler's extra draws from DrawBeforeConniveReplacementEffect are made in the same way.
-
-The likely fix is to split connive into a draw step and a discard-and-counter step on the resolving entry, as
-conniveOneAtATime already does with insertEffectsToResolve, so the second step runs and reads the hand only after the
-draw's choices are answered.
-
-The failing test is AIMScientistsTest, "Dredging instead of connive's draw finishes before the discard, which can
-discard the dredged card".
-
----
-
 ## 18. A Killer Among Us's "Reveal the creature type you chose" cost can be paid by a player who didn't choose the type, or when no type was chosen
 
 **Found:** 2026-12-22, card review of MKM 167 (A Killer Among Us).
