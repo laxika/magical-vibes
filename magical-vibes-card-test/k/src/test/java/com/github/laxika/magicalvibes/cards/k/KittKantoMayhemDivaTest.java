@@ -161,7 +161,8 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, kitt)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, kitt)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, kitt, Keyword.TRAMPLE)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, kitt)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, kitt)).isEqualTo(2);
     }
 
     private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {

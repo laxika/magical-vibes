@@ -68,7 +68,8 @@ class JeeringHomunculusTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.isGoaded(gd, homunculus)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, homunculus)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, homunculus)).isEqualTo(2);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
+import com.github.laxika.magicalvibes.cards.g.GideonJura;
 import com.github.laxika.magicalvibes.cards.l.LurkingLizards;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MaximumCarnage.class, LurkingLizards.class, ChandraNalaar.class})
+@CardUsed({MaximumCarnage.class, LurkingLizards.class, ChandraNalaar.class, GideonJura.class})
 class MaximumCarnageTest extends BaseCardTest {
 
     @Test
@@ -113,7 +115,7 @@ class MaximumCarnageTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of(index), Map.of(index, planeswalker.getId())))
-                .hasMessageContaining("must attack a player other than you");
+                .hasMessageContaining("too few attack requirements");
     }
 
     @Test
@@ -128,6 +130,28 @@ class MaximumCarnageTest extends BaseCardTest {
                 () -> declareAttackers(player1, List.of(index), Map.of(index, player2.getId())));
 
         assertThat(creature.isAttacking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature that must attack a player other than you and Gideon Jura may attack either")
+    void chapterIIsWeighedAgainstGideonJura() {
+        castAndResolveChapterI();
+        Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+        Permanent towardsGideon = addCreatureReady(player1, new LurkingLizards());
+        Permanent towardsPlayer = addCreatureReady(player1, new LurkingLizards());
+        // Gideon's +2 of the turn before, in force during this one.
+        FloatingCombatRules.taunt(gd, player2.getId(), player1.getId(), gideon.getId());
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        int first = battlefield.indexOf(towardsGideon);
+        int second = battlefield.indexOf(towardsPlayer);
+
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(first), Map.of(first, gideon.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player1, List.of(first, second),
+                Map.of(first, gideon.getId(), second, player2.getId())));
+
+        assertThat(towardsGideon.getAttackTarget()).isEqualTo(gideon.getId());
+        assertThat(towardsPlayer.getAttackTarget()).isEqualTo(player2.getId());
     }
 
     @Test

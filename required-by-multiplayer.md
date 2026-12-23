@@ -366,7 +366,7 @@ in a three-player game, each player's Juggle duplicates come from the library of
 
 **Problem.** `MustAttackEffect.attackingAPlayerOtherThanYouIfAble()` (Kardur: "creatures your opponents control attack each
 combat if able and attack a player other than you if able"; Maximum Carnage chapter I) and goad share
-`AttackLegalityService.mustAttackOtherPlayerIfAble`. With two players the only "player other than you" is the creature's
+the attack requirement count (`AttackLegalityService.getMustAttackRequirementCount`). With two players the only "player other than you" is the creature's
 controller's opponent, so Kardur's part does nothing (its ruling: attack you or a planeswalker) and Maximum Carnage only steers
 your own creatures toward the opponent. `CombatAttackService` / `AttackLegalityService.buildAvailableTargets` offer a single
 defending opponent, so "attack another opponent" never comes up.

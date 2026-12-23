@@ -45,7 +45,8 @@ class AgitatorAntTest extends BaseCardTest {
 
         assertThat(player1Creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(player2Creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, player1Creature)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, player1Creature)).isEqualTo(2);
         assertThat(als.getMustAttackRequirementCount(gd, player2Creature)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
@@ -81,7 +82,8 @@ class AgitatorAntTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
         assertThat(insect.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(als.getMustAttackRequirementCount(gd, insect)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, insect)).isEqualTo(2);
     }
 
     @Test

@@ -184,7 +184,7 @@ public class AttackLegalityService {
         if (!attackingPlayers.contains(targetId)) {
             return false;
         }
-        return staticEffects(gameData, creature).stream()
+        return ownStaticAbilities(gameData, creature).stream()
                 .filter(NoDefenderAttackPermissionEffect.class::isInstance)
                 .map(NoDefenderAttackPermissionEffect.class::cast)
                 .anyMatch(NoDefenderAttackPermissionEffect::
@@ -195,7 +195,7 @@ public class AttackLegalityService {
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         if (controllerId == null) return false;
 
-        for (CardEffect effect : staticEffects(gameData, creature)) {
+        for (CardEffect effect : ownStaticAbilities(gameData, creature)) {
             if (effect instanceof NoDefenderAttackPermissionEffect permission
                     && permission.grantsCarrierAttackAsThoughNoDefender()) {
                 return true;
@@ -269,10 +269,10 @@ public class AttackLegalityService {
 
     private boolean canAttackPlayersWhoAttackedControllerLastTurn(GameData gameData, Permanent creature) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        if (controllerId == null || gameQueryService.hasLostAllAbilities(gameData, creature)) {
+        if (controllerId == null) {
             return false;
         }
-        boolean hasPermission = staticEffects(gameData, creature).stream()
+        boolean hasPermission = ownStaticAbilities(gameData, creature).stream()
                 .anyMatch(CanAttackPlayersWhoAttackedControllerLastTurnAsThoughNoDefenderEffect.class::isInstance);
         if (!hasPermission) {
             return false;
@@ -443,11 +443,10 @@ public class AttackLegalityService {
     private boolean canAttackDespiteDefenderForTarget(GameData gameData, Permanent attacker,
                                                        UUID targetId) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, attacker.getId());
-        if (controllerId == null || !gameData.playerIds.contains(targetId)
-                || gameQueryService.hasLostAllAbilities(gameData, attacker)) {
+        if (controllerId == null || !gameData.playerIds.contains(targetId)) {
             return false;
         }
-        boolean hasPermission = staticEffects(gameData, attacker).stream()
+        boolean hasPermission = ownStaticAbilities(gameData, attacker).stream()
                 .anyMatch(CanAttackPlayersWhoAttackedControllerLastTurnAsThoughNoDefenderEffect.class::isInstance);
         if (!hasPermission) {
             return false;
@@ -701,82 +700,128 @@ public class AttackLegalityService {
     }
 
     /**
-     * Whether {@code creature} can attack one of the players other than its controller ("attacks a player each combat
-     * if able", CR 508.1d): any of them, not only the first other seat.
-     */
-    public boolean canAttackAPlayer(GameData gameData, Permanent creature, UUID creatureControllerId) {
-        return gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(creatureControllerId) && gameData.playerIds.contains(playerId))
-                .anyMatch(playerId -> canAttackDefender(gameData, creature, playerId));
-    }
-
-    /**
-     * Counts the "attacks each combat if able" requirements the given creature carries (CR 508.1d):
-     * its {@link MustAttackEffect}s ({@link #mustAttackRequirements}) whose named attack target, if any, it can
-     * attack, a granted "attacks a player each combat", the transient ones on it, and the other board-wide
-     * and floating requirements matching it.
+     * Counts the attack requirements the given creature carries (CR 508.1d, {@link #attackRequirements}).
      * The count — not a boolean — is what lets a declaration be checked for satisfying as many
      * requirements as possible.
      */
     public int getMustAttackRequirementCount(GameData gameData, Permanent creature) {
-        int[] count = {0};
-        UUID creatureControllerId = gameData.findControllerOf(creature);
+        return attackRequirements(gameData, creature).size();
+    }
 
+    /**
+     * The attack requirements the given creature carries (CR 508.1d), one entry each: the legal attack targets of
+     * which attacking any one obeys it, or an empty set when attacking anything does. A requirement that names
+     * targets the creature can attack none of is left out. These are its {@link MustAttackEffect}s
+     * ({@link #boundMustAttackRequirements}), a granted "attacks a player each combat", the transient ones on it, and
+     * the other board-wide and floating requirements matching it. "... and attacks a player other than you if able"
+     * (goad, CR 701.15b; Kardur, Doomscourge) is a second requirement beside "attacks if able", weighed with the
+     * others. A creature goaded more than once by one player has that player's requirements once (CR 701.15d); goads
+     * by different players each count (CR 701.15c).
+     */
+    private List<Set<UUID>> attackRequirements(GameData gameData, Permanent creature) {
+        List<Set<UUID>> requirements = new ArrayList<>();
         List<CardEffect> grantedEffects = gameQueryService.computeStaticBonus(gameData, creature).grantedEffects();
-        for (MustAttackEffect requirement : mustAttackRequirements(gameData, creature, grantedEffects)) {
-            if (requirement.requiredAttackTargetId() == null
-                    || canAttackRequiredTarget(gameData, creature, requirement.requiredAttackTargetId())) {
-                count[0]++;
+        for (BoundMustAttack bound : boundMustAttackRequirements(gameData, creature, grantedEffects)) {
+            UUID requiredTargetId = bound.requirement().requiredAttackTargetId();
+            addAttackRequirement(gameData, creature, requirements,
+                    requiredTargetId == null ? Set.of() : Set.of(requiredTargetId));
+            if (bound.requirement().playerOtherThanYouIfAble() && bound.youId() != null) {
+                addAttackAPlayerRequirement(gameData, creature, requirements, bound.youId());
             }
         }
-        if (grantedEffects.stream().anyMatch(MustAttackPlayerEffect.class::isInstance)
-                && canAttackAPlayer(gameData, creature, creatureControllerId)) {
-            count[0]++;
+        if (grantedEffects.stream().anyMatch(MustAttackPlayerEffect.class::isInstance)) {
+            addAttackAPlayerRequirement(gameData, creature, requirements, null);
         }
 
+        // "Attacks [that player] this turn if able" (Alluring Siren, Dulcet Sirens): obeyed only by attacking that
+        // player, so two of them naming different players are weighed against each other.
         for (FloatingContinuousEffect requirement
                 : gameData.floatingEffectsOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)) {
             UUID defenderId = ((MustAttackIfAbleEffect) requirement.effect()).defenderId();
-            if (defenderId == null || canAttackRequiredTarget(gameData, creature, defenderId)) {
-                count[0]++;
-            }
+            addAttackRequirement(gameData, creature, requirements,
+                    defenderId == null ? Set.of() : Set.of(defenderId));
         }
 
         // Board-wide requirements with their own reach ("attack its controller", "attack the opponent with the most
         // life", goad). The source ids let the matcher be source-relative.
+        Set<UUID> goadingPlayerIds = new HashSet<>();
         gameData.forEachPermanent((playerId, permanent) -> {
             FilterContext matcherContext = FilterContext.of(gameData)
                     .withSourceCardId(permanent.getOriginalCard().getId())
                     .withSourceControllerId(playerId)
                     .withSourcePermanentId(permanent.getId());
-            count[0] += (int) staticEffects(gameData, permanent).stream()
-                    .filter(CombatAttackRequirementEffect.class::isInstance)
-                    .map(CombatAttackRequirementEffect.class::cast)
-                    .filter(e -> isCombatAttackRequirementApplicable(
-                            gameData, creature, permanent, e, matcherContext))
-                    .count();
+            for (CardEffect effect : staticEffects(gameData, permanent)) {
+                if (effect instanceof CombatAttackRequirementEffect requirement
+                        && isCombatAttackRequirementApplicable(
+                        gameData, creature, permanent, requirement, matcherContext)) {
+                    addCombatAttackRequirement(gameData, creature, requirements, requirement, permanent, playerId,
+                            goadingPlayerIds);
+                }
+            }
         });
-
-        Set<UUID> goadingPlayerIds = new HashSet<>();
         for (FloatingContinuousEffect floatingEffect : floatingAttackRequirements(gameData)) {
             if (floatingEffect.effect() instanceof CombatAttackRequirementEffect requirement
                     && floatingRequirementMatches(gameData, creature, floatingEffect, requirement)) {
                 Permanent sourcePermanent = floatingEffect.sourcePermanentId() == null
                         ? null : gameQueryService.findPermanentById(gameData, floatingEffect.sourcePermanentId());
-                Set<UUID> requiredTargetIds = requirement.requiredAttackTargetIds(gameData, sourcePermanent);
-                if (!requiredTargetIds.isEmpty() && !canAttackAnyRequiredTarget(gameData, creature, requiredTargetIds)) {
-                    continue;
-                }
-                // CR 701.15d: a player goading a creature again creates no additional requirement.
-                if (floatingEffect.effect() instanceof GoadStatusEffect goad && goad.makesGoaded()
-                        && !goadingPlayerIds.add(goadingPlayerId(floatingEffect))) {
-                    continue;
-                }
-                count[0]++;
+                // The effect's controller goaded the creature (CR 701.15b), also when its duration is measured from
+                // another player ("for as long as they control it", Vislor Turlough).
+                addCombatAttackRequirement(gameData, creature, requirements, requirement, sourcePermanent,
+                        floatingEffect.controllerId(), goadingPlayerIds);
             }
         }
+        return requirements;
+    }
 
-        return count[0];
+    /**
+     * Adds what {@code requirement}, imposed by {@code imposingPlayerId}, requires of {@code creature}, unless it is a
+     * goad by a player already in {@code goadingPlayerIds}, which has no effect (CR 701.15d).
+     */
+    private void addCombatAttackRequirement(GameData gameData, Permanent creature, List<Set<UUID>> requirements,
+                                            CombatAttackRequirementEffect requirement, Permanent sourcePermanent,
+                                            UUID imposingPlayerId, Set<UUID> goadingPlayerIds) {
+        if (requirement instanceof GoadStatusEffect goad && goad.makesGoaded()
+                && !goadingPlayerIds.add(imposingPlayerId)) {
+            return;
+        }
+        addAttackRequirement(gameData, creature, requirements,
+                requirement.requiredAttackTargetIds(gameData, sourcePermanent));
+        if (requirement.requiresAttackAtOtherPlayerIfAble()) {
+            addAttackAPlayerRequirement(gameData, creature, requirements, imposingPlayerId);
+        }
+    }
+
+    /** Adds "attacks one of {@code targetIds} if able" (anything when empty) unless it can attack none of them. */
+    private void addAttackRequirement(GameData gameData, Permanent creature, List<Set<UUID>> requirements,
+                                      Set<UUID> targetIds) {
+        if (targetIds.isEmpty()) {
+            requirements.add(Set.of());
+            return;
+        }
+        Set<UUID> legalTargetIds = legalRequiredTargets(gameData, creature, targetIds);
+        if (!legalTargetIds.isEmpty()) {
+            requirements.add(legalTargetIds);
+        }
+    }
+
+    /** Adds "attacks a player [other than {@code exceptPlayerId}] if able" unless it can attack no such player. */
+    private void addAttackAPlayerRequirement(GameData gameData, Permanent creature, List<Set<UUID>> requirements,
+                                             UUID exceptPlayerId) {
+        Set<UUID> playerIds = new HashSet<>(gameData.playerIds);
+        if (exceptPlayerId != null) {
+            playerIds.remove(exceptPlayerId);
+        }
+        Set<UUID> legalTargetIds = legalRequiredTargets(gameData, creature, playerIds);
+        if (!legalTargetIds.isEmpty()) {
+            requirements.add(legalTargetIds);
+        }
+    }
+
+    /**
+     * A {@link MustAttackEffect} that binds a creature, with the player its "you" names: the controller of the static
+     * ability or of the floating rule that imposes it, {@code null} for the creature's own or an Aura's requirement.
+     */
+    private record BoundMustAttack(MustAttackEffect requirement, UUID youId) {
     }
 
     /**
@@ -788,29 +833,11 @@ public class AttackLegalityService {
      * set, judged from the floating effect's controller, names it. Whether a named attack target can be attacked is
      * left to the caller.
      */
-    private List<MustAttackEffect> mustAttackRequirements(GameData gameData, Permanent creature,
-                                                          List<CardEffect> grantedEffects) {
-        return boundMustAttackRequirements(gameData, creature, grantedEffects).stream()
-                .map(BoundMustAttack::requirement)
-                .toList();
-    }
-
-    /**
-     * A {@link MustAttackEffect} that binds a creature, with the player its "you" names: the controller of the static
-     * ability or of the floating rule that imposes it, {@code null} for the creature's own or an Aura's requirement.
-     */
-    private record BoundMustAttack(MustAttackEffect requirement, UUID youId) {
-    }
-
-    /** {@link #mustAttackRequirements}, each with the player who imposes it. */
     private List<BoundMustAttack> boundMustAttackRequirements(GameData gameData, Permanent creature,
                                                                List<CardEffect> grantedEffects) {
         List<BoundMustAttack> requirements = new ArrayList<>();
         UUID selfControllerId = gameQueryService.findPermanentController(gameData, creature.getId());
-        List<CardEffect> printedEffects = creature.isFaceDown()
-                || gameQueryService.hasLostPrintedAbilities(gameData, creature)
-                ? List.of() : staticEffects(gameData, creature);
-        for (CardEffect effect : printedEffects) {
+        for (CardEffect effect : ownStaticAbilities(gameData, creature)) {
             if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
                 requirements.add(new BoundMustAttack(mustAttack, null));
             } else if (effect instanceof ConditionalEffect conditional
@@ -893,13 +920,9 @@ public class AttackLegalityService {
      * given target. Requirements without a specified target are satisfied by any legal target.
      */
     public int getMustAttackRequirementCount(GameData gameData, Permanent creature, UUID targetId) {
-        int count = getMustAttackRequirementCount(gameData, creature);
-        List<Set<UUID>> requiredTargetIds = getRequiredAttackTargetIds(gameData, creature);
-        count -= requiredTargetIds.size();
-        if (targetId != null) {
-            count += (int) requiredTargetIds.stream().filter(targets -> targets.contains(targetId)).count();
-        }
-        return count;
+        return (int) attackRequirements(gameData, creature).stream()
+                .filter(targets -> targets.isEmpty() || (targetId != null && targets.contains(targetId)))
+                .count();
     }
 
     /**
@@ -924,60 +947,9 @@ public class AttackLegalityService {
      * can attack none of its targets.
      */
     public List<Set<UUID>> getRequiredAttackTargetIds(GameData gameData, Permanent creature) {
-        List<Set<UUID>> targetIds = new ArrayList<>();
-        for (MustAttackEffect requirement : mustAttackRequirements(gameData, creature,
-                gameQueryService.computeStaticBonus(gameData, creature).grantedEffects())) {
-            UUID targetId = requirement.requiredAttackTargetId();
-            if (targetId != null && canAttackRequiredTarget(gameData, creature, targetId)) {
-                targetIds.add(Set.of(targetId));
-            }
-        }
-        gameData.forEachPermanent((sourceControllerId, sourcePermanent) -> {
-            FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(sourcePermanent.getOriginalCard().getId())
-                    .withSourceControllerId(sourceControllerId)
-                    .withSourcePermanentId(sourcePermanent.getId());
-            for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
-                if (!(effect instanceof CombatAttackRequirementEffect requirement)
-                        || !isCombatAttackRequirementApplicable(
-                        gameData, creature, sourcePermanent, requirement, context)) {
-                    continue;
-                }
-                Set<UUID> legalTargets = legalRequiredTargets(gameData, creature,
-                        requirement.requiredAttackTargetIds(gameData, sourcePermanent));
-                if (!legalTargets.isEmpty()) {
-                    targetIds.add(legalTargets);
-                }
-            }
-        });
-        for (FloatingContinuousEffect floatingEffect : floatingAttackRequirements(gameData)) {
-            if (!(floatingEffect.effect() instanceof CombatAttackRequirementEffect requirement)
-                    || (floatingEffect.affectedPermanentId() != null
-                    && !creature.getId().equals(floatingEffect.affectedPermanentId()))
-                    || !predicateEvaluationService.matchesPermanentPredicate(creature,
-                    requirement.affectedPredicate(), FilterContext.of(gameData)
-                            .withSourceControllerId(floatingEffect.controllerId())
-                                .withSourcePermanentId(floatingEffect.sourcePermanentId()))) {
-                continue;
-            }
-            Permanent sourcePermanent = floatingEffect.sourcePermanentId() == null
-                    ? null : gameQueryService.findPermanentById(gameData, floatingEffect.sourcePermanentId());
-            Set<UUID> legalTargets = legalRequiredTargets(gameData, creature,
-                    requirement.requiredAttackTargetIds(gameData, sourcePermanent));
-            if (!legalTargets.isEmpty()) {
-                targetIds.add(legalTargets);
-            }
-        }
-        // "Attacks [that player] this turn if able" (Alluring Siren, Dulcet Sirens): obeyed only by attacking that
-        // player, so two of them naming different players are weighed against each other (CR 508.1d).
-        for (FloatingContinuousEffect requirement
-                : gameData.floatingEffectsOnPermanent(creature.getId(), MustAttackIfAbleEffect.class)) {
-            UUID defenderId = ((MustAttackIfAbleEffect) requirement.effect()).defenderId();
-            if (defenderId != null && canAttackRequiredTarget(gameData, creature, defenderId)) {
-                targetIds.add(Set.of(defenderId));
-            }
-        }
-        return targetIds;
+        return attackRequirements(gameData, creature).stream()
+                .filter(targets -> !targets.isEmpty())
+                .toList();
     }
 
     private boolean isCombatAttackRequirementApplicable(GameData gameData, Permanent creature,
@@ -992,12 +964,7 @@ public class AttackLegalityService {
                 creature, requirement.affectedPredicate(), context)) {
             return false;
         }
-        Set<UUID> requiredTargetIds = requirement.requiredAttackTargetIds(gameData, sourcePermanent);
-        return requiredTargetIds.isEmpty() || canAttackAnyRequiredTarget(gameData, creature, requiredTargetIds);
-    }
-
-    private boolean canAttackAnyRequiredTarget(GameData gameData, Permanent creature, Set<UUID> targetIds) {
-        return !legalRequiredTargets(gameData, creature, targetIds).isEmpty();
+        return true;
     }
 
     private Set<UUID> legalRequiredTargets(GameData gameData, Permanent creature, Set<UUID> targetIds) {
@@ -1023,128 +990,11 @@ public class AttackLegalityService {
                 predicateEvaluationService.matchesPermanentPredicate(permanent, exemption, context));
     }
 
-        private boolean canAttackRequiredTarget(GameData gameData, Permanent creature, UUID targetId) {
+    private boolean canAttackRequiredTarget(GameData gameData, Permanent creature, UUID targetId) {
         UUID creatureControllerId = gameData.findControllerOf(creature);
         return creatureControllerId != null
                 && getValidAttackTargetIds(gameData, creatureControllerId).contains(targetId)
                 && canAttackDefender(gameData, creature, targetId);
-    }
-
-    /**
-     * Returns whether a matching goaded creature selected a target that is not an alternate legal
-     * player. A planeswalker remains a legal fallback target when no alternate player can be
-     * attacked.
-     */
-    public boolean mustAttackOtherPlayerIfAble(GameData gameData, Permanent creature, UUID targetId) {
-        UUID creatureControllerId = gameData.findControllerOf(creature);
-        if (creatureControllerId == null || targetId == null) {
-            return false;
-        }
-
-        Set<UUID> validTargetIds = getValidAttackTargetIds(gameData, creatureControllerId);
-        for (UUID sourceControllerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent sourcePermanent : battlefield) {
-                FilterContext context = FilterContext.of(gameData)
-                        .withSourceCardId(sourcePermanent.getOriginalCard().getId())
-                        .withSourceControllerId(sourceControllerId);
-                for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
-                    if (!(effect instanceof CombatAttackRequirementEffect requirement)
-                            || !requirement.requiresAttackAtOtherPlayerIfAble()
-                            || !isCombatAttackRequirementApplicable(
-                            gameData, creature, sourcePermanent, requirement, context)) {
-                        continue;
-                    }
-
-                    boolean canAttackOtherPlayer = validTargetIds.stream()
-                            .filter(gameData.playerIds::contains)
-                            .filter(id -> !sourceControllerId.equals(id))
-                            .anyMatch(id -> canAttackDefender(gameData, creature, id));
-                    if (canAttackOtherPlayer
-                            && (!gameData.playerIds.contains(targetId)
-                            || targetId.equals(sourceControllerId))) {
-                        return true;
-                    }
-                }
-            }
-        }
-        for (FloatingContinuousEffect floatingEffect : floatingAttackRequirements(gameData)) {
-            if (!(floatingEffect.effect() instanceof CombatAttackRequirementEffect requirement)
-                    || !requirement.requiresAttackAtOtherPlayerIfAble()
-                    || !floatingRequirementMatches(gameData, creature, floatingEffect, requirement)) {
-                continue;
-            }
-
-            boolean canAttackOtherPlayer = validTargetIds.stream()
-                    .filter(gameData.playerIds::contains)
-                    .filter(id -> !id.equals(goadingPlayerId(floatingEffect)))
-                    .anyMatch(id -> canAttackDefender(gameData, creature, id));
-            if (canAttackOtherPlayer
-                    && (!gameData.playerIds.contains(targetId)
-                    || targetId.equals(goadingPlayerId(floatingEffect)))) {
-                return true;
-            }
-        }
-
-        final boolean[] mustAttackOtherPlayer = {false};
-        gameData.forEachPermanent((sourceControllerId, sourcePermanent) -> {
-            if (mustAttackOtherPlayer[0]) {
-                return;
-            }
-            FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(sourcePermanent.getOriginalCard().getId())
-                    .withSourceControllerId(sourceControllerId)
-                    .withSourcePermanentId(sourcePermanent.getId());
-            for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
-                if (!(effect instanceof CombatAttackRequirementEffect requirement)
-                        || !requirement.requiresAttackAtOtherPlayerIfAble()
-                        || !isCombatAttackRequirementApplicable(
-                        gameData, creature, sourcePermanent, requirement, context)) {
-                    continue;
-                }
-
-                boolean canAttackOtherPlayer = validTargetIds.stream()
-                        .filter(gameData.playerIds::contains)
-                        .filter(id -> !id.equals(sourceControllerId))
-                        .anyMatch(id -> canAttackDefender(gameData, creature, id));
-                if (canAttackOtherPlayer
-                        && (!gameData.playerIds.contains(targetId) || targetId.equals(sourceControllerId))) {
-                    mustAttackOtherPlayer[0] = true;
-                    return;
-                }
-            }
-        });
-        if (mustAttackOtherPlayer[0]) {
-            return true;
-        }
-        // "... and attack a player other than you if able" without the goaded designation (Kardur, Doomscourge).
-        for (BoundMustAttack bound : boundMustAttackRequirements(gameData, creature,
-                gameQueryService.computeStaticBonus(gameData, creature).grantedEffects())) {
-            UUID youId = bound.youId();
-            if (!bound.requirement().playerOtherThanYouIfAble() || youId == null) {
-                continue;
-            }
-            boolean canAttackOtherPlayer = validTargetIds.stream()
-                    .filter(gameData.playerIds::contains)
-                    .filter(id -> !id.equals(youId))
-                    .anyMatch(id -> canAttackDefender(gameData, creature, id));
-            if (canAttackOtherPlayer && (!gameData.playerIds.contains(targetId) || targetId.equals(youId))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The player whose attack requirement a floating effect imposes: the effect's controller (CR 701.15b: the
-     * controller of the spell or ability that goaded the creature), also when its duration is measured from another
-     * player ("for as long as they control it", Vislor Turlough).
-     */
-    private UUID goadingPlayerId(FloatingContinuousEffect floatingEffect) {
-        return floatingEffect.controllerId();
     }
 
     private List<FloatingContinuousEffect> floatingAttackRequirements(GameData gameData) {
@@ -1304,6 +1154,15 @@ public class AttackLegalityService {
         return (targetIsPlayer || restriction.includePlaneswalkers())
                 && SubjectResolutionService.namesPlayer(gameData, source, sourceControllerId, judgedPlayerId,
                 restriction.players());
+    }
+
+    /**
+     * The printed static abilities {@code permanent} still has: none while it is face down (CR 708.2a) or has lost its
+     * abilities (CR 613.1f).
+     */
+    private List<CardEffect> ownStaticAbilities(GameData gameData, Permanent permanent) {
+        return permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)
+                ? List.of() : staticEffects(gameData, permanent);
     }
 
     /** The static effects of {@code permanent}'s card as its text now reads (CR 612.1). */

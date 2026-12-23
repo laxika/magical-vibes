@@ -174,7 +174,8 @@ class AcquiredMutationTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
-        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(2);
+        // Each goad: "attacks each combat if able"; player1's also "attacks a player other than player1 if able".
+        assertThat(als.getMustAttackRequirementCount(gd, creature)).isEqualTo(3);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();

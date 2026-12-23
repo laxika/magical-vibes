@@ -957,7 +957,6 @@ A step or phase beginning finds and matches its candidates in one scope and puts
 after it closes (an ended delayed ability is removed there). The read-only board lookups that judge each permanent in
 turn open one scope each: `GameQueryService.activeStaticEffects` (both overloads, so every board scan built on it),
 `BlockLegalityService.createBlockLegalityContext`, `AttackLegalityService`'s attack-target ids,
-`CastingCostService.hasAttackPaymentForAnyCreature`/`hasAttackLifePaymentForAnyCreature`,
 `CombatCostPaymentService`'s costs other permanents impose, `TurnProgressionService.hasRunedTerror`,
 `DrawService`'s look-at-top-choose-one replacement source and `PermanentRemovalService.exileReplacementApplies`.
 A pass also memoizes each permanent's active static effects (`Pass.activeStaticEffects`, on the bonus memo's terms),

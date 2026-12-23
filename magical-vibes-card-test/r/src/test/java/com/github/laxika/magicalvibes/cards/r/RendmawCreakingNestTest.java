@@ -110,7 +110,7 @@ class RendmawCreakingNestTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, player1.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must attack a player other than you");
+                .hasMessageContaining("too few attack requirements");
         assertThat(als.canAttackDefender(gd, bird, thirdPlayer.getId())).isTrue();
     }
 

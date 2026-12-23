@@ -125,7 +125,8 @@ class VislorTurloughTest extends BaseCardTest {
         harness.assertOnBattlefield(player3, "Vislor Turlough");
         Permanent vislor = findPermanent(player3, "Vislor Turlough");
         assertThat(gqs.isGoaded(gd, vislor)).isTrue();
-        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isEqualTo(2);
     }
 
     @Test
@@ -155,8 +156,8 @@ class VislorTurloughTest extends BaseCardTest {
         gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
         gd.playerLifeTotals.put(thirdPlayerId, 20);
 
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, vislor, player1.getId())).isTrue();
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, vislor, thirdPlayerId)).isFalse();
+        assertThat(als.getMustAttackRequirementCount(gd, vislor, player1.getId())).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, vislor, thirdPlayerId)).isEqualTo(2);
     }
 
     @Test

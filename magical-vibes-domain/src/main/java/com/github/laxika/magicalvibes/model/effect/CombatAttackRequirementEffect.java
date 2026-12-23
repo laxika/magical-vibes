@@ -45,7 +45,10 @@ public interface CombatAttackRequirementEffect extends CardEffect {
         return Set.of();
     }
 
-    /** Whether a legal attack must target a player other than the effect controller, if possible. */
+    /**
+     * Whether a matching creature also attacks a player other than the effect's controller if able, a second
+     * requirement beside attacking at all (CR 701.15b).
+     */
     default boolean requiresAttackAtOtherPlayerIfAble() {
         return false;
     }

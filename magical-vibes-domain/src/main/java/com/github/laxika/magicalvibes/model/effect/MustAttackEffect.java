@@ -30,11 +30,11 @@ import java.util.UUID;
  * @param requiredAttackTargetId the player or planeswalker they must attack, or {@code null} for any legal target;
  *                               a requirement whose named target the creature can't attack is not counted
  * @param playerOtherThanYouIfAble "... and attack a player other than you if able" (Kardur, Doomscourge; Maximum
- *                               Carnage): a creature it binds that can attack a player other than "you" — the
- *                               static ability's controller, or the floating rule's — has to attack one of those
- *                               players, not "you" or a planeswalker or battle; one that can't attacks anything. The
- *                               same requirement as goad's, without the goaded designation (CR 701.15b); only a set
- *                               ({@code subject}) carries it
+ *                               Carnage): a second requirement (CR 508.1d) of each creature it binds, to attack
+ *                               a player other than "you" — the static ability's controller, or the floating
+ *                               rule's — left out for one that can attack no such player. The same requirement as
+ *                               goad's, without the goaded designation (CR 701.15b); only a set ({@code subject})
+ *                               carries it
  */
 public record MustAttackEffect(PermanentSubject subject, PermanentPredicate filter, UUID requiredAttackTargetId,
                                boolean playerOtherThanYouIfAble)

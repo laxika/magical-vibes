@@ -9,9 +9,13 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
 
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.cards.a.AcquiredMutation;
 import com.github.laxika.magicalvibes.cards.a.AngelicArbiter;
 import com.github.laxika.magicalvibes.cards.a.AnimateWall;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
@@ -79,6 +83,7 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.entere
  * {@code CombatAttackService.getAttackableCreatureIndices} or the AI's attack search.
  */
 @CardUsed({
+        AcquiredMutation.class,
         AngelicArbiter.class,
         AnimateWall.class,
         BerserkersOfBloodRidge.class,
@@ -622,16 +627,16 @@ class AttackLegalityServiceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A creature that must attack a player other than you attacks that player, not their planeswalker")
-    void playerOtherThanYouRequirementRefusesAPlaneswalker() {
+    @DisplayName("Attacking a player other than you is a second requirement, which attacking their planeswalker doesn't obey")
+    void playerOtherThanYouRequirementIsNotObeyedByAPlaneswalker() {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Maximum Carnage", null, player1.getId(),
                 new MustAttackEffect(Subjects.allCreatures()).attackingAPlayerOtherThanYouIfAble(),
                 player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
 
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, planeswalker.getId())).isTrue();
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, player2.getId())).isFalse();
+        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -642,7 +647,42 @@ class AttackLegalityServiceTest extends BaseCardTest {
                 player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, player1.getId())).isFalse();
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, bears, player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Goads by one player are one set of requirements whether static or resolved, goads by two players two")
+    void goadsCountOncePerGoadingPlayer() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        for (int i = 0; i < 2; i++) {
+            Permanent aura = harness.addToBattlefieldAndReturn(player2, new AcquiredMutation());
+            aura.setAttachedTo(bears.getId());
+        }
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                new GoadTargetCreatureUntilNextTurnEffect(), bears.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
+
+        // The only other player goaded it, so it attacks if able and that's all.
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player1.getId(),
+                new GoadTargetCreatureUntilNextTurnEffect(), bears.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
+
+        // Its own controller's goad: attacks if able, and attacks a player other than its controller.
+        assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("\"Attacks a player each combat if able\" is a requirement attacking a planeswalker doesn't obey")
+    void attacksAPlayerRequirementIsWeighedWithTheOthers() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, player2.getId(),
+                new GrantEffectEffect(new MustAttackPlayerEffect(), Subjects.target()), bears.getId(),
+                Duration.UNTIL_END_OF_TURN));
+
+        assertThat(als.getMustAttackRequirementCount(gd, bears, player2.getId())).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isZero();
     }
 
     @Test
@@ -654,7 +694,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
 
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, planeswalker.getId())).isFalse();
+        assertThat(als.getMustAttackRequirementCount(gd, bears, planeswalker.getId())).isEqualTo(1);
     }
 
     @Test

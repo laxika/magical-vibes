@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.cards.k.KeldonBerserker;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.m.MagneticWeb;
 import com.github.laxika.magicalvibes.cards.m.MetallicSliver;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.n.NornsAnnex;
 import com.github.laxika.magicalvibes.cards.o.Okk;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
@@ -633,11 +634,11 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
 
-            assertThat(service().getMustAttackAlongsideIndices(gd, player1.getId(), attackable, declared))
-                    .isEmpty();
-            assertThat(service().getMustAttackAlongsideIndices(gd, player1.getId(), attackable, declared,
+            assertThat(service().getMustAttackAlongsideTargets(gd, player1.getId(), attackable, declared, null))
+                    .containsExactly(Map.entry(index(cyclops), gideon.getId()));
+            assertThat(service().getMustAttackAlongsideTargets(gd, player1.getId(), attackable, declared,
                     Map.of(index(atGideon), gideon.getId())))
-                    .containsExactly(index(cyclops));
+                    .containsExactly(Map.entry(index(cyclops), player2.getId()));
         }
 
         @Test
@@ -689,6 +690,26 @@ class CombatAttackServiceTest extends BaseCardTest {
                     .hasSize(2);
             assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
                     .containsExactly(index(bear), index(berserkers));
+        }
+
+        @Test
+        @CardUsed({NornsAnnex.class, BerserkersOfBloodRidge.class, EkunduCyclops.class, InvasionOfZendikar.class})
+        @DisplayName("CR 508.1d: attack requirements still count for a battle a Phyrexian attack tax doesn't cover")
+        void aPhyrexianAttackTaxLeavesRequirementsAnUntaxedBattleObeys() {
+            harness.addToBattlefield(player2, new NornsAnnex());
+            Permanent berserkers = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            Permanent cyclops = addCreatureReady(player1, new EkunduCyclops());
+            Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfZendikar());
+            battle.setProtectorPlayerId(player2.getId());
+            battle.setCounterCount(CounterType.DEFENSE, 3);
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getRequiredAttackTargets(gd, player1.getId(), attackable))
+                    .containsExactly(Map.entry(index(berserkers), battle.getId()));
+            assertThat(service().getMustAttackAlongsideTargets(
+                    gd, player1.getId(), attackable, List.of(index(berserkers)), null))
+                    .containsExactly(Map.entry(index(cyclops), battle.getId()));
         }
 
         @Test

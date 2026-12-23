@@ -1792,18 +1792,28 @@ public abstract class AiDecisionEngine {
         if (request.attackTargets() != null) {
             request.attackTargets().forEach((index, targetId) -> attackTargets.put(index, UUID.fromString(targetId)));
         }
-        List<Integer> requiredIndices = combatAttackService.getMustAttackAlongsideIndices(
+        Map<Integer, UUID> required = combatAttackService.getMustAttackAlongsideTargets(
                 gameData, attackingPlayerId, attackableIndices, request.attackerIndices(), attackTargets);
-        if (requiredIndices.isEmpty()) {
+        if (required.isEmpty()) {
             return request;
         }
 
         LinkedHashSet<Integer> mergedIndices = new LinkedHashSet<>(request.attackerIndices());
-        mergedIndices.addAll(requiredIndices);
+        mergedIndices.addAll(required.keySet());
+        // An added creature attacks what the engine found it can attack without a cost; the defending player is the
+        // default and needs no entry.
+        UUID defaultTarget = AiUtils.getOpponentId(gameData, attackingPlayerId);
+        Map<Integer, String> targets = request.attackTargets() == null
+                ? new LinkedHashMap<>() : new LinkedHashMap<>(request.attackTargets());
+        required.forEach((index, targetId) -> {
+            if (!targetId.equals(defaultTarget)) {
+                targets.put(index, targetId.toString());
+            }
+        });
         return removeAttackersThatCannotAttackDefaultTarget(gameData,
                 new DeclareAttackersRequest(new ArrayList<>(mergedIndices),
-                        request.attackTargets(), request.bands()),
-                new HashSet<>(requiredIndices));
+                        targets.isEmpty() ? null : targets, request.bands()),
+                required.keySet());
     }
 
     /**

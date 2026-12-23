@@ -30,7 +30,8 @@ class TheWarGamesTest extends BaseCardTest {
         assertThat(opposingWarriors).hasSize(3);
         assertThat(ownWarriors).allMatch(Permanent::isTapped);
         assertThat(opposingWarriors).allMatch(Permanent::isTapped);
-        assertThat(ownWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(ownWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 2);
         assertThat(opposingWarriors).allMatch(warrior -> als.getMustAttackRequirementCount(gd, warrior) == 1);
     }
 

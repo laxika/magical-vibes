@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 2. "Attack a player other than you if able" is a hard refusal instead of one requirement among others
-
-**Found:** 2026-12-14, refactors entry 55 run 2a (Kardur, Doomscourge; Maximum Carnage).
-
-CR 508.1d makes the declaration legal when it obeys as many requirements as can be obeyed without breaking a restriction.
-Goad (CR 701.15b) and `MustAttackEffect.attackingAPlayerOtherThanYouIfAble()` instead reach
-`AttackLegalityService.mustAttackOtherPlayerIfAble`, which `CombatAttackService` treats as a restriction: it refuses an
-attack on anything but another player whenever one can be attacked. That breaks with two players too. Say you control
-Maximum Carnage after chapter I, and your opponent has used Gideon Jura's +2 targeting you. Each of your creatures has two
-requirements it can't both obey: attack a player other than you (your opponent), or attack Gideon. Attacking either obeys two
-of the three requirements, so both are legal, but the engine refuses the attack on Gideon. The fix counts the "other player"
-part as one requirement in the attack-requirement maximization instead of a refusal. Test: the Maximum Carnage + Gideon Jura
-case accepts both declarations.
-
----
-
 ## 3. A trigger that fires while an ability resolves is put on the stack and targeted before that ability finishes
 
 **Found:** 2026-12-15, fixing `KaervekThePunisherTest` after refactors entry 70. Seen in the game log, not yet pinned by
@@ -933,36 +917,6 @@ The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering())
 in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
 
 The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
-
----
-
-## 70. A creature goaded by two static goad effects of the same player gets two attack requirements instead of one
-
-**Found:** 2026-12-22, card review of PIP 53 (Acquired Mutation).
-
-CR 701.15d says that once a player has goaded a creature, the same player goading it again has no effect and doesn't
-create additional combat requirements. Under CR 701.15b the goading player of a static "is goaded" effect is the
-controller of the permanent that causes it, so two Acquired Mutations (or any mix of the Impetus Auras, Bloodthirsty
-Blade and similar cards) controlled by one player and attached to the same creature must impose the goad requirement
-once.
-
-AttackLegalityService.getMustAttackRequirementCount(GameData, Permanent) removes repeated goads by the same player only
-in its loop over floating effects, through the goadingPlayerIds set. The earlier loop over the static effects of all
-permanents counts every applicable CombatAttackRequirementEffect, including each GoadEquippedCreatureEffect, without
-looking at who controls the source, and it doesn't record that player in goadingPlayerIds. Two static goads by one
-player therefore count as two, and so do a static goad and a floating goad by the same player.
-
-The count matters with two players because CombatAttackService.validateMaximumAttackRequirements compares totals under
-CR 508.1d. With Silent Arbiter on the battlefield, a creature with two of the opponent's Acquired Mutations and another
-creature with one of them each have a single goad requirement, so either may be the lone attacker. The engine rejects
-attacking with the second creature because it thinks attacking with the first obeys more requirements.
-
-The likely fix is to create goadingPlayerIds before the static loop and, for a static effect that is a GoadStatusEffect
-with makesGoaded(), count it only when adding the source permanent's controller to the set succeeds. The floating loop
-then shares the same set. Goads by different players must still count separately (CR 701.15c).
-
-Failing test: AcquiredMutationTest, "A second Aura of the same player adds no attack requirement, so another goaded
-creature may be the lone attacker". It was added from reading the code and has not been run.
 
 ---
 
@@ -7604,35 +7558,6 @@ token can't come back". It has not been run yet.
 
 ---
 
-## 598. A creature that lost its abilities can still use its own "can attack as though it didn't have defender" ability
-
-**Found:** 2026-12-23, card review of SNC 35 (Backstreet Bruiser).
-
-Backstreet Bruiser (SNC 35) says "As long as there are two or more counters among creatures you control, this creature
-can attack as though it didn't have defender." Deep Freeze (DOM 50) says the enchanted creature has defender and loses
-all other abilities. Abilities are added and removed in layer 6 (CR 613.1f), so an enchanted Bruiser has defender and no
-longer has its attack permission. A creature with defender can't attack (CR 702.3b), however many counters its
-controller's creatures have.
-
-The engine still lets it attack. AttackLegalityService.canAttack correctly sees defender, then calls
-canAttackDespiteDefender, which calls hasUnconditionalNoDefenderPermission. That method loops over the creature's
-printed static effects (creature.getCard().getStaticEffects()) and accepts a NoDefenderAttackPermissionEffect, bare or
-inside a ConditionalEffect, without checking whether the creature lost its abilities. The loop over other permanents'
-global grants later in the same method does check this with GameQueryService.hasLostPrintedAbilities, and
-canAttackAsThoughHaste in the same class checks hasLostAllAbilities. The targeted overload of canAttackDespiteDefender
-reads the printed static effects without the check as well.
-
-The cause is shared by other creatures that carry their own CanAttackAsThoughNoDefenderEffect as a static ability.
-
-The likely fix is to skip the creature's own printed static effects in hasUnconditionalNoDefenderPermission, and in the
-targeted canAttackDespiteDefender overload, when GameQueryService.hasLostPrintedAbilities is true for it. Permissions
-given by Auras, other permanents and resolved abilities are read separately and should stay as they are.
-
-The failing test is in BackstreetBruiserTest: "Cannot attack when it has defender from Deep Freeze but lost its own
-attack permission". It was not run during the review.
-
----
-
 ## 604. Backdraft adds up the damage of both spells when the same sorcery card was cast twice in one turn
 
 **Found:** 2026-12-23, card review of LEG 132 (Backdraft).
@@ -7807,34 +7732,6 @@ land is a creature before the mana is added.
 
 The failing test is BadgermoleCubTest, "Tapping an opponent's land creature for mana through Piracy adds an additional
 green mana". It has not been run yet; the defect was found by reading the code.
-
----
-
-## 617. An attack tax on the defending player waives "this creature also attacks if able" requirements even when the creature could attack a battle without paying
-
-**Found:** 2026-12-23, card review of DOM 4 (Baird, Steward of Argive).
-
-Ekundu Cyclops (MIR 171) reads "If a creature you control attacks, this creature also attacks if able." CR 508.1d says a
-player is not required to pay a cost to obey an attack requirement, but the requirement still counts when the creature
-can attack something at no cost. Baird, Steward of Argive (DOM 4) taxes only attacks on their controller and
-planeswalkers that player controls. If the attacking player also controls a Siege protected by Baird's controller,
-Ekundu Cyclops can attack that battle for free. When another creature attacks, the Cyclops must therefore attack too.
-
-CombatAttackService.validateAttackTogetherRequirements returns at once when
-CastingCostService.hasAttackPaymentForAnyCreature is true or any Phyrexian attack payment exists, without looking at the
-individual attack targets. CombatAttackService.getMustAttackAlongsideIndices has the same early return, so the reported
-requirements are wrong in the same way. The attacking player can pay {1} to attack with one creature and leave the
-Cyclops at home. Plain "attacks each combat if able" requirements don't have this problem under Baird, because
-searchAttackRequirements checks the payment for each attack target. Viashino Bey, War's Toll and Magnetic Web use the
-same effect and are affected too, as are the other attack taxes that don't cover battles.
-
-A likely fix is to remove the global early return from both methods and require a creature to join only when it has at
-least one legal attack target with no generic, life or Phyrexian payment, as canAttackForFree and
-searchAttackRequirements already judge generic and life payments. CombatAttackService.canAttackAlongside should then try
-those free targets for the added creature, because it currently assumes the creature attacks the defending player.
-
-The failing test is BairdStewardOfArgiveTest, "Ekundu Cyclops must join an attack when it can attack a battle without
-paying for Baird". It has not been run; the failure is expected from reading the code.
 
 ---
 

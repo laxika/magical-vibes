@@ -147,7 +147,8 @@ class LaurineTheDiversionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Laurine, the Diversion");
-        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, target)).isEqualTo(2);
     }
 
     private Permanent addReadyLaurine() {

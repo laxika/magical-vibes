@@ -23,7 +23,8 @@ class MaeveInsidiousSingerTest extends BaseCardTest {
         addMaeveAndBears();
         activateMaeve(bears());
 
-        assertThat(als.getMustAttackRequirementCount(gd, bears())).isEqualTo(1);
+        // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
+        assertThat(als.getMustAttackRequirementCount(gd, bears())).isEqualTo(2);
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");

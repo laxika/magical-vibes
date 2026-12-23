@@ -3224,45 +3224,6 @@ public class CastingCostService {
         return totalTax;
     }
 
-    /** Whether attacking with any creature costs {@code attackingPlayerId} something; judged in one query scope. */
-    public boolean hasAttackPaymentForAnyCreature(GameData gameData, UUID attackingPlayerId) {
-        return gameQueryService.withQueryScope(gameData,
-                () -> attackPaymentForAnyCreature(gameData, attackingPlayerId));
-    }
-
-    private boolean attackPaymentForAnyCreature(GameData gameData, UUID attackingPlayerId) {
-        if (getAttackPaymentPerCreature(gameData, attackingPlayerId) > 0) {
-            return true;
-        }
-        if (hasAttackLifePaymentForAnyCreature(gameData, attackingPlayerId)) {
-            return true;
-        }
-        List<Permanent> attackingBattlefield = gameData.playerBattlefields.get(attackingPlayerId);
-        if (attackingBattlefield == null) {
-            return false;
-        }
-        for (UUID defenderId : opponentsOf(gameData, attackingPlayerId)) {
-            for (Permanent attacker : attackingBattlefield) {
-                if (gameQueryService.isCreature(gameData, attacker)
-                        && getAttackPaymentPerCreature(gameData, attackingPlayerId, defenderId, attacker) > 0) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Whether attacking with any creature costs {@code attackingPlayerId} life; judged in one query scope. */
-    public boolean hasAttackLifePaymentForAnyCreature(GameData gameData, UUID attackingPlayerId) {
-        List<Permanent> attackingBattlefield = gameData.playerBattlefields.get(attackingPlayerId);
-        if (attackingBattlefield == null) return false;
-        return gameQueryService.withQueryScope(gameData, () -> opponentsOf(gameData, attackingPlayerId).stream()
-                .anyMatch(defenderId -> attackingBattlefield.stream()
-                        .filter(attacker -> gameQueryService.isCreature(gameData, attacker))
-                        .anyMatch(attacker -> getAttackLifePaymentPerCreature(
-                                gameData, attackingPlayerId, defenderId, attacker) > 0)));
-    }
-
     /**
      * The Phyrexian symbols one creature pays to attack the opponent who demands the most of them (Norn's Annex):
      * empty when no opponent of {@code attackingPlayerId} taxes attacks this way, an upper bound otherwise.

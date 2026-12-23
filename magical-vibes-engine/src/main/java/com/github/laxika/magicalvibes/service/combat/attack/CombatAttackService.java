@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesWithCounterAttackTogetherEffect;
-import com.github.laxika.magicalvibes.model.effect.MustAttackPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsMustAttackControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -343,9 +342,6 @@ public class CombatAttackService {
 
     private Map<Integer, UUID> getRequiredAttackTargetsUnscoped(GameData gameData, UUID playerId,
                                                                 List<Integer> attackableIndices) {
-        if (castingCostService.hasAttackLifePaymentForAnyCreature(gameData, playerId)) {
-            return Map.of();
-        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         RequirementDeclaration best = searchAttackRequirements(
                 gameData, playerId, attackableIndices, Integer.MAX_VALUE);
@@ -382,9 +378,9 @@ public class CombatAttackService {
      * <p>CR 508.1d obeys these requirements only as far as no restriction is disobeyed, so a creature is added only
      * when it can join the attackers gathered so far without breaking a restriction the legality check enforces —
      * how many creatures may attack (Silent Arbiter), who can only attack alone, and who needs other attackers
-     * beside it — and without an attack cost of its own, mana or otherwise. Creatures are gathered until none more
-     * can join, so one added creature can satisfy another's restriction. Every declared attacker is taken to attack
-     * the defending player; {@link #getMustAttackAlongsideIndices(GameData, UUID, List, List, Map)} takes the
+     * beside it — and has something to attack without its player paying a cost, mana or otherwise. Creatures are
+     * gathered until none more can join, so one added creature can satisfy another's restriction. Every declared
+     * attacker is taken to attack the defending player; {@link #getMustAttackAlongsideTargets} takes the
      * declaration's own attack targets.
      */
     public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
@@ -393,31 +389,33 @@ public class CombatAttackService {
         return getMustAttackAlongsideIndices(gameData, playerId, attackableIndices, declaredAttackerIndices, null);
     }
 
-    /**
-     * The conditional attack requirements that apply to a candidate declaration whose attackers attack
-     * {@code attackTargets} (the defending player when an attacker has no entry, or when the map is {@code null}).
-     * A limit on how many creatures may attack one player (Crawlspace) counts only the attackers attacking that
-     * player, exactly as the legality check does; a creature the requirements add is taken to attack the defending
-     * player.
-     */
+    /** The creatures of {@link #getMustAttackAlongsideTargets}. */
     public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
                                                         List<Integer> attackableIndices,
                                                         List<Integer> declaredAttackerIndices,
                                                         Map<Integer, UUID> attackTargets) {
-        if (declaredAttackerIndices.isEmpty()) {
-            return List.of();
-        }
-        if (castingCostService.hasAttackPaymentForAnyCreature(gameData, playerId)
-                || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId).isEmpty()) {
-            return List.of();
-        }
+        return new ArrayList<>(getMustAttackAlongsideTargets(gameData, playerId, attackableIndices,
+                declaredAttackerIndices, attackTargets).keySet());
+    }
 
+    /**
+     * The conditional attack requirements that apply to a candidate declaration whose attackers attack
+     * {@code attackTargets} (the defending player when an attacker has no entry, or when the map is {@code null}):
+     * each creature they add, keyed by battlefield index, with what it can attack beside the others without a cost, the
+     * defending player when possible. A limit on how many creatures may attack one player (Crawlspace) counts only the
+     * attackers attacking that player, exactly as the legality check does.
+     */
+    public Map<Integer, UUID> getMustAttackAlongsideTargets(GameData gameData, UUID playerId,
+                                                            List<Integer> attackableIndices,
+                                                            List<Integer> declaredAttackerIndices,
+                                                            Map<Integer, UUID> attackTargets) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return List.of();
+        if (declaredAttackerIndices.isEmpty() || battlefield == null) {
+            return Map.of();
         }
 
-        Set<Integer> mustAttack = new LinkedHashSet<>();
+        Map<Integer, UUID> mustAttack = new LinkedHashMap<>();
+        Map<Integer, UUID> targets = attackTargets == null ? new HashMap<>() : new HashMap<>(attackTargets);
         Set<Integer> attackingIndices = new LinkedHashSet<>(declaredAttackerIndices);
         List<GameQueryService.ActiveStaticEffect<CreaturesWithCounterAttackTogetherEffect>> requirements =
                 gameQueryService.activeStaticEffects(gameData, CreaturesWithCounterAttackTogetherEffect.class);
@@ -429,21 +427,22 @@ public class CombatAttackService {
                     continue;
                 }
                 for (int idx : attackableIndices) {
-                    if (idx < 0 || idx >= battlefield.size() || attackingIndices.contains(idx)) {
+                    if (idx < 0 || idx >= battlefield.size() || attackingIndices.contains(idx)
+                            || !attackTogetherRequires(gameData, battlefield.get(idx), requirement)) {
                         continue;
                     }
-                    if (attackTogetherRequires(gameData, battlefield.get(idx), requirement)
-                            && !requiresNonManaAttackCost(gameData, playerId, battlefield.get(idx))
-                            && canAttackAlongside(gameData, playerId, battlefield, attackingIndices, attackTargets,
-                            idx)) {
-                        mustAttack.add(idx);
+                    UUID targetId = freeTargetAlongside(gameData, playerId, battlefield, attackingIndices, targets,
+                            idx);
+                    if (targetId != null) {
+                        mustAttack.put(idx, targetId);
+                        targets.put(idx, targetId);
                         attackingIndices.add(idx);
                         added = true;
                     }
                 }
             }
         } while (added);
-        return new ArrayList<>(mustAttack);
+        return mustAttack;
     }
 
     /**
@@ -659,20 +658,10 @@ public class CombatAttackService {
             if (pending.choosingForOpponent() && !targetId.equals(defenderId)) {
                 throw new IllegalStateException("Only the active player can choose what an attacker attacks");
             }
-            // A requirement to attack a specific player (Alluring Siren) is weighed with the others by the
-            // requirement count (CR 508.1d, validateMaximumAttackRequirements).
+            // A requirement to attack a player, a specific one (Alluring Siren) or one other than the player who
+            // goaded the creature, is weighed with the others by the requirement count (CR 508.1d,
+            // validateMaximumAttackRequirements).
             Permanent attacker = battlefield.get(idx);
-            if (gameQueryService.computeStaticBonus(gameData, attacker).grantedEffects().stream()
-                    .anyMatch(MustAttackPlayerEffect.class::isInstance)
-                    && attackLegalityService.canAttackAPlayer(gameData, attacker, playerId)
-                    && !gameData.playerIds.contains(targetId)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
-                        " must attack a player"));
-            }
-            if (attackLegalityService.mustAttackOtherPlayerIfAble(gameData, attacker, targetId)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
-                        " must attack a player other than you if able"));
-            }
             // Defender-scoped restriction (e.g. Form of the Dragon — "Creatures without flying can't attack you"):
             // the attacked player controls a permanent that forbids attackers not matching its exemption predicate.
             if (!attackLegalityService.canAttackDefender(gameData, attacker, targetId)) {
@@ -1364,9 +1353,6 @@ public class CombatAttackService {
     private RequirementDeclaration searchAttackRequirements(GameData gameData, UUID playerId,
                                                             List<Integer> attackableIndices, int enough) {
         RequirementDeclaration none = new RequirementDeclaration(Map.of(), 0);
-        if (!castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId).isEmpty()) {
-            return none;
-        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
             return none;
@@ -1375,15 +1361,9 @@ public class CombatAttackService {
         List<AttackOptions> options = new ArrayList<>();
         for (int idx : attackableIndices) {
             Permanent creature = battlefield.get(idx);
-            if (requiresNonManaAttackCost(gameData, playerId, creature)) {
-                continue;
-            }
             List<Map.Entry<UUID, Integer>> targets = new ArrayList<>();
             for (UUID targetId : validTargetIds) {
-                if (attackLegalityService.canAttackDefender(gameData, creature, targetId)
-                        && castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, creature) == 0
-                        && castingCostService.getAttackLifePaymentPerCreature(
-                        gameData, playerId, targetId, creature) == 0) {
+                if (canAttackForFree(gameData, playerId, creature, targetId)) {
                     targets.add(Map.entry(targetId, attackLegalityService.getMustAttackRequirementCount(
                             gameData, creature, targetId)));
                 }
@@ -1418,6 +1398,19 @@ public class CombatAttackService {
         return CombatHelper.hasCommandZoneAttackCountRestriction(gameData, playerId)
                 || options.stream().anyMatch(creature -> creature.maximum() > 0
                 && hasCantAttackOrBlockAlone(gameData, battlefield.get(creature.index())));
+    }
+
+    /**
+     * Whether {@code creature} can attack {@code targetId} without its player paying a cost, mana, life or otherwise.
+     * An attack requirement counts only as far as such an attack obeys it (CR 508.1d: the player is never required to
+     * pay).
+     */
+    private boolean canAttackForFree(GameData gameData, UUID playerId, Permanent creature, UUID targetId) {
+        return attackLegalityService.canAttackDefender(gameData, creature, targetId)
+                && !requiresNonManaAttackCost(gameData, playerId, creature)
+                && castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, creature) == 0
+                && castingCostService.getAttackLifePaymentPerCreature(gameData, playerId, targetId, creature) == 0
+                && castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId, targetId).isEmpty();
     }
 
     /**
@@ -1762,20 +1755,31 @@ public class CombatAttackService {
     }
 
     /**
-     * Whether a creature that "attacks if able" when the declared attackers make it able can join them: declaring it
-     * beside {@code declaredAttackerIndices} disobeys no restriction (CR 508.1d obeys requirements only as far as the
-     * restrictions allow).
+     * What a creature that "attacks if able" when the declared attackers make it able can attack to join them, or
+     * {@code null} when it can't: something it can attack without its player paying a cost, declaring it beside
+     * {@code declaredAttackerIndices} disobeying no restriction (CR 508.1d obeys requirements only as far as the
+     * restrictions and costs allow). The defending player comes first.
      */
-    private boolean canAttackAlongside(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                       Set<Integer> declaredAttackerIndices, Map<Integer, UUID> attackTargets,
-                                       int index) {
+    private UUID freeTargetAlongside(GameData gameData, UUID playerId, List<Permanent> battlefield,
+                                     Set<Integer> declaredAttackerIndices, Map<Integer, UUID> attackTargets,
+                                     int index) {
         List<Integer> attackers = new ArrayList<>(declaredAttackerIndices);
         attackers.add(index);
         UUID defaultTargetId = gameQueryService.getOpponentId(gameData, playerId);
         Map<Integer, UUID> targets = new HashMap<>();
-        attackers.forEach(attacker -> targets.put(attacker, attackTargets == null || attacker == index
+        declaredAttackerIndices.forEach(attacker -> targets.put(attacker, attackTargets == null
                 ? defaultTargetId : attackTargets.getOrDefault(attacker, defaultTargetId)));
-        return restrictionsAllow(gameData, playerId, battlefield, attackers, targets);
+        List<UUID> candidates = new ArrayList<>(attackLegalityService.getValidAttackTargetIds(gameData, playerId));
+        candidates.sort(Comparator.comparing((UUID id) -> !id.equals(defaultTargetId))
+                .thenComparing(UUID::toString));
+        for (UUID targetId : candidates) {
+            targets.put(index, targetId);
+            if (canAttackForFree(gameData, playerId, battlefield.get(index), targetId)
+                    && restrictionsAllow(gameData, playerId, battlefield, attackers, targets)) {
+                return targetId;
+            }
+        }
+        return null;
     }
 
     /**
@@ -1798,8 +1802,7 @@ public class CombatAttackService {
      */
     private Set<UUID> enforcedOpponentRequirementTargets(GameData gameData, UUID playerId,
                                                          List<Integer> attackableIndices) {
-        if (attackableIndices.isEmpty()
-                || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId).isEmpty()) {
+        if (attackableIndices.isEmpty()) {
             return null;
         }
         Set<UUID> namedTargetIds = new HashSet<>();
@@ -1819,32 +1822,23 @@ public class CombatAttackService {
                 }
             }
         }
-        if (!namedTargetIds.isEmpty() && canAttackForFree(gameData, playerId, attackableIndices, namedTargetIds)) {
+        if (!namedTargetIds.isEmpty() && canAnyAttackForFree(gameData, playerId, attackableIndices, namedTargetIds)) {
             return namedTargetIds;
         }
         if (anyDefender) {
             Set<UUID> anyTargetIds = attackLegalityService.getValidAttackTargetIds(gameData, playerId);
-            if (canAttackForFree(gameData, playerId, attackableIndices, anyTargetIds)) {
+            if (canAnyAttackForFree(gameData, playerId, attackableIndices, anyTargetIds)) {
                 return anyTargetIds;
             }
         }
         return null;
     }
 
-    private boolean canAttackForFree(GameData gameData, UUID playerId, List<Integer> attackableIndices,
-                                     Set<UUID> targetIds) {
+    private boolean canAnyAttackForFree(GameData gameData, UUID playerId, List<Integer> attackableIndices,
+                                        Set<UUID> targetIds) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        for (int idx : attackableIndices) {
-            Permanent creature = battlefield.get(idx);
-            for (UUID targetId : targetIds) {
-                if (attackLegalityService.canAttackDefender(gameData, creature, targetId)
-                        && castingCostService.getAttackPaymentPerCreature(gameData, playerId, targetId, creature) == 0
-                        && castingCostService.getAttackLifePaymentPerCreature(gameData, playerId, targetId, creature) == 0) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return attackableIndices.stream().map(battlefield::get).anyMatch(creature -> targetIds.stream()
+                .anyMatch(targetId -> canAttackForFree(gameData, playerId, creature, targetId)));
     }
 
     private void validateOpponentRequiredAttackTargets(GameData gameData, UUID playerId,
@@ -1872,17 +1866,15 @@ public class CombatAttackService {
      * CR 508.1d: a declaration with an attacker that turns on an {@link CreaturesWithCounterAttackTogetherEffect}
      * requirement ("if a creature you control attacks, this creature also attacks if able", Ekundu Cyclops; "if this
      * creature attacks, all creatures you control attack if able", Viashino Bey; War's Toll; Magnetic Web) must hold
-     * every attackable creature the requirement names. Waived while any attack would cost the player something and for
-     * a creature with its own attack cost (CR 508.1d never forces a payment), and for a creature whose joining would
-     * disobey a restriction (one of them can only attack alone, or no more creatures may attack).
+     * every attackable creature the requirement names. Waived for a creature that can attack nothing without its player
+     * paying a cost (CR 508.1d never forces a payment), and for a creature whose joining would disobey a restriction
+     * (one of them can only attack alone, or no more creatures may attack).
      */
     private void validateAttackTogetherRequirements(GameData gameData, UUID playerId,
                                                     List<Integer> attackableIndices,
                                                     Set<Integer> declaredAttackerIndices,
                                                     Map<Integer, UUID> attackTargets) {
-        if (declaredAttackerIndices.isEmpty()
-                || castingCostService.hasAttackPaymentForAnyCreature(gameData, playerId)
-                || !castingCostService.getPhyrexianAttackPaymentsPerCreature(gameData, playerId).isEmpty()) {
+        if (declaredAttackerIndices.isEmpty()) {
             return;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -1897,9 +1889,8 @@ public class CombatAttackService {
                 }
                 Permanent creature = battlefield.get(idx);
                 if (attackTogetherRequires(gameData, creature, requirement)
-                        && !requiresNonManaAttackCost(gameData, playerId, creature)
-                        && canAttackAlongside(gameData, playerId, battlefield, declaredAttackerIndices, attackTargets,
-                        idx)) {
+                        && freeTargetAlongside(gameData, playerId, battlefield, declaredAttackerIndices, attackTargets,
+                        idx) != null) {
                     throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
                             " must attack if able: it must also attack beside the declared attackers"));
                 }

@@ -51,8 +51,8 @@ class NettlingNuisanceTest extends BaseCardTest {
         gd.playerBattlefields.put(thirdPlayerId, new ArrayList<>());
         gd.playerLifeTotals.put(thirdPlayerId, 20);
 
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, pirate, player1.getId())).isTrue();
-        assertThat(als.mustAttackOtherPlayerIfAble(gd, pirate, thirdPlayerId)).isFalse();
+        assertThat(als.getMustAttackRequirementCount(gd, pirate, player1.getId())).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, pirate, thirdPlayerId)).isEqualTo(2);
     }
 
     @Test
