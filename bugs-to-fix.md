@@ -2454,28 +2454,6 @@ Demon". It was not run during the review; the defect was confirmed by reading th
 
 ---
 
-## 428. Argentum Masticore doesn't have its printed protection from multicolored
-
-**Found:** 2026-12-22, card review of ONE 222 (Argentum Masticore).
-
-Argentum Masticore (ONE 222) has "First strike, protection from multicolored". A multicolored object is two or more of
-the five colors (CR 105.2b). The Masticore therefore can't be targeted by multicolored spells or by abilities from
-multicolored sources (CR 702.16b), can't be enchanted by multicolored Auras (CR 702.16c), has all damage from
-multicolored sources prevented (CR 702.16e) and can't be blocked by multicolored creatures (CR 702.16f).
-
-The engine gives it no protection at all. The ArgentumMasticore constructor adds only the upkeep trigger. Protection
-isn't a loaded keyword: GameQueryService.hasProtectionFromMulticolored reads it only from the card's static effects,
-through printedProtectionEffects, and from granted effects. With no such effect on the card, a blue and red Serum-Core
-Chimera can block it, and multicolored removal can target it.
-
-The likely fix is to add addStaticEffect(new ProtectionFromMulticoloredEffect()) to the ArgentumMasticore constructor,
-as SoldierOfThePantheon, StonecoilSerpent and SpectrumSentinel do.
-
-The failing test is ArgentumMasticoreTest, "Protection from multicolored stops a multicolored creature from blocking
-it". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 431. Arid Archway's first enters ability doesn't surveil when it returns the same Archway after it was flickered in response
 
 **Found:** 2026-12-22, card review of OTJ 252 (Arid Archway).
