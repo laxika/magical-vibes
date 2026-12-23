@@ -692,9 +692,9 @@ public class AuraAttachmentService {
             if (gameQueryService.cantBeEquipped(gameData, host)) {
                 return GameText.plain("equipped permanent can't be equipped");
             }
-            // CR 301.5c allows creature Equipment with reconfigure to equip a creature.
-            if (gameQueryService.isCreature(gameData, attachment)
-                    && !gameQueryService.hasReconfigure(gameData, attachment)) {
+            // CR 704.5p: a creature can't stay attached. An Equipment with reconfigure stops being a creature as it
+            // becomes attached (CR 702.151b); one that another effect still makes a creature becomes unattached too.
+            if (gameQueryService.isCreature(gameData, attachment)) {
                 return GameText.plain("it is a creature");
             }
             if (!gameQueryService.isCreature(gameData, host)) {

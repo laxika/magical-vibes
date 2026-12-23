@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.StopCold;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -262,5 +263,21 @@ class AcquisitionOctopusTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Acquisition Octopus");
         assertThat(octopus.getAttachedTo()).isNull();
         assertThat(gqs.isCreature(gd, octopus)).isTrue();
+    }
+
+    @Test
+    @CardUsed({AcquisitionOctopus.class, ArmguardFamiliar.class, StopCold.class})
+    @DisplayName("Stays attached and isn't a creature after it loses its abilities while attached")
+    void staysAttachedAfterLosingAbilities() {
+        Permanent octopus = addCreatureReady(player1, new AcquisitionOctopus());
+        Permanent creature = addCreatureReady(player1, new ArmguardFamiliar());
+        octopus.setAttachedTo(creature.getId());
+        Permanent aura = harness.addToBattlefieldAndReturn(player1, new StopCold());
+        aura.setAttachedTo(octopus.getId());
+
+        harness.runStateBasedActions();
+
+        assertThat(gqs.isCreature(gd, octopus)).isFalse();
+        assertThat(octopus.getAttachedTo()).isEqualTo(creature.getId());
     }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.aura;
 
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -660,6 +661,26 @@ class AuraAttachmentServiceTest {
 
             assertThat(equipment.getAttachedTo()).isEqualTo(host.getId());
             assertThat(result.anyChange()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Equipment that is a creature while attached becomes unattached, even with reconfigure")
+        void creatureEquipmentUnattaches() {
+            Permanent host = createCreature("Grizzly Bears");
+            Permanent equipment = createEquipment("Acquisition Octopus");
+            equipment.setAttachedTo(host.getId());
+            gd.playerBattlefields.get(player1Id).add(host);
+            gd.playerBattlefields.get(player1Id).add(equipment);
+
+            when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.isCreature(gd, equipment)).thenReturn(true);
+            lenient().when(gameQueryService.hasReconfigure(gd, equipment)).thenReturn(true);
+
+            var result = service.enforceAttachmentLegality(gd);
+
+            assertThat(equipment.getAttachedTo()).isNull();
+            assertThat(gd.playerBattlefields.get(player1Id)).contains(equipment);
+            assertThat(result.anyChange()).isTrue();
         }
 
         @Test
