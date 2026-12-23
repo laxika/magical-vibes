@@ -3825,9 +3825,7 @@ public class SpellCastingService {
                 throw new IllegalStateException("These targets require the alternate casting cost");
             }
         }
-        gameData.spellColorOverrides.remove(card.getId());
-        gameData.endSpellColorUntilEndOfTurn(card.getId());
-        gameData.spellTextReplacements.remove(card.getId());
+        gameData.endSpellChanges(card.getId());
         boolean hasGiftChoice = card.getStaticEffects().stream()
                 .anyMatch(GiftEffect.class::isInstance);
         if (giftPromised && !hasGiftChoice) {

@@ -5905,32 +5905,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 246. A text change made to a permanent spell that is then countered applies to the permanent if the card later enters the battlefield without being cast
-
-**Found:** 2026-12-22, card review of TOR 22 (Alter Reality).
-
-CR 400.7 says an object that moves to another zone becomes a new object with no memory of its previous existence. CR
-400.7a makes an exception only for the permanent that a permanent spell becomes. If Alter Reality (TOR 22) changes red
-to green on a Paladin en-Vec spell, Counterspell counters it and Zombify (ODY 171) returns the card to the battlefield,
-the new permanent must have its printed protection from black and from red.
-
-The engine gives it protection from green instead of red. TextChangeContinuation.changeText records the change in
-GameData.spellTextReplacements under the card's id. That record is removed as a spell is cast, as it finishes resolving
-or fizzles in StackResolutionService, and as a permanent enters. CounterSupport.counterSpell and its variants, which put
-the card in a graveyard, hand, library or exile, never remove it. When the card later enters from any zone,
-BattlefieldPlacementService.carrySpellTextReplacements finds the old record under the same card id and puts the text
-change on the new permanent.
-
-The likely fix is to clear the record whenever a spell leaves the stack other than by becoming a permanent, in one
-shared place used by the countering methods and by effects that return or exile a spell. As a safeguard, the carry-over
-could also be limited to permanents that enter from a resolving spell. GameData.spellColorOverrides is recorded, removed
-and carried over in the same places, so a color set on a countered spell should be cleared with it.
-
-The failing test is in AlterRealityTest: "A creature spell countered after its text was changed returns from the
-graveyard with its printed text". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 247. A creature spell that enters as a copy loses its cast information, so copied "if you cast it" enters abilities don't trigger
 
 **Found:** 2026-12-22, card review of INR 228 (Altered Ego).

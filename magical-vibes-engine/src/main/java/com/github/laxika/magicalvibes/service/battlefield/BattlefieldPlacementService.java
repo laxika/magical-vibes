@@ -1038,6 +1038,7 @@ public class BattlefieldPlacementService {
             UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : controllerId;
             gameData.addToExile(ownerId, physicalCard);
         }
+        gameData.endSpellChanges(card.getId());
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of entering the battlefield."));
         log.info("Game {} - {} exiled instead of entering due to an entry replacement", gameData.id, card.getName());
         return true;
@@ -1153,6 +1154,7 @@ public class BattlefieldPlacementService {
                 sourceStackEntry.setSpellDispositionHandled(true);
             }
         }
+        gameData.endSpellChanges(card.getId());
         gameLogService.append(gameData, GameLog.cardThen(card,
                 " is shuffled into its owner's library instead of entering the battlefield."));
         log.info("Game {} - {} shuffled into its owner's library instead of entering", gameData.id, card.getName());
@@ -1909,6 +1911,7 @@ public class BattlefieldPlacementService {
         battlefieldEntryBatchSupport.removeRejectedCardFromOrigin(gameData, permanent);
         Card card = permanent.getOriginalCard();
         UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : controllerId;
+        gameData.endSpellChanges(permanent.getCard().getId());
         graveyardService.addCardToGraveyard(gameData, ownerId, card);
         gameLogService.append(gameData, GameLog.cardThen(card, " is put into its owner's graveyard instead of entering."));
         log.info("Game {} - {} put into graveyard instead of entering ({})", gameData.id, card.getName(),

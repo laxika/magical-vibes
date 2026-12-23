@@ -62,19 +62,11 @@ public class GrantProtectionFromTriggeringSpellColorsEffectHandler implements No
      * of the spell as it was when the ability triggered (the stack entry's triggering spell).
      */
     private Set<CardColor> lastKnownSpellColors(GameData gameData, StackEntry entry) {
-        UUID triggeringCardId = entry.getTriggeringCardId();
-        if (triggeringCardId != null) {
-            Set<CardColor> temporary = gameData.spellColorUntilEndOfTurn(triggeringCardId).orElse(null);
-            if (temporary != null) {
-                return temporary;
-            }
-            Set<CardColor> indefinite = gameData.spellColorOverrides.get(triggeringCardId);
-            if (indefinite != null) {
-                return indefinite;
-            }
-        }
         StackEntry spell = entry.getTriggeringSpellSnapshot();
-        return spell == null ? null
+        if (spell == null) {
+            return null;
+        }
+        return spell.getChangedColorsWhenLeftStack() != null ? spell.getChangedColorsWhenLeftStack()
                 : gameQueryService.getEffectiveCardColors(gameData,
                         CastingPermissionService.spellAsEffectsSeeIt(spell).getCard());
     }

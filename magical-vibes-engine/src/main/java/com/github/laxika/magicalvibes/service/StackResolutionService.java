@@ -557,9 +557,7 @@ public class StackResolutionService {
     private void disposeFizzledPermanentSpell(GameData gameData, StackEntry entry, Card card) {
         UUID ownerId = entry.getOwnerId();
         Card physicalCard = entry.getPhysicalCard();
-        gameData.spellColorOverrides.remove(physicalCard.getId());
-        gameData.endSpellColorUntilEndOfTurn(physicalCard.getId());
-        gameData.spellTextReplacements.remove(physicalCard.getId());
+        gameData.endSpellChanges(physicalCard.getId());
         gameData.clearSpellEntryGrants(card.getId());
         gameData.spellGrantedSubtypesOnEntry.remove(card.getId());
         if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
@@ -1522,6 +1520,9 @@ public class StackResolutionService {
      */
     private void handleSpellDisposition(GameData gameData, StackEntry entry) {
         gameData.removeResolvingSpellFromStack(entry);
+        if (isNonCopySpell(entry)) {
+            gameData.endSpellChanges(entry.getPhysicalCard().getId());
+        }
         if (entry.isSpellDispositionHandled()) {
             return;
         }
@@ -1542,9 +1543,6 @@ public class StackResolutionService {
         // where entry.getOwnerId() carries the true owner so the card returns to their zones.
         UUID ownerId = entry.getOwnerId();
         Card physicalCard = entry.getPhysicalCard();
-        gameData.spellColorOverrides.remove(physicalCard.getId());
-        gameData.endSpellColorUntilEndOfTurn(physicalCard.getId());
-        gameData.spellTextReplacements.remove(physicalCard.getId());
         if (entry.isSpellMovedDuringResolution()) {
             return;
         }

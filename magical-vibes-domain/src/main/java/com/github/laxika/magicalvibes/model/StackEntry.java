@@ -182,6 +182,17 @@ public class StackEntry {
     private UUID primaryTargetBeforeEffectResolution;
     private Integer resolvingEffectTargetGroup;
     /**
+     * Whether this spell or ability left the stack by resolving ({@link GameData#removeResolvingSpellFromStack}), so
+     * what was changed about the spell still applies to the rest of its resolution and to the permanent it becomes
+     * (CR 400.7a).
+     */
+    @Setter private boolean leftStackResolving;
+    /**
+     * The colors an effect had given this spell when it left the stack, part of its last known information
+     * (CR 608.2h); {@code null} when none had, or while it is on the stack.
+     */
+    @Setter private Set<CardColor> changedColorsWhenLeftStack;
+    /**
      * The target of the {@code RepeatEffect.forEachTarget} repetition being performed ("for each of them, ..."), read
      * as the target of every step of that repetition that no target group binds ({@link #targetsForEffect}), so a
      * step spliced in later (a villainous choice's option) reads "that creature" too; {@code null} outside one.
@@ -1641,6 +1652,8 @@ public class StackEntry {
                 ? null : new ArrayList<>(source.bombardmentOriginalEffectsToResolve);
         this.resolvingEffectIndex = source.resolvingEffectIndex;
         this.simultaneousStepGroups.putAll(source.simultaneousStepGroups);
+        this.leftStackResolving = source.leftStackResolving;
+        this.changedColorsWhenLeftStack = source.changedColorsWhenLeftStack;
         this.nextSimultaneousGroup = source.nextSimultaneousGroup;
         this.xValue = source.xValue;
         this.xValueSetByCastTrigger = source.xValueSetByCastTrigger;

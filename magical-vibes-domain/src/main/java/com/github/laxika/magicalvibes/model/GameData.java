@@ -3112,6 +3112,7 @@ public class GameData {
      * leaves the stack earlier while it continues to resolve (CR 608.2m).
      */
     public void removeResolvingSpellFromStack(StackEntry entry) {
+        entry.setLeftStackResolving(true);
         stack.removeIf(stackEntry -> stackEntry == entry);
     }
 
@@ -4956,6 +4957,16 @@ public class GameData {
         floatingEffectsOnCard(cardId, SpellColorUntilEndOfTurnEffect.class).forEach(this::endFloatingEffect);
     }
 
+    /**
+     * Ends the text and color changes made to the spell {@code cardId}: it left the stack without becoming a permanent,
+     * or its card is being cast again, and either way is a new object (CR 400.7).
+     */
+    public final void endSpellChanges(UUID cardId) {
+        spellTextReplacements.remove(cardId);
+        spellColorOverrides.remove(cardId);
+        endSpellColorUntilEndOfTurn(cardId);
+    }
+
     /** Whether a floating effect of any of {@code types} names the permanent {@code permanentId}. */
     @SafeVarargs
     public final boolean hasFloatingEffectOnPermanent(UUID permanentId, Class<? extends CardEffect>... types) {
@@ -5867,7 +5878,8 @@ public class GameData {
     /**
      * A spell leaving the stack (resolved, countered, exiled, bounced) is recorded as it last existed there on every
      * ability whose trigger event was about it, on the stack, in hand, held or resolving, so "that spell" read once it
-     * is gone is its last known information (CR 608.2h), not the spell as it was when the ability triggered.
+     * is gone is its last known information (CR 608.2h), not the spell as it was when the ability triggered. What was
+     * changed about a spell that leaves without resolving ends with it: its card is a new object (CR 400.7).
      */
     private void recordSpellsLeftStack(List<StackEntry> leftStack) {
         List<StackEntry> spells = leftStack.stream()
@@ -5876,6 +5888,17 @@ public class GameData {
                 .toList();
         if (spells.isEmpty()) {
             return;
+        }
+        for (StackEntry spell : spells) {
+            if (spell.getCard() == null) {
+                continue;
+            }
+            UUID cardId = spell.getCard().getId();
+            spell.setChangedColorsWhenLeftStack(
+                    spellColorUntilEndOfTurn(cardId).orElseGet(() -> spellColorOverrides.get(cardId)));
+            if (!spell.isLeftStackResolving() && !spell.isCopy()) {
+                endSpellChanges(cardId);
+            }
         }
         List<StackEntry> readers = new ArrayList<>(stackEntriesAndTriggerRecords());
         readers.add(resolvingEntry);
