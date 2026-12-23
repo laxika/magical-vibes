@@ -1154,8 +1154,8 @@ public class CombatBlockService {
 
             blockersPerAttacker.merge(attackerIdx, 1, Integer::sum);
         }
-        int maximumBlockers = CombatHelper.getMaximumBlockers(gameData,
-                controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
+        int maximumBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                controllerIdOf(gameData, defenderBattlefield));
         if (blockerUsageCount.size() > maximumBlockers) {
             throw new IllegalStateException("No more than " + maximumBlockers
                     + " distinct creature" + (maximumBlockers == 1 ? "" : "s")
@@ -1453,8 +1453,8 @@ public class CombatBlockService {
                 obeyable += (blockerMustBlock ? 1 : 0) + counts.values().stream().mapToInt(Integer::intValue).sum();
             }
             this.bonus = obeyable;
-            this.maximumBlockers = CombatHelper.getMaximumBlockers(gameData,
-                    controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
+            this.maximumBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                    controllerIdOf(gameData, defenderBattlefield));
             for (int p = 0; p < blockers.size(); p++) {
                 Permanent blocker = defenderBattlefield.get(blockers.get(p));
                 List<CantAttackOrBlockAloneEffect> restrictions =
@@ -1921,8 +1921,8 @@ public class CombatBlockService {
         }
 
         Map<Integer, Integer> attackerNodes = new HashMap<>();
-        int globalMaxBlockers = CombatHelper.getMaximumBlockers(gameData,
-                controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
+        int globalMaxBlockers = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                controllerIdOf(gameData, defenderBattlefield));
         for (int attackerIdx : attackerIndices) {
             int attackerNode = network.addNode();
             attackerNodes.put(attackerIdx, attackerNode);
@@ -2335,8 +2335,8 @@ public class CombatBlockService {
                 .filter(assignedBlockerIndices::contains)
                 .count();
         int maximumObeyableRequirements = Math.min(satisfiableRequirementBlockers.size(),
-                CombatHelper.getMaximumBlockers(gameData,
-                        controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                        controllerIdOf(gameData, defenderBattlefield)));
         if (obeyedRequirements < maximumObeyableRequirements) {
             throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, firstUnobeyedBlocker),
                     " must block this turn if able"));
@@ -2398,8 +2398,8 @@ public class CombatBlockService {
 
         int maximumBlockers = Math.min(
                 maxBlockersOn(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameData,
-                        controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                        controllerIdOf(gameData, defenderBattlefield)));
         if (minimumBlockers > maximumBlockers) {
             return false;
         }
@@ -2458,8 +2458,8 @@ public class CombatBlockService {
             int assignedAttackerIdx,
             int blockerIdx,
             CantAttackOrBlockAloneEffect restriction) {
-        if (CombatHelper.getMaximumBlockers(gameData,
-                controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver) <= 1) {
+        if (CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                controllerIdOf(gameData, defenderBattlefield)) <= 1) {
             return 0;
         }
         Permanent blocker = defenderBattlefield.get(blockerIdx);
@@ -2501,8 +2501,8 @@ public class CombatBlockService {
             List<Integer> blockable,
             int assignedAttackerIdx,
             int blockerIdx) {
-        int globalMaximum = CombatHelper.getMaximumBlockers(gameData,
-                controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
+        int globalMaximum = CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                controllerIdOf(gameData, defenderBattlefield));
         if (globalMaximum <= 1) {
             return 0;
         }
@@ -2560,8 +2560,8 @@ public class CombatBlockService {
             GameData gameData, Permanent attacker, List<Permanent> defenderBattlefield) {
         return Math.min(
                 maxBlockersOn(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameData,
-                        controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData,
+                        controllerIdOf(gameData, defenderBattlefield)));
     }
 
     private UUID controllerIdOf(GameData gameData, List<Permanent> battlefield) {

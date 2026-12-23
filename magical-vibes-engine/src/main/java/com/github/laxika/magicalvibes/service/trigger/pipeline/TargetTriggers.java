@@ -367,7 +367,8 @@ public class TargetTriggers {
             // Check the targeted permanent itself for "when this becomes the target" triggers.
             // Attached permanents (auras/equipment) use the loop below instead.
             if (targetPermanent.isAttached() && controllerId != null
-                    && targetPermanent.getCard().getKeywords().contains(Keyword.WARD)) {
+                    && (targetPermanent.getCard().getKeywords().contains(Keyword.WARD)
+                    || hasGrantedCounterUnlessTrigger(gameData, targetPermanent))) {
                 collectBecomesTargetOfOpponentCounterTriggers(
                                 gameData, targetPermanent, controllerId, abilityEntry);
             }
@@ -802,26 +803,20 @@ public class TargetTriggers {
         List<TriggeredAbility> grantedAbilities = new ArrayList<>();
         for (TriggeredAbility ability : unjudgedTargetAbilities(
                 eventAbilitySupport.grantedAbilities(gameData, source, watch), watch)) {
-            if (grantedTriggeredAbilitySupport.isGrantedByAnEffect(gameData, source, ability)) {
-                abilities.add(ability);
-            } else if (sourceIsTarget || !actsOnASpell(ability)) {
+            if (sourceIsTarget || !actsOnASpell(ability)
+                    || grantedTriggeredAbilitySupport.isGrantedByAnEffect(gameData, source, ability)) {
                 grantedAbilities.add(ability);
             }
         }
-        boolean printedWardRemoved = source.getCard().getKeywords().contains(Keyword.WARD)
-                && !gameQueryService.hasKeyword(gameData, source, Keyword.WARD);
-        if (printedWardRemoved) {
-            // A printed ward whose keyword was removed (e.g. "permanents your opponents control lose ward")
-            // no longer has its counter-unless trigger.
+        // A printed ward has a printed "counter it unless" ability; it is gone once an effect made the permanent lose ward
+        // ("permanents your opponents control lose ward"), and doesn't trigger while ward is suppressed. A creature's
+        // own "counter it unless" ability that isn't ward stays (CR 702.21a).
+        if (source.getCard().getKeywords().contains(Keyword.WARD)
+                && (wardSuppressed || !gameQueryService.hasPrintedKeywordAbility(gameData, source, Keyword.WARD))) {
             abilities.removeIf(TargetTriggers::actsOnASpell);
-            grantedAbilities.removeIf(TargetTriggers::actsOnASpell);
         }
+        // The layered pass already dropped a granted ward older than an effect that removed ward (CR 613.7).
         if (wardSuppressed) {
-            // Ward suppression only removes ward: a printed ward keyword's counter-unless goes, and so
-            // does a granted ward, but a creature's own non-ward "counter unless" trigger stays (CR 702.21a).
-            if (gameQueryService.hasKeyword(gameData, source, Keyword.WARD)) {
-                abilities.removeIf(TargetTriggers::actsOnASpell);
-            }
             grantedAbilities.removeIf(TargetTriggers::actsOnASpell);
         }
         abilities.addAll(grantedAbilities);

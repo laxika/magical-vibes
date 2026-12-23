@@ -2663,4 +2663,19 @@ class GameDataDeepCopyTest {
         assertThat(PhaseFixtures.upcomingPhases(gd)).hasSize(2);
         assertThat(gd.upcomingPhases.current()).isNull();
     }
+
+    @Test
+    @DisplayName("Deep copy keeps the timestamps of the cards in graveyards independently")
+    void deepCopyKeepsGraveyardTimestampsIndependently() {
+        Card card = new Card();
+        gd.markGraveyardEntry(card);
+        long timestamp = gd.graveyardTimestamp(card.getId());
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.graveyardTimestamp(card.getId())).isEqualTo(timestamp).isPositive();
+        copy.markGraveyardExit(card.getId());
+
+        assertThat(copy.graveyardTimestamp(card.getId())).isZero();
+        assertThat(gd.graveyardTimestamp(card.getId())).isEqualTo(timestamp);
+    }
 }

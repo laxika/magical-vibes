@@ -722,37 +722,6 @@ order reverses". It was written from reading the code and has not been run.
 
 ---
 
-## 99. A keyword granted by an "as long as" static boost, such as Aerial Engineer's flying, survives a later effect that removes that keyword
-
-**Found:** 2026-12-22, card review of M19 211 (Aerial Engineer).
-
-Aerial Engineer says "As long as you control an artifact, this creature gets +2/+0 and has flying." Ability-adding and
-ability-removing effects are both applied in layer 6 (CR 613.1f), in timestamp order (CR 613.7). The effect of a static
-ability has the timestamp of the object it is on (CR 613.7a), and an effect from a resolving spell gets its timestamp
-when it is created (CR 613.7b). So when Canopy Claws resolves on an Aerial Engineer already on the battlefield, the
-creature must lose flying until end of turn and keep only the +2/+0.
-
-The engine leaves it flying. The card is a ConditionalEffect with ControlsPermanent around a StaticBoostEffect that also
-grants the keyword. LayerSystemService.admitsConditionalWrapper lets a conditional wrapper into layer 6 only when it
-wraps a GrantKeywordEffect and ConditionBoardStability.readsOnlyFingerprintedState accepts its condition. This card
-fails both checks, because the wrapped effect is a StaticBoostEffect and ControlsPermanent is not listed as stable. The
-flying is therefore added by ConditionalStaticSelfEffectHandler through
-StaticEffectSupport.applySelfOnlyConditionalStaticEffect. The static bonus assembly in GameQueryService then unions
-those keywords with the finished layered keywords, after the floating RemoveKeywordEffect was already applied in the
-pass, so the removal is lost. Other cards that grant a keyword through a conditional StaticBoostEffect, or through a
-condition that is not listed as stable, take the same path.
-
-The likely fix is to admit the layer 6 part of a conditional StaticBoostEffect that grants keywords in
-admitsConditionalWrapper, and to list ControlsPermanent in ConditionBoardStability when its filter reads only types, as
-ControlsPermanentCount already is. The power and toughness part must still be applied once in layer 7c. Conditions that
-read state outside the board fingerprint need another way to respect the timestamp order, for example by comparing the
-source's timestamp with later removals when the keywords are merged.
-
-The failing test is AerialEngineerTest, "A later effect that removes flying leaves only the +2/+0 while an artifact is
-controlled". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 102. Heartwood tokens are created without the artifact subtype Heartwood.
 
 **Found:** 2026-12-22, card review of FRA 121 (Aerid Konstrari).
@@ -2133,35 +2102,6 @@ The failing test is in AngelTest: "Angel is a token, not a card, so it can't be 
 
 ---
 
-## 306. A static ability that works from the graveyard, such as Anger's haste, is applied before every other effect instead of at the time its card entered the graveyard
-
-**Found:** 2026-12-22, card review of JUD 77 (Anger).
-
-Anger says "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste." An
-object receives a timestamp at the time it enters a zone (CR 613.7d), and the effect of a static ability has the
-timestamp of the object it is on (CR 613.7a). Anger's official ruling says the same: the timestamp of the ability is set
-when the card goes to the graveyard, regardless of whether its owner controls a Mountain then. Adding and removing
-abilities both happen in layer 6 (CR 613.1f), in timestamp order (CR 613.7). So if Humble resolves on a creature and
-Anger is put into the graveyard later that turn, the creature must have haste.
-
-The engine leaves the creature without haste. Cards in a graveyard have no recorded timestamp.
-LayerSystemService.collectInstances wraps each graveyard card with a static ability in a new Permanent and uses that
-object's getTimestamp, which is always 0 because it never enters a battlefield list. The haste grant is therefore
-applied first in layer 6, and any "loses all abilities" or keyword-removing effect removes it, even one that is older
-than Anger's arrival in the graveyard. GameQueryService.collectStaticSources likewise passes a literal 0 for graveyard
-sources. Wonder, Brawn, Filth and Valor use the same WrappedGraveyardStaticEffect and have the same defect. Several
-graveyard sources are also ordered among themselves by player and graveyard position, not by when they arrived.
-
-The likely fix is to record a timestamp from GameData.nextTimestamp for a card as it is put into a graveyard, drop it
-when the card leaves, and copy it with the game state. Both collectInstances and collectStaticSources should then use it
-for graveyard sources, and it should be part of the board fingerprint in LayerSystemService so that a cached board is
-not reused with an old order.
-
-The failing test is AngerTest, "Anger put into the graveyard after a creature lost all abilities gives that creature
-haste". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).
@@ -3158,35 +3098,6 @@ turn".
 
 ---
 
-## 433. Abilities granted by an emblem, such as the haste and tap ability from Arlinn, Embraced by the Moon, survive a later effect that makes the creature lose all abilities
-
-**Found:** 2026-12-22, card review of INR 230 (Arlinn Kord // Arlinn, Embraced by the Moon).
-
-Arlinn, Embraced by the Moon's emblem says "Creatures you control have haste and '{T}: This creature deals damage equal
-to its power to any target.'" Ability-adding and ability-removing effects are both applied in layer 6 (CR 613.1f), in
-timestamp order (CR 613.7). The effect of a static ability has the timestamp of the object it is on (CR 613.7a), here
-the emblem, and an effect from a resolving spell gets its timestamp when it is created (CR 613.7b). So when Turn to Frog
-resolves on a creature after the emblem was created, that creature must lose haste and the granted activated ability
-until end of turn. If Turn to Frog resolved before the emblem was created, the creature keeps both.
-
-The engine leaves the creature with haste and the tap ability in both orders. LayerSystemService does not collect
-emblems as layer 6 sources; its Javadoc lists them as unmanaged sources whose grants are added outside timestamp order.
-The emblem loop in the static bonus assembly of GameQueryService adds the keywords and activated abilities to the
-accumulator without looking at Emblem.timestamp, and the assembly then unions them with the finished layered keywords
-and granted abilities. ActivationSources.battlefieldAbilities removes only the printed abilities and adds every granted
-one. Other emblems that grant keywords or activated abilities, such as those of Domri Rade and Elspeth, Knight-Errant,
-go through the same code, and so does an effect that removes a single keyword.
-
-The likely fix is to collect the ability-granting effects of emblems as layer 6 instances in LayerSystemService with the
-emblem's timestamp, and to suppress their output in the emblem loop, as is done for face-up planar objects. A smaller
-fix is to skip an emblem's grants when a "loses all abilities" effect on the permanent has a later timestamp, but that
-would not cover the removal of single keywords.
-
-The failing test is ArlinnKordTest, "A creature that loses all abilities after the emblem is created loses the emblem's
-abilities". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 437. A daybound or nightbound permanent that phases in on the wrong face for the current day or night doesn't transform
 
 **Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).
@@ -3212,71 +3123,6 @@ check of the untap step.
 
 The failing test is in ArlinnThePacksHopeTest: "Arlinn transforms on phasing in if it became day while phased out". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 441. A keyword granted by an Aura or Equipment "as long as" the attached creature has some quality, such as Armament of Nyx's double strike, survives a later effect that makes the creature lose all abilities
-
-**Found:** 2026-12-22, card review of JOU 4 (Armament of Nyx).
-
-Armament of Nyx (JOU 4) says "Enchanted creature has double strike as long as it's an enchantment." Ability-adding and
-ability-removing effects are both applied in layer 6 (CR 613.1f), in timestamp order (CR 613.7). The effect of a static
-ability has the timestamp of the object it is on (CR 613.7a), an Aura gets a new timestamp when it becomes attached (CR
-613.7e), and an effect from a resolving spell gets its timestamp when it is created (CR 613.7b). So when Humble resolves
-on a Hopeful Eidolon that is already enchanted with Armament of Nyx, the Eidolon must lose double strike until end of
-turn. If the Aura becomes attached after Humble resolved, the creature has double strike.
-
-The engine leaves the creature with double strike in both orders. The card wraps its GrantKeywordEffect in an
-EnchantedPermanentConditionalEffect. LayerSystemService.admitsConditionalWrapper admits that wrapper in layer 6 only
-when one of its branches is a "loses all abilities" effect, so the grant takes no part in the layered pass.
-EnchantedPermanentConditionalEffectHandler adds the keyword to the accumulator during the static bonus assembly in
-GameQueryService instead, and the assembly then unions the accumulator's keywords with the finished layered keywords.
-Granted effects are checked there with survivesAbilityLoss against the source's timestamp, but keywords are not. An
-effect that removes only that one keyword is ignored in the same way. Other cards that grant a keyword through this
-wrapper, such as Runes of the Deus, take the same path.
-
-This is related to the entry about Aerial Engineer's flying, which concerns ConditionalEffect wrappers around a static
-boost and conditions missing from ConditionBoardStability. Admitting those would not change this wrapper, which is
-handled by its own branch of admitsConditionalWrapper and has a permanent predicate instead of a condition.
-
-The likely fix is to admit EnchantedPermanentConditionalEffect in layer 6 when one of its branches grants a keyword,
-judging its filter on the attached permanent against the states computed so far, as is already done for Ray of Frost,
-and applying the matching branch at the source's timestamp. The power and toughness part of a boost that also grants a
-keyword must still be applied once in layer 7c. Alternatively, the assembly could record each keyword grant's timestamp
-and compare it with later removals when the keywords are merged, which would also cover the Aerial Engineer entry.
-
-The failing test is ArmamentOfNyxTest, "A later effect that makes the enchanted enchantment creature lose all abilities
-removes double strike". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 442. Ward granted by another permanent, such as Armguard Familiar's to the equipped creature, still triggers after an effect made the creature lose ward
-
-**Found:** 2026-12-22, card review of NEO 46 (Armguard Familiar).
-
-Armguard Familiar (NEO 46) says "Equipped creature gets +2/+1 and has ward {2}." Shay Cormac (ACR 65) says "{1}:
-Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn." An
-effect that removes an ability removes all instances of it (CR 113.10b), and ability-adding and ability-removing effects
-both apply in layer 6 (CR 613.1f). When Shay's ability resolves after the Familiar became attached, the equipped
-creature must lose the granted ward, and a spell Shay's controller then casts at it must not cause a ward trigger.
-
-The engine still triggers the granted ward and counters the spell unless its controller pays {2}. LayerSystemService
-applies RemoveKeywordEffect by removing only the keyword from the creature's state, while the granted TriggeredAbility
-stays among its granted abilities. TargetTriggers.collectBecomesTargetOfOpponentCounterTriggers is meant to drop the
-ability of a removed ward, but its printedWardRemoved check requires the creature's own card to have the ward keyword. A
-creature without printed ward, such as Grizzly Bears, therefore keeps the granted ability. TriggerIndex.wardCosts has
-the same printed-keyword condition. From reading the code, Psychic Paper's granted ward is affected in the same way even
-though that card also grants the keyword. Armguard Familiar grants only the triggered ability and not Keyword.WARD, so
-the engine can't tell from the keyword whether the equipped creature has ward.
-
-The likely fix is to make removal of ward also remove granted ward abilities that are older than the removal, in
-timestamp order with the grants in layer 6, so that both TargetTriggers and TriggerIndex.wardCosts read the result. Ward
-granted after the removal must still work, and a "counter it unless" ability that isn't ward must stay. Armguard
-Familiar and other cards that grant ward only as a triggered ability should also grant Keyword.WARD, as Psychic Paper
-does, or the granted ability should be marked as ward.
-
-The failing test is in ArmguardFamiliarTest: "The equipped creature's ward doesn't trigger after an effect made it lose
-ward". It was added from reading the code and has not been run yet.
 
 ---
 
@@ -3519,29 +3365,6 @@ CardChoiceHandlerService.resolveUntargetedCardChoice.
 
 The failing test is ArthurMarigoldKnightTest, "Arni Metalbrow put onto the battlefield attacking triggers its own
 enters-attacking ability". It has not been run; the defect was confirmed by reading the code.
-
----
-
-## 469. An Equipment that lost its abilities still restricts which creatures can block the equipped creature
-
-**Found:** 2026-12-22, card review of ATQ 3 (Artifact Ward).
-
-Prowler's Helm limits which creatures can block the equipped creature. That restriction is a static ability of the
-Equipment. When Immovable Rod makes the Equipment lose all abilities (CR 613.1f), the Equipment stays attached but the
-restriction should no longer apply.
-
-The engine keeps applying it. BlockLegalityService.buildAttackerFacts goes through the permanents attached to the
-attacker and adds every BlockabilityRestrictionEffect from source.getCard().getStaticEffects(). It skips only face-down
-attachments and never asks GameQueryService.hasLostPrintedAbilities. The list it reads, built in
-buildBlockLegalityContext, isn't filtered either, and findPairRestrictionDenial applies the restrictions without a later
-check. GameQueryService.hasAuraWithEffect, collectAuraEffects and attachedPermanentRestrictions all skip an attachment
-that lost its printed abilities.
-
-The likely fix is to skip attachments for which hasLostPrintedAbilities is true in that loop of buildAttackerFacts.
-
-This was found by reading the code Artifact Ward (ATQ 3) uses for "can't be blocked by artifact creatures". No failing
-test was added, because the case needs an Equipment and doesn't involve Artifact Ward itself. A test in ProwlersHelmTest
-with Immovable Rod would cover it.
 
 ---
 
@@ -4895,58 +4718,6 @@ combat by a control change.
 
 The failing test is BansheeOfTheDreadChoirTest, "Gaining control of the attacked planeswalker doesn't make myriad copy
 the Banshee for its former controller". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 644. Snow landwalk granted by Barbarian Guides survives a later effect that makes the creature lose all abilities
-
-**Found:** 2026-12-23, card review of ICE 174 (Barbarian Guides).
-
-Barbarian Guides (ICE 174) says "Target creature you control gains snow landwalk of the chosen type until end of turn."
-Landwalk is an ability, so the grant and an effect such as Humble's "loses all abilities" both apply in layer 6 (CR
-613.1f), in timestamp order (CR 613.7), and each gets its timestamp when it is created (CR 613.7b). If Humble resolves
-after the Guides' ability, the creature has no snow landwalk and can be blocked.
-
-The engine keeps the creature unblockable. GrantChoiceContinuation.grantSnowLandwalk stores a bare
-CantBeBlockedIfDefenderControlsMatchingPermanentEffect as a floating effect on the creature instead of an ability grant.
-BlockLegalityService, where it builds the attacker's facts, and CombatHelper.isCantBeBlockedDueToDefenderCondition both
-read it through GameData.unblockableIfDefenderControls, which returns every such floating effect without looking for a
-later LosesAllAbilitiesEffect. GrantChoiceContinuation.grantLandwalk stores the same kind of effect when a land type
-without its own landwalk keyword is chosen, so that grant has the same defect.
-
-The likely fix is to grant the ability as a GrantEffectEffect wrapping the landwalk effect, so that the layered pass
-removes it when a later effect removes all abilities and the block checks read it from the granted effects.
-RemoveAllLandwalkAbilitiesEffectHandler ends the bare floating effect by its class and must then end the wrapped grant
-instead. Alternatively, GameData.unblockableIfDefenderControls can skip grants older than a "loses all abilities" effect
-on the same permanent.
-
-The failing test is BarbarianGuidesTest, "A creature that loses all abilities after gaining snow landwalk can be
-blocked". It was not run during the review.
-
----
-
-## 645. Gaining snow landwalk from Barbarian Guides gives a creature back the printed snow landwalk that Hammerheim removed
-
-**Found:** 2026-12-23, card review of ICE 174 (Barbarian Guides).
-
-Hammerheim (LEG 302) says "Target creature loses all landwalk abilities until end of turn." If Barbarian Guides (ICE
-174) then gives that creature snow swampwalk, the new ability has the later timestamp and works (CR 613.7), but
-Hammerheim's effect still lasts until end of turn (CR 611.2a). Rime Dryad's printed snow forestwalk must therefore stay
-removed, and a player who controls a snow Forest but no snow Swamp can block it.
-
-The engine makes Rime Dryad unblockable again. RemoveAllLandwalkAbilitiesEffectHandler removes the landwalk keywords
-with RemoveKeywordEffect, but a printed snow landwalk is a static CantBeBlockedIfDefenderControlsMatchingPermanentEffect
-and is only switched off by a floating LandwalkIgnoredForBlockingEffect on the creature.
-GrantChoiceContinuation.grantSnowLandwalk expires that LandwalkIgnoredForBlockingEffect so that the new grant can work.
-BlockLegalityService then reads the creature's printed snow landwalk as active again.
-
-The likely fix is to leave Hammerheim's effect in place and compare timestamps: the marker should switch off the
-creature's printed landwalk abilities and the grants older than it, while a newer grant still applies. The marker is
-read in BlockLegalityService and in CombatHelper.isLandwalkIgnoredForBlocking, and both must follow the same rule. The
-global version of the effect used by Staff of the Ages must keep ignoring every landwalk ability.
-
-The failing test is BarbarianGuidesTest, "Gaining snow swampwalk doesn't give back the snow forestwalk that Hammerheim
-removed". It was not run during the review.
 
 ---
 

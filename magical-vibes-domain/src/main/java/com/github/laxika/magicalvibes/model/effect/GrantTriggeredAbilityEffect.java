@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.model.effect;
 import java.util.UUID;
 
 import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
  * Continuously grants a triggered ability to the permanents selected by {@code subject} (and,
@@ -45,4 +47,17 @@ public record GrantTriggeredAbilityEffect(Ability grantedAbility,
         return new GrantTriggeredAbilityEffect(grantedAbility, Subjects.target(), null, expirationCardId);
     }
 
+    /**
+     * Whether the granted ability is ward: "Whenever this permanent becomes the target of a spell or ability an
+     * opponent controls, counter that spell or ability unless that player pays [cost]" (CR 702.21a). A permanent that
+     * loses ward loses it. A granted ability with exactly these words is always worded as ward; a printed "counter it
+     * unless" ability that isn't ward is no grant and never asked.
+     */
+    public boolean grantsWard() {
+        return grantedAbility instanceof TriggeredAbility ability
+                && ability.hasWatchedTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility())
+                && ability.effects().size() == 1
+                && ability.effects().getFirst().effect() instanceof UnlessPaysEffect unless
+                && unless.ifNotPaid() instanceof CounterSpellEffect;
+    }
 }

@@ -1,18 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllLandwalkAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -49,18 +44,9 @@ public class RemoveAllLandwalkAbilitiesEffectHandler implements NormalEffectHand
             return;
         }
 
-        gameData.endFloatingEffectsOnPermanent(target.getId(), CantBeBlockedIfDefenderControlsMatchingPermanentEffect.class);
-        for (Keyword landwalk : Keyword.LANDWALK_MAP.keySet()) {
-            gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), entry.getCard().getName(), null, entry.getControllerId(),
-                    new RemoveKeywordEffect(landwalk, Subjects.target()), targetId, null, null,
-                    Duration.UNTIL_END_OF_TURN, 0));
-        }
-
-        gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), entry.getCard().getName(), null, entry.getControllerId(),
-                new LandwalkIgnoredForBlockingEffect(), targetId, null, null,
-                Duration.UNTIL_END_OF_TURN, 0));
+        gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(entry.getCard().getName(), null,
+                entry.getControllerId(), new RemoveAllLandwalkAbilitiesEffect(), targetId,
+                Duration.UNTIL_END_OF_TURN));
 
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
                 " loses all landwalk abilities until end of turn."));

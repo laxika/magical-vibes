@@ -472,6 +472,87 @@ final class RecordingCharacteristicState extends CharacteristicState {
     }
 
     @Override
+    public boolean keepsLandwalkGrantedAt(Long timestamp) {
+        read(Characteristic.ABILITIES);
+        return super.keepsLandwalkGrantedAt(timestamp);
+    }
+
+    @Override
+    public boolean keepsAbilityGrantedAt(Long grantTimestamp, boolean manaAbility) {
+        read(Characteristic.ABILITIES);
+        return super.keepsAbilityGrantedAt(grantTimestamp, manaAbility);
+    }
+
+    @Override
+    public boolean keepsKeywordGrantedAt(Keyword keyword, long grantTimestamp) {
+        read(Characteristic.ABILITIES);
+        return super.keepsKeywordGrantedAt(keyword, grantTimestamp);
+    }
+
+    @Override
+    public boolean keepsProtectionGrantedAt(CardColor color, long grantTimestamp) {
+        read(Characteristic.ABILITIES);
+        return super.keepsProtectionGrantedAt(color, grantTimestamp);
+    }
+
+    @Override
+    public boolean gainedKeywordAfter(Keyword keyword, long timestamp) {
+        read(Characteristic.ABILITIES);
+        return super.gainedKeywordAfter(keyword, timestamp);
+    }
+
+    @Override
+    public boolean isPrintedKeywordRemoved(Keyword keyword) {
+        read(Characteristic.ABILITIES);
+        return super.isPrintedKeywordRemoved(keyword);
+    }
+
+    @Override
+    public long staticEffectTimestamp(CardEffect effect) {
+        read(Characteristic.ABILITIES);
+        return super.staticEffectTimestamp(effect);
+    }
+
+    // The timestamped operations call the plain ones, which log what the effect attempts; the timestamp is no part of
+    // that.
+    @Override
+    public void addKeywords(Collection<Keyword> granted, long timestamp) {
+        write(Characteristic.ABILITIES);
+        super.addKeywords(granted, timestamp);
+    }
+
+    @Override
+    public void removeKeyword(Keyword keyword, long timestamp) {
+        write(Characteristic.ABILITIES);
+        super.removeKeyword(keyword, timestamp);
+    }
+
+    @Override
+    public void removeLandwalk(long timestamp) {
+        log("removeLandwalk");
+        write(Characteristic.ABILITIES);
+        super.removeLandwalk(timestamp);
+    }
+
+    @Override
+    public void removeProtectionColors(Collection<CardColor> colors, long timestamp) {
+        write(Characteristic.ABILITIES);
+        super.removeProtectionColors(colors, timestamp);
+    }
+
+    @Override
+    public void removeAllProtection(long timestamp) {
+        write(Characteristic.ABILITIES);
+        super.removeAllProtection(timestamp);
+    }
+
+    @Override
+    public void addStaticEffect(CardEffect effect, long timestamp) {
+        write(Characteristic.ABILITIES);
+        super.addStaticEffect(effect, timestamp);
+    }
+
+    @Override
     public void addNonAbilityEffect(CardEffect effect) {
         log("addNonAbilityEffect:" + effect);
         write(Characteristic.ABILITIES);

@@ -65,9 +65,6 @@ public final class BlockLegalityContext {
     /** True while a permanent switches off every landwalk ability. */
     final boolean allLandwalkIgnored;
 
-    /** Permanents whose landwalk abilities are ignored until the corresponding floating effect expires. */
-    final Set<UUID> landwalkIgnoredPermanentIds;
-
     final Map<UUID, AttackerFacts> attackerFacts = new HashMap<>();
     final Map<UUID, BlockerFacts> blockerFacts = new HashMap<>();
 
@@ -87,8 +84,7 @@ public final class BlockLegalityContext {
                          Map<UUID, List<Permanent>> attachedByHostId,
                          Set<CardSubtype> defenderCardSubtypes,
                          Set<Keyword> ignoredLandwalkKeywords,
-                         boolean allLandwalkIgnored,
-                         Set<UUID> landwalkIgnoredPermanentIds) {
+                         boolean allLandwalkIgnored) {
         this.gameData = gameData;
         this.defenderBattlefield = defenderBattlefield;
         this.defenderPlayerId = defenderPlayerId;
@@ -99,7 +95,6 @@ public final class BlockLegalityContext {
         this.defenderCardSubtypes = defenderCardSubtypes;
         this.ignoredLandwalkKeywords = ignoredLandwalkKeywords;
         this.allLandwalkIgnored = allLandwalkIgnored;
-        this.landwalkIgnoredPermanentIds = landwalkIgnoredPermanentIds;
     }
 
     /** The attached permanents on {@code host}, or an empty list when it has none. */

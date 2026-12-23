@@ -138,7 +138,7 @@ class RecordingCharacteristicStateTest {
 
     private static Object argument(Class<?> type) {
         if (type == int.class) return 1;
-        if (type == long.class) return 1L;
+        if (type == long.class || type == Long.class) return 1L;
         if (type == boolean.class) return true;
         if (type == String.class) return "Probe";
         if (type == UUID.class) return UUID.randomUUID();

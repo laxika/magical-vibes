@@ -222,8 +222,10 @@ its earlier-layer contributions. The static-bonus assembly runs the legacy handl
 seeded keywords the pass removed, `grantedColors()`/`colorOverriding()`/`protectionColors()`/
 `grantedActivatedAbilities()`/`grantedEffects()`/`losesAllAbilities()` come from the states.
 Off-battlefield targets (AI hypothetical scoring) have no state and fall back to legacy
-intrinsic reconstruction. **Unmanaged L5/L6 sources stay legacy-additive outside timestamp
-order:** conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) and
+intrinsic reconstruction. **Unmanaged L5/L6 sources are applied by the assembly, not the
+pass:** the pass's state keeps the timestamps of its ability removals, and the merge drops a keyword, protection or
+ability the assembly grants with an earlier timestamp (CR 613.7; `CharacteristicState.keepsAbilityGrantedAt`,
+`StaticBonusAccumulator.setGrantTimestamp`). They are conditional wrappers (`ConditionalEffect`, `EnchantedPermanentConditionalEffect`) and
 emblems. Since step 14 this is ENFORCED at collection: `LayerSystemService.collectInstances`
 skips conditional wrappers, because their conditions read volatile game state — active player,
 poison, top of library — that the §10 board fingerprint deliberately does not
@@ -234,7 +236,7 @@ Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` a
 self-animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
 fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types,
 subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
-with a volatile condition — stays legacy-additive as before. An `EnchantedPermanentConditionalEffect` carries a
+with a volatile condition — stays with the assembly as before. An `EnchantedPermanentConditionalEffect` carries a
 permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
 (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
 type (CR 613.1d), to layer 6 when a branch is a "loses all abilities" effect, and to sublayer 7b when a branch sets
@@ -905,8 +907,8 @@ where the code stands. Open limitations:
   blind to applicability conditions living outside `CharacteristicState`; 7b/7d and layers 1-3
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
   hypothetical conditional-wrapper contribution of a stripped source.
-- **Unmanaged L5/L6 sources** (conditional wrappers, emblems) still apply additively,
-  outside timestamp order. `admitsConditionalWrapper` names the conditional wrappers that the
+- **Unmanaged L5 sources** (conditional wrappers, emblems) still apply additively,
+  outside timestamp order; the L6 ones are ordered against removals at the merge (§5). `admitsConditionalWrapper` names the conditional wrappers that the
   pass does apply (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement
   timing, and the unfrozen runtime copy card

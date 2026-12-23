@@ -72,9 +72,9 @@ class MirriWeatherlightDuelistTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
 
-        assertThat(CombatHelper.getMaximumBlockers(gd, player2.getId(), null)).isEqualTo(1);
-        assertThat(CombatHelper.getMaximumBlockers(gd, thirdPlayerId, null)).isEqualTo(1);
-        assertThat(CombatHelper.getMaximumBlockers(gd, player1.getId(), null)).isEqualTo(Integer.MAX_VALUE);
+        assertThat(CombatHelper.getMaximumBlockers(gqs, gd, player2.getId())).isEqualTo(1);
+        assertThat(CombatHelper.getMaximumBlockers(gqs, gd, thirdPlayerId)).isEqualTo(1);
+        assertThat(CombatHelper.getMaximumBlockers(gqs, gd, player1.getId())).isEqualTo(Integer.MAX_VALUE);
     }
 
     @Test

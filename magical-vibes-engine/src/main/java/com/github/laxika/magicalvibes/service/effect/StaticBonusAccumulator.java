@@ -13,9 +13,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class StaticBonusAccumulator {
@@ -30,6 +32,10 @@ public class StaticBonusAccumulator {
     private boolean tokenized;
     private boolean selfBecomeCreature;
     private final List<ActivatedAbility> grantedActivatedAbilities = new ArrayList<>();
+    private final List<Long> grantedActivatedAbilityTimestamps = new ArrayList<>();
+    private final Map<Keyword, Long> keywordTimestamps = new EnumMap<>(Keyword.class);
+    private final Map<Keyword, Long> removedKeywordTimestamps = new EnumMap<>(Keyword.class);
+    private final Map<CardColor, Long> protectionTimestamps = new EnumMap<>(CardColor.class);
     private final List<CardEffect> grantedEffects = new ArrayList<>();
     private final List<Long> grantedEffectTimestamps = new ArrayList<>();
     private final List<CardEffect> nonAbilityEffects = new ArrayList<>();
@@ -63,8 +69,9 @@ public class StaticBonusAccumulator {
     }
 
     /**
-     * The timestamp of the static abilities whose handlers run next (CR 613.7a: their source's), given to each effect
-     * they grant ({@link #getGrantedEffectTimestamps()}); {@code null} when the assembly doesn't know it.
+     * The timestamp of the static abilities whose handlers run next (CR 613.7a: their source's), given to each ability
+     * they grant or remove, so that the assembly orders it against the layered pass's removals and grants (CR 613.7);
+     * {@code null} when the assembly doesn't know it.
      */
     private Long grantTimestamp;
 
@@ -91,11 +98,38 @@ public class StaticBonusAccumulator {
     public void addKeyword(Keyword keyword) {
         if (layeredOutputsSuppressed) return;
         keywords.add(keyword);
+        stamp(keywordTimestamps, keyword);
     }
 
     public void addKeywords(Set<Keyword> keywords) {
         if (layeredOutputsSuppressed) return;
         this.keywords.addAll(keywords);
+        keywords.forEach(keyword -> stamp(keywordTimestamps, keyword));
+    }
+
+    /** Records the timestamp of the running grant or removal, the latest one where several name the same key. */
+    private <K> void stamp(Map<K, Long> timestamps, K key) {
+        if (grantTimestamp != null) {
+            timestamps.merge(key, grantTimestamp, Math::max);
+        }
+    }
+
+    /**
+     * The latest timestamp among the grants of {@code keyword}: one with no known timestamp counts as the latest of
+     * all, as no removal is known to follow it.
+     */
+    public long keywordTimestamp(Keyword keyword) {
+        return keywordTimestamps.getOrDefault(keyword, Long.MAX_VALUE);
+    }
+
+    /** As {@link #keywordTimestamp}, for the removals of {@code keyword}. */
+    public long removedKeywordTimestamp(Keyword keyword) {
+        return removedKeywordTimestamps.getOrDefault(keyword, Long.MAX_VALUE);
+    }
+
+    /** As {@link #keywordTimestamp}, for the grants of protection from {@code color}. */
+    public long protectionTimestamp(CardColor color) {
+        return protectionTimestamps.getOrDefault(color, Long.MAX_VALUE);
     }
 
     public void setAnimatedCreature(boolean animatedCreature) {
@@ -153,6 +187,7 @@ public class StaticBonusAccumulator {
     public void addProtectionColors(Set<CardColor> colors) {
         if (layeredOutputsSuppressed) return;
         protectionColors.addAll(colors);
+        colors.forEach(color -> stamp(protectionTimestamps, color));
     }
 
     public Set<CardColor> getProtectionColors() {
@@ -162,6 +197,12 @@ public class StaticBonusAccumulator {
     public void addActivatedAbility(ActivatedAbility ability) {
         if (layeredOutputsSuppressed) return;
         grantedActivatedAbilities.add(ability);
+        grantedActivatedAbilityTimestamps.add(grantTimestamp);
+    }
+
+    /** The timestamp of each of {@link #getGrantedActivatedAbilities()}, in the same order ({@code null}: unknown). */
+    public List<Long> getGrantedActivatedAbilityTimestamps() {
+        return grantedActivatedAbilityTimestamps;
     }
 
     public List<ActivatedAbility> getGrantedActivatedAbilities() {
@@ -242,6 +283,7 @@ public class StaticBonusAccumulator {
     public void removeKeyword(Keyword keyword) {
         if (layeredOutputsSuppressed) return;
         removedKeywords.add(keyword);
+        stamp(removedKeywordTimestamps, keyword);
     }
 
     public Set<Keyword> getRemovedKeywords() {

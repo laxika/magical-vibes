@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.b.BarbarianGuides;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranSkyknight;
@@ -182,4 +183,18 @@ class StaffOfTheAgesTest extends BaseCardTest {
         harness.addToBattlefield(player, new SnowCoveredForest());
     }
 
+    @Test
+    @DisplayName("A Staff that lost its abilities doesn't switch landwalk off")
+    void staffWithoutAbilitiesLeavesLandwalkAlone() {
+        harness.addToBattlefield(player2, new Swamp());
+        Permanent staff = harness.addToBattlefieldAndReturn(player2, new StaffOfTheAges());
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, staff);
+        Permanent attacker = addSwampwalker(player1);
+        Permanent blocker = addCreatureReady(player2, new BalduvianBears());
+
+        prepareDeclareBlockers();
+
+        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+                .isInstanceOf(IllegalStateException.class);
+    }
 }

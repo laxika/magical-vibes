@@ -11,10 +11,11 @@ import com.github.laxika.magicalvibes.model.effect.CombatAttackCountRestrictionE
 import com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveAllLandwalkAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,20 +34,24 @@ public final class CombatHelper {
     /**
      * Whether a defender-condition evasion ability makes {@code attacker} unblockable by the player whose battlefield is
      * {@code defenderBattlefield}: its own and granted static abilities and those of the permanents attached to it, a
-     * permanent the defending player controls or a condition judged for the defending player (CR 508.5), and the
-     * until-end-of-turn landwalk grants. Landwalk switched off by Staff of the Ages is ignored.
+     * permanent the defending player controls or a condition judged for the defending player (CR 508.5). Landwalk
+     * switched off by Staff of the Ages is ignored.
      */
     public static boolean isCantBeBlockedDueToDefenderCondition(GameQueryService gameQueryService,
                                                           PredicateEvaluationService predicateEvaluationService,
                                                           GameData gameData,
                                                           Permanent attacker,
                                                           List<Permanent> defenderBattlefield) {
-        boolean landwalkIgnored = isLandwalkIgnoredForBlocking(gameData)
-                || isLandwalkIgnoredForBlocking(gameData, attacker.getId());
+        boolean landwalkIgnored = isLandwalkIgnoredForBlocking(gameQueryService, gameData);
         UUID defenderId = defenderId(gameData, defenderBattlefield);
-        List<CardEffect> declaredStaticEffects = new java.util.ArrayList<>(gameQueryService.asTextChanged(
-                gameData, attacker, attacker.getCard().getStaticEffects()));
-        declaredStaticEffects.addAll(gameData.staticAbilitiesGrantedByEffects(attacker.getId()));
+        List<CardEffect> declaredStaticEffects = new java.util.ArrayList<>();
+        if (!attacker.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, attacker)) {
+            declaredStaticEffects.addAll(gameQueryService.asTextChanged(
+                    gameData, attacker, attacker.getCard().getStaticEffects()));
+            if (hasLostPrintedLandwalk(gameData, attacker)) {
+                declaredStaticEffects.removeIf(CharacteristicState::isLandwalk);
+            }
+        }
         declaredStaticEffects.addAll(gameQueryService.computeStaticBonus(gameData, attacker).grantedEffects());
         for (CardEffect effect : declaredStaticEffects) {
             if (effect instanceof BlockabilityRestrictionEffect restriction
@@ -58,6 +63,7 @@ public final class CombatHelper {
         final boolean[] result = {false};
         gameData.forEachPermanent((playerId, source) -> {
             if (result[0] || !source.isAttached() || !attacker.getId().equals(source.getAttachedTo())
+                    || source.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, source)
                     || gameData.ignoresEffectOf(source.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, gameQueryService.findPermanentController(gameData, attacker.getId()))) {
                 return;
             }
@@ -71,18 +77,7 @@ public final class CombatHelper {
                 }
             }
         });
-        if (result[0]) {
-            return true;
-        }
-        if (landwalkIgnored) {
-            return false;
-        }
-        for (PermanentPredicate predicate : gameData.unblockableIfDefenderControls(attacker.getId())) {
-            if (defenderControls(predicateEvaluationService, gameData, defenderBattlefield, attacker, predicate)) {
-                return true;
-            }
-        }
-        return false;
+        return result[0];
     }
 
     private static boolean unblockableByDefender(GameQueryService gameQueryService,
@@ -107,25 +102,24 @@ public final class CombatHelper {
      * Whether a permanent on the board switches landwalk off for blocking purposes (Staff of the
      * Ages). Landwalk abilities (CR 702.14a) are then ignored; all other evasion still applies.
      */
-    public static boolean isLandwalkIgnoredForBlocking(GameData gameData) {
+    public static boolean isLandwalkIgnoredForBlocking(GameQueryService gameQueryService, GameData gameData) {
         boolean[] found = {false};
         gameData.forEachPermanent((playerId, permanent) -> {
-            if (!found[0] && permanent.getCard().getStaticEffects().stream()
-                    .anyMatch(effect -> effect instanceof LandwalkIgnoredForBlockingEffect landwalkEffect
-                            && landwalkEffect.ignoresAllLandwalk())) {
+            if (!found[0] && gameQueryService.hasActiveStaticEffect(gameData, permanent,
+                    LandwalkIgnoredForBlockingEffect.class, LandwalkIgnoredForBlockingEffect::ignoresAllLandwalk)) {
                 found[0] = true;
             }
         });
         return found[0];
     }
 
-    public static boolean isLandwalkIgnoredForBlocking(GameData gameData, UUID permanentId) {
-        synchronized (gameData.floatingEffects) {
-            return gameData.floatingEffects.stream()
-                    .anyMatch(floatingEffect -> permanentId.equals(floatingEffect.affectedPermanentId())
-                            && floatingEffect.effect() instanceof LandwalkIgnoredForBlockingEffect landwalkEffect
-                            && landwalkEffect.ignoresAllLandwalk());
-        }
+    /**
+     * Whether an effect made {@code attacker} lose all landwalk abilities (Hammerheim): its card's own are gone while
+     * the effect lasts, whatever it gained since; the granted ones are gone if they are older (CR 613.7), which the
+     * layered pass judges.
+     */
+    public static boolean hasLostPrintedLandwalk(GameData gameData, Permanent attacker) {
+        return gameData.hasFloatingEffectOnPermanent(attacker.getId(), RemoveAllLandwalkAbilitiesEffect.class);
     }
 
     private static boolean defenderControls(PredicateEvaluationService predicateEvaluationService,
@@ -292,23 +286,13 @@ public final class CombatHelper {
     /**
      * Returns the smallest static cap on the number of distinct blockers in the current combat.
      */
-    public static int getMaximumBlockers(GameData gameData, UUID blockerControllerId,
-                                         StaticEffectConditionResolver conditionResolver) {
+    public static int getMaximumBlockers(GameQueryService gameQueryService, GameData gameData,
+                                         UUID blockerControllerId) {
         int[] maximum = {Integer.MAX_VALUE};
-        gameData.forEachPermanent((sourceControllerId, permanent) -> {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                CardEffect activeEffect = conditionResolver == null ? effect
-                        : conditionResolver.resolve(gameData, permanent, sourceControllerId, effect);
-                if (activeEffect instanceof CombatCreatureLimitEffect limit) {
-                    maximum[0] = Math.min(maximum[0], limit.maxBlockers());
-                }
-            }
-            for (CardEffect effect : gameData.staticAbilitiesGrantedByEffects(permanent.getId())) {
-                if (effect instanceof CombatCreatureLimitEffect limit) {
-                    maximum[0] = Math.min(maximum[0], limit.maxBlockers());
-                }
-            }
-        });
+        gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class)
+                .forEach(active -> maximum[0] = Math.min(maximum[0], active.effect().maxBlockers()));
+        gameQueryService.grantedStaticEffects(gameData, CombatCreatureLimitEffect.class)
+                .forEach(granted -> maximum[0] = Math.min(maximum[0], granted.effect().maxBlockers()));
         if (gameData.planechase != null) {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
@@ -330,10 +314,6 @@ public final class CombatHelper {
             }
         }
         return maximum[0];
-    }
-
-    public static int getMaximumBlockers(GameData gameData) {
-        return getMaximumBlockers(gameData, null, null);
     }
 
 }

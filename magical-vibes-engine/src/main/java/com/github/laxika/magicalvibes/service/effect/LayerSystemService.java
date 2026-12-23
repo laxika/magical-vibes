@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.model.effect.SuppressStaticEffectUntilEndO
 import com.github.laxika.magicalvibes.model.effect.PrimevalCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.RemoveAllLandwalkAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllProtectionUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveProtectionFromColorUntilEndOfTurnEffect;
@@ -999,6 +1000,7 @@ public class LayerSystemService {
                 h = mix(h, graveyard.size());
                 for (Card card : graveyard) {
                     h = mix(h, System.identityHashCode(card));
+                    h = mix(h, gameData.graveyardTimestamp(card.getId()));
                 }
             }
             List<Card> hand = gameData.playerHands.get(playerId);
@@ -1487,7 +1489,8 @@ public class LayerSystemService {
                     CardEffect rewritten = TextChangeTransformer.transform(
                             effect, gameData.textReplacements(sourcePermanent.getId()), globalWordChange);
                     instances.add(new EffectInstance(source, rewritten, effect, null,
-                            classification.characteristicDefining(), sourcePermanent.getTimestamp(), source.position()));
+                            classification.characteristicDefining(), gameData.graveyardTimestamp(card.getId()),
+                            source.position()));
                 }
             }
             }
@@ -1735,7 +1738,7 @@ public class LayerSystemService {
     private static int abilityRemovalRank(CardEffect effect) {
         if (effect instanceof LosesAllAbilitiesEffect
                 || effect instanceof PrimevalCounterEffect) return 0;
-        if (effect instanceof RemoveKeywordEffect) return 1;
+        if (effect instanceof RemoveKeywordEffect || effect instanceof RemoveAllLandwalkAbilitiesEffect) return 1;
         return 2;
     }
 
@@ -3519,19 +3522,25 @@ public class LayerSystemService {
                                 true));
                     }
                     case RemoveKeywordEffect remove -> {
-                        state.removeKeyword(remove.keyword());
+                        state.removeKeyword(remove.keyword(), instance.timestamp());
                         board.recordProvenance(target.permanent().getId(),
                                 ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
                                 Set.of(remove.keyword()), false));
                     }
+                    case RemoveAllLandwalkAbilitiesEffect ignored -> {
+                        state.removeLandwalk(instance.timestamp());
+                        board.recordProvenance(target.permanent().getId(),
+                                ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
+                                Keyword.LANDWALK_MAP.keySet(), false));
+                    }
                     case RemoveProtectionFromColorUntilEndOfTurnEffect remove ->
-                            state.removeProtectionColors(Set.of(remove.color()));
+                            state.removeProtectionColors(Set.of(remove.color()), instance.timestamp());
                     case RemoveAllProtectionUntilEndOfTurnEffect ignored ->
-                            state.removeAllProtection();
+                            state.removeAllProtection(instance.timestamp());
                     case SuppressStaticEffectUntilEndOfTurnEffect remove ->
                             state.removeStaticAbilities(remove.effectType());
                     case GrantKeywordEffect grant -> {
-                        state.addKeywords(grant.keywords());
+                        state.addKeywords(grant.keywords(), instance.timestamp());
                         board.recordProvenance(target.permanent().getId(),
                                 ModifierLine.abilities(provenanceSourceName(gameData, instance), grant.keywords(),
                                 Set.of(), false));
@@ -3553,7 +3562,7 @@ public class LayerSystemService {
                     }
                     case CantHaveOrGainKeywordEffect restriction -> {
                         state.blockKeyword(restriction.keyword());
-                        state.addStaticEffect(restriction);
+                        state.addStaticEffect(restriction, instance.timestamp());
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), restriction);
                     }
@@ -3577,7 +3586,7 @@ public class LayerSystemService {
                                     Set.of(), true));
                             continue;
                         }
-                        state.addStaticEffect(grant.effect());
+                        state.addStaticEffect(grant.effect(), instance.timestamp());
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), grant.effect());
                     }
@@ -3591,7 +3600,7 @@ public class LayerSystemService {
                     }
                     case GrantTriggeredAbilityEffect grant -> {
                         state.addStaticEffect(GrantTriggeredAbilityEffectHandler.asGrantedInstance(grant,
-                                instance.floating().id()));
+                                instance.floating().id()), instance.timestamp());
                         board.recordGrantedEffect(target.permanent().getId(),
                                 provenanceSourceName(gameData, instance), grant);
                     }
@@ -3668,11 +3677,11 @@ public class LayerSystemService {
                 touched = true;
             }
             for (Keyword removed : harvested.getRemovedKeywords()) {
-                state.removeKeyword(removed);
+                state.removeKeyword(removed, instance.timestamp());
                 touched = true;
             }
             if (!harvested.getKeywords().isEmpty()) {
-                state.addKeywords(harvested.getKeywords());
+                state.addKeywords(harvested.getKeywords(), instance.timestamp());
                 touched = true;
             }
             board.recordProvenance(target.permanent().getId(),
@@ -3695,7 +3704,7 @@ public class LayerSystemService {
             }
             if (!harvested.getGrantedEffects().isEmpty()) {
                 harvested.getGrantedEffects().forEach(effect -> {
-                    state.addStaticEffect(effect);
+                    state.addStaticEffect(effect, instance.timestamp());
                     if (effect instanceof CantHaveOrGainKeywordEffect restriction) {
                         state.blockKeyword(restriction.keyword());
                     }
@@ -3772,7 +3781,7 @@ public class LayerSystemService {
             if (grant.staticEffect() instanceof ToxicEffect) {
                 CharacteristicState sourceState = board.states().get(source.permanent().getId());
                 if (sourceState != null) {
-                    sourceState.addStaticEffect(grant.staticEffect());
+                    sourceState.addStaticEffect(grant.staticEffect(), instance.timestamp());
                     board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
                             grant.staticEffect());
                     board.l56Touched().add(source.permanent().getId());
@@ -3806,10 +3815,10 @@ public class LayerSystemService {
             board.clearGrantedEffects(target.permanent().getId());
         }
         for (Keyword removed : harvested.getRemovedKeywords()) {
-            state.removeKeyword(removed);
+            state.removeKeyword(removed, instance.timestamp());
         }
         if (!harvested.getKeywords().isEmpty()) {
-            state.addKeywords(harvested.getKeywords());
+            state.addKeywords(harvested.getKeywords(), instance.timestamp());
         }
         board.recordProvenance(target.permanent().getId(),
                 ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
@@ -3824,7 +3833,7 @@ public class LayerSystemService {
             state.addActivatedAbility(ability);
         }
         for (CardEffect effect : harvested.getGrantedEffects()) {
-            state.addStaticEffect(effect);
+            state.addStaticEffect(effect, instance.timestamp());
             board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance), effect);
         }
         for (CardEffect effect : harvested.getNonAbilityEffects()) {

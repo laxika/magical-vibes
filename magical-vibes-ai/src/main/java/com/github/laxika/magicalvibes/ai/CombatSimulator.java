@@ -1056,8 +1056,7 @@ public class CombatSimulator {
                                                 GameQueryService.StaticBonus bonus,
                                                 List<Permanent> defenderBattlefield) {
         if (defenderBattlefield == null
-                || CombatHelper.isLandwalkIgnoredForBlocking(gameData)
-                || CombatHelper.isLandwalkIgnoredForBlocking(gameData, attacker.getId())) return false;
+                || CombatHelper.isLandwalkIgnoredForBlocking(gameQueryService, gameData)) return false;
         for (var entry : Keyword.LANDWALK_MAP.entrySet()) {
             if (gameQueryService.hasKeyword(attacker, bonus, entry.getKey())
                     && defenderBattlefield.stream().anyMatch(p -> p.getCard().getSubtypes().contains(entry.getValue()))) {

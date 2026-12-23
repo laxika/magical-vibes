@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.service.combat.CombatHelper;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.GlobalAttackOrBlockRestriction;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.GlobalBlockRestriction;
@@ -44,7 +45,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -109,14 +109,12 @@ public class BlockLegalityService {
         List<BlockLegalityContext.TappedBlockPermission> tappedBlockPermissions = new ArrayList<>();
         Map<UUID, List<Permanent>> attachedByHostId = new HashMap<>();
         Set<Keyword> ignoredLandwalkKeywords = EnumSet.noneOf(Keyword.class);
-        Set<UUID> landwalkIgnoredPermanentIds = new HashSet<>();
         boolean[] allLandwalkIgnored = {false};
         gameData.forEachPermanent((playerId, source) -> {
             if (source.isAttached()) {
                 attachedByHostId.computeIfAbsent(source.getAttachedTo(), id -> new ArrayList<>(1)).add(source);
             }
-            if (!source.isFaceDown() && !gameData.losesAllAbilitiesByEffect(source)
-                        && !gameQueryService.computeStaticBonus(gameData, source).losesAllAbilities()) {
+            if (!source.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {
                 for (CardEffect effect : gameQueryService.asTextChanged(
                         gameData, source, source.getCard().getStaticEffects())) {
                     if (effect instanceof BlockingRestrictionEffect restriction) {
@@ -176,13 +174,6 @@ public class BlockLegalityService {
                             FilterContext.of(gameData).withSourceControllerId(floating.controllerId()));
                 }
             }
-            gameData.floatingEffects.forEach(floatingEffect -> {
-                if (floatingEffect.affectedPermanentId() != null
-                        && floatingEffect.effect() instanceof LandwalkIgnoredForBlockingEffect landwalkEffect
-                        && landwalkEffect.ignoresAllLandwalk()) {
-                    landwalkIgnoredPermanentIds.add(floatingEffect.affectedPermanentId());
-                }
-            });
         }
         List<Permanent> defenders = defenderBattlefield == null ? List.of() : defenderBattlefield;
         UUID defenderPlayerId = gameData.playerBattlefields.entrySet().stream()
@@ -198,8 +189,7 @@ public class BlockLegalityService {
         }
         return new BlockLegalityContext(gameData, defenders, defenderPlayerId, globalBlockRestrictions,
                 globalAttackOrBlockRestrictions, tappedBlockPermissions, attachedByHostId,
-                defenderCardSubtypes, ignoredLandwalkKeywords, allLandwalkIgnored[0],
-                landwalkIgnoredPermanentIds);
+                defenderCardSubtypes, ignoredLandwalkKeywords, allLandwalkIgnored[0]);
     }
 
     private void addGlobalBlockRestriction(List<GlobalBlockRestriction> restrictions,
@@ -577,8 +567,8 @@ public class BlockLegalityService {
     private BlockLegalityContext.AttackerFacts buildAttackerFacts(BlockLegalityContext context, Permanent attacker) {
         GameData gameData = context.gameData;
         boolean unblockable = gameQueryService.hasCantBeBlocked(gameData, attacker);
-        boolean landwalkIgnored = context.allLandwalkIgnored
-                || context.landwalkIgnoredPermanentIds.contains(attacker.getId());
+        boolean landwalkIgnored = context.allLandwalkIgnored;
+        boolean lostPrintedLandwalk = CombatHelper.hasLostPrintedLandwalk(gameData, attacker);
         boolean unblockableForOtherReason = unblockable;
         boolean landwalkUnblockable = false;
         boolean requiresAllDefendingCreaturesToBlock = false;
@@ -589,7 +579,8 @@ public class BlockLegalityService {
         if (!attacker.isFaceDown() && !bonus.losesAllAbilities() && !bonus.losesAllNonManaAbilities()
                 && !gameData.losesAllAbilitiesByEffect(attacker)) {
             for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, attacker)) {
-                if (effect instanceof BlockabilityRestrictionEffect restriction) {
+                if (effect instanceof BlockabilityRestrictionEffect restriction
+                        && !(lostPrintedLandwalk && restriction.unblockableIfDefenderControlsIsLandwalk())) {
                     restrictions.add(new AttackerRestriction(attacker, restriction));
                 }
             }
@@ -600,7 +591,7 @@ public class BlockLegalityService {
             }
         }
         for (Permanent source : context.attachedTo(attacker)) {
-            if (!source.isFaceDown()) {
+            if (!source.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, source)) {
                 for (CardEffect effect : gameQueryService.asTextChanged(
                         gameData, source, source.getCard().getStaticEffects())) {
                     if (effect instanceof BlockabilityRestrictionEffect restriction
@@ -653,16 +644,6 @@ public class BlockLegalityService {
             }
             if (restriction.blockableOnlyBy() != null || restriction.cantBeBlockedByCreaturesMatching() != null) {
                 pairRestrictions.add(attackerRestriction);
-            }
-        }
-        if (!landwalkIgnored) {
-            // Until-end-of-turn defender-condition grants (Barbarian Guides' snow landwalk).
-            for (PermanentPredicate predicate : gameData.unblockableIfDefenderControls(attacker.getId())) {
-                if (defenderControls(context, predicate)) {
-                    unblockable = true;
-                    landwalkUnblockable = true;
-                    break;
-                }
             }
         }
         boolean intimidate = gameQueryService.hasKeyword(attacker, bonus, Keyword.INTIMIDATE);

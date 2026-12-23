@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
+import com.github.laxika.magicalvibes.model.effect.BlockabilityRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import lombok.AccessLevel;
@@ -84,6 +86,33 @@ public class CharacteristicState {
     /** The keywords the state was seeded with (printed + persistent one-shot grants),
      *  snapshotted by {@link #snapshotSeededCharacteristics()} before layer 6 runs. */
     private final Set<Keyword> seededKeywords = new HashSet<>();
+    /** The keywords the object's own rules text gives it, before anything its card perpetually gained. */
+    @Getter(AccessLevel.NONE)
+    private final Set<Keyword> printedKeywords = EnumSet.noneOf(Keyword.class);
+    /** The keywords the object's card perpetually gained. */
+    @Getter(AccessLevel.NONE)
+    private final Set<Keyword> perpetualKeywords = EnumSet.noneOf(Keyword.class);
+    /** The colors the object's own rules text gives it protection from. */
+    @Getter(AccessLevel.NONE)
+    private final Set<CardColor> printedProtectionColors = EnumSet.noneOf(CardColor.class);
+    /** Whether {@link #snapshotPrintedTriggerKeywords()} recorded the printed abilities. */
+    @Getter(AccessLevel.NONE)
+    private boolean printedAbilitiesRecorded;
+    /** The latest timestamp at which a layer-6 effect gave the object each keyword (CR 613.7). */
+    @Getter(AccessLevel.NONE)
+    private final Map<Keyword, Long> keywordGrantTimestamps = new EnumMap<>(Keyword.class);
+    /** The latest timestamp at which a layer-6 effect removed each keyword ("loses flying"). */
+    @Getter(AccessLevel.NONE)
+    private final Map<Keyword, Long> keywordRemovalTimestamps = new EnumMap<>(Keyword.class);
+    /** The latest timestamp at which a layer-6 effect removed every landwalk ability. */
+    @Getter(AccessLevel.NONE)
+    private long landwalkRemovalTimestamp = Long.MIN_VALUE;
+    /** The latest timestamp at which a layer-6 effect removed protection from each color. */
+    @Getter(AccessLevel.NONE)
+    private final Map<CardColor, Long> protectionRemovalTimestamps = new EnumMap<>(CardColor.class);
+    /** The timestamp each granted static effect was given at, by identity. */
+    @Getter(AccessLevel.NONE)
+    private final Map<CardEffect, Long> staticEffectTimestamps = new IdentityHashMap<>();
     /** Protection-from-color abilities (own printed protection plus layer-6 grants). */
     private final Set<CardColor> protectionColors = EnumSet.noneOf(CardColor.class);
     /** Colors from which protection has been removed by a later layer-6 effect. */
@@ -221,6 +250,15 @@ public class CharacteristicState {
         this.seeded = source.seeded;
         this.blockedKeywords.addAll(source.blockedKeywords);
         this.seededKeywords.addAll(source.seededKeywords);
+        this.printedKeywords.addAll(source.printedKeywords);
+        this.perpetualKeywords.addAll(source.perpetualKeywords);
+        this.printedProtectionColors.addAll(source.printedProtectionColors);
+        this.printedAbilitiesRecorded = source.printedAbilitiesRecorded;
+        this.keywordGrantTimestamps.putAll(source.keywordGrantTimestamps);
+        this.keywordRemovalTimestamps.putAll(source.keywordRemovalTimestamps);
+        this.landwalkRemovalTimestamp = source.landwalkRemovalTimestamp;
+        this.protectionRemovalTimestamps.putAll(source.protectionRemovalTimestamps);
+        this.staticEffectTimestamps.putAll(source.staticEffectTimestamps);
         this.protectionColors.addAll(source.protectionColors);
         this.removedProtectionColors.addAll(source.removedProtectionColors);
         this.printedProtectionRemoved = source.printedProtectionRemoved;
@@ -344,11 +382,15 @@ public class CharacteristicState {
     }
 
     /**
-     * Counts the object's printed persist / undying abilities as one instance each. Called before the
+     * Records the object's printed keywords and protection, and counts its printed persist / undying abilities as one
+     * instance each. Called before the
      * legacy one-shot keyword buckets are seeded: those buckets mirror grants that are also replayed as
      * floating effects, which count their own instance, so counting the bucket here would double it.
      */
     public void snapshotPrintedTriggerKeywords() {
+        printedKeywords.addAll(keywords);
+        printedProtectionColors.addAll(protectionColors);
+        printedAbilitiesRecorded = true;
         triggerKeywordInstances.clear();
         for (Keyword keyword : TRIGGER_INSTANCE_KEYWORDS) {
             if (keywords.contains(keyword)) {
@@ -404,6 +446,9 @@ public class CharacteristicState {
 
     public void addKeywords(Collection<Keyword> granted) {
         if (abilityGainProhibited) return;
+        if (printedAbilitiesRecorded && !seeded) {
+            perpetualKeywords.addAll(granted);
+        }
         for (Keyword keyword : granted) {
             if (!blockedKeywords.contains(keyword)) {
                 if (seeded && keyword == Keyword.FLANKING) {
@@ -414,6 +459,12 @@ public class CharacteristicState {
                 keywords.add(keyword);
             }
         }
+    }
+
+    /** {@link #addKeywords(Collection)} by an effect with the given timestamp. */
+    public void addKeywords(Collection<Keyword> granted, long timestamp) {
+        granted.forEach(keyword -> keywordGrantTimestamps.merge(keyword, timestamp, Math::max));
+        addKeywords(granted);
     }
 
     private void countTriggerKeywordInstance(Keyword keyword) {
@@ -432,6 +483,88 @@ public class CharacteristicState {
         if (keyword == Keyword.MELEE) meleeInstances = 0;
         triggerKeywordInstances.remove(keyword);
         keywords.remove(keyword);
+        removeGrantedWard(keyword);
+    }
+
+    /**
+     * Loses every landwalk ability (CR 702.14a) by an effect with timestamp {@code timestamp}: the landwalk keywords
+     * and each granted static ability that is landwalk without being a keyword ("snow swampwalk", "nonbasic
+     * landwalk"). The object's own such static abilities are its card's, which the block rules skip.
+     */
+    public void removeLandwalk(long timestamp) {
+        Keyword.LANDWALK_MAP.keySet().forEach(landwalk -> removeKeyword(landwalk, timestamp));
+        landwalkRemovalTimestamp = Math.max(landwalkRemovalTimestamp, timestamp);
+        grantedStaticEffects.removeIf(CharacteristicState::isLandwalk);
+    }
+
+    /** Whether a landwalk ability granted at {@code timestamp} outlasts the effects that removed landwalk (CR 613.7). */
+    public boolean keepsLandwalkGrantedAt(Long timestamp) {
+        return landwalkRemovalTimestamp == Long.MIN_VALUE || timestamp != null && timestamp >= landwalkRemovalTimestamp;
+    }
+
+    /** Whether {@code effect} is a landwalk ability that is no keyword (CR 702.14a). */
+    public static boolean isLandwalk(CardEffect effect) {
+        return effect instanceof BlockabilityRestrictionEffect restriction
+                && restriction.unblockableIfDefenderControlsIsLandwalk();
+    }
+
+    /** A granted ward is its triggered ability, so losing ward removes every such ability (CR 113.10b). */
+    private void removeGrantedWard(Keyword removed) {
+        if (removed == Keyword.WARD) {
+            grantedStaticEffects.removeIf(CharacteristicState::isWard);
+        }
+    }
+
+    private static boolean isWard(CardEffect effect) {
+        return effect instanceof GrantTriggeredAbilityEffect grant && grant.grantsWard();
+    }
+
+    /** {@link #removeKeyword(Keyword)} by an effect with the given timestamp. */
+    public void removeKeyword(Keyword keyword, long timestamp) {
+        keywordRemovalTimestamps.merge(keyword, timestamp, Math::max);
+        removeKeyword(keyword);
+    }
+
+    /**
+     * Whether an ability granted to the object at {@code grantTimestamp} is still its own: a "loses all abilities"
+     * effect removes only those granted before it, a "loses all abilities except mana abilities" effect keeps the
+     * activated mana abilities (CR 613.7). A grant with no known timestamp counts as older than any removal.
+     */
+    public boolean keepsAbilityGrantedAt(Long grantTimestamp, boolean manaAbility) {
+        if (losesAllAbilities && (grantTimestamp == null || grantTimestamp < losesAllAbilitiesTimestamp)) {
+            return false;
+        }
+        return !losesAllNonManaAbilities || manaAbility
+                || grantTimestamp != null && grantTimestamp >= losesAllNonManaAbilitiesTimestamp;
+    }
+
+    /**
+     * Whether {@code keyword} granted to the object at {@code grantTimestamp} outside the layered pass is still its
+     * own after the pass's effects that remove all abilities or that keyword (CR 613.7).
+     */
+    public boolean keepsKeywordGrantedAt(Keyword keyword, long grantTimestamp) {
+        Long removed = keywordRemovalTimestamps.get(keyword);
+        return keepsAbilityGrantedAt(grantTimestamp, false) && (removed == null || grantTimestamp >= removed);
+    }
+
+    /** As {@link #keepsKeywordGrantedAt}, for protection from {@code color}. */
+    public boolean keepsProtectionGrantedAt(CardColor color, long grantTimestamp) {
+        Long removed = protectionRemovalTimestamps.get(color);
+        return keepsAbilityGrantedAt(grantTimestamp, false) && (removed == null || grantTimestamp >= removed);
+    }
+
+    /** Whether an effect of the pass gave the object {@code keyword} later than {@code timestamp}. */
+    public boolean gainedKeywordAfter(Keyword keyword, long timestamp) {
+        Long granted = keywordGrantTimestamps.get(keyword);
+        return granted != null && granted > timestamp;
+    }
+
+    /**
+     * Whether an effect removed {@code keyword} from the object, so that the ability its card prints is gone. An
+     * object has its printed abilities before any effect applies, so nothing gives that instance back.
+     */
+    public boolean isPrintedKeywordRemoved(Keyword keyword) {
+        return keywordRemovalTimestamps.containsKey(keyword);
     }
 
     /** Applies a keyword restriction and removes the keyword already present, if any. */
@@ -441,6 +574,7 @@ public class CharacteristicState {
         triggerKeywordInstances.remove(keyword);
         blockedKeywords.add(keyword);
         keywords.remove(keyword);
+        removeGrantedWard(keyword);
     }
 
     public void addProtectionColors(Collection<CardColor> colors) {
@@ -452,6 +586,20 @@ public class CharacteristicState {
     public void removeProtectionColors(Collection<CardColor> colors) {
         protectionColors.removeAll(colors);
         removedProtectionColors.addAll(colors);
+    }
+
+    /** {@link #removeProtectionColors(Collection)} by an effect with the given timestamp. */
+    public void removeProtectionColors(Collection<CardColor> colors, long timestamp) {
+        colors.forEach(color -> protectionRemovalTimestamps.merge(color, timestamp, Math::max));
+        removeProtectionColors(colors);
+    }
+
+    /** {@link #removeAllProtection()} by an effect with the given timestamp. */
+    public void removeAllProtection(long timestamp) {
+        for (CardColor color : CardColor.values()) {
+            protectionRemovalTimestamps.merge(color, timestamp, Math::max);
+        }
+        removeAllProtection();
     }
 
     /**
@@ -494,7 +642,25 @@ public class CharacteristicState {
 
     public void addStaticEffect(CardEffect effect) {
         if (abilityGainProhibited) return;
+        if (isWard(effect)) {
+            if (blockedKeywords.contains(Keyword.WARD)) return;
+            keywords.add(Keyword.WARD);
+        }
         grantedStaticEffects.add(effect);
+    }
+
+    /** {@link #addStaticEffect(CardEffect)} by an effect with the given timestamp. */
+    public void addStaticEffect(CardEffect effect, long timestamp) {
+        staticEffectTimestamps.put(effect, timestamp);
+        if (isWard(effect)) {
+            keywordGrantTimestamps.merge(Keyword.WARD, timestamp, Math::max);
+        }
+        addStaticEffect(effect);
+    }
+
+    /** The timestamp the granted static effect {@code effect} was given at, 0 when it is unknown. */
+    public long staticEffectTimestamp(CardEffect effect) {
+        return staticEffectTimestamps.getOrDefault(effect, 0L);
     }
 
     /**
@@ -557,10 +723,21 @@ public class CharacteristicState {
     /**
      * Records that a layer-4 land-type-setting effect removed the object's printed abilities
      * (CR 305.7). The object's own static-slot effects stop existing from this point in the
-     * pass; granted abilities and keywords are untouched (only rules-text abilities are lost).
+     * pass, its printed keywords and protection among them; granted abilities and keywords are untouched (only
+     * rules-text abilities are lost).
      */
     public void removePrintedAbilities() {
         this.printedAbilitiesRemoved = true;
+        for (Keyword keyword : printedKeywords) {
+            if (perpetualKeywords.contains(keyword)) {
+                continue;
+            }
+            if (keyword == Keyword.FLANKING) flankingInstances = 0;
+            if (keyword == Keyword.MELEE) meleeInstances = 0;
+            triggerKeywordInstances.remove(keyword);
+            keywords.remove(keyword);
+        }
+        protectionColors.removeAll(printedProtectionColors);
     }
 
     // --- Layer 7 ---

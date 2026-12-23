@@ -690,36 +690,37 @@ public class TriggerIndex {
      * {@code permanent} became the target of a spell or ability {@code targetingPlayerId} controls: its ward (CR
      * 702.21a), printed or granted, a cloaked or disguised permanent's ward {2} (CR 701.58a) and the other abilities
      * written that way, one cost per ability. As the trigger pipeline ({@code TargetTriggers}) judges them: none when
-     * {@code targetingPlayerId} controls it, none once its printed ward was removed, and while {@code targetingPlayerId}
+     * {@code targetingPlayerId} controls it, none of the ward an effect removed, and while {@code targetingPlayerId}
      * stops opponents' creatures' ward from triggering, none of its ward (a creature's own non-ward ability still
      * triggers). A pure read: nothing is written to {@code gameData}.
      */
     public List<CostEffect> wardCosts(GameData gameData, Permanent permanent, UUID targetingPlayerId) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         boolean hasWard = gameQueryService.hasKeyword(gameData, permanent, Keyword.WARD);
-        if (controllerId == null || controllerId.equals(targetingPlayerId)
-                || (permanent.getCard().getKeywords().contains(Keyword.WARD) && !hasWard)) {
+        if (controllerId == null || controllerId.equals(targetingPlayerId)) {
             return List.of();
         }
         Trigger watch = Triggers.becomesTargetOfOpponentSpellOrAbility();
         Set<TriggeredAbility> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         own.addAll(permanent.getCard().getTriggeredAbilities());
+        // A card with printed ward writes it as its own "counter it unless" ability; without the keyword that ability
+        // isn't ward.
+        boolean ownIsWard = permanent.getCard().getKeywords().contains(Keyword.WARD);
+        boolean ownWardRemoved = ownIsWard
+                && !gameQueryService.hasPrintedKeywordAbility(gameData, permanent, Keyword.WARD);
         List<TriggeredAbility> counters = permanentAbilities(gameData, permanent).stream()
-                .filter(ability -> ability.hasWatchedTrigger(watch) && counterRansom(ability) != null).toList();
+                .filter(ability -> ability.hasWatchedTrigger(watch) && counterRansom(ability) != null)
+                .filter(ability -> !ownWardRemoved || !own.contains(ability)).toList();
         boolean faceDownWard = permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())
                 && hasWard;
         boolean suppressed = gameQueryService.preventsOpponentCreatureWardTriggers(gameData, targetingPlayerId)
-                && (faceDownWard || (gameQueryService.isCreature(gameData, permanent)
-                && (hasWard || counters.stream().anyMatch(ability -> !own.contains(ability)))));
-        if (suppressed && (faceDownWard || hasWard)) {
-            return List.of();
-        }
+                && (faceDownWard || gameQueryService.isCreature(gameData, permanent) && hasWard);
         List<CostEffect> costs = new ArrayList<>();
-        if (faceDownWard) {
+        if (faceDownWard && !suppressed) {
             costs.add(new PayManaCost("{2}"));
         }
         for (TriggeredAbility ability : counters) {
-            if (!suppressed || own.contains(ability)) {
+            if (!suppressed || own.contains(ability) && !ownIsWard) {
                 costs.add(counterRansom(own.contains(ability)
                         ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability));
             }

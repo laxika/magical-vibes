@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.c.CanopyStalker;
 import com.github.laxika.magicalvibes.cards.d.DrossCrocodile;
@@ -197,5 +198,20 @@ class SilentArbiterTest extends BaseCardTest {
         addCreatureReady(player1, new ViashinoWarrior());
 
         assertThatCode(() -> declareAttackers(player1, List.of(1))).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("A Silent Arbiter that lost its abilities doesn't limit blockers")
+    void doesNotLimitBlockersAfterLosingAbilities() {
+        Permanent arbiter = addCreatureReady(player1, new SilentArbiter());
+        addCreatureReady(player1, new DrossCrocodile());
+        addCreatureReady(player2, new DrossCrocodile());
+        addCreatureReady(player2, new DrossCrocodile());
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, arbiter);
+        declareAttackersAndPrepareBlockers(List.of(1));
+
+        assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(0, 1),
+                new BlockerAssignment(1, 1)))).doesNotThrowAnyException();
     }
 }

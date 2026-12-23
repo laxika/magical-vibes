@@ -678,6 +678,11 @@ public class GameData {
     };
     /** Latest graveyard-entry identity for each card, used by effects that require continuous graveyard presence. */
     public final Map<UUID, Long> graveyardEntryVersions = new ConcurrentHashMap<>();
+    /**
+     * The timestamp each card in a graveyard received as it was put there (CR 613.7d), which the effect of a static
+     * ability that works from there has (CR 613.7a; Anger).
+     */
+    public final Map<UUID, Long> graveyardTimestamps = new ConcurrentHashMap<>();
     public final Map<UUID, Long> exileEntryVersions = new ConcurrentHashMap<>();
     /**
      * By permanent id, the graveyard stay each Aura got as a state-based action put it there for not being legally
@@ -3445,6 +3450,7 @@ public class GameData {
     public synchronized long markGraveyardEntry(Card card) {
         long version = ++graveyardEntryVersion;
         graveyardEntryVersions.put(card.getId(), version);
+        graveyardTimestamps.put(card.getId(), nextTimestamp());
         java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies,
                         triggersHeldForCombatDamage, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
@@ -3523,6 +3529,15 @@ public class GameData {
      */
     public synchronized void markGraveyardExit(UUID cardId) {
         graveyardEntryVersions.put(cardId, ++graveyardEntryVersion);
+        graveyardTimestamps.remove(cardId);
+    }
+
+    /**
+     * The timestamp of the card {@code cardId} in a graveyard (CR 613.7d), or 0, before every other, for one that
+     * never entered it in the game (a graveyard a test or a restored game began with).
+     */
+    public long graveyardTimestamp(UUID cardId) {
+        return graveyardTimestamps.getOrDefault(cardId, 0L);
     }
 
     /**
@@ -4862,20 +4877,6 @@ public class GameData {
         return floatingEffectsOnPermanent(permanentId,
                 com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect.class).stream()
                 .map(fe -> (com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect) fe.effect())
-                .toList();
-    }
-
-    /**
-     * What the defending player must control for the permanent {@code permanentId} to be unblockable, by the resolved
-     * landwalk grants on it (Barbarian Guides' snow landwalk of a chosen type).
-     */
-    public List<PermanentPredicate> unblockableIfDefenderControls(UUID permanentId) {
-        return floatingEffectsOnPermanent(permanentId,
-                com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect.class)
-                .stream()
-                .map(fe -> ((com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect)
-                        fe.effect()).defenderPermanentPredicate())
-                .filter(java.util.Objects::nonNull)
                 .toList();
     }
 
@@ -10592,6 +10593,7 @@ public class GameData {
         copy.turnStartTimestamp = this.turnStartTimestamp;
         copy.graveyardEntryVersion = this.graveyardEntryVersion;
         copy.graveyardEntryVersions.putAll(this.graveyardEntryVersions);
+        copy.graveyardTimestamps.putAll(this.graveyardTimestamps);
         copy.exileEntryVersions.putAll(this.exileEntryVersions);
         copy.unattachedAuraGraveyardStays.putAll(this.unattachedAuraGraveyardStays);
         copy.simultaneousGraveyardArrivals.addAll(this.simultaneousGraveyardArrivals);

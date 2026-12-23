@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 
@@ -316,9 +318,10 @@ class BlockLegalityContextTest extends BaseCardTest {
         Permanent zombies = attacking(player1, new ScatheZombies());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
-                new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(new PermanentAllOfPredicate(List.of(
-                        new PermanentHasSubtypePredicate(CardSubtype.FOREST),
-                        new PermanentHasSupertypePredicate(CardSupertype.SNOW))), true),
+                new GrantEffectEffect(new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(
+                        new PermanentAllOfPredicate(List.of(
+                                new PermanentHasSubtypePredicate(CardSubtype.FOREST),
+                                new PermanentHasSupertypePredicate(CardSupertype.SNOW))), true), Subjects.target()),
                 zombies.getId(), Duration.UNTIL_END_OF_TURN));
 
         // A plain Forest is the right subtype but not snow (CR 702.14c).

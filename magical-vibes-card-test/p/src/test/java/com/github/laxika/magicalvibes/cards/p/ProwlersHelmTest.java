@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WallOfFire;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -120,5 +121,20 @@ class ProwlersHelmTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(helm.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("A Helm that lost its abilities doesn't restrict blocking")
+    void helmWithoutAbilitiesDoesNotRestrictBlocking() {
+        Permanent attacker = addAttackingCreature();
+        Permanent helm = addHelmReady(player1);
+        helm.setAttachedTo(attacker.getId());
+        PermanentGrants.losesAllAbilitiesUntilEndOfTurn(gd, helm);
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
     }
 }

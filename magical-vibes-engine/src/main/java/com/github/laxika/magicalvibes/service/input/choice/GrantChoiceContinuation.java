@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -201,8 +201,8 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
                         Duration.UNTIL_END_OF_TURN);
             } else {
                 gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(null, null, player.getId(),
-                        new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(
-                                new PermanentHasSubtypePredicate(subtype), true),
+                        new GrantEffectEffect(new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(
+                                new PermanentHasSubtypePredicate(subtype), true), Subjects.target()),
                         target.getId(), Duration.UNTIL_END_OF_TURN));
             }
             landwalkName = subtype.getDisplayName().toLowerCase() + "walk";
@@ -223,15 +223,11 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         if (target == null) {
             return;
         }
-        synchronized (gameData.floatingEffects) {
-            gameData.expireFloatingEffects(floating -> target.getId().equals(floating.affectedPermanentId())
-                    && floating.effect() instanceof LandwalkIgnoredForBlockingEffect landwalkEffect
-                    && landwalkEffect.ignoresAllLandwalk());
-        }
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(null, null, player.getId(),
-                new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(new PermanentAllOfPredicate(List.of(
-                        new PermanentHasSubtypePredicate(subtype),
-                        new PermanentHasSupertypePredicate(CardSupertype.SNOW))), true),
+                new GrantEffectEffect(new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(
+                        new PermanentAllOfPredicate(List.of(
+                                new PermanentHasSubtypePredicate(subtype),
+                                new PermanentHasSupertypePredicate(CardSupertype.SNOW))), true), Subjects.target()),
                 target.getId(), Duration.UNTIL_END_OF_TURN));
 
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(),

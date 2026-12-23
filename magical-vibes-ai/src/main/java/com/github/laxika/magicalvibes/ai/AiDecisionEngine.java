@@ -2247,7 +2247,7 @@ public abstract class AiDecisionEngine {
 
     private int maximumLegalBlockersForAttacker(GameData gameData, Permanent attacker) {
         return Math.min(gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameData));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData, null));
     }
 
     /**
@@ -2437,7 +2437,7 @@ public abstract class AiDecisionEngine {
         }
         int maximumBlockers = Math.min(
                 gameQueryService.getMaxBlockersAllowed(gameData, attacker),
-                CombatHelper.getMaximumBlockers(gameData));
+                CombatHelper.getMaximumBlockers(gameQueryService, gameData, null));
         if (defenderIndices.size() > maximumBlockers
                 || defenderIndices.size() < AiUtils.minimumBlockersRequiredToBlock(
                         gameData, gameQueryService, attacker)) {
