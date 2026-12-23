@@ -18322,3 +18322,25 @@ the stale count described in entry 395 until that is fixed.
 
 The failing test is in BatonOfCourageTest: "A copy of the spell enters without charge counters because no mana was spent
 to cast it". It was not run during the review; the defect was confirmed by reading the code.
+
+---
+
+## 670. Batroc the Leaper's enters ability can't target a battle
+
+**Found:** 2026-12-23, card review of MSC 49 (Batroc the Leaper).
+
+Batroc the Leaper (MSC 49) says "When Batroc enters, he deals damage equal to his power to each of up to X targets,
+where X is the number of times he was kicked." CR 115.4 says that when an ability that refers to damage requires "any
+target", "two targets" or similar rather than "target [something]", these targets may be creatures, players,
+planeswalkers, or battles. A battle is therefore a legal target for Batroc's ability.
+
+The BatrocTheLeaper constructor declares the target group with an AnyTargetPredicateTargetFilter whose permanent
+predicate lists only PermanentIsCreaturePredicate and PermanentIsPlaneswalkerPredicate.
+ETBTokenTargetService.matchesPermanentTargetFilter checks each candidate permanent against that filter as the ability is
+put on the stack, so a battle is never offered and choosing one is rejected.
+
+The likely fix is to add PermanentIsBattlePredicate to the PermanentAnyOfPredicate in the constructor, as
+BogardanHellkite does for its "any number of targets", and to correct the filter's error message. The damage effect,
+DealDamageEffect.toEachTarget without a target filter, needs no change to its own target declaration.
+
+The failing test is BatrocTheLeaperTest, "Batroc can deal damage to a battle". It was added without being run.
