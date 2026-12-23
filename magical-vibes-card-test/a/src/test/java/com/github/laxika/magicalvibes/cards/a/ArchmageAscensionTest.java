@@ -281,10 +281,12 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
+        harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.passBothPriorities();
-        }
+            if (!gd.interaction.isAwaitingInput() && !gd.stack.isEmpty()) {
+                harness.passBothPriorities();
+            }
+        });
     }
 
     @Test
