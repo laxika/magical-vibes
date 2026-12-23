@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryLibraryRemainder;
@@ -716,12 +714,8 @@ public class BattlefieldEntryBatchSupport {
     /** A permanent put onto the battlefield under another player's control than its owner's stays that player's. */
     private void keepUnderNonOwnersControl(GameData gameData, BattlefieldEntryCard candidate, Permanent permanent) {
         if (candidate.entering() == null) return;
-        if (candidate.controllerId().equals(candidate.zoneOwnerId())
-                || gameData.stolenCreatures.containsKey(permanent.getId())) return;
-        gameData.stolenCreatures.put(permanent.getId(), candidate.zoneOwnerId());
-        gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), null, null,
-                candidate.controllerId(), new GainControlOfTargetEffect(Duration.PERMANENT),
-                permanent.getId(), null, null, Duration.PERMANENT, 0));
+        graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), candidate.controllerId(),
+                candidate.zoneOwnerId());
     }
 
     private boolean removeFromOrigin(GameData gameData, BattlefieldEntryCard candidate) {

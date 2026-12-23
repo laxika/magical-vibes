@@ -68,7 +68,6 @@ import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
@@ -2488,16 +2487,18 @@ public class GraveyardReturnSupport {
     }
 
     /**
-     * Records that a permanent entered the battlefield under a non-owner's control (e.g. stolen
-     * from an opponent's graveyard): stamps the ownership record and creates the indefinite
-     * floating control effect that keeps it with {@code controllerId}.
+     * Records {@code originalOwnerId} as the owner of a permanent that enters under another player's control (stolen
+     * from an opponent's graveyard). Before it enters only the owner is noted; the placement then keeps it with the
+     * player it really enters under, which a replacement may change from {@code controllerId} (Gather Specimens). A
+     * permanent already on the battlefield is kept with the player controlling it, unless its entry did so already.
      */
     public void trackStolenCreature(GameData gameData, UUID permanentId, UUID controllerId, UUID originalOwnerId) {
-        gameData.stolenCreatures.put(permanentId, originalOwnerId);
-        gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), null, null, controllerId,
-                new GainControlOfTargetEffect(Duration.PERMANENT),
-                permanentId, null, null, Duration.PERMANENT, 0));
+        UUID actualControllerId = gameQueryService.findPermanentController(gameData, permanentId);
+        if (actualControllerId == null) {
+            gameData.stolenCreatures.put(permanentId, originalOwnerId);
+        } else if (!gameData.stolenCreatures.containsKey(permanentId)) {
+            gameData.keepUnderNonOwnersControl(permanentId, actualControllerId, originalOwnerId);
+        }
     }
 
     public record StolenCreatureResult(Permanent permanent, Card card, UUID originalOwnerId) {}

@@ -435,6 +435,29 @@ public class BattlefieldPlacementService {
                 entersTappedUnless);
     }
 
+    /** A card put onto the battlefield from a graveyard was in its owner's (CR 400.3), whether or not the caller said. */
+    private static void recordGraveyardOwner(GameData gameData, BattlefieldEntryRequest entry) {
+        Permanent permanent = entry.permanent();
+        if (permanent.getEnteredFromZone() == Zone.GRAVEYARD && permanent.getEnteredFromGraveyardOwnerId() == null
+                && !permanent.isCast() && !permanent.isEnteredFromExile()) {
+            UUID ownerId = gameData.ownerOf(permanent.getOriginalCard());
+            permanent.setEnteredFromGraveyardOwnerId(ownerId != null ? ownerId : entry.controllerId());
+        }
+    }
+
+    /**
+     * Keeps a permanent with the player it entered under when that isn't its owner. The owner is the one a caller
+     * recorded before the entry, else the card's, else a token's creator (CR 111.2).
+     */
+    private static void keepUnderNonOwnersControl(GameData gameData, Permanent permanent, UUID controllerId,
+                                                  UUID creatorId) {
+        UUID ownerId = gameData.stolenCreatures.get(permanent.getId());
+        if (ownerId == null) {
+            ownerId = permanent.getCard().isToken() ? creatorId : gameData.ownerOf(permanent.getOriginalCard());
+        }
+        gameData.keepUnderNonOwnersControl(permanent.getId(), controllerId, ownerId);
+    }
+
     /**
      * Puts the prepared {@code request} permanent onto the battlefield once every replacement that
      * modifies how it enters has been applied, then runs its entry bookkeeping and triggers.
@@ -482,6 +505,7 @@ public class BattlefieldPlacementService {
         // CR 400.7: the entering permanent is a new object, so it forgets mana noted by its previous object.
         gameData.notedMana.remove(permanent.getCard().getId());
         gameData.playerBattlefields.get(controllerId).add(permanent);
+        keepUnderNonOwnersControl(gameData, permanent, controllerId, puttingPlayerId);
         for (StackEntry returning : new StackEntry[]{gameData.resolvingEntry, gameData.pendingEffectResolutionEntry}) {
             if (returning != null) {
                 returning.completeAwaitedReturn(permanent.getOriginalCard().getId(), permanent.getId());

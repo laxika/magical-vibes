@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
@@ -5888,6 +5889,21 @@ public class GameData {
             return resolveControlEffectController(newest);
         }
         return defaultControllerOf(permanentId);
+    }
+
+    /**
+     * Records that a permanent entered the battlefield under the control of a player who isn't its owner (CR 110.2):
+     * its owner, and the control effect without a duration that keeps it with {@code controllerId}, so it doesn't fall
+     * back to its owner when other control effects end. Nothing to record for its owner's.
+     */
+    public void keepUnderNonOwnersControl(UUID permanentId, UUID controllerId, UUID ownerId) {
+        if (ownerId == null || ownerId.equals(controllerId)) {
+            stolenCreatures.remove(permanentId);
+            return;
+        }
+        stolenCreatures.put(permanentId, ownerId);
+        addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), null, null, controllerId,
+                new GainControlOfTargetEffect(Duration.PERMANENT), permanentId, null, null, Duration.PERMANENT, 0));
     }
 
     /**

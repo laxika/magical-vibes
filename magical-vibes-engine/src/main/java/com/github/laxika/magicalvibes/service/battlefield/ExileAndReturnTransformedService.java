@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import java.util.Set;
 import java.util.ArrayList;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -14,8 +13,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +40,6 @@ public class ExileAndReturnTransformedService {
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final CreatureControlService creatureControlService;
     private final PlayerInputService playerInputService;
 
     /**
@@ -125,14 +121,6 @@ public class ExileAndReturnTransformedService {
                     gameData, returnControllerId, returning, enterTappedTypes, List.copyOf(entered));
             if (gameQueryService.findPermanentById(gameData, returning.getId()) == null) continue;
             entered.add(returning);
-
-            if (underControllerControl && card.getOwnerId() != null
-                    && !card.getOwnerId().equals(returnControllerId)) {
-                gameData.stolenCreatures.put(returning.getId(), card.getOwnerId());
-                creatureControlService.applyControlEffect(gameData, returnControllerId, returning,
-                        new GainControlOfTargetEffect(Duration.PERMANENT),
-                        Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, card).renderPublic());
-            }
         }
         for (Permanent returned : entered) {
             battlefieldEntryService.processEntry(gameData, returned);
