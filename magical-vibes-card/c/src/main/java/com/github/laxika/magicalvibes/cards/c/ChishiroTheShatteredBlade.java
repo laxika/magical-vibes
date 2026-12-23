@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsModifiedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -31,13 +30,7 @@ public class ChishiroTheShatteredBlade extends Card {
                 Set.of(CardColor.RED), List.of(CardSubtype.SPIRIT), Set.of(Keyword.MENACE), Set.of(),
                 false, false, List.of(), List.of(), false, false, false, 0, Set.of());
 
-        addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.ENCHANTMENT,
-                                new PermanentHasSubtypePredicate(CardSubtype.AURA))),
-                        ObjectRelation.YOU_CONTROL),
-                spiritToken);
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.YOU_CONTROL), spiritToken);
+        addTrigger(Triggers.enters(Triggers.AURA_OR_EQUIPMENT, ObjectRelation.YOU_CONTROL), spiritToken);
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(

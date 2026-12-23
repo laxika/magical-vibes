@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import java.util.Set;
 
 @CardRegistration(set = "FIN", collectorNumber = "223")
 @CardRegistration(set = "FIN", collectorNumber = "488")
@@ -16,10 +17,9 @@ public class GiottKingOfTheDwarves extends Card {
 
     public GiottKingOfTheDwarves() {
         addTrigger(Triggers.enters(
-                        new PermanentHasSubtypePredicate(CardSubtype.DWARF),
+                        new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.DWARF, CardSubtype.EQUIPMENT)),
                         ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 loot());
-        addTrigger(Triggers.enters(Triggers.EQUIPMENT, ObjectRelation.ANOTHER_YOU_CONTROL), loot());
     }
 
     private static UnlessPaysEffect loot() {

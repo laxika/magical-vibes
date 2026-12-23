@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
@@ -16,11 +15,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithAdventurePredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntrySubtypeInPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
+import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "240")
 public class LozhanDragonsLegacy extends Card {
@@ -40,14 +42,10 @@ public class LozhanDragonsLegacy extends Card {
         );
         DealDamageEffect damage = DealDamageEffect.toAnyTarget(new TargetSpellManaValue());
 
-        // "Whenever you cast an Adventure spell or a Dragon spell": two trigger conditions of the one ability's
-        // target, each its own ability of the same text.
-        var target = target(nonCommanderAnyTarget);
-        target.addTrigger(Triggers.youCastSpell()
-                        .withFilter(new CardSubtypePredicate(CardSubtype.DRAGON)),
-                damage);
-        target.addTrigger(Triggers.youCastSpell()
-                        .withStackEntryFilter(new StackEntryCastWithAdventurePredicate()),
+        target(nonCommanderAnyTarget).addTrigger(
+                Triggers.youCastSpell().withStackEntryFilter(new StackEntryAnyOfPredicate(List.of(
+                        new StackEntryCastWithAdventurePredicate(),
+                        new StackEntrySubtypeInPredicate(Set.of(CardSubtype.DRAGON))))),
                 damage);
     }
 }

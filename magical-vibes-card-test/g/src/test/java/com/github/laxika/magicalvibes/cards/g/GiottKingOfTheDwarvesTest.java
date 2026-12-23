@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.d.DwarvenReinforcements;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HonedKhopesh;
+import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GiottKingOfTheDwarves.class, DwarvenReinforcements.class, Forest.class,
+@CardUsed({MarchOfTheMachines.class, MaskwoodNexus.class, GiottKingOfTheDwarves.class, DwarvenReinforcements.class, Forest.class,
         HonedKhopesh.class, GrizzlyBears.class, TurnToFrog.class})
 class GiottKingOfTheDwarvesTest extends BaseCardTest {
 
@@ -180,6 +182,21 @@ class GiottKingOfTheDwarvesTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An Equipment that is also a Dwarf triggers Giott only once")
+    void dwarfEquipmentTriggersOnce() {
+        harness.addToBattlefield(player1, new GiottKingOfTheDwarves());
+        harness.addToBattlefield(player1, new MaskwoodNexus());
+        harness.addToBattlefield(player1, new MarchOfTheMachines());
+        harness.setHand(player1, List.of(new HonedKhopesh(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).hasSize(1);
     }
 
     private void resolveLoot(boolean accept) {

@@ -210,6 +210,28 @@ class LucyMacLeanPositivelyArmedTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
+    @Test
+    @DisplayName("Copying your own token uses up the once each turn for an opponent's token too")
+    void copyingOwnTokenUsesUpOnceEachTurnForOpponentsToken() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        addLucy(player1);
+
+        createTokens(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        createTokens(player2);
+        harness.passBothPriorities();
+
+        assertThat(countTokens(player1)).isEqualTo(2);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+    }
+
     private void acceptCopyForOpponentUnderQueenAndParallelLives() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));

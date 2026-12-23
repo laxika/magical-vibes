@@ -8,9 +8,6 @@ import com.github.laxika.magicalvibes.model.condition.GainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -21,12 +18,7 @@ import java.util.List;
 public class HaliyaGuidedByLight extends Card {
 
     public HaliyaGuidedByLight() {
-        addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL), new GainLifeEffect(1));
-        addTrigger(Triggers.enters(
-                        new PermanentAllOfPredicate(List.of(
-                                Triggers.ARTIFACT,
-                                new PermanentNotPredicate(new PermanentIsCreaturePredicate()))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+        addTrigger(Triggers.enters(Triggers.ARTIFACT_OR_CREATURE, ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL),
                 new GainLifeEffect(1));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), new ConditionalEffect(
                 new GainedLifeThisTurn(3), new DrawCardEffect(1)));

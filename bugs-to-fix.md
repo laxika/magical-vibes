@@ -63,31 +63,6 @@ and works if Teferi leaves first".
 
 ---
 
-## 178. Al Bhed Salvagers triggers twice for its own death when it is an artifact as it dies
-
-**Found:** 2026-12-22, card review of FIN 88 (Al Bhed Salvagers).
-
-Al Bhed Salvagers says "Whenever this creature or another creature or artifact you control dies, target opponent loses 1
-life and you gain 1 life." This is one ability, and CR 603.2c says that an ability triggers only once each time its
-trigger event occurs. If Al Bhed Salvagers has become an artifact, for example because Silverskin Armor (MBS 132) is
-attached to it, its death must still cause one trigger.
-
-The AlBhedSalvagers constructor writes the ability as two addTrigger calls: Triggers.creatureDies with a nonartifact
-filter and ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL, and Triggers.dies(Triggers.ARTIFACT, ObjectRelation.YOU_CONTROL).
-The nonartifact filter is meant to keep the two from overlapping, but TriggerMatcher.relatesToItself skips the filter
-for the source's own death when ObjectRelation.thisAlwaysMatches() is true, which it is for THIS_OR_ANOTHER_YOU_CONTROL.
-The first ability therefore always matches the source's own death. The second one includes the source too and matches
-because its last-known card is an artifact. Two abilities go on the stack, the opponent loses 2 life and the controller
-gains 2 life.
-
-The likely fix is a single addTrigger call with Triggers.dies(Triggers.ARTIFACT_OR_CREATURE,
-ObjectRelation.THIS_OR_ANOTHER_YOU_CONTROL). It matches each dying permanent once and still matches the source whatever
-its card types are.
-
-The failing test is in AlBhedSalvagersTest: "Al Bhed Salvagers dying while it is an artifact triggers only once".
-
----
-
 ## 187. Alandra, Sky Dreamer doesn't get her own boost when an opponent gains control of her before the ability resolves
 
 **Found:** 2026-12-22, card review of MKC 94 (Alandra, Sky Dreamer).
