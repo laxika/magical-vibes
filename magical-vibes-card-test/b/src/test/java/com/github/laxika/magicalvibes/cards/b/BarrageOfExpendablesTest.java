@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.c.ChandraPyromaster;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
+import com.github.laxika.magicalvibes.cards.d.DeadlyRecluse;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RumblingBaloth;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrageOfExpendables.class, GrizzlyBears.class, FugitiveWizard.class, ChandraPyromaster.class})
+@CardUsed({BarrageOfExpendables.class, GrizzlyBears.class, FugitiveWizard.class, ChandraPyromaster.class,
+        ChildOfNight.class, DeadlyRecluse.class, RumblingBaloth.class})
 class BarrageOfExpendablesTest extends BaseCardTest {
 
     @Test
@@ -143,5 +147,59 @@ class BarrageOfExpendablesTest extends BaseCardTest {
 
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         harness.assertOnBattlefield(player2, "Chandra, Pyromaster");
+    }
+
+    @Test
+    @DisplayName("The controller chooses which of several creatures to sacrifice")
+    void controllerChoosesSacrifice() {
+        harness.addToBattlefield(player1, new BarrageOfExpendables());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        var wizard = harness.addToBattlefieldAndReturn(player1, new FugitiveWizard());
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.handlePermanentChosen(player1, wizard.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Fugitive Wizard");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("The sacrificed creature's lifelink does not apply to the enchantment's damage")
+    void sacrificedLifelinkDoesNotApply() {
+        harness.addToBattlefield(player1, new BarrageOfExpendables());
+        harness.addToBattlefield(player1, new ChildOfNight());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Child of Night");
+        harness.assertLife(player2, 19);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("The sacrificed creature's deathtouch does not apply to the enchantment's damage")
+    void sacrificedDeathtouchDoesNotApply() {
+        harness.addToBattlefield(player1, new BarrageOfExpendables());
+        harness.addToBattlefield(player1, new DeadlyRecluse());
+        var baloth = harness.addToBattlefieldAndReturn(player2, new RumblingBaloth());
+        harness.forceActivePlayer(player1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, null, baloth.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Deadly Recluse");
+        harness.assertOnBattlefield(player2, "Rumbling Baloth");
+        assertThat(baloth.getMarkedDamage()).isEqualTo(1);
     }
 }
