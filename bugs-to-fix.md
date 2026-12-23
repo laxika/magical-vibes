@@ -3922,37 +3922,6 @@ The failing test is in AncientOozeTest: "Counts a noncreature artifact that anot
 
 ---
 
-## 289. Andúril, Flame of the West doesn't use the last known information of an equipped attacker that left the battlefield when it checks whether that creature is legendary
-
-**Found:** 2026-12-22, card review of HOC 39 (Andúril, Flame of the West).
-
-Andúril, Flame of the West (HOC 39) says "Whenever equipped creature attacks, create two tapped 1/1 white Spirit
-creature tokens with flying. If that creature is legendary, instead create two of those tokens that are tapped and
-attacking." "That creature" is the creature that attacked. If it is no longer on the battlefield as the ability
-resolves, CR 608.2h says the effect uses its last known information. A legendary attacker returned to hand in response
-must therefore still give attacking Spirits, and a nonlegendary one must not, whatever Andúril is attached to by then.
-
-The card uses a ConditionalReplacementEffect with the EnchantedPermanentMatches condition.
-ConditionEvaluationService.enchantedPermanentMatches takes the attached creature's id from the source snapshot and looks
-it up with GameQueryService.findPermanentById, which only finds permanents on the battlefield. When the attacker has
-left and Andúril is unattached, the method returns false, so the Spirits don't attack. When the attacker has left and
-Andúril is attached to another creature, the method falls back to that creature and tests it instead, so the departed
-nonlegendary attacker gives attacking Spirits if the new creature is legendary.
-
-The stack entry already holds the needed information. AttackTriggers.recordAttachedEvent sets its
-attachedPermanentSnapshot, and PermanentRemovalService refreshes that snapshot as the creature leaves.
-enchantedPermanentMatches never reads it. The likely fix is to match the filter against the resolving entry's
-attachedPermanentSnapshot when the creature with that id is no longer on the battlefield, before falling back to the
-current attachment. The fallback exists for Breath of Fury, whose condition asks about the Aura's attachment after it
-was moved, so that card needs to keep its current behavior, for example through a separate condition. Other cards whose
-resolving ability uses EnchantedPermanentMatches for "that creature" should be checked as well.
-
-The failing tests are in AndRilFlameOfTheWestTest: "A legendary attacker that left the battlefield still creates
-attacking Spirits" and "A departed nonlegendary attacker's Spirits don't attack when Andúril moved to a legendary
-creature". They have not been run yet.
-
----
-
 ## 290. A registered token printing such as Angel is accepted as a card in a casual starting deck
 
 **Found:** 2026-12-22, card review of SLD 1340 (Angel).

@@ -4441,10 +4441,27 @@ public class ConditionEvaluationService {
         return gameQueryService.getEffectivePower(gameData, enchanted) >= threshold;
     }
 
+    /**
+     * Whether the permanent the source is attached to matches {@code filter}. An ability about that permanent ("whenever
+     * equipped creature attacks … if that creature is legendary") reads the one it triggered on, as it is or, once it has
+     * left the battlefield, as it last existed (CR 608.2h), whatever the source is attached to by then.
+     */
     private boolean enchantedPermanentMatches(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {
-        Permanent liveAura = ctx.sourcePermanentId() == null
+        StackEntry entry = ctx.resolvingEntry();
+        Permanent thatPermanent = entry == null ? null : entry.getAttachedPermanentSnapshot();
+        if (thatPermanent != null && thatPermanent.getId().equals(entry.getTriggeringPermanentId())) {
+            Permanent live = gameQueryService.findPermanentById(gameData, thatPermanent.getId());
+            if (live != null) {
+                return matchesPermanent(gameData, live, filter, ctx);
+            }
+            Permanent lastKnown = new Permanent(thatPermanent);
+            if (entry.getTriggeringPermanentLastKnownCard() != null) {
+                lastKnown.setCard(entry.getTriggeringPermanentLastKnownCard());
+            }
+            return matchesPermanent(gameData, lastKnown, filter, ctx);
+        }
+        Permanent aura = ctx.sourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        Permanent aura = liveAura;
         if (ctx.triggeringPermanentId() != null && ctx.sourcePermanent() != null) {
             aura = ctx.sourcePermanent();
         }
@@ -4455,14 +4472,7 @@ public class ConditionEvaluationService {
         // The creature the source was attached to as the ability triggered, not the trigger event's permanent: a
         // death trigger's triggering permanent is the creature that died (Blade of the Bloodchief's "if equipped
         // creature is a Vampire").
-        UUID enchantedId = aura.getAttachedTo();
-        Permanent enchanted = gameQueryService.findPermanentById(gameData, enchantedId);
-        if (enchanted == null && liveAura != null && liveAura.isAttached()
-                && !liveAura.getAttachedTo().equals(enchantedId)) {
-            // The creature the ability triggered on has left; the Aura, still attached, enchants another one now
-            // ("if Breath of Fury is attached to a creature" after it was moved onto one).
-            enchanted = gameQueryService.findPermanentById(gameData, liveAura.getAttachedTo());
-        }
+        Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
         if (enchanted == null) return false;
         return matchesPermanent(gameData, enchanted, filter, ctx);
     }

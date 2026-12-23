@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.EnchantedPermanentMatches;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
@@ -37,8 +36,7 @@ public class BreathOfFury extends Card {
                         new ConditionalEffect(
                                 new AllOf(List.of(
                                         HappenedThisWay.sacrificed(),
-                                        new EnchantedPermanentMatches(new PermanentIsCreaturePredicate(),
-                                                "Breath of Fury is attached to a creature"))),
+                                        new HappenedThisWay(StepKind.ATTACH))),
                                 SequenceEffect.of(
                                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(),
                                                 new PermanentIsCreaturePredicate())),
