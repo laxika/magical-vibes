@@ -140,7 +140,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
 
         castAndResolve();
         harness.handleMayAbilityChosen(player2, true);
-        // The Forest is the only card to discard, so it is discarded unasked.
+        harness.handleCardChosen(player2, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discarded);
