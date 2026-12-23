@@ -10494,33 +10494,6 @@ The defect was found during its review and confirmed by reading the code.
 
 ---
 
-## 515. At Knifepoint doesn't give first strike to itself while it is an outlaw or to noncreature outlaws
-
-**Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
-
-At Knifepoint (OTJ 193) says "During your turn, outlaws you control have first strike." It says neither "creatures" nor
-"other". CR 700.12 defines an outlaw as an object with the Assassin, Mercenary, Pirate, Rogue and/or Warlock creature
-type, and CR 700.12a says that outlaws a player controls are outlaw permanents. A static ability's continuous effect
-applies at any given moment to whatever its text indicates (CR 611.3a). The enchantment must therefore have first strike
-itself while it is an outlaw, for example with Opalescence and Maskwood Nexus on the battlefield, and so must a
-noncreature kindred with changeling such as Firdoch Core.
-
-The AtKnifepoint constructor registers the GrantKeywordEffect with the subject Subjects.otherCreaturesYouControl(),
-narrowed by the outlaw subtypes. That subject requires a creature and carries the "not the source" restriction, so
-GrantKeywordSelfEffectHandler.apply finds that the grant doesn't name the source and adds nothing, and a noncreature
-outlaw isn't named either. This is the same kind of mistake as entries 186, 228 and 509, but in a different card class
-that needs its own fix.
-
-The likely fix is to use Subjects.permanentsYouControl() with the same outlaw filter in the AtKnifepoint constructor.
-GrantKeywordSelfEffectHandler already evaluates the subject and filter against the source, so no engine change should be
-needed.
-
-The failing tests are in AtKnifepointTest: "At Knifepoint has first strike itself while it is an outlaw creature" and "A
-noncreature outlaw permanent has first strike during your turn". They were not run during the review; the defect was
-confirmed by reading the code.
-
----
-
 ## 516. Targeting an opponent's activated or triggered ability on the stack isn't treated as committing a crime
 
 **Found:** 2026-12-22, card review of OTJ 193 (At Knifepoint).
@@ -10568,32 +10541,6 @@ ids are unique, so checking each kind should not give false matches.
 
 The failing test is AtKnifepointTest, "A spell that targets a card in your graveyard and an opponent is a crime". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 518. Atla Palani, Nest Tender doesn't trigger when a noncreature Egg its controller controls dies
-
-**Found:** 2026-12-22, card review of SLD 1397 (Atla Palani, Nest Tender).
-
-Atla Palani, Nest Tender says "Whenever an Egg you control dies, reveal cards from the top of your library until you
-reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random
-order." The ability doesn't say "creature". CR 109.2 says that a description using a subtype without the word "card"
-means a permanent of that subtype on the battlefield, CR 700.4 defines dies as "is put into a graveyard from the
-battlefield", and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core is a Kindred Artifact with
-changeling, which makes it every creature type (CR 702.73a), so Atla should trigger when it is destroyed while it isn't
-a creature.
-
-The AtlaPalaniNestTender constructor builds the trigger with Triggers.creatureDies(new
-PermanentHasSubtypePredicate(CardSubtype.EGG), ObjectRelation.YOU_CONTROL). That factory combines the filter with
-Triggers.CREATURE, so an Egg that isn't a creature as it leaves the battlefield never matches, and nothing is revealed
-or put onto the battlefield. This is the same kind of mistake as the Aatchik, Emerald Radian entry (27), but in a
-different card class that needs its own correction.
-
-The likely fix is to use Triggers.dies(new PermanentHasSubtypePredicate(CardSubtype.EGG), ObjectRelation.YOU_CONTROL)
-instead. No engine change should be needed.
-
-The failing test is in AtlaPalaniNestTenderTest: "A noncreature Egg you control being put into the graveyard triggers
-Atla". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -10783,29 +10730,6 @@ rather than revealed, that is, for faceDownPile as well as bothPilesFaceDown.
 
 The failing test is AtrisOracleOfHalfTruthsTest, "Only the targeted opponent is logged as looking at the top three
 cards".
-
----
-
-## 526. Attended Healer's activated ability can't target a noncreature Cleric
-
-**Found:** 2026-12-22, card review of ZNR 6 (Attended Healer).
-
-Attended Healer (ZNR 6) says "{2}{W}: Another target Cleric gains lifelink until end of turn." It doesn't say "Cleric
-creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype on
-the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
-Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
-creature. If it is animated later that turn, it should still have lifelink.
-
-The AttendedHealer constructor declares the target with a PermanentAllOfPredicate that includes
-PermanentIsCreaturePredicate beside the Cleric subtype and the "not the source" check. A Cleric that isn't a creature
-fails that predicate, so the ability can't be activated targeting it. This is the same kind of mistake as entry 370
-(Arahbo, Roar of the World), but in a target filter of a different card class that needs its own correction.
-
-The likely fix is to remove PermanentIsCreaturePredicate from the target filter in the AttendedHealer constructor. The
-normalfx GrantKeywordEffectHandler contains no isCreature check, so no engine change should be needed.
-
-The failing test is AttendedHealerTest, "Can grant lifelink to a noncreature Cleric". It was not run during the review;
-the defect was confirmed by reading the code.
 
 ---
 
@@ -11127,30 +11051,6 @@ special action".
 
 ---
 
-## 544. Autonomous Assembler's activated ability can't target a noncreature Assembly-Worker
-
-**Found:** 2026-12-22, card review of BRO 34 (Autonomous Assembler).
-
-Autonomous Assembler (BRO 34) says "{1}, {T}: Put a +1/+1 counter on target Assembly-Worker you control." It doesn't say
-"creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent of that subtype
-on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255) is a Kindred
-Artifact with changeling, which makes it every creature type (CR 702.73a), so it is a legal target even while it isn't a
-creature. The counter stays on it and matters once it becomes a creature.
-
-The AutonomousAssembler constructor builds the ability's target filter from a PermanentAllOfPredicate of
-PermanentIsCreaturePredicate and PermanentHasSubtypePredicate for Assembly-Worker. A noncreature Assembly-Worker fails
-the first predicate, so activating the ability with it as the target is rejected. This is the same kind of mistake as
-entry 314 (Animal Sanctuary), but in a different card class that needs its own correction.
-
-The likely fix is to remove PermanentIsCreaturePredicate and the surrounding PermanentAllOfPredicate from the filter in
-the AutonomousAssembler constructor, leaving only the subtype predicate, and to drop "creature" from the filter's error
-message. PutCountersEffectHandler contains no creature check, so no engine change should be needed.
-
-The failing test is AutonomousAssemblerTest, "Can put a +1/+1 counter on a noncreature Assembly-Worker". It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 545. A colorless counterspell that an effect made blue or black crashes when it tries to counter a spell protected by Autumn's Veil
 
 **Found:** 2026-12-22, card review of M11 162 (Autumn's Veil).
@@ -11300,30 +11200,6 @@ recomputeControls for both permanents, which reports every change before any per
 No failing test was added, because the defect can't be shown with Avarice Totem and the review could only edit that
 card's tests. It was confirmed by reading the code. A test for the fix belongs in SwitcherooTest: exchange Zidane as the
 first target with an opponent's creature and check that only Zidane's previous controller gets a Treasure.
-
----
-
-## 554. Avatar Enthusiasts doesn't get a +1/+1 counter when another noncreature Ally its controller controls enters
-
-**Found:** 2026-12-22, card review of TLA 11 (Avatar Enthusiasts).
-
-Avatar Enthusiasts (TLA 11) says "Whenever another Ally you control enters, put a +1/+1 counter on this creature." It
-doesn't say "Ally creature". CR 109.2 says that a description using a subtype without the word "card" means a permanent
-of that subtype on the battlefield, and CR 308.2 gives kindreds the same subtypes as creatures. Firdoch Core (ECL 255)
-is a Kindred Artifact with changeling, which makes it every creature type (CR 702.73a), so Avatar Enthusiasts should
-trigger when it enters even though it isn't a creature.
-
-The AvatarEnthusiasts constructor builds the trigger with Triggers.enters and a PermanentAllOfPredicate of
-Triggers.CREATURE and PermanentHasSubtypePredicate(CardSubtype.ALLY). An Ally that isn't a creature as it enters fails
-the first predicate, so no ability triggers and no counter is put on Avatar Enthusiasts. This is the same kind of
-mistake as the Aether Charge entry (107), the April O'Neil entry (355) and the Arahbo entry (369), but in a different
-card class that needs its own correction.
-
-The likely fix is to pass only new PermanentHasSubtypePredicate(CardSubtype.ALLY) as the filter and remove
-Triggers.CREATURE and the surrounding PermanentAllOfPredicate. No engine change should be needed.
-
-The failing test is in AvatarEnthusiastsTest: "Triggers when a noncreature Ally enters under your control". It was not
-run during the review; the defect was confirmed by reading the code.
 
 ---
 

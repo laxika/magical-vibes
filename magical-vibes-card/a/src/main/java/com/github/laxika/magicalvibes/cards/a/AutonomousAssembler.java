@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -25,10 +23,8 @@ public class AutonomousAssembler extends Card {
                 List.of(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)),
                 "{1}, {T}: Put a +1/+1 counter on target Assembly-Worker you control.",
                 new ControlledPermanentPredicateTargetFilter(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentHasSubtypePredicate(CardSubtype.ASSEMBLY_WORKER))),
-                        "Target must be an Assembly-Worker creature you control")
+                        new PermanentHasSubtypePredicate(CardSubtype.ASSEMBLY_WORKER),
+                        "Target must be an Assembly-Worker you control")
         ));
     }
 }

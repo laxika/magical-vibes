@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -36,7 +35,6 @@ List.of(CardSubtype.CAT), Set.of(), Set.of()));
                 "{2}{W}: Another target Cleric gains lifelink until end of turn.",
                 new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
                                 new PermanentHasSubtypePredicate(CardSubtype.CLERIC),
                                 new PermanentNotPredicate(new PermanentIsSourceCardPredicate()))),
                         "Target must be another Cleric")));

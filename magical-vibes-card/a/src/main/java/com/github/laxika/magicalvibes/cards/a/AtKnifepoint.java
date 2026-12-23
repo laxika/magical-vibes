@@ -36,7 +36,7 @@ public class AtKnifepoint extends Card {
     public AtKnifepoint() {
         addStaticEffect(new ConditionalEffect(
                 new ControllerTurn(),
-                new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.otherCreaturesYouControl(),
+                new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.permanentsYouControl(),
                         new PermanentHasAnySubtypePredicate(OUTLAW_SUBTYPES))));
 
         addTrigger(Triggers.youCommitCrime(),

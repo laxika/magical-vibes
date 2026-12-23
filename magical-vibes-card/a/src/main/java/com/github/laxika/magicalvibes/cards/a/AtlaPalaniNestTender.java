@@ -35,7 +35,7 @@ public class AtlaPalaniNestTender extends Card {
 
         var eggDeath = new RevealUntilCardPredicateRestOnBottomRandomEffect(
                         new CardTypePredicate(CardType.CREATURE), LibrarySearchDestination.BATTLEFIELD);
-        addTrigger(Triggers.creatureDies(
+        addTrigger(Triggers.dies(
                         new PermanentHasSubtypePredicate(CardSubtype.EGG),
                         ObjectRelation.YOU_CONTROL),
                 eggDeath);
