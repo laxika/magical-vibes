@@ -1564,7 +1564,7 @@ public class AdditionalSpellCostService {
 
     /** Validates the creature subtype chosen as an additional cast cost. */
     public void validateChooseCreatureTypeCost(GameData gameData, Card card, CardSubtype chosenSubtype) {
-        if (chosenSubtype == null || !gameQueryService.isCreatureSubtype(chosenSubtype)) {
+        if (chosenSubtype == null || !CardSubtype.rulesCreatureTypes().contains(chosenSubtype)) {
             throw new IllegalStateException("Choose a creature type to cast " + card.getName());
         }
     }

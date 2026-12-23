@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { distinctGrantedAbilityTexts, formatKeywords } from './format-utils';
+import { distinctGrantedAbilityTexts, formatEnumName, formatKeywords } from './format-utils';
+
+describe('formatEnumName', () => {
+  it('formats an ordinary value in title case', () => {
+    expect(formatEnumName('TIME_LORD')).toBe('Time Lord');
+  });
+
+  it('keeps the apostrophe or hyphen of a subtype', () => {
+    expect(['CTAN', 'URZAS', 'ASSEMBLY_WORKER'].map(formatEnumName)).toEqual(["C'tan", "Urza's", 'Assembly-Worker']);
+  });
+});
 
 describe('formatKeywords', () => {
   it('formats every separator in a multi-word keyword', () => {

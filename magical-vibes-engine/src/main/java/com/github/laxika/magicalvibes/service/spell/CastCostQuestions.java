@@ -605,10 +605,7 @@ public class CastCostQuestions {
         List<Permanent> creatures = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent)).toList();
         Map<CardSubtype, Long> counts = new LinkedHashMap<>();
-        for (CardSubtype type : CardSubtype.values()) {
-            if (!gameQueryService.isCreatureSubtype(type)) {
-                continue;
-            }
+        for (CardSubtype type : CardSubtype.rulesCreatureTypes()) {
             var hasType = new PermanentHasSubtypePredicate(type);
             counts.put(type, creatures.stream().filter(permanent -> predicateEvaluationService
                     .matchesPermanentPredicate(gameData, permanent, hasType)).count());

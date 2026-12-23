@@ -18,7 +18,7 @@ public class TravelersCloak extends Card {
 
     public TravelersCloak() {
         target(TargetFilters.creature())
-                .addStaticEffect(new ChooseBasicLandTypeOnEnterEffect(CardSubtype.landTypes()))
+                .addStaticEffect(new ChooseBasicLandTypeOnEnterEffect(CardSubtype.rulesLandTypes()))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new DrawCardEffect(1))
                 .addStaticEffect(new GrantEffectEffect(
                         new CantBeBlockedIfDefenderControlsMatchingPermanentEffect(

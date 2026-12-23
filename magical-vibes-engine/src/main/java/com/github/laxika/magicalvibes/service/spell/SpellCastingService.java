@@ -6745,7 +6745,7 @@ public class SpellCastingService {
         if (!requiresChoice) {
             return;
         }
-        if (chosenCreatureType == null || !gameQueryService.isCreatureSubtype(chosenCreatureType)) {
+        if (chosenCreatureType == null || !CardSubtype.rulesCreatureTypes().contains(chosenCreatureType)) {
             throw new IllegalStateException("Must choose a creature type");
         }
 

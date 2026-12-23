@@ -86,7 +86,6 @@ public sealed interface CardPredicate permits
         CardMaxManaValueXPredicate,
         CardMinManaValuePredicate,
         CardNamedPredicate,
-        CardNameStartsWithPredicate,
     CardSurveilledThisTurnPredicate,
         CardPutIntoHandThisTurnPredicate,
     CardPutIntoGraveyardFromBattlefieldThisTurnPredicate,

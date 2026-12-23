@@ -1,9 +1,24 @@
+/** Enum values whose printed name isn't their words in title case: subtypes with an apostrophe or a hyphen. */
+const IRREGULAR_ENUM_NAMES: Record<string, string> = {
+  ASSEMBLY_WORKER: 'Assembly-Worker',
+  CTAN: "C'tan",
+  EL_AURIAN: 'El-Aurian',
+  JEMHADAR: "Jem'Hadar",
+  NAKUHL: "Na'kuhl",
+  POWER_PLANT: 'Power-Plant',
+  SERRAS_REALM: "Serra's Realm",
+  SHIAR: "Shi'ar",
+  ULAMOGS: "Ulamog's",
+  URZAS: "Urza's",
+  VAU_NAKAT: "Vau-N'Akat",
+};
+
 /**
  * Formats a SCREAMING_SNAKE_CASE enum value to Title Case.
  * e.g. "LEGENDARY_CREATURE" → "Legendary Creature"
  */
 export function formatEnumName(s: string): string {
-  return s.split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
+  return IRREGULAR_ENUM_NAMES[s] ?? s.split('_').map(w => w.charAt(0) + w.slice(1).toLowerCase()).join(' ');
 }
 
 /**

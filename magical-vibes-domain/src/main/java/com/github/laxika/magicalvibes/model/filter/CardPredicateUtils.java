@@ -248,9 +248,6 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardNamedPredicate p) {
             return "card named " + p.cardName();
         }
-        if (predicate instanceof CardNameStartsWithPredicate p) {
-            return "card whose name starts with " + p.prefix();
-        }
         if (predicate instanceof CardPutIntoGraveyardThisTurnPredicate) {
             return "card put into a graveyard this turn";
         }

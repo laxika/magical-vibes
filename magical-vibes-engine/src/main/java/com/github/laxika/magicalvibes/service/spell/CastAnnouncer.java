@@ -1051,10 +1051,7 @@ public class CastAnnouncer {
                 returnsChosenTypeFromGraveyard(effects);
         List<CardSubtype> targetable = new ArrayList<>();
         List<CardSubtype> untargetable = new ArrayList<>();
-        for (CardSubtype type : CardSubtype.values()) {
-            if (!gameQueryService.isCreatureSubtype(type)) {
-                continue;
-            }
+        for (CardSubtype type : CardSubtype.rulesCreatureTypes()) {
             boolean anyTarget;
             boolean enoughTargets = true;
             if (fromGraveyard != null) {

@@ -275,17 +275,6 @@ public class PermanentViewFactory {
         return cardView.toBuilder().cardText(modifiedText).build();
     }
 
-    private static final Set<CardSubtype> NON_CREATURE_SUBTYPES = EnumSet.of(
-            CardSubtype.FOREST,
-            CardSubtype.MOUNTAIN,
-            CardSubtype.ISLAND,
-            CardSubtype.PLAINS,
-            CardSubtype.SWAMP,
-            CardSubtype.AURA,
-            CardSubtype.EQUIPMENT,
-            CardSubtype.AJANI
-    );
-
     private static final Set<CardSubtype> BASIC_LAND_SUBTYPES = EnumSet.of(
             CardSubtype.FOREST,
             CardSubtype.MOUNTAIN,
@@ -311,7 +300,7 @@ public class PermanentViewFactory {
             // Creature subtype override: keep only non-creature subtypes from the original, then add the granted ones
             mergedSubtypes = new ArrayList<>();
             for (CardSubtype subtype : cardView.subtypes()) {
-                if (NON_CREATURE_SUBTYPES.contains(subtype)) {
+                if (!subtype.isCreatureType()) {
                     mergedSubtypes.add(subtype);
                 }
             }

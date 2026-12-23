@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenSubty
 public class Shimmer extends Card {
 
     public Shimmer() {
-        addStaticEffect(new ChooseBasicLandTypeOnEnterEffect(CardSubtype.landTypes()));
+        addStaticEffect(new ChooseBasicLandTypeOnEnterEffect(CardSubtype.rulesLandTypes()));
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.PHASING, Subjects.allLands(), new PermanentHasSourceChosenSubtypePredicate()));
     }

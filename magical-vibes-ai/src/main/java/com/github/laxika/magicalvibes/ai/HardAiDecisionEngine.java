@@ -3243,7 +3243,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     }
 
     /**
-     * Finds the most common creature type among creatures the AI controls.
+     * Finds the most common creature type a player can choose (CR 205.3m) among creatures the AI controls.
      * Falls back to the most common type in hand if the battlefield is empty,
      * then to HUMAN as a last resort.
      */
@@ -3255,7 +3255,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (Permanent perm : battlefield) {
             if (!gameQueryService.isCreature(gameData, perm)) continue;
             for (CardSubtype subtype : perm.getCard().getSubtypes()) {
-                if (isCreatureSubtype(subtype)) {
+                if (CardSubtype.rulesCreatureTypes().contains(subtype)) {
                     typeCounts.merge(subtype, 1, Integer::sum);
                 }
             }
@@ -3266,7 +3266,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         for (Card card : hand) {
             if (!card.hasType(CardType.CREATURE)) continue;
             for (CardSubtype subtype : card.getSubtypes()) {
-                if (isCreatureSubtype(subtype)) {
+                if (CardSubtype.rulesCreatureTypes().contains(subtype)) {
                     typeCounts.merge(subtype, 1, Integer::sum);
                 }
             }
@@ -3276,18 +3276,6 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 .max(Map.Entry.comparingByValue())
                 .map(e -> e.getKey().name())
                 .orElse("HUMAN");
-    }
-
-    /**
-     * Returns true if the subtype is a creature subtype (not a land subtype like ISLAND,
-     * FOREST, etc. or a spell subtype like AURA, EQUIPMENT).
-     */
-    private static boolean isCreatureSubtype(CardSubtype subtype) {
-        return switch (subtype) {
-            case PLAINS, ISLAND, SWAMP, MOUNTAIN, FOREST,
-                 AURA, EQUIPMENT, VEHICLE -> false;
-            default -> true;
-        };
     }
 
     /**

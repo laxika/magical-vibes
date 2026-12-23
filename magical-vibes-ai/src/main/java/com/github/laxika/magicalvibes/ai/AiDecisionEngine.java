@@ -3736,10 +3736,7 @@ public abstract class AiDecisionEngine {
             return CardSubtype.HUMAN;
         }
 
-        for (CardSubtype subtype : CardSubtype.values()) {
-            if (!gameQueryService.isCreatureSubtype(subtype)) {
-                continue;
-            }
+        for (CardSubtype subtype : CardSubtype.rulesCreatureTypes()) {
             boolean matchesAllTargets = announcedTargets.stream().allMatch(announcedTarget -> {
                 Permanent target = gameQueryService.findPermanentById(gameData, announcedTarget);
                 return target != null

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
@@ -10,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.MillControllerTwoRepeatIfShar
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardNameStartsWithPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -25,7 +26,7 @@ public class TheTaleOfTamiyo extends Card {
                 new CardTypePredicate(CardType.SORCERY),
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.PLANESWALKER),
-                        new CardNameStartsWithPredicate("Tamiyo")))));
+                        new CardSubtypePredicate(CardSubtype.TAMIYO)))));
 
         addTrigger(Triggers.chapter(1),
                 new MillControllerTwoRepeatIfSharedCardTypeThenDrawEffect());

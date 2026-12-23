@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -33,6 +34,7 @@ class HungeringPuppetbeastTest extends BaseCardTest {
         Permanent heartwood = findPermanent(player1, "Heartwood");
         assertThat(heartwood.getCard().hasType(CardType.ARTIFACT)).isTrue();
         assertThat(heartwood.getCard().getColors()).containsExactlyInAnyOrder(CardColor.RED, CardColor.GREEN);
+        assertThat(gqs.hasEffectiveSubtype(gd, heartwood, CardSubtype.HEARTWOOD)).isTrue();
 
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(heartwood);
         harness.activateAbility(player1, index, 0, null, null);

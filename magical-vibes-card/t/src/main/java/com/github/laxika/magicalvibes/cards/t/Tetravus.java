@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -38,7 +39,7 @@ public class Tetravus extends Card {
 
         // 1/1 colorless Tetravite artifact creature token with flying and "This token can't be enchanted."
         CreateTokenEffect tetravite = new CreateTokenEffect(1, "Tetravite", 1, 1, null,
-                List.of(), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
+                List.of(CardSubtype.TETRAVITE), Set.of(Keyword.FLYING), Set.of(CardType.ARTIFACT),
                 List.of(StaticAbility.of(new CantBeEnchantedByOtherAurasEffect())));
 
         // "At the beginning of your upkeep, you may remove any number of +1/+1 counters from this

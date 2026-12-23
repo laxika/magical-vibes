@@ -65,11 +65,6 @@ import java.util.stream.IntStream;
 @Service
 public class CardViewFactory {
 
-    private static final Set<CardSubtype> NON_CREATURE_SUBTYPES = Set.of(
-            CardSubtype.FOREST, CardSubtype.MOUNTAIN, CardSubtype.ISLAND, CardSubtype.PLAINS,
-            CardSubtype.SWAMP, CardSubtype.AURA, CardSubtype.EQUIPMENT, CardSubtype.AJANI,
-            CardSubtype.KOTH, CardSubtype.BOLAS);
-
     /** Test JVMs set {@code -DverifyCardViewCache=true}: every reuse of a frozen card's view is checked against a
      *  fresh one (see {@link #create(Card)}). */
     private static final boolean CARD_VIEW_CACHE_VERIFIED = Boolean.getBoolean("verifyCardViewCache");
@@ -229,8 +224,7 @@ public class CardViewFactory {
         boolean chooseCreatureTypeCost = card.getCastingCosts().stream()
                 .anyMatch(ChooseCreatureTypeCost.class::isInstance);
         List<String> creatureTypeChoices = chooseCreatureTypeCost
-                ? java.util.Arrays.stream(CardSubtype.values())
-                .filter(subtype -> !NON_CREATURE_SUBTYPES.contains(subtype))
+                ? CardSubtype.rulesCreatureTypes().stream()
                 .map(CardSubtype::getDisplayName)
                 .toList()
                 : List.of();

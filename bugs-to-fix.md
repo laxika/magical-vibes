@@ -7,30 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 26. Creature types missing from CardSubtype, such as Sloth, are dropped from cards and can't be chosen
-
-**Found:** 2026-12-22, card review of TLE 212 (Aardvark Sloth).
-
-Aardvark Sloth's type line is Creature — Sloth Beast, and Sloth is one of the creature types listed in CR 205.3m. The
-card must have both types, and a player told to choose a creature type must be able to choose Sloth.
-
-CardSubtype has no SLOTH constant. TypeLineParser.parse builds its subtype map from CardSubtype.values(), and a word it
-can't find is only logged at fine level and skipped, so Aardvark Sloth is loaded as just a Beast.
-PlayerInputService.beginSubtypeChoice and beginSpellCreatureTypeChoice also build their options from
-CardSubtype.values(), so Sloth is never offered. With Adaptive Automaton, a player can't choose Sloth to give Aardvark
-Sloth +1/+1. Effects that grant or count every creature type miss it too.
-
-The same gap affects other types in the CR 205.3m list that have no constant, including Skunk, Slith, Spellshaper, Mole,
-Weasel, Platypus, Possum, Porcupine, Capybara, Jellyfish, Mongoose and Wolverine.
-
-The likely fix is to add SLOTH and the other missing CR 205.3m creature types to CardSubtype, and to bump
-StoredSet.CONVERSION_VERSION so that the stored sets are mapped again.
-
-The failing test is AardvarkSlothTest, "Aardvark Sloth gets the bonus for creatures of the chosen type when Sloth is
-chosen".
-
----
-
 ## 32. A card milled into the library by a replacement effect is not seen by "if a card was milled this way"
 
 **Found:** 2026-12-22, card review of INR 52 (Aberrant Researcher // Perfected Form).
@@ -256,32 +232,6 @@ The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering())
 in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
 
 The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
-
----
-
-## 75. Choosing a creature type offers Junk, Bobblehead, Vibranium, Outlaw and "Assassin or Freerunning", and never offers Toy
-
-**Found:** 2026-12-22, card review of M12 201 (Adaptive Automaton).
-
-Adaptive Automaton says "As this creature enters, choose a creature type." Its official ruling (2024-11-08) says that an
-existing creature type must be chosen. CR 205.3g lists Junk, Bobblehead and Vibranium as artifact types, and CR 700.12
-defines outlaw as a term for objects with any of five creature types, so none of these can be chosen. CR 205.3m lists
-Toy as a creature type, so it must be available.
-
-PlayerInputService.beginSubtypeChoice builds its options from CardSubtype.values() minus the class's own
-NON_CREATURE_SUBTYPES set. That set lacks JUNK, BOBBLEHEAD, VIBRANIUM, OUTLAW and ASSASSIN_OR_FREERUNNING, so all five
-are offered, and SubtypeChoiceContinuation stores whichever one is picked. The set does contain TOY, so Toy is never
-offered. beginSubtypeChoiceForSource and beginSpellCreatureTypeChoice filter with the same set and have the same
-problem, so every card that uses these choices is affected. This differs from the creature types that have no
-CardSubtype constant at all, because all of these constants exist.
-
-CardSubtype.creatureTypes() already excludes Junk, Bobblehead, Outlaw and "Assassin or Freerunning" and includes Toy,
-but its NON_CREATURE_TYPES set lacks VIBRANIUM, as does the separate NON_CREATURE_SUBTYPES set in GameQueryService. The
-likely fix is to add VIBRANIUM to CardSubtype.NON_CREATURE_TYPES and to replace the hand-kept sets in PlayerInputService
-and GameQueryService with CardSubtype.creatureTypes() and isCreatureType().
-
-The failing tests are in AdaptiveAutomatonTest: "Artifact types and outlaw groupings are not offered as creature types"
-and "Toy is offered as a creature type". They have not been run yet.
 
 ---
 

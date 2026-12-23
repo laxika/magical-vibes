@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.u.UnholyStrength;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -55,6 +56,7 @@ class TetravusTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
         assertThat(gqs.isArtifact(gd, token)).isTrue();
         assertThat(gqs.getEffectiveColors(gd, token)).isEmpty();
+        assertThat(gqs.effectiveCreatureSubtypes(gd, token)).containsExactly(CardSubtype.TETRAVITE);
         assertThat(gqs.hasKeyword(gd, token, Keyword.FLYING)).isTrue();
         assertThat(gqs.cantBeEnchantedByOtherAuras(gd, token)).isTrue();
     }

@@ -1523,9 +1523,7 @@ public class PlayerInputService {
         UUID permanentId = choiceContext.permanentId();
         boolean buddyListChoice = choiceContext.buddyListChoice();
         List<CardSubtype> choices = allowedSubtypes == null || allowedSubtypes.isEmpty()
-                ? Arrays.stream(CardSubtype.values())
-                .filter(s -> !NON_CREATURE_SUBTYPES.contains(s))
-                .toList()
+                ? CardSubtype.rulesCreatureTypes()
                 : List.copyOf(allowedSubtypes);
         if (buddyListChoice) {
             choices = choices.stream()
@@ -1562,9 +1560,7 @@ public class PlayerInputService {
         ChoiceContext.SourceSubtypeChoice choiceContext = new ChoiceContext.SourceSubtypeChoice(permanentId);
 
         List<CardSubtype> choices = allowedSubtypes == null || allowedSubtypes.isEmpty()
-                ? Arrays.stream(CardSubtype.values())
-                .filter(s -> !NON_CREATURE_SUBTYPES.contains(s))
-                .toList()
+                ? CardSubtype.rulesCreatureTypes()
                 : allowedSubtypes;
         List<String> creatureTypes = choices.stream()
                 .map(CardSubtype::name)
@@ -1620,8 +1616,8 @@ public class PlayerInputService {
                                              Set<CardSubtype> excludedSubtypes) {
         ChoiceContext.SpellCreatureTypeChoice choiceContext = new ChoiceContext.SpellCreatureTypeChoice(playerId);
 
-        List<String> creatureTypes = Arrays.stream(CardSubtype.values())
-                .filter(s -> !NON_CREATURE_SUBTYPES.contains(s) && !excludedSubtypes.contains(s))
+        List<String> creatureTypes = CardSubtype.rulesCreatureTypes().stream()
+                .filter(s -> !excludedSubtypes.contains(s))
                 .map(CardSubtype::name)
                 .toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -1644,7 +1640,7 @@ public class PlayerInputService {
     public void beginSpellNonbasicLandTypeChoice(GameData gameData, UUID playerId) {
         ChoiceContext.SpellNonbasicLandTypeChoice choiceContext =
                 new ChoiceContext.SpellNonbasicLandTypeChoice(playerId);
-        List<String> landTypes = CardSubtype.landTypes().stream()
+        List<String> landTypes = CardSubtype.rulesLandTypes().stream()
                 .filter(subtype -> !CardSubtype.basicLandTypes().contains(subtype))
                 .map(CardSubtype::name)
                 .toList();
@@ -2136,7 +2132,7 @@ public class PlayerInputService {
         ChoiceContext.LandwalkGrantChoice choiceContext = new ChoiceContext.LandwalkGrantChoice(targetId);
         List<String> landTypes = java.util.stream.Stream.concat(
                 java.util.stream.Stream.of("PLAINSWALK", "ISLANDWALK", "SWAMPWALK", "MOUNTAINWALK", "FORESTWALK"),
-                CardSubtype.landTypes().stream()
+                CardSubtype.rulesLandTypes().stream()
                         .filter(subtype -> !CardSubtype.basicLandTypes().contains(subtype))
                         .map(Enum::name)).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -2154,7 +2150,7 @@ public class PlayerInputService {
     public void beginSpellLandTypeChoice(GameData gameData, UUID playerId) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, new ChoiceContext.SpellLandTypeChoice(playerId),
-                CardSubtype.landTypes().stream().map(CardSubtype::name).toList(), "Choose a land type."));
+                CardSubtype.rulesLandTypes().stream().map(CardSubtype::name).toList(), "Choose a land type."));
         log.info("Game {} - Awaiting {} to choose a land type", gameData.id, gameData.playerIdToName.get(playerId));
     }
 
@@ -2212,28 +2208,6 @@ public class PlayerInputService {
 
     private static List<Integer> allHandIndices(List<Card> hand) {
         return IntStream.range(0, hand.size()).boxed().toList();
-    }
-
-    private static final Set<CardSubtype> NON_CREATURE_SUBTYPES = EnumSet.of(
-            CardSubtype.FOREST, CardSubtype.MOUNTAIN, CardSubtype.ISLAND,
-            CardSubtype.PLAINS, CardSubtype.SWAMP, CardSubtype.DESERT,
-            CardSubtype.CAVE, CardSubtype.GATE, CardSubtype.LOCUS,
-            CardSubtype.AURA, CardSubtype.EQUIPMENT, CardSubtype.TREASURE,
-            CardSubtype.INCUBATOR, CardSubtype.MUTAGEN,
-            CardSubtype.CLUE, CardSubtype.BLOOD, CardSubtype.MAP, CardSubtype.GOLD,
-            CardSubtype.LANDER, CardSubtype.FOOD, CardSubtype.POWERSTONE,
-            CardSubtype.TOY, CardSubtype.SHARD, CardSubtype.VEHICLE,
-            CardSubtype.SPACECRAFT, CardSubtype.PLANET, CardSubtype.BOOK,
-            CardSubtype.LESSON, CardSubtype.TRAP, CardSubtype.SHRINE,
-            CardSubtype.ARCANE, CardSubtype.OMEN, CardSubtype.SIEGE,
-            CardSubtype.ROLE, CardSubtype.CASE, CardSubtype.RUNE,
-            CardSubtype.PLAN, CardSubtype.ROOM, CardSubtype.FORTIFICATION,
-            CardSubtype.CURSE, CardSubtype.CARTOUCHE, CardSubtype.SAGA,
-            CardSubtype.SPHERE, CardSubtype.MIRRODIN, CardSubtype.SERRAS_REALM);
-
-    static {
-        NON_CREATURE_SUBTYPES.addAll(CardSubtype.landTypes());
-        NON_CREATURE_SUBTYPES.addAll(CardSubtype.planeswalkerTypes());
     }
 
     /**

@@ -166,21 +166,8 @@ public class LayerSystemService {
     /** Land types represented in the {@code CardSubtype} enum. */
     private static final Set<CardSubtype> LAND_SUBTYPES = EnumSet.copyOf(CardSubtype.landTypes());
 
-    /** Artifact types represented in the {@code CardSubtype} enum (CR 205.3g). */
-    private static final Set<CardSubtype> ARTIFACT_SUBTYPES = EnumSet.of(
-            CardSubtype.BLOOD, CardSubtype.BOBBLEHEAD, CardSubtype.BOOK, CardSubtype.CLUE, CardSubtype.EQUIPMENT,
-            CardSubtype.FOOD, CardSubtype.FORTIFICATION, CardSubtype.GOLD, CardSubtype.INCUBATOR, CardSubtype.JUNK,
-            CardSubtype.LANDER, CardSubtype.MAP, CardSubtype.MUTAGEN, CardSubtype.POWERSTONE, CardSubtype.SPACECRAFT,
-            CardSubtype.TREASURE, CardSubtype.VEHICLE, CardSubtype.VIBRANIUM);
-
     /** Planeswalker types represented in the {@code CardSubtype} enum. */
     private static final Set<CardSubtype> PLANESWALKER_SUBTYPES = Set.copyOf(CardSubtype.planeswalkerTypes());
-
-    /** Enchantment types represented in the {@code CardSubtype} enum (CR 205.3h). */
-    private static final Set<CardSubtype> ENCHANTMENT_SUBTYPES = EnumSet.of(
-            CardSubtype.AURA, CardSubtype.CARTOUCHE, CardSubtype.CASE, CardSubtype.CURSE, CardSubtype.PLAN,
-            CardSubtype.ROLE, CardSubtype.ROOM, CardSubtype.RUNE, CardSubtype.SAGA, CardSubtype.SHARD,
-            CardSubtype.SHRINE);
 
     /** Battle types represented in the {@code CardSubtype} enum (CR 205.3q). */
     private static final Set<CardSubtype> BATTLE_SUBTYPES = EnumSet.of(CardSubtype.SIEGE);
@@ -188,10 +175,10 @@ public class LayerSystemService {
     /** Each class of subtypes by the card types it is correlated with (CR 205.3d). */
     private static final Map<Set<CardType>, Predicate<CardSubtype>> SUBTYPES_BY_CARD_TYPES = Map.of(
             Set.of(CardType.CREATURE, CardType.KINDRED), StaticEffectSupport::isCreatureSubtype,
-            Set.of(CardType.ARTIFACT), ARTIFACT_SUBTYPES::contains,
+            Set.of(CardType.ARTIFACT), CardSubtype.artifactTypes()::contains,
             Set.of(CardType.PLANESWALKER), PLANESWALKER_SUBTYPES::contains,
             Set.of(CardType.LAND), LAND_SUBTYPES::contains,
-            Set.of(CardType.ENCHANTMENT), ENCHANTMENT_SUBTYPES::contains,
+            Set.of(CardType.ENCHANTMENT), CardSubtype.enchantmentTypes()::contains,
             Set.of(CardType.BATTLE), BATTLE_SUBTYPES::contains);
 
     private static final ThreadLocal<Pass> ACTIVE_PASS = new ThreadLocal<>();
@@ -2259,8 +2246,8 @@ public class LayerSystemService {
                         state.addSubtype(subtype);
                     } else if (BASIC_LAND_SUBTYPES.contains(subtype)) {
                         setLandType(state, target.permanent().getId(), subtype, landTypeOverrides);
-                    } else if (ARTIFACT_SUBTYPES.contains(subtype)) {
-                        state.removeSubtypesIf(ARTIFACT_SUBTYPES::contains);
+                    } else if (CardSubtype.artifactTypes().contains(subtype)) {
+                        state.removeSubtypesIf(CardSubtype.artifactTypes()::contains);
                         state.addSubtype(subtype);
                     } else {
                         setCreatureType(state, subtype);

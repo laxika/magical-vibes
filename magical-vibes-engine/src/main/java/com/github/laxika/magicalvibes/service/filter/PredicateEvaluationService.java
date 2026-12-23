@@ -135,7 +135,6 @@ import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValueXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNameInControllerGraveyardPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardNameStartsWithPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromBattlefieldThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoHandThisTurnPredicate;
@@ -1556,8 +1555,6 @@ public class PredicateEvaluationService {
             case CardHasAllCardNamesPredicate ignored -> card.hasAllCardNames();
             case CardNamedPredicate p ->
                     card.hasName(p.cardName());
-            case CardNameStartsWithPredicate p ->
-                    card.getName() != null && (card.hasAllCardNames() || card.getName().startsWith(p.prefix()));
             case CardSurveilledThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && card != null

@@ -358,71 +358,10 @@ public class GameQueryService {
     public static final List<Keyword> LAST_KNOWN_DAMAGE_KEYWORDS =
             List.of(Keyword.LIFELINK, Keyword.DEATHTOUCH, Keyword.INFECT, Keyword.WITHER);
     private static final PermanentIsLandPredicate LAND_FILTER = new PermanentIsLandPredicate();
-    private static final Set<CardSubtype> NON_CREATURE_SUBTYPES = EnumSet.of(
-            CardSubtype.FOREST,
-            CardSubtype.MOUNTAIN,
-            CardSubtype.ISLAND,
-            CardSubtype.PLAINS,
-            CardSubtype.SWAMP,
-            CardSubtype.DESERT,
-            CardSubtype.CAVE,
-            CardSubtype.GATE,
-            CardSubtype.LOCUS,
-            CardSubtype.URZAS,
-            CardSubtype.ULAMOGS,
-            CardSubtype.MINE,
-            CardSubtype.POWER_PLANT,
-            CardSubtype.TOWER,
-            CardSubtype.AURA,
-            CardSubtype.ARCANE,
-            CardSubtype.PLAN,
-            CardSubtype.EQUIPMENT,
-            CardSubtype.FORTIFICATION,
-            CardSubtype.INCUBATOR,
-            CardSubtype.MUTAGEN,
-            CardSubtype.ASSASSIN_OR_FREERUNNING,
-            CardSubtype.OUTLAW,
-            CardSubtype.AJANI,
-            CardSubtype.KOTH,
-            CardSubtype.BOLAS,
-            CardSubtype.BLOOD,
-            CardSubtype.BOBBLEHEAD,
-            CardSubtype.BOOK,
-            CardSubtype.CLUE,
-            CardSubtype.FOOD,
-            CardSubtype.GOLD,
-            CardSubtype.JUNK,
-            CardSubtype.LANDER,
-            CardSubtype.MAP,
-            CardSubtype.POWERSTONE,
-            CardSubtype.SPACECRAFT,
-            CardSubtype.TREASURE,
-            CardSubtype.VEHICLE,
-            CardSubtype.CARTOUCHE,
-            CardSubtype.CURSE,
-            CardSubtype.ROLE,
-            CardSubtype.ROOM,
-            CardSubtype.RUNE,
-            CardSubtype.SAGA,
-            CardSubtype.SHARD,
-            CardSubtype.SHRINE,
-            CardSubtype.LESSON,
-            CardSubtype.OMEN,
-            CardSubtype.TRAP,
-            CardSubtype.SIEGE,
-            CardSubtype.PLANET,
-            CardSubtype.MIRRODIN,
-            CardSubtype.SERRAS_REALM
-    );
-    public static final List<String> TEXT_CHANGE_CREATURE_TYPES = Arrays.stream(CardSubtype.values())
-            .filter(subtype -> !NON_CREATURE_SUBTYPES.contains(subtype))
+    /** The creature type words a text change may name (CR 205.3m). */
+    public static final List<String> TEXT_CHANGE_CREATURE_TYPES = CardSubtype.rulesCreatureTypes().stream()
             .map(CardSubtype::name)
             .toList();
-
-    static {
-        NON_CREATURE_SUBTYPES.addAll(CardSubtype.landTypes());
-        NON_CREATURE_SUBTYPES.addAll(CardSubtype.planeswalkerTypes());
-    }
 
     private final StaticEffectHandlerRegistry staticEffectRegistry;
 
@@ -12980,7 +12919,7 @@ public class GameQueryService {
     // --- Other ---
 
     public boolean isCreatureSubtype(CardSubtype subtype) {
-        return !NON_CREATURE_SUBTYPES.contains(subtype);
+        return subtype.isCreatureType();
     }
 
     /**

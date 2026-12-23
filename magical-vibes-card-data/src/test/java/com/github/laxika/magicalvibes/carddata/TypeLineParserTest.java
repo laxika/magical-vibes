@@ -50,4 +50,22 @@ class TypeLineParserTest {
         assertThat(lukka.type()).isEqualTo(CardType.PLANESWALKER);
         assertThat(lukka.subtypes()).containsExactly(CardSubtype.LUKKA);
     }
+
+    @Test
+    @DisplayName("Maps rarer creature types, those with an apostrophe included")
+    void parsesRarerCreatureTypes() {
+        assertThat(TypeLineParser.parse("Creature \u2014 Sloth Beast").subtypes())
+                .containsExactly(CardSubtype.SLOTH, CardSubtype.BEAST);
+        assertThat(TypeLineParser.parse("Legendary Artifact Creature \u2014 C'tan").subtypes())
+                .containsExactly(CardSubtype.CTAN);
+    }
+
+    @Test
+    @DisplayName("Maps planeswalker, enchantment and spell types")
+    void parsesNoncreatureTypes() {
+        assertThat(TypeLineParser.parse("Legendary Planeswalker \u2014 Kaya").subtypes())
+                .containsExactly(CardSubtype.KAYA);
+        assertThat(TypeLineParser.parse("Enchantment \u2014 Class").subtypes()).containsExactly(CardSubtype.CLASS);
+        assertThat(TypeLineParser.parse("Instant \u2014 Adventure").subtypes()).containsExactly(CardSubtype.ADVENTURE);
+    }
 }
