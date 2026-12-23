@@ -35,37 +35,24 @@ final class AdditionalCombatBeginningSupport {
     }
 
     /**
-     * Adds {@code count} combat phases for {@code entry}'s resolution, the first of them after
-     * {@code combatPhasesBefore} more combat phases have begun, and registers each of {@code beginningEffects} for each
-     * of them. Returns the number of the first added combat phase this turn.
+     * Registers each of {@code beginningEffects} for each of the combat phases {@code entry}'s resolution added,
+     * {@code combatPhases} counting them as {@code GameData.combatPhasesThisTurn} does.
      */
-    static int register(GameData gameData, StackEntry entry, List<CardEffect> beginningEffects, int count,
-                        int combatPhasesBefore) {
-        int first = gameData.combatPhasesThisTurn + 1 + combatPhasesBefore;
-        synchronized (gameData.temporaryGlobalTriggeredAbilities) {
-            gameData.temporaryGlobalTriggeredAbilities.replaceAll(delayed ->
-                    delayed.referents().combatPhase() >= first
-                            ? delayed.withReferents(delayed.referents()
-                            .duringCombatPhase(delayed.referents().combatPhase() + count))
-                            : delayed);
-        }
-        gameData.replaceScheduledFloatingEffects(scheduled -> scheduled.duration().start()
-                        == Duration.Start.COMBAT_PHASE_OF_THIS_TURN && scheduled.duration().combatPhase() >= first,
-                scheduled -> scheduled.withDuration(scheduled.duration().laterCombatPhase(count)));
+    static void register(GameData gameData, StackEntry entry, List<CardEffect> beginningEffects,
+                         List<Integer> combatPhases) {
         for (CardEffect beginningEffect : beginningEffects) {
-            for (int i = 0; i < count; i++) {
+            for (int combatPhase : combatPhases) {
                 if (restrictsAttackers(beginningEffect)) {
                     gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(entry.getCard().getName(),
                             entry.getSourcePermanentId(), entry.getControllerId(), beginningEffect, null,
-                            Duration.duringCombatPhase(first + i)));
+                            Duration.duringCombatPhase(combatPhase)));
                 } else {
                     gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
                             Triggers.beginningOfCombat(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
-                            entry.getSourcePermanentId(), null, DelayedReferents.NONE.duringCombatPhase(first + i),
+                            entry.getSourcePermanentId(), null, DelayedReferents.NONE.duringCombatPhase(combatPhase),
                             beginningEffect));
                 }
             }
         }
-        return first;
     }
 }

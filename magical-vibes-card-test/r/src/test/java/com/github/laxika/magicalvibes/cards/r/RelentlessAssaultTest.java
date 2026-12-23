@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class RelentlessAssaultTest extends BaseCardTest {
 
         assertThat(attackedCreature.isTapped()).isFalse();
         assertThat(nonAttackedCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -64,7 +65,7 @@ class RelentlessAssaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentAttacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -104,7 +105,7 @@ class RelentlessAssaultTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -195,7 +196,7 @@ class RelentlessAssaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attackedCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test

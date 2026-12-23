@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -144,7 +145,7 @@ class KonaRescueBeastieTest extends BaseCardTest {
         advanceToPostcombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
-        gd.additionalCombatMainPhasePairs = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_OF_COMBAT);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -156,7 +157,7 @@ class BrutalHordechiefTest extends BaseCardTest {
         addCreatureReady(player2, new ArashinCleric());
         activateBlockControl(ManaColor.RED, ManaColor.RED);
         declareAttackersToBlockers(player1, List.of(1));
-        gd.additionalCombatPhasesOnly = 1;
+        PhaseFixtures.addCombatPhases(gd, 1);
         harness.withAutoStop(TurnStep.END_OF_COMBAT,
                 () -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 1))));
         harness.passUntil(player1, TurnStep.END_OF_COMBAT);

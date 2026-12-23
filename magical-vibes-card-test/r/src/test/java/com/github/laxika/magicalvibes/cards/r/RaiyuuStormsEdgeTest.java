@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -98,7 +99,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
         });
 
         assertThat(raiyuu.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -119,7 +120,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
 
         assertThat(raiyuu.isTapped()).isFalse();
         assertThat(earlierAttacker.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -133,7 +134,7 @@ class RaiyuuStormsEdgeTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(opponentSamurai.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,7 +74,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
 
         assertThat(raphael.isTapped()).isTrue();
         assertThat(bear.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -106,7 +107,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(raphael.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -123,7 +124,7 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isLessThan(initialLife);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
 
         gd.endFloatingEffect(loss);
         raphael.untap();
@@ -134,6 +135,6 @@ class RaphaelTagTeamToughTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         resolveAllTriggers();
         assertThat(raphael.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 }

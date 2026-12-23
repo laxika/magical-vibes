@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -99,7 +100,7 @@ class ValorsReachTest extends BaseCardTest {
             resolveAllTriggers();
         });
 
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -119,7 +120,7 @@ class ValorsReachTest extends BaseCardTest {
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -130,7 +131,7 @@ class ValorsReachTest extends BaseCardTest {
             resolveAllTriggers();
         });
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -167,6 +168,6 @@ class ValorsReachTest extends BaseCardTest {
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
         assertThat(third.isTapped()).isTrue();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 }

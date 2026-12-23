@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -170,7 +171,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
 
-        gd.additionalCombatMainPhasePairs = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         harness.passUntil(player1, TurnStep.END_OF_COMBAT);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 

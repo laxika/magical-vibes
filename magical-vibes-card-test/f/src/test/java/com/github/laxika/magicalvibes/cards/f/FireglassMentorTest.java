@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -227,7 +228,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
-        gd.additionalCombatMainPhasePairs = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
 

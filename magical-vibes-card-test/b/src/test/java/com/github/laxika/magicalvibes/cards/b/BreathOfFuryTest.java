@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class BreathOfFuryTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Grayscaled Gharial"))
                 .anyMatch(card -> card.getName().equals("Breath of Fury"));
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -94,7 +95,7 @@ class BreathOfFuryTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker).contains(aura);
         assertThat(firstChoice.isTapped()).isFalse();
         assertThat(secondChoice.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -131,7 +132,7 @@ class BreathOfFuryTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker, aura);
         harness.assertInGraveyard(player1, "Grayscaled Gharial");
         assertThat(otherCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -179,7 +180,7 @@ class BreathOfFuryTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker, aura);
         assertThat(aura.getAttachedTo()).isEqualTo(otherCreature.getId());
         assertThat(otherCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class FuryOfTheHordeTest extends BaseCardTest {
 
         assertThat(attackedFurrier.isTapped()).isFalse();
         assertThat(nonAttackedFurrier.isTapped()).isTrue();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -123,7 +124,7 @@ class FuryOfTheHordeTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactlyInAnyOrder(first, second);
         harness.assertInGraveyard(player1, "Fury of the Horde");
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test

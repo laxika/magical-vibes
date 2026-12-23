@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class GreatTrainHeistTest extends BaseCardTest {
 
         assertThat(ownCreature.isTapped()).isFalse();
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -41,7 +42,7 @@ class GreatTrainHeistTest extends BaseCardTest {
         cast(new int[]{0}, List.of(), 4, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(ownCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -102,7 +103,7 @@ class GreatTrainHeistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -154,7 +155,7 @@ class GreatTrainHeistTest extends BaseCardTest {
         assertThat(creature.isTapped()).isFalse();
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIRST_STRIKE)).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
 
         declareAttackers(List.of(0));
         resolveCombat();

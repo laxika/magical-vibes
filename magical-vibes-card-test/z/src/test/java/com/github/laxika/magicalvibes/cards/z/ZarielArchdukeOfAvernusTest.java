@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -158,7 +159,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -178,7 +179,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(creature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -195,7 +196,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -240,7 +241,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isFalse();
         assertThat(other.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -267,7 +268,7 @@ class ZarielArchdukeOfAvernusTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     private void killDevil(Permanent devil) {

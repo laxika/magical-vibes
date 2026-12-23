@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -63,7 +64,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         gs.declareAttackers(gd, player1, List.of(0));
 
         assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Aurelia, the Warleader"));
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
     }
 
     @Test
@@ -160,7 +161,7 @@ class AureliaTheWarleaderTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
 
         assertThat(friendly.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -176,6 +177,6 @@ class AureliaTheWarleaderTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(friendly.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 }

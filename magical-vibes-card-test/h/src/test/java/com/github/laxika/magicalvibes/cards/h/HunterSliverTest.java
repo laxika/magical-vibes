@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -170,7 +171,7 @@ class HunterSliverTest extends BaseCardTest {
         blocker.tap();
 
         prepareDeclareBlockers(player1);
-        gd.additionalCombatPhasesOnly = 1;
+        PhaseFixtures.addCombatPhases(gd, 1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
             gs.declareBlockers(gd, player2, List.of());
             harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);

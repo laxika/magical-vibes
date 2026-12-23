@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -117,7 +118,7 @@ class GodoBanditWarlordTest extends BaseCardTest {
         declareAttackers(player1, List.of(0));
 
         assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Godo, Bandit Warlord"));
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
     }
 
     @Test
@@ -164,7 +165,7 @@ class GodoBanditWarlordTest extends BaseCardTest {
         declareAttackers(player1, List.of(0), 2);
 
         assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Godo, Bandit Warlord"));
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     private void castGodo() {

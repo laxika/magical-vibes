@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,9 +42,9 @@ class FinestHourTest extends BaseCardTest {
     @Test
     @DisplayName("A queued combat-only phase loops End of Combat straight back into combat, skipping the postcombat main phase")
     void additionalCombatPhaseSkipsPostcombatMain() {
-        gd.additionalCombatPhasesOnly = 1; // as Finest Hour's trigger would leave it
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
+        PhaseFixtures.addCombatPhases(gd, 1); // as Finest Hour's trigger would leave it
         harness.clearPriorityPassed();
 
         gs.advanceStep(gd);
@@ -51,7 +52,7 @@ class FinestHourTest extends BaseCardTest {
         // Unlike Relentless Assault's combat+main pair (consumed at the postcombat main), this loops
         // back to another combat phase directly from End of Combat — no main phase in between.
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1); // entering combat bumped the counter
     }
 
@@ -119,7 +120,7 @@ class FinestHourTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         assertThat(bear.isTapped()).isFalse();
 
         declareAttackers(player1, List.of(0), 2);

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -128,7 +129,7 @@ class ImprovisingAerialistTest extends BaseCardTest {
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
-        gd.additionalCombatMainPhasePairs = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
 

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class FullThrottleTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castFromHand(player1, new FullThrottle(), "{4}{R}{R}");
         harness.passBothPriorities();
-        assertThat(gd.additionalCombatPhasesAfterMain).isEqualTo(2);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
 
         harness.passUntilWithNoAttackers(null, TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
@@ -38,7 +39,7 @@ class FullThrottleTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
-        assertThat(gd.additionalCombatPhasesAfterMain).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(bear.isTapped()).isFalse();
     }
 

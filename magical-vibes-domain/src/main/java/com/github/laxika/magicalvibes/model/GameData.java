@@ -1248,29 +1248,10 @@ public class GameData {
     public int additionalUpkeepsRemaining;
     /** Whether the current upkeep step was inserted after the turn's first upkeep. */
     public boolean currentUpkeepIsAdditional;
-    public int additionalCombatMainPhasePairs;
-    /** The ordinary phase to resume after the inserted combat/main phase pairs. */
-    public TurnStep additionalCombatMainPhasePairsReturnStep;
-    /** Pairs in {@link #additionalCombatMainPhasePairs} that wait for the turn's second main phase to end. */
-    public int additionalCombatMainPhasePairsAfterSecondMain;
-    /** Additional beginning phases queued after the current postcombat main phase. */
-    public int additionalBeginningPhasesAfterPostcombatMain;
-    /** How many of the queued postcombat-main beginning phases were created after the queued
-     *  combat/main pairs and therefore happen before them. */
-    public int additionalBeginningPhasesBeforeQueuedCombat;
-    /** The ordinary phase to resume after inserted beginning phases. */
-    public TurnStep additionalBeginningPhaseReturnStep;
-    /** Additional combat phases with NO additional main phase (e.g. Finest Hour), queued after the
-     *  current combat phase and consumed when leaving END_OF_COMBAT. Reset at the start of each turn. */
-    public int additionalCombatPhasesOnly;
-    /** Pending aggressive combat phases created by Aggressive at the end of the first combat. */
-    public int aggressiveCombatPhasesOnly;
+    /** The rest of the current turn's phases once an effect has added one. */
+    public final UpcomingPhases upcomingPhases = new UpcomingPhases();
     /** Original active player while an additional combat is being conducted for another controller. */
     public UUID additionalCombatReturnActivePlayerId;
-    /** Additional combat phases inserted after the resolving main phase, with no main phase between them. */
-    public int additionalCombatPhasesAfterMain;
-    /** The normal phase to resume after {@link #additionalCombatPhasesAfterMain} is exhausted. */
-    public TurnStep additionalCombatPhasesAfterMainReturnStep;
     /** How many combat phases have begun this turn (1 during the first combat phase). Reset at the
      *  start of each turn and incremented on entering BEGINNING_OF_COMBAT; read by FirstCombatPhase. */
     public int combatPhasesThisTurn;
@@ -2700,16 +2681,8 @@ public class GameData {
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
     public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
             new TargetOpponentsDiscardThenDrawState();
-    /** Full beginning phases queued after the current combat phase. */
-    public int additionalBeginningPhasesAfterCombat;
-    /** The normal step to resume after all queued beginning phases are complete. */
     /** Whether the engine is processing an inserted beginning phase's untap step. */
     public boolean additionalBeginningPhaseUntapInProgress;
-    public int additionalUpkeepStepsAfterCombat;
-    /** True when the pending extra combat phase was created after the pending additional upkeep steps, so it
-     *  occurs first (CR 500.8, 500.9). */
-    public boolean additionalCombatCreatedAfterUpkeepSteps;
-    public TurnStep additionalUpkeepReturnStep;
 
     /** Tracks which players directly attacked each player during their most recent turn. */
     public final Map<UUID, Set<UUID>> playersWhoAttackedPlayersLastTurn = new ConcurrentHashMap<>();
@@ -3723,6 +3696,67 @@ public class GameData {
         synchronized (scheduledFloatingEffects) {
             scheduledFloatingEffects.replaceAll(effect -> matches.test(effect) ? change.apply(effect) : effect);
         }
+    }
+
+    /**
+     * Adds phases to the turn, in this order, directly after the phase the game is in (CR 500.8).
+     *
+     * @return which combat phases of this turn the added ones are, counted as {@link #combatPhasesThisTurn} counts them
+     */
+    public List<Integer> addPhasesAfterThisPhase(List<UpcomingPhase> phases) {
+        return addPhases(() -> upcomingPhases.addFirst(phases));
+    }
+
+    /**
+     * Adds phases to the turn, in this order, directly after its second main phase, or none when that has already
+     * ended.
+     *
+     * @return which combat phases of this turn the added ones are, counted as {@link #combatPhasesThisTurn} counts them
+     */
+    public List<Integer> addPhasesAfterSecondMainPhase(List<UpcomingPhase> phases) {
+        if (currentStep == TurnStep.POSTCOMBAT_MAIN) {
+            return postcombatMainPhasesBegunThisTurn > 1 ? List.of() : addPhasesAfterThisPhase(phases);
+        }
+        return addPhases(() -> {
+            if (!upcomingPhases.postcombatMainReached()) {
+                upcomingPhases.addWaitingForSecondMain(phases);
+            }
+        });
+    }
+
+    /** Adds phases and moves what waits for a later combat phase of this turn along with that phase. */
+    private List<Integer> addPhases(Runnable add) {
+        upcomingPhases.plan(currentStep);
+        List<UpcomingPhase> before = upcomingPhases.combats();
+        add.run();
+        List<UpcomingPhase> after = upcomingPhases.combats();
+        int begun = combatPhasesThisTurn;
+        java.util.function.IntUnaryOperator renumber = number -> {
+            int index = number - begun - 1;
+            if (index < 0) {
+                return number;
+            }
+            return index < before.size() ? begun + 1 + after.indexOf(before.get(index))
+                    : number + after.size() - before.size();
+        };
+        synchronized (temporaryGlobalTriggeredAbilities) {
+            temporaryGlobalTriggeredAbilities.replaceAll(delayed -> delayed.referents().combatPhase() > begun
+                    ? delayed.withReferents(delayed.referents()
+                    .duringCombatPhase(renumber.applyAsInt(delayed.referents().combatPhase())))
+                    : delayed);
+        }
+        replaceScheduledFloatingEffects(scheduled -> scheduled.duration().start()
+                        == Duration.Start.COMBAT_PHASE_OF_THIS_TURN,
+                scheduled -> scheduled.withDuration(scheduled.duration().laterCombatPhase(
+                        renumber.applyAsInt(scheduled.duration().combatPhase())
+                                - scheduled.duration().combatPhase())));
+        List<Integer> added = new ArrayList<>();
+        for (int i = 0; i < after.size(); i++) {
+            if (!before.contains(after.get(i))) {
+                added.add(begun + 1 + i);
+            }
+        }
+        return added;
     }
 
     /** Drops the scheduled floating effects {@code drops} matches: they will never begin. */
@@ -7623,19 +7657,8 @@ public class GameData {
         firstResolutionTriggerKeysThisTurn.clear();
         tokenCreationReplacementUsedThisTurn.clear();
         playersAffectedByMeliraPoisonReplacementThisTurn.clear();
-        additionalCombatMainPhasePairs = 0;
-        additionalCombatMainPhasePairsReturnStep = null;
-        additionalCombatMainPhasePairsAfterSecondMain = 0;
-        additionalCombatPhasesOnly = 0;
-        aggressiveCombatPhasesOnly = 0;
+        upcomingPhases.clear();
         additionalCombatReturnActivePlayerId = null;
-        additionalCombatPhasesAfterMain = 0;
-        additionalCombatPhasesAfterMainReturnStep = null;
-        additionalUpkeepStepsAfterCombat = 0;
-        additionalUpkeepReturnStep = null;
-        additionalBeginningPhasesAfterCombat = 0;
-        additionalBeginningPhasesBeforeQueuedCombat = 0;
-        additionalBeginningPhaseReturnStep = null;
         additionalBeginningPhaseUntapInProgress = false;
         combatPhasesThisTurn = 0;
         firstCombatDamageTimingClosed = false;
@@ -10251,17 +10274,8 @@ public class GameData {
         copy.discardCausedByOpponent = this.discardCausedByOpponent;
         copy.discardPaidAsCost = this.discardPaidAsCost;
         copy.cardEnteringGraveyardByCycling = this.cardEnteringGraveyardByCycling;
-        copy.additionalCombatMainPhasePairs = this.additionalCombatMainPhasePairs;
-        copy.additionalCombatMainPhasePairsReturnStep = this.additionalCombatMainPhasePairsReturnStep;
-        copy.additionalCombatMainPhasePairsAfterSecondMain = this.additionalCombatMainPhasePairsAfterSecondMain;
-        copy.additionalBeginningPhasesAfterPostcombatMain = this.additionalBeginningPhasesAfterPostcombatMain;
-        copy.additionalBeginningPhasesBeforeQueuedCombat = this.additionalBeginningPhasesBeforeQueuedCombat;
-        copy.additionalBeginningPhaseReturnStep = this.additionalBeginningPhaseReturnStep;
-        copy.additionalCombatPhasesOnly = this.additionalCombatPhasesOnly;
-        copy.aggressiveCombatPhasesOnly = this.aggressiveCombatPhasesOnly;
+        copy.upcomingPhases.copyFrom(this.upcomingPhases);
         copy.additionalCombatReturnActivePlayerId = this.additionalCombatReturnActivePlayerId;
-        copy.additionalCombatPhasesAfterMain = this.additionalCombatPhasesAfterMain;
-        copy.additionalCombatPhasesAfterMainReturnStep = this.additionalCombatPhasesAfterMainReturnStep;
         copy.combatPhasesThisTurn = this.combatPhasesThisTurn;
         copy.firstCombatDamageTimingClosed = this.firstCombatDamageTimingClosed;
         copy.draftId = this.draftId;
@@ -11160,12 +11174,7 @@ public class GameData {
                 this.targetOpponentsDiscardThenDraw.noDiscardPlayers);
         copy.targetOpponentsDiscardThenDraw.selectedDiscards.addAll(
                 this.targetOpponentsDiscardThenDraw.selectedDiscards);
-        copy.additionalBeginningPhasesAfterCombat = this.additionalBeginningPhasesAfterCombat;
-        copy.additionalBeginningPhaseReturnStep = this.additionalBeginningPhaseReturnStep;
         copy.additionalBeginningPhaseUntapInProgress = this.additionalBeginningPhaseUntapInProgress;
-        copy.additionalUpkeepStepsAfterCombat = this.additionalUpkeepStepsAfterCombat;
-        copy.additionalCombatCreatedAfterUpkeepSteps = this.additionalCombatCreatedAfterUpkeepSteps;
-        copy.additionalUpkeepReturnStep = this.additionalUpkeepReturnStep;
 
         Map<UUID, Permanent> copiedCombatPermanents = new HashMap<>();
         copy.playerBattlefields.values().forEach(permanents -> permanents.forEach(

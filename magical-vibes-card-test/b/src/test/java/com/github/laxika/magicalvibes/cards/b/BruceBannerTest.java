@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -233,7 +234,7 @@ class BruceBannerTest extends BaseCardTest {
 
         assertThat(hulk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(hulk.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -253,7 +254,7 @@ class BruceBannerTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "The Incredible Hulk");
         harness.assertInGraveyard(player1, "Bruce Banner");
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
     }
 
@@ -277,7 +278,7 @@ class BruceBannerTest extends BaseCardTest {
 
         assertThat(hulk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(hulk.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -295,7 +296,7 @@ class BruceBannerTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "The Incredible Hulk");
         harness.assertNotOnBattlefield(player2, "The Incredible Hulk");
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
     }
 

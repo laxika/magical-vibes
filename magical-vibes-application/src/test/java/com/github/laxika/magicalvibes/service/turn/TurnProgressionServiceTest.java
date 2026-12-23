@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -121,14 +122,19 @@ class TurnProgressionServiceTest {
     }
 
     @Test
+    @DisplayName("The turn's own combat follows a combat and main phase added after the precombat main phase")
     void resumesOriginalCombatAfterTheInsertedMainPhase() {
-        gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-        gd.additionalCombatMainPhasePairsReturnStep = TurnStep.BEGINNING_OF_COMBAT;
+        gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
+        turnProgressionService.advanceStep(gd);
+        gd.currentStep = TurnStep.END_OF_COMBAT;
+        turnProgressionService.advanceStep(gd);
+        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
 
         turnProgressionService.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.additionalCombatMainPhasePairsReturnStep).isNull();
+        assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
     }
 
     @Test
@@ -139,7 +145,7 @@ class TurnProgressionServiceTest {
         turnProgressionService.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
 
-        gd.additionalCombatMainPhasePairs = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         turnProgressionService.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
     }
@@ -328,12 +334,12 @@ class TurnProgressionServiceTest {
         @DisplayName("A queued combat-only phase (Finest Hour) loops END_OF_COMBAT back to BEGINNING_OF_COMBAT")
         void additionalCombatPhaseOnlyLoopsStraightBackToCombat() {
             gd.currentStep = TurnStep.END_OF_COMBAT;
-            gd.additionalCombatPhasesOnly = 1;
+            PhaseFixtures.addCombatPhases(gd, 1);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-            assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
         }
     }
 
@@ -380,55 +386,80 @@ class TurnProgressionServiceTest {
     class AdditionalCombatPhases {
 
         @Test
-        @DisplayName("Loops back to BEGINNING_OF_COMBAT when additionalCombatMainPhasePairs > 0")
+        @DisplayName("Phases added after the same phase and after an added one come in the order of CR 500.8")
+        void addedPhasesComeMostRecentFirst() {
+            gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 1);
+            PhaseFixtures.addCombatPhases(gd, 2);
+
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+            PhaseFixtures.addUpkeepSteps(gd, 1);
+
+            gd.currentStep = TurnStep.END_OF_COMBAT;
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
+            assertThat(gd.currentUpkeepIsAdditional).isTrue();
+
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+            gd.currentStep = TurnStep.END_OF_COMBAT;
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+            gd.currentStep = TurnStep.END_OF_COMBAT;
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
+            turnProgressionService.advanceStep(gd);
+            assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
+        }
+
+        @Test
+        @DisplayName("Loops back to BEGINNING_OF_COMBAT when an added combat/main phase pair comes next")
         void loopsBackToCombatWhenExtraPairsRemain() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-            gd.additionalCombatMainPhasePairs = 1;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 1);
 
             turnProgressionService.advanceStep(gd);
 
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(0);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(0);
         }
 
         @Test
-        @DisplayName("Decrements additionalCombatMainPhasePairs each time")
+        @DisplayName("Each added combat/main phase pair is used up once")
         void decrementsExtraPairs() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-            gd.additionalCombatMainPhasePairs = 3;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 3);
 
             turnProgressionService.advanceStep(gd);
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(2);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(2);
         }
 
         @Test
         @DisplayName("Returns to the normal next phase after postcombat additional combats")
         void returnsToNormalPhaseAfterAdditionalCombatsAfterMain() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-            gd.additionalCombatPhasesAfterMain = 2;
-            gd.additionalCombatPhasesAfterMainReturnStep = TurnStep.END_STEP;
+            PhaseFixtures.addCombatPhases(gd, 2);
 
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-            assertThat(gd.additionalCombatPhasesAfterMain).isEqualTo(1);
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
 
             gd.currentStep = TurnStep.END_OF_COMBAT;
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-            assertThat(gd.additionalCombatPhasesAfterMain).isZero();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
 
             gd.currentStep = TurnStep.END_OF_COMBAT;
             turnProgressionService.advanceStep(gd);
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
-            assertThat(gd.additionalCombatPhasesAfterMainReturnStep).isNull();
         }
 
         @Test
-        @DisplayName("Advances to END_STEP normally when additionalCombatMainPhasePairs is 0")
+        @DisplayName("Advances to END_STEP normally when no phase was added")
         void advancesToEndStepWhenNoExtraPairs() {
             gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
-            gd.additionalCombatMainPhasePairs = 0;
 
             turnProgressionService.advanceStep(gd);
 
@@ -868,13 +899,13 @@ class TurnProgressionServiceTest {
         }
 
         @Test
-        @DisplayName("Resets additionalCombatMainPhasePairs to 0")
+        @DisplayName("Phases added to one turn don't carry over to the next")
         void resetsAdditionalCombatPairs() {
-            gd.additionalCombatMainPhasePairs = 2;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 2);
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(0);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(0);
         }
 
         @Test

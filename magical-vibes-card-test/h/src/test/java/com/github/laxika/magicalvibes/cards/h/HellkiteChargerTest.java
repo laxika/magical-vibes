@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class HellkiteChargerTest extends BaseCardTest {
 
         assertThat(charger.isTapped()).isTrue();
         assertThat(attacker.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -73,7 +74,7 @@ class HellkiteChargerTest extends BaseCardTest {
         });
 
         assertThat(charger.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -100,7 +101,7 @@ class HellkiteChargerTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isFalse();
         assertThat(attacker.isAttacking()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -120,6 +121,6 @@ class HellkiteChargerTest extends BaseCardTest {
         assertThat(charger.isAttacking()).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 }

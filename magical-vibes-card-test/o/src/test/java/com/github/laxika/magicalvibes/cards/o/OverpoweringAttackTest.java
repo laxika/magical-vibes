@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     void addsCombatAndMainPhaseDuringMainPhase() {
         castNormallyFromMainPhase();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -58,7 +59,7 @@ class OverpoweringAttackTest extends BaseCardTest {
         harness.castWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -84,7 +85,7 @@ class OverpoweringAttackTest extends BaseCardTest {
         harness.castFromHand(player1, new OverpoweringAttack(), "{3}{R}{R}");
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     private void castNormallyFromMainPhase() {
@@ -109,7 +110,7 @@ class OverpoweringAttackTest extends BaseCardTest {
         harness.castFromHand(player1, new OverpoweringAttack(), "{3}{R}{R}");
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -127,7 +128,7 @@ class OverpoweringAttackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -159,7 +160,7 @@ class OverpoweringAttackTest extends BaseCardTest {
         harness.castWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test

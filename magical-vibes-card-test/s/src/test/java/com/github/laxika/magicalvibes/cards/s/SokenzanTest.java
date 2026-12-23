@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -68,7 +69,7 @@ class SokenzanTest extends BaseCardTest {
         assertThat(attackedOwnCreature.isTapped()).isFalse();
         assertThat(attackedOpposingCreature.isTapped()).isFalse();
         assertThat(nonAttackedCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 
     @Test
@@ -82,7 +83,7 @@ class SokenzanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attackedCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -90,8 +91,9 @@ class SokenzanTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
-        assertThat(gd.additionalCombatMainPhasePairsReturnStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
+        assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                TurnStep.POSTCOMBAT_MAIN, TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
     }
 
     @Test
@@ -102,8 +104,9 @@ class SokenzanTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(2);
-        assertThat(gd.additionalCombatMainPhasePairsReturnStep).isEqualTo(TurnStep.END_STEP);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(2);
+        assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                TurnStep.POSTCOMBAT_MAIN, TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
     }
 
     @Test
@@ -117,7 +120,7 @@ class SokenzanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.isTapped()).isTrue();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
     @Test
     void chaosStillResolvesAfterPlaneLeaves() {
@@ -131,6 +134,6 @@ class SokenzanTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(attackedCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, nonattacker, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(opponent.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.FIRST_STRIKE)).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -93,7 +94,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(attacker.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.FIRST_STRIKE)).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -114,7 +115,7 @@ class KarlachFuryOfAvernusTest extends BaseCardTest {
         assertThat(bear.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, karlach, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bear, Keyword.FIRST_STRIKE)).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 

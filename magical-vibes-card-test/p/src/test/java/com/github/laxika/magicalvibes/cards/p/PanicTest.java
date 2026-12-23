@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -220,7 +221,7 @@ class PanicTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, blocker.getId());
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        gd.additionalUpkeepStepsAfterCombat = 1;
+        PhaseFixtures.addUpkeepSteps(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.UPKEEP);

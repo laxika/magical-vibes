@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.effect.AdditionalUpkeepStepEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -12,11 +13,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+
 /**
  * Queues {@link AdditionalUpkeepStepEffect}'s upkeep steps: after the current upkeep step in
  * {@link GameData#additionalUpkeepsRemaining} (none during an additional upkeep step), or after the current combat
- * phase in {@link GameData#additionalUpkeepStepsAfterCombat}, which {@code TurnProgressionService} takes before the
- * rest of the turn.
+ * phase as beginning phases with only an upkeep step (CR 500.10).
  */
 @Slf4j
 @Component
@@ -56,8 +58,7 @@ public class AdditionalUpkeepStepEffectHandler implements NormalEffectHandlerBea
                 log.info("Game {} - {} gets {} additional upkeep step(s)", gameData.id, playerName, count);
             }
             case AFTER_THIS_COMBAT_PHASE -> {
-                gameData.additionalUpkeepStepsAfterCombat += count;
-                gameData.additionalCombatCreatedAfterUpkeepSteps = false;
+                gameData.addPhasesAfterThisPhase(Collections.nCopies(count, UpcomingPhase.additionalUpkeep()));
                 String logEntry = count == 1
                         ? "After this combat phase, there is an additional upkeep step."
                         : "After this combat phase, there are " + count + " additional upkeep steps.";

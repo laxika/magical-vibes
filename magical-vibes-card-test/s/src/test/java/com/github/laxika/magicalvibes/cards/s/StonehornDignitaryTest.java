@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -179,7 +180,7 @@ class StonehornDignitaryTest extends BaseCardTest {
         gd.combatPhasesThisTurn = 1;
         declareAttackers(player2, List.of(0));
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, this::resolveAllTriggers);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
 
         harness.enterBattlefieldAndReturn(player1, new StonehornDignitary());
         harness.handlePermanentChosen(player1, player2.getId());
@@ -190,7 +191,7 @@ class StonehornDignitaryTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.skipNextCount(player2.getId(), SkipKind.COMBAT_PHASE)).isZero();
     }
 }

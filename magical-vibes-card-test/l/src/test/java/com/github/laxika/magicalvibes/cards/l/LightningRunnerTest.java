@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -55,7 +56,7 @@ class LightningRunnerTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(8);
         assertThat(runner.isTapped()).isTrue();
         assertThat(attacker.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -70,7 +71,7 @@ class LightningRunnerTest extends BaseCardTest {
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(7);
         assertThat(runner.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -88,12 +89,12 @@ class LightningRunnerTest extends BaseCardTest {
         assertThat(runner.isTapped()).isFalse();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
         harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
 
         declareAttackers(List.of(0));
@@ -103,7 +104,7 @@ class LightningRunnerTest extends BaseCardTest {
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
         assertThat(runner.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -123,7 +124,7 @@ class LightningRunnerTest extends BaseCardTest {
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
         assertThat(otherCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -143,6 +144,6 @@ class LightningRunnerTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(3);
         assertThat(runner.isTapped()).isFalse();
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 }

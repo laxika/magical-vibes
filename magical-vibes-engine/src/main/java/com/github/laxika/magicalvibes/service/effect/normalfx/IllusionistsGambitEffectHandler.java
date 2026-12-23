@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IllusionistsGambitEffect;
@@ -41,8 +42,7 @@ public class IllusionistsGambitEffectHandler implements NormalEffectHandlerBean 
             tapUntapSupport.untapPermanent(gameData, attacker);
         }
 
-        gameData.additionalCombatPhasesOnly++;
-        int combatPhase = AdditionalCombatBeginningSupport.register(gameData, entry, List.of(), 1, 0);
+        int combatPhase = gameData.addPhasesAfterThisPhase(List.of(UpcomingPhase.additionalCombat())).getFirst();
         // "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control
         // that combat": rules changes of this resolution that apply during the added combat phase.
         UUID protectedPlayerId = entry.getControllerId();

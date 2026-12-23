@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
 
         gs.advanceStep(gd);
 
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
                 .contains(0)
@@ -48,7 +49,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -65,7 +66,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
                 .containsExactly(0, 1);
 
@@ -91,7 +92,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
                 .containsExactly(0);
 
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        gd.additionalCombatPhasesAfterMain = 1;
+        PhaseFixtures.addCombatPhases(gd, 1);
         gs.advanceStep(gd);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
@@ -122,7 +123,7 @@ class BearWithSetsMechanicTest extends BaseCardTest {
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
 
         addCreatureReady(player1, new BearWithSetsMechanic());
-        gd.additionalCombatPhasesAfterMain = 1;
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);

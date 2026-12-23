@@ -34,9 +34,9 @@ public class EndCombatPhaseEffectHandler implements NormalEffectHandlerBean {
         turnSupport.exileStackEntries(gameData, "end the combat phase");
         turnSupport.endCombatPhase(gameData);
         gameLogService.append(gameData, GameLog.text("The combat phase ends."));
-        if (gameData.additionalCombatPhasesOnly > 0) {
+        if (gameData.upcomingPhases.isPlanned()) {
             // Extra phases are added directly after the specified phase (CR 500.8), so ending the
-            // combat phase early moves straight on to the next additional combat phase.
+            // combat phase early moves straight on to the phase that comes next now.
             gameData.currentStep = TurnStep.END_OF_COMBAT;
             turnProgressionService.getObject().advanceStep(gameData);
         }

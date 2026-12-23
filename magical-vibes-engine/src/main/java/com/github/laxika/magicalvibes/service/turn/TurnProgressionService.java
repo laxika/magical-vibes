@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.effect.PowerUpAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnSkipReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipAllExtraTurnsReplacementEffect;
@@ -139,206 +140,34 @@ public class TurnProgressionService {
             return;
         }
 
-        TurnStep next = gameData.currentStep.next();
+        TurnStep next;
         boolean nextUpkeepIsAdditional = false;
-        boolean additionalBeginningPhaseUntap = false;
-        boolean additionalBeginningPhaseUpkeep = gameData.currentStep == TurnStep.UNTAP
-                && gameData.additionalBeginningPhaseUntapInProgress;
-
         if (gameData.currentStep == TurnStep.UPKEEP && gameData.additionalUpkeepsRemaining > 0) {
             next = TurnStep.UPKEEP;
             gameData.additionalUpkeepsRemaining--;
             nextUpkeepIsAdditional = true;
-        }
-
-        boolean additionalCombatPhase = false;
-        boolean aggressiveCombat = false;
-
-        if (next == TurnStep.UPKEEP && stepTriggerService.playersSkipUpkeepStepApplies(gameData)) {
-            if (nextUpkeepIsAdditional) {
-                while (gameData.additionalUpkeepsRemaining > 0) {
-                    gameData.additionalUpkeepsRemaining--;
-                }
-                next = TurnStep.DRAW;
-            } else if (gameData.currentStep == TurnStep.UNTAP) {
-                next = TurnStep.DRAW;
-            }
-            logSkippedPhase(gameData, "upkeep");
-        }
-
-        // CR 508.8: If no creatures are attacking, skip declare blockers and combat damage
-        if (gameData.currentStep == TurnStep.DECLARE_ATTACKERS) {
-            List<Integer> attackers = combatService.getAttackingCreatureIndices(gameData, gameData.activePlayerId);
-            if (attackers.isEmpty()) {
-                next = TurnStep.END_OF_COMBAT;
-            }
-        }
-
-        if (gameData.currentStep == TurnStep.POSTCOMBAT_MAIN) {
-            gameData.additionalCombatMainPhasePairsAfterSecondMain = 0;
-        }
-        if ((gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
-                && gameData.additionalCombatMainPhasePairs > gameData.additionalCombatMainPhasePairsAfterSecondMain) {
-            next = TurnStep.BEGINNING_OF_COMBAT;
-            gameData.additionalCombatMainPhasePairs--;
-            additionalCombatPhase = true;
-        } else if (gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
-                && gameData.additionalCombatMainPhasePairsReturnStep != null) {
-            next = gameData.additionalCombatMainPhasePairsReturnStep;
-            gameData.additionalCombatMainPhasePairsReturnStep = null;
-        }
-
-        boolean beginningPhaseBeforeQueuedCombat = gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
-                && additionalCombatPhase
-                && next == TurnStep.BEGINNING_OF_COMBAT
-                && gameData.additionalBeginningPhasesBeforeQueuedCombat > 0
-                && gameData.additionalBeginningPhasesAfterPostcombatMain > 0;
-        if (gameData.currentStep == TurnStep.POSTCOMBAT_MAIN
-                && (next == TurnStep.END_STEP || beginningPhaseBeforeQueuedCombat)
-                && gameData.additionalBeginningPhasesAfterPostcombatMain > 0) {
-            // A phase created later happens before phases created earlier, so a beginning phase
-            // created during this main phase precedes an already queued extra combat phase.
-            gameData.additionalBeginningPhaseReturnStep = next;
-            next = TurnStep.UNTAP;
-            gameData.additionalBeginningPhasesAfterPostcombatMain--;
-            if (beginningPhaseBeforeQueuedCombat) {
-                gameData.additionalBeginningPhasesBeforeQueuedCombat--;
-            }
-            additionalBeginningPhaseUntap = true;
-        } else if (gameData.currentStep == TurnStep.DRAW
-                && gameData.additionalBeginningPhaseReturnStep != null) {
-            boolean returningToQueuedCombat =
-                    gameData.additionalBeginningPhaseReturnStep == TurnStep.BEGINNING_OF_COMBAT;
-            if (gameData.additionalBeginningPhasesAfterPostcombatMain > 0
-                    && (!returningToQueuedCombat || gameData.additionalBeginningPhasesBeforeQueuedCombat > 0)) {
-                next = TurnStep.UNTAP;
-                gameData.additionalBeginningPhasesAfterPostcombatMain--;
-                if (returningToQueuedCombat) {
-                    gameData.additionalBeginningPhasesBeforeQueuedCombat--;
-                }
-                additionalBeginningPhaseUntap = true;
-            } else {
-                next = gameData.additionalBeginningPhaseReturnStep;
-                gameData.additionalBeginningPhaseReturnStep = null;
-                additionalCombatPhase = next == TurnStep.BEGINNING_OF_COMBAT;
-            }
-        }
-
-        if (next == TurnStep.DRAW
-                && (stepTriggerService.skipsDrawStepByStaticAbility(gameData, gameData.activePlayerId)
-                || skips(gameData, SkipStepOrPhaseKind.DRAW_STEP))) {
-            if (gameData.additionalBeginningPhaseReturnStep != null) {
-                if (gameData.additionalBeginningPhasesAfterPostcombatMain > 0) {
-                    next = TurnStep.UNTAP;
-                    gameData.additionalBeginningPhasesAfterPostcombatMain--;
-                    additionalBeginningPhaseUntap = true;
-                } else {
-                    next = gameData.additionalBeginningPhaseReturnStep;
-                    gameData.additionalBeginningPhaseReturnStep = null;
-                }
-            } else {
-                next = TurnStep.PRECOMBAT_MAIN;
-            }
-            logSkippedPhase(gameData, "draw");
-        }
-
-        if ((gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
-                && gameData.additionalCombatPhasesAfterMain > 0) {
-            next = TurnStep.BEGINNING_OF_COMBAT;
-            gameData.additionalCombatPhasesAfterMain--;
-            additionalCombatPhase = true;
-        }
-
-        // Finest Hour: an additional combat phase with no additional main phase — loop straight from
-        // this combat's end back into another combat phase (skipping the postcombat main phase).
-        if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.combatPhasesThisTurn == 1
-                && controlsAggressiveCreature(gameData, gameData.activePlayerId)) {
-            gameData.additionalCombatPhasesOnly++;
-            gameData.aggressiveCombatPhasesOnly++;
-        }
-
-        if (gameData.currentStep == TurnStep.END_OF_COMBAT && gameData.additionalCombatPhasesOnly > 0) {
-            next = TurnStep.BEGINNING_OF_COMBAT;
-            gameData.additionalCombatPhasesOnly--;
-            if (gameData.aggressiveCombatPhasesOnly > 0) {
-                gameData.aggressiveCombatPhasesOnly--;
-                aggressiveCombat = true;
-            }
-            additionalCombatPhase = true;
-        }
-
-        if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.additionalCombatPhasesOnly == 0
-                && gameData.additionalCombatPhasesAfterMain > 0) {
-            next = TurnStep.BEGINNING_OF_COMBAT;
-            gameData.additionalCombatPhasesAfterMain--;
-            additionalCombatPhase = true;
-        } else if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.additionalCombatPhasesAfterMain == 0
-                && gameData.additionalCombatPhasesAfterMainReturnStep != null) {
-            next = gameData.additionalCombatPhasesAfterMainReturnStep;
-            gameData.additionalCombatPhasesAfterMainReturnStep = null;
-        }
-
-        if (gameData.currentStep == TurnStep.END_STEP && gameData.additionalEndStepsPending > 0) {
+        } else if (gameData.currentStep == TurnStep.END_STEP && gameData.additionalEndStepsPending > 0) {
             next = TurnStep.END_STEP;
             gameData.additionalEndStepsPending--;
+        } else if (gameData.currentStep == TurnStep.DECLARE_ATTACKERS
+                && combatService.getAttackingCreatureIndices(gameData, gameData.activePlayerId).isEmpty()) {
+            // CR 508.8: If no creatures are attacking, skip declare blockers and combat damage
+            next = TurnStep.END_OF_COMBAT;
+        } else if (gameData.upcomingPhases.endsWith(gameData.currentStep)) {
+            if (gameData.currentStep == TurnStep.END_OF_COMBAT
+                    && gameData.combatPhasesThisTurn == 1
+                    && controlsAggressiveCreature(gameData, gameData.activePlayerId)) {
+                gameData.addPhasesAfterThisPhase(List.of(UpcomingPhase.aggressiveCombat()));
+            }
+            next = gameData.upcomingPhases.enterNext(gameData.currentStep);
+        } else {
+            next = gameData.currentStep.next();
         }
 
-        boolean extraCombatFirst = gameData.currentStep == TurnStep.END_OF_COMBAT
-                && additionalCombatPhase && gameData.additionalCombatCreatedAfterUpkeepSteps;
-        if (extraCombatFirst) {
-            gameData.additionalCombatCreatedAfterUpkeepSteps = false;
-        } else if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.additionalUpkeepStepsAfterCombat > 0) {
-            gameData.additionalUpkeepReturnStep = next;
-            if (stepTriggerService.playersSkipUpkeepStepApplies(gameData)) {
-                gameData.additionalUpkeepStepsAfterCombat = 0;
-                gameData.additionalUpkeepReturnStep = null;
-                logSkippedPhase(gameData, "additional upkeep steps");
-            } else {
-                next = TurnStep.UPKEEP;
-                gameData.additionalUpkeepStepsAfterCombat--;
-            }
-        } else if (gameData.currentStep == TurnStep.UPKEEP
-                && gameData.additionalUpkeepReturnStep != null) {
-            if (gameData.additionalUpkeepStepsAfterCombat > 0
-                    && stepTriggerService.playersSkipUpkeepStepApplies(gameData)) {
-                gameData.additionalUpkeepStepsAfterCombat = 0;
-                next = gameData.additionalUpkeepReturnStep;
-                gameData.additionalUpkeepReturnStep = null;
-                logSkippedPhase(gameData, "remaining additional upkeep steps");
-            } else if (gameData.additionalUpkeepStepsAfterCombat > 0) {
-                next = TurnStep.UPKEEP;
-                gameData.additionalUpkeepStepsAfterCombat--;
-            } else {
-                next = gameData.additionalUpkeepReturnStep;
-                gameData.additionalUpkeepReturnStep = null;
-            }
-        }
-
-        if (gameData.currentStep == TurnStep.END_OF_COMBAT
-                && gameData.additionalBeginningPhasesAfterCombat > 0) {
-            gameData.additionalBeginningPhaseReturnStep = next;
-            next = TurnStep.UNTAP;
-            gameData.additionalBeginningPhasesAfterCombat--;
-        } else if (gameData.currentStep == TurnStep.DRAW
-                && !additionalBeginningPhaseUntap
-                && gameData.additionalBeginningPhaseReturnStep != null) {
-            if (gameData.additionalBeginningPhasesAfterCombat > 0) {
-                next = TurnStep.UNTAP;
-                gameData.additionalBeginningPhasesAfterCombat--;
-            } else {
-                next = gameData.additionalBeginningPhaseReturnStep;
-                gameData.additionalBeginningPhaseReturnStep = null;
-            }
-        }
-
-        next = skipChosenPhases(gameData, next);
-        if (aggressiveCombat && next == TurnStep.BEGINNING_OF_COMBAT) {
+        next = skipStepsAndPhases(gameData, next);
+        UpcomingPhase phase = gameData.upcomingPhases.current();
+        boolean additionalCombatPhase = next == TurnStep.BEGINNING_OF_COMBAT && phase != null && phase.added();
+        if (additionalCombatPhase && phase.aggressive()) {
             // Aggressive: "only creatures with aggressive may attack during it", until that combat ends (CR 511.3).
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, gameData.activePlayerId,
                     new OnlyMatchingCreaturesCanAttackThisCombatEffect(new PermanentHasKeywordPredicate(Keyword.AGGRESSIVE)),
@@ -348,7 +177,7 @@ public class TurnProgressionService {
         // An additional combat in which only a Throat Wolf can attack is its controller's combat, not
         // necessarily the player's whose combat just ended. Restore the original active player after the
         // inserted combat has finished.
-        if (next == TurnStep.BEGINNING_OF_COMBAT && additionalCombatPhase) {
+        if (additionalCombatPhase) {
             UUID combatPlayerId = onlySourceCanAttackController(gameData, gameData.combatPhasesThisTurn + 1);
             if (combatPlayerId != null && !combatPlayerId.equals(gameData.activePlayerId)) {
                 if (gameData.additionalCombatReturnActivePlayerId == null) {
@@ -374,7 +203,7 @@ public class TurnProgressionService {
             }
             gameData.currentStep = next;
             gameData.currentUpkeepIsAdditional = next == TurnStep.UPKEEP
-                    && (nextUpkeepIsAdditional || additionalBeginningPhaseUpkeep);
+                    && (nextUpkeepIsAdditional || gameData.upcomingPhases.inAddedBeginningPhase());
             if (next == TurnStep.UPKEEP) {
                 gameData.markUpkeepStart();
             }
@@ -390,14 +219,6 @@ public class TurnProgressionService {
             }
             if (next == TurnStep.UNTAP) {
                 beginAdditionalBeginningPhase(gameData);
-                return;
-            }
-
-            if (additionalBeginningPhaseUntap) {
-                if (gameData.interaction.isAwaitingInput()) {
-                    return;
-                }
-                processAdditionalBeginningPhaseUntap(gameData);
                 return;
             }
 
@@ -666,93 +487,36 @@ public class TurnProgressionService {
         }
     }
 
-    private void processAdditionalBeginningPhaseUntap(GameData gameData) {
-        UUID activePlayerId = gameData.activePlayerId;
-        // Savor the Moment's extra turn skips this additional untap step too (see
-        // GameData.extraTurnSkipsAllUntapSteps); a queued Yosei skip is not consumed by it.
-        boolean skipUntapStep = untapStepService.playersSkipUntapStepApplies(gameData)
-                || gameData.extraTurnSkipsAllUntapSteps;
-        if (!skipUntapStep && gameData.applySkipNext(activePlayerId, SkipKind.UNTAP_STEP)) {
-            skipUntapStep = true;
-        }
-
-        if (skipUntapStep) {
-            untapStepService.untapPermanents(gameData, activePlayerId, null, true);
-        } else if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, activePlayerId)) {
-            playerInputService.beginStorageMatrixUntapChoice(gameData, activePlayerId);
-            invalidateForAllPlayers(gameData);
-            return;
-        } else {
-            java.util.Optional<com.github.laxika.magicalvibes.model.effect.StaticOrbEffect> untapRestriction =
-                    untapStepService.bindingUntapRestriction(gameData, activePlayerId);
-            if (untapRestriction.isPresent()) {
-                com.github.laxika.magicalvibes.model.effect.StaticOrbEffect effect = untapRestriction.get();
-                playerInputService.beginStaticOrbUntapChoice(gameData, activePlayerId,
-                        untapStepService.staticOrbUntapCandidates(gameData, activePlayerId, effect),
-                        effect.maxUntap(), effect.filter());
-                invalidateForAllPlayers(gameData);
-                return;
-            }
-            untapStepService.untapPermanents(gameData, activePlayerId);
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-        completeTurnAdvance(gameData);
-    }
-
-    private TurnStep skipChosenPhases(GameData gameData, TurnStep next) {
+    /**
+     * The step the turn goes on with when {@code next} would begin: {@code next} itself, or what follows the steps and
+     * phases that are skipped. To skip one is to proceed past it as though it didn't exist (CR 500.11), so whatever
+     * comes after it in the turn, added phases included, comes next.
+     */
+    private TurnStep skipStepsAndPhases(GameData gameData, TurnStep next) {
         while (next != null) {
-            // Apply the queued skip at the combat boundary, including when a skipped main
-            // phase brought us here without ever entering PRECOMBAT_MAIN.
-            if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)) {
-                gameData.firstCombatDamageTimingClosed = true;
-                logSkippedPhase(gameData, "combat phase");
-                if (gameData.additionalCombatPhasesOnly > 0) {
-                    // Only the upcoming combat is skipped; the extra combat phase queued after it still happens.
-                    gameData.additionalCombatPhasesOnly--;
-                    if (gameData.aggressiveCombatPhasesOnly > 0) {
-                        gameData.aggressiveCombatPhasesOnly--;
-                    }
-                    next = TurnStep.BEGINNING_OF_COMBAT;
-                } else {
-                    next = TurnStep.POSTCOMBAT_MAIN;
-                }
-                continue;
-            }
-            if (next == TurnStep.PRECOMBAT_MAIN && skips(gameData, SkipStepOrPhaseKind.MAIN_PHASE)) {
-                logSkippedPhase(gameData, "main phase");
-                next = TurnStep.BEGINNING_OF_COMBAT;
-                continue;
-            }
-            if ((next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
+            if (next == TurnStep.UPKEEP && stepTriggerService.playersSkipUpkeepStepApplies(gameData)) {
+                gameData.additionalUpkeepsRemaining = 0;
+                logSkippedPhase(gameData, "upkeep");
+                next = gameData.upcomingPhases.endsWith(TurnStep.UPKEEP)
+                        ? gameData.upcomingPhases.enterNext(TurnStep.UPKEEP) : TurnStep.DRAW;
+            } else if (next == TurnStep.DRAW
+                    && (stepTriggerService.skipsDrawStepByStaticAbility(gameData, gameData.activePlayerId)
+                    || skips(gameData, SkipStepOrPhaseKind.DRAW_STEP))) {
+                logSkippedPhase(gameData, "draw");
+                next = gameData.upcomingPhases.enterNext(TurnStep.DRAW);
+            } else if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)
+                    || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
                     && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {
                 gameData.firstCombatDamageTimingClosed = true;
                 logSkippedPhase(gameData, "combat phase");
-                if (gameData.additionalCombatPhasesOnly > 0) {
-                    gameData.additionalCombatPhasesOnly--;
-                    if (gameData.aggressiveCombatPhasesOnly > 0) {
-                        gameData.aggressiveCombatPhasesOnly--;
-                    }
-                    next = TurnStep.BEGINNING_OF_COMBAT;
-                } else {
-                    next = TurnStep.POSTCOMBAT_MAIN;
-                }
-                continue;
-            }
-            if (next == TurnStep.POSTCOMBAT_MAIN && skips(gameData, SkipStepOrPhaseKind.MAIN_PHASE)) {
+                next = gameData.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
+            } else if ((next == TurnStep.PRECOMBAT_MAIN || next == TurnStep.POSTCOMBAT_MAIN)
+                    && skips(gameData, SkipStepOrPhaseKind.MAIN_PHASE)) {
                 logSkippedPhase(gameData, "main phase");
-                if (gameData.additionalCombatMainPhasePairs > 0) {
-                    gameData.additionalCombatMainPhasePairs--;
-                    next = TurnStep.BEGINNING_OF_COMBAT;
-                } else {
-                    next = TurnStep.END_STEP;
-                }
-                continue;
+                next = gameData.upcomingPhases.enterNext(next);
+            } else {
+                break;
             }
-            break;
         }
         return next;
     }
@@ -1168,7 +932,7 @@ public class TurnProgressionService {
             return;
         }
         if (gameData.currentStep == TurnStep.UNTAP
-                && gameData.additionalBeginningPhaseReturnStep != null) {
+                && gameData.upcomingPhases.inAddedBeginningPhase()) {
             invalidateForAllPlayers(gameData);
             advanceStep(gameData);
             return;

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,7 +71,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         gs.declareAttackers(gd, player1, List.of(1));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
     }
 
     private void declareAkkiAttackers(List<Integer> attackerIndices) {
@@ -95,7 +96,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         assertThat(attacker.isTapped()).isTrue();
         assertThat(home.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -111,7 +112,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(attacker.getCard());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
 
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -137,7 +138,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         assertThat(home.isTapped()).isFalse();
         assertThat(opponent.isTapped()).isTrue();
         assertThat(equipment.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -154,7 +155,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         assertThat(squad.isTapped()).isFalse();
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -170,7 +171,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -185,7 +186,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(attacker.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -201,7 +202,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -220,7 +221,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
 
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -258,7 +259,7 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
     }
 
     @Test
@@ -289,6 +290,6 @@ class AkkiBattleSquadTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, harness::passBothPriorities);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 }

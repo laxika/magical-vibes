@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
@@ -44,13 +45,18 @@ public class AdditionalCombatPhaseEffectHandler implements NormalEffectHandlerBe
         if (e.onlyDuringMainPhase() && !mainPhase) {
             return;
         }
-        if (e.afterSecondMainPhase() && gameData.postcombatMainPhasesBegunThisTurn > 1) {
+        List<UpcomingPhase> phases = new ArrayList<>();
+        for (int i = 0; i < e.count(); i++) {
+            phases.add(UpcomingPhase.additionalCombat());
+            if (e.followedByMainPhase()) {
+                phases.add(UpcomingPhase.additionalMain());
+            }
+        }
+        List<Integer> combatPhases = e.afterSecondMainPhase()
+                ? gameData.addPhasesAfterSecondMainPhase(phases) : gameData.addPhasesAfterThisPhase(phases);
+        if (combatPhases.isEmpty()) {
             return;
         }
-
-        int combatPhasesBefore = e.followedByMainPhase()
-                ? addCombatMainPhasePairs(gameData, e, mainPhase)
-                : addCombatPhases(gameData, e);
 
         List<CardEffect> beginningEffects = new ArrayList<>();
         if (e.additionalCombatBeginningEffect() != null) {
@@ -59,46 +65,11 @@ public class AdditionalCombatPhaseEffectHandler implements NormalEffectHandlerBe
         if (e.onlyTargetCreaturesCanAttack()) {
             beginningEffects.add(OnlyMatchingCreaturesCanAttackThisCombatEffect.only(Set.copyOf(entry.getTargetIds())));
         }
-        AdditionalCombatBeginningSupport.register(gameData, entry, beginningEffects, e.count(), combatPhasesBefore);
+        AdditionalCombatBeginningSupport.register(gameData, entry, beginningEffects, combatPhases);
 
         gameLogService.append(gameData, GameLog.text(logText(e)));
         log.info("Game {} - {} queued {} additional combat phase(s){}", gameData.id, entry.getCard().getName(),
                 e.count(), e.followedByMainPhase() ? " each followed by a main phase" : "");
-    }
-
-    /**
-     * Queues combat/main phase pairs and returns how many combat phases begin before the first of them: one when they
-     * wait for the turn's second main phase from its first.
-     */
-    private int addCombatMainPhasePairs(GameData gameData, AdditionalCombatPhaseEffect e, boolean mainPhase) {
-        boolean deferredToSecondMain = e.afterSecondMainPhase() && gameData.currentStep == TurnStep.PRECOMBAT_MAIN;
-        if (mainPhase && gameData.additionalCombatMainPhasePairsReturnStep == null) {
-            gameData.additionalCombatMainPhasePairsReturnStep = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                    && !e.afterSecondMainPhase() ? TurnStep.BEGINNING_OF_COMBAT : TurnStep.END_STEP;
-        }
-        gameData.additionalCombatMainPhasePairs += e.count();
-        if (deferredToSecondMain) {
-            gameData.additionalCombatMainPhasePairsAfterSecondMain += e.count();
-        }
-        return deferredToSecondMain ? 1 : 0;
-    }
-
-    /**
-     * Queues combat phases with no main phase between them. Resolved in a postcombat main phase they come straight
-     * after it and the turn then goes to its end step; otherwise they are taken when the next combat phase ends,
-     * which gives the same order of phases as adding them directly after a precombat main phase.
-     */
-    private int addCombatPhases(GameData gameData, AdditionalCombatPhaseEffect e) {
-        if (gameData.currentStep == TurnStep.POSTCOMBAT_MAIN) {
-            gameData.additionalCombatPhasesAfterMain += e.count();
-            if (gameData.additionalCombatPhasesAfterMainReturnStep == null) {
-                gameData.additionalCombatPhasesAfterMainReturnStep = TurnStep.END_STEP;
-            }
-        } else {
-            gameData.additionalCombatPhasesOnly += e.count();
-        }
-        gameData.additionalCombatCreatedAfterUpkeepSteps = gameData.additionalUpkeepStepsAfterCombat > 0;
-        return 0;
     }
 
     private static String logText(AdditionalCombatPhaseEffect e) {

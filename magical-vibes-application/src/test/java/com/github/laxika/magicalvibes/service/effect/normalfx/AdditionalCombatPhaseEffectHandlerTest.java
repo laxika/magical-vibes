@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.UpcomingPhase;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAttackedThisTurnPred
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -74,18 +76,18 @@ class AdditionalCombatPhaseEffectHandlerTest {
         void addsOnePair() {
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
             verifyLog("After this main phase, there is an additional combat phase followed by an additional main phase.");
         }
 
         @Test
         @DisplayName("Adds multiple pairs and stacks with pairs already queued")
         void addsAndStacksPairs() {
-            gd.additionalCombatMainPhasePairs = 1;
+            PhaseFixtures.addCombatMainPhasePairs(gd, 1);
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(3));
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(4);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(4);
             verifyLog("After this main phase, there are 3 additional combat phases followed by additional main phases.");
         }
 
@@ -96,8 +98,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterThisMainPhase());
 
-            assertThat(gd.additionalCombatMainPhasePairs).isZero();
-            assertThat(gd.additionalCombatMainPhasePairsReturnStep).isNull();
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
         }
 
         @Test
@@ -107,8 +108,9 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterThisMainPhase());
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
-            assertThat(gd.additionalCombatMainPhasePairsReturnStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
+            assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                    TurnStep.POSTCOMBAT_MAIN, TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
         }
 
         @Test
@@ -118,9 +120,13 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterTheSecondMainPhase());
 
-            assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
-            assertThat(gd.additionalCombatMainPhasePairsAfterSecondMain).isEqualTo(1);
-            assertThat(gd.additionalCombatMainPhasePairsReturnStep).isEqualTo(TurnStep.END_STEP);
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
+            assertThat(gd.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
+                    .containsExactly(Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, false),
+                            Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, false),
+                            Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
+                            Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, true),
+                            Tuple.tuple(TurnStep.END_STEP, false));
             verifyLog("After the second main phase this turn, there is an additional combat phase followed by an additional main phase.");
         }
 
@@ -132,7 +138,29 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1).afterTheSecondMainPhase());
 
-            assertThat(gd.additionalCombatMainPhasePairs).isZero();
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
+        }
+
+        @Test
+        @DisplayName("What waits for the second main phase follows an added main phase that becomes the second, with its combat's effects")
+        void waitsForTheAddedMainPhaseThatBecomesTheSecond() {
+            gd.currentStep = TurnStep.PRECOMBAT_MAIN;
+            UntapPermanentsEffect waiting = new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you()));
+
+            resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1, waiting).afterTheSecondMainPhase());
+            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+                    .extracting(delayed -> delayed.referents().combatPhase()).containsExactly(2);
+            resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
+            resolve(AdditionalCombatPhaseEffect.followedByMainPhase(1));
+
+            assertThat(gd.upcomingPhases.phases()).extracting(UpcomingPhase::firstStep, UpcomingPhase::added)
+                    .startsWith(Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
+                            Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, true),
+                            Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true),
+                            Tuple.tuple(TurnStep.POSTCOMBAT_MAIN, true),
+                            Tuple.tuple(TurnStep.BEGINNING_OF_COMBAT, true));
+            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.BEGINNING_OF_COMBAT))
+                    .extracting(delayed -> delayed.referents().combatPhase()).containsExactly(2);
         }
 
         @Test
@@ -178,8 +206,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(new AdditionalCombatPhaseEffect(1));
 
-            assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
-            assertThat(gd.additionalCombatPhasesAfterMain).isZero();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
             verifyLog("After this phase, there is an additional combat phase.");
         }
 
@@ -190,9 +217,9 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(new AdditionalCombatPhaseEffect(2).afterThisMainPhase());
 
-            assertThat(gd.additionalCombatPhasesAfterMain).isEqualTo(2);
-            assertThat(gd.additionalCombatPhasesAfterMainReturnStep).isEqualTo(TurnStep.END_STEP);
-            assertThat(gd.additionalCombatPhasesOnly).isZero();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
+            assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                    TurnStep.BEGINNING_OF_COMBAT, TurnStep.END_STEP);
             verifyLog("After this main phase, there are 2 additional combat phases.");
         }
 
@@ -203,8 +230,10 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(new AdditionalCombatPhaseEffect(2).afterThisMainPhase());
 
-            assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
-            assertThat(gd.additionalCombatPhasesAfterMainReturnStep).isNull();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
+            assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                    TurnStep.BEGINNING_OF_COMBAT, TurnStep.BEGINNING_OF_COMBAT, TurnStep.POSTCOMBAT_MAIN,
+                    TurnStep.END_STEP);
         }
 
         @Test
@@ -214,8 +243,7 @@ class AdditionalCombatPhaseEffectHandlerTest {
 
             resolve(new AdditionalCombatPhaseEffect(1).afterThisMainPhase());
 
-            assertThat(gd.additionalCombatPhasesOnly).isZero();
-            assertThat(gd.additionalCombatPhasesAfterMain).isZero();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
             verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
         }
 
@@ -223,11 +251,12 @@ class AdditionalCombatPhaseEffectHandlerTest {
         @DisplayName("Created while additional upkeep steps wait after combat, it comes first (CR 500.8)")
         void comesBeforeUpkeepStepsCreatedEarlier() {
             gd.currentStep = TurnStep.DECLARE_ATTACKERS;
-            gd.additionalUpkeepStepsAfterCombat = 1;
+            PhaseFixtures.addUpkeepSteps(gd, 1);
 
             resolve(new AdditionalCombatPhaseEffect(1));
 
-            assertThat(gd.additionalCombatCreatedAfterUpkeepSteps).isTrue();
+            assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.BEGINNING_OF_COMBAT,
+                    TurnStep.UPKEEP, TurnStep.POSTCOMBAT_MAIN, TurnStep.END_STEP);
         }
 
         @Test
@@ -236,8 +265,8 @@ class AdditionalCombatPhaseEffectHandlerTest {
             resolve(new AdditionalCombatPhaseEffect(0));
             resolve(AdditionalCombatPhaseEffect.followedByMainPhase(-1));
 
-            assertThat(gd.additionalCombatPhasesOnly).isZero();
-            assertThat(gd.additionalCombatMainPhasePairs).isZero();
+            assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
+            assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
             verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
         }
 

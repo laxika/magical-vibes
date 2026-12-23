@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -2479,5 +2480,20 @@ class GameDataDeepCopyTest {
         gd.cleanupStepGivesPriority = true;
 
         assertThat(gd.simulationCopy().cleanupStepGivesPriority).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the phases still to come in the turn independently")
+    void deepCopyKeepsUpcomingPhasesIndependently() {
+        gd.currentStep = TurnStep.POSTCOMBAT_MAIN;
+        PhaseFixtures.addCombatPhases(gd, 1);
+
+        GameData copy = gd.simulationCopy();
+        assertThat(PhaseFixtures.upcomingPhases(copy))
+                .containsExactly(TurnStep.BEGINNING_OF_COMBAT, TurnStep.END_STEP);
+        copy.upcomingPhases.enterNext(TurnStep.POSTCOMBAT_MAIN);
+
+        assertThat(PhaseFixtures.upcomingPhases(gd)).hasSize(2);
+        assertThat(gd.upcomingPhases.current()).isNull();
     }
 }

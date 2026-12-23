@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -243,7 +244,7 @@ class VenomousBreathTest extends BaseCardTest {
                 () -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))));
         advanceThroughEndOfCombat();
 
-        gd.additionalCombatPhasesAfterMain = 1;
+        PhaseFixtures.addCombatPhases(gd, 1);
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         castVenomousBreath(player1, attacker);
         advanceThroughEndOfCombat();

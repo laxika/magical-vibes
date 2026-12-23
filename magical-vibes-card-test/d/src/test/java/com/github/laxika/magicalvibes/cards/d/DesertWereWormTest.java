@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -113,7 +114,7 @@ class DesertWereWormTest extends BaseCardTest {
 
         assertThat(source.isTapped()).isFalse();
         assertThat(attacker.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
     }
 
     @Test
@@ -131,7 +132,7 @@ class DesertWereWormTest extends BaseCardTest {
         });
 
         assertThat(worm.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -148,7 +149,7 @@ class DesertWereWormTest extends BaseCardTest {
         });
 
         assertThat(worm.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test

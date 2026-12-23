@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class WavesOfAggressionTest extends BaseCardTest {
 
         assertThat(attackedBear.isTapped()).isFalse();
         assertThat(nonAttackedBear.isTapped()).isTrue();
-        assertThat(harness.getGameData().additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(harness.getGameData())).isEqualTo(1);
     }
 
     @Test

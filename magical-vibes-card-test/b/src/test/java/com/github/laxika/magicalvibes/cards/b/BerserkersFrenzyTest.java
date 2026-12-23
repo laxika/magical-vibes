@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandl
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -204,7 +205,7 @@ class BerserkersFrenzyTest extends BaseCardTest {
         advanceToBlockerDeclaration();
         gs.declareBlockers(gd, player1, List.of());
 
-        gd.additionalCombatPhasesOnly = 1;
+        PhaseFixtures.addCombatPhases(gd, 1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
         gs.advanceStep(gd);

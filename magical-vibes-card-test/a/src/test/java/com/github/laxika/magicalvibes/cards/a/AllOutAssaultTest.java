@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,15 +42,17 @@ class AllOutAssaultTest extends BaseCardTest {
 
         castFromPostcombatMainPhase();
 
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isEqualTo(1);
 
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         declareAttackers(List.of(0));
         assertThat(attacker.isTapped()).isTrue();
         harness.passBothPriorities();
 
         assertThat(attacker.isTapped()).isFalse();
         assertThat(tappedCreature.isTapped()).isFalse();
-        assertThat(gd.additionalCombatMainPhasePairs).isEqualTo(1);
+        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertThat(PhaseFixtures.upcomingPhases(gd)).containsExactly(TurnStep.END_STEP);
     }
 
     @Test
@@ -86,7 +89,7 @@ class AllOutAssaultTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new AllOutAssault());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -97,7 +100,7 @@ class AllOutAssaultTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new AllOutAssault());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
     }
 
     @Test
@@ -142,7 +145,7 @@ class AllOutAssaultTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.additionalCombatMainPhasePairs).isZero();
+        assertThat(PhaseFixtures.addedCombatMainPhasePairs(gd)).isZero();
         declareAttackers(List.of());
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
@@ -155,8 +158,7 @@ class AllOutAssaultTest extends BaseCardTest {
     void unusedDelayedUntapExpiresAtEndOfTurn() {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         castFromPostcombatMainPhase();
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         declareAttackers(player1, List.of(0));

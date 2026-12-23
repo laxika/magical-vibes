@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,7 @@ class NajeelaTheBladeBlossomTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.HASTE)).isTrue();
         assertThat(gd.currentStep).isEqualTo(TurnStep.DECLARE_ATTACKERS);
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(0);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(0);
     }
 
     @Test
@@ -205,7 +206,7 @@ class NajeelaTheBladeBlossomTest extends BaseCardTest {
         assertThat(nonattacker.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, nonattacker, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, najeela, Keyword.HASTE)).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     private Permanent findToken(Player player) {

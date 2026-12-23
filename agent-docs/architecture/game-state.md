@@ -9,6 +9,11 @@ After any number of extra turns, the next normal turn goes to the player after t
 Owner: `GameData.lastNormalTurnPlayerId`, read by `TurnProgressionService.nextPlayerInTurnOrder`.
 Why: an extra turn taken by another player would otherwise skip or repeat players.
 
+### Added phases are one ordered list of the rest of the turn (CR 500.8, 500.10)
+An effect that adds a phase inserts it directly after the current phase in `GameData.upcomingPhases`, so the most recently created one comes first whatever kind it is; an additional upkeep step after a phase is a beginning phase with only an upkeep step. When a phase ends or is skipped, the next one is taken from that list; a turn without added phases follows `TurnStep`. Adding a combat phase renumbers what waits for a later combat phase of the turn.
+Owner: `GameData.addPhasesAfterThisPhase` / `addPhasesAfterSecondMainPhase`; `UpcomingPhases`; `TurnProgressionService.advanceStep`, `skipStepsAndPhases`. Tests use `PhaseFixtures`.
+Why: a counter per kind of added phase let one combat use up two of them, or lost the main phase between them.
+
 ### Another cleanup step follows one in which players get priority (CR 514.3a)
 A cleanup step in which a state-based action is performed or an ability is put on the stack gives players priority; when they have passed, another cleanup step begins, with its own hand-size discard and end of "until end of turn" effects.
 Owner: `GameData.cleanupStepGivesPriority`, set by `StateBasedActionService` and `AutoPassService`, read by `TurnProgressionService.advanceStep`.

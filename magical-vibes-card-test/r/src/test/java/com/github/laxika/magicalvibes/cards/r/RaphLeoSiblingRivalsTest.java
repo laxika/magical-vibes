@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +81,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
         assertThat(raphLeo.isTapped()).isTrue();
         assertThat(ninja.isAttacking()).isTrue();
         assertThat(raphLeo.isAttacking()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -100,7 +101,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
 
         assertThat(raphLeo.isTapped()).isFalse();
         assertThat(ninja.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -117,7 +118,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
         });
 
         assertThat(raphLeo.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -137,7 +138,7 @@ class RaphLeoSiblingRivalsTest extends BaseCardTest {
         });
 
         assertThat(ninja.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {

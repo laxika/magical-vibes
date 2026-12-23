@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -45,7 +46,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -78,7 +79,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(scourge.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
     }
 
@@ -95,7 +96,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(scourge.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
     }
 
     @Test
@@ -114,7 +115,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isFalse();
         assertThat(nonattacker.isTapped()).isTrue();
         assertThat(opponentCreature.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(1);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(1);
     }
 
     @Test
@@ -131,7 +132,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
-        assertThat(gd.additionalCombatPhasesOnly).isEqualTo(2);
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isEqualTo(2);
     }
 
     @Test
@@ -149,7 +150,7 @@ class ScourgeOfTheThroneTest extends BaseCardTest {
 
         assertThat(scourge.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(scourge.isTapped()).isTrue();
-        assertThat(gd.additionalCombatPhasesOnly).isZero();
+        assertThat(PhaseFixtures.addedCombatPhases(gd)).isZero();
         assertThat(gd.combatPhasesThisTurn).isEqualTo(2);
     }
 
