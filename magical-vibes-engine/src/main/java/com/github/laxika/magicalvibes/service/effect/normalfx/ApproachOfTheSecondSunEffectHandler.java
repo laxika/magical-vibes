@@ -34,12 +34,15 @@ public class ApproachOfTheSecondSunEffectHandler implements NormalEffectHandlerB
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
-        boolean castFromHand = !entry.isCopy() && entry.getSourceZone() == Zone.HAND;
-        // This cast is already recorded, so a count >= 2 means at least one *other* same-named spell
-        // was cast earlier this game.
-        int sameNameCasts = gameData.getSpellsCastThisGameByNameCount(controllerId, entry.getCard().getName());
+        // "Your hand" and "you've cast" are the controller's (CR 109.5), who may have gained control of the spell or cast
+        // it from another player's hand.
+        boolean castFromYourHand = !entry.isUncastCopy() && entry.wasCastFrom(Zone.HAND);
+        // A spell its controller cast is already in the count and is no other spell.
+        int thisCast = controllerId.equals(entry.getCasterId()) ? 1 : 0;
+        int otherSameNameCasts =
+                gameData.getSpellsCastThisGameByNameCount(controllerId, entry.getCard().getName()) - thisCast;
 
-        if (castFromHand && sameNameCasts >= 2) {
+        if (castFromYourHand && otherSameNameCasts >= 1) {
             winGameEffectHandler.resolve(gameData, entry, new WinGameEffect());
             return;
         }
