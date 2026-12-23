@@ -33,28 +33,6 @@ Failing test: AberrantResearcherTest, "Transforms when the milled instant is put
 
 ---
 
-## 33. A permanent that enters under the control of an opponent of your choice still does so after losing that ability
-
-**Found:** 2026-12-22, card review of SLD 2202 (Abby, Merciless Soldier).
-
-Abby, Merciless Soldier says "Abby enters under the control of an opponent of your choice." That is a replacement effect
-from the permanent's own static ability. CR 614.12 says to determine which such effects apply by checking the
-permanent's characteristics as it would exist on the battlefield, including continuous effects that already exist and
-would apply to it. With Humility on the battlefield Abby would have no abilities there, so the replacement doesn't apply
-and she enters under her caster's control. Xantcha, Sleeper Agent uses the same static effect and is affected too.
-
-ChooseOpponentGainsControlOfSourceEffectHandler.resolveEnteringController only checks that the permanent is not face
-down and that its card's getStaticEffects() contains the effect. It never checks whether the entering permanent has lost
-its printed abilities, so Abby goes to the opponent anyway.
-
-The likely fix is to return the intended controller when GameQueryService.hasLostPrintedAbilitiesAsEntering is true for
-that controller and permanent, as BattlefieldPlacementService already does for other entry replacements.
-
-The failing test is AbbyMercilessSoldierTest, "Abby enters under her caster's control when creatures lose all
-abilities".
-
----
-
 ## 42. A permanent that entered this turn and then became a copy of a power-up creature doesn't get the power-up discount
 
 **Found:** 2026-12-22, card review of MSH 198 (Abomination, Terrifying Titan).

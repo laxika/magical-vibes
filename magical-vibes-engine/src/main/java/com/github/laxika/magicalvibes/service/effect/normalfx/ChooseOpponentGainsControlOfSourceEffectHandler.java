@@ -32,10 +32,14 @@ public class ChooseOpponentGainsControlOfSourceEffectHandler implements NormalEf
         return ChooseOpponentGainsControlOfSourceEffect.class;
     }
 
-    /** Applies the static, as-entry form in the two-player engine, before any entry triggers fire. */
+    /**
+     * Applies the static, as-entry form in the two-player engine, before any entry triggers fire. The permanent's own
+     * replacement effect applies only if it would have its abilities on the battlefield (CR 614.12).
+     */
     public UUID resolveEnteringController(GameData gameData, UUID intendedControllerId, Permanent permanent) {
         if (permanent.isFaceDown() || permanent.getCard().getStaticEffects().stream()
-                .noneMatch(effect -> effect.getClass() == handledEffect())) {
+                .noneMatch(effect -> effect.getClass() == handledEffect())
+                || gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, intendedControllerId, permanent)) {
             return intendedControllerId;
         }
         if (permanent.getRememberedTargetPlayerId() == null) {
