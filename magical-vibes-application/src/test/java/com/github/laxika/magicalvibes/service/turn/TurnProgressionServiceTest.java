@@ -547,6 +547,30 @@ class TurnProgressionServiceTest {
     @DisplayName("advanceTurn")
     class AdvanceTurn {
 
+        @Test
+        @DisplayName("A queued skip of the next untap step waits while a static ability already skips the step (CR 614.10a)")
+        void queuedUntapSkipWaitsForAStepNothingElseSkips() {
+            gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPlayer("Test",
+                    null, player1Id, new com.github.laxika.magicalvibes.model.effect.SkipNextEffect(
+                            com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP), player2Id,
+                    com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT));
+            when(untapStepService.playersSkipUntapStepApplies(gd)).thenReturn(true);
+
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.activePlayerId).isEqualTo(player2Id);
+            assertThat(gd.skipNextCount(player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
+                    .isEqualTo(1);
+
+            gd.activePlayerId = player1Id;
+            when(untapStepService.playersSkipUntapStepApplies(gd)).thenReturn(false);
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.skipNextCount(player2Id, com.github.laxika.magicalvibes.model.effect.SkipKind.UNTAP_STEP))
+                    .isZero();
+            assertThat(gd.turnUntapStepSkipped).isTrue();
+        }
+
         /**
          * Ends the "until end of turn" floating effects, as the duration clock does at the cleanup step (CR 514.2);
          * this test's services are mocked, so no cleanup step runs between the turns it advances.

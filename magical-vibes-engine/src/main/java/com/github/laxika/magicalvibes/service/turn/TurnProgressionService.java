@@ -588,17 +588,24 @@ public class TurnProgressionService {
         logPlayerControlBegun(gameData, Duration.Start.AFFECTED_CONTROLLERS_NEXT_COMBAT);
     }
 
+    /**
+     * Uses up one "skips their next untap step" effect waiting on the active player (Yosei, the Morning Star), as their
+     * untap step would begin. Such an effect waits for the first untap step nothing else skips (CR 614.10a), so the
+     * caller asks only when no static ability and no extra turn's own skip already skips the step.
+     */
+    private boolean applyQueuedUntapStepSkip(GameData gameData) {
+        if (!gameData.applySkipNext(gameData.activePlayerId, SkipKind.UNTAP_STEP)) {
+            return false;
+        }
+        String playerName = gameData.playerIdToName.get(gameData.activePlayerId);
+        log.info("Game {} - {}'s skip of their next untap step applies", gameData.id, playerName);
+        return true;
+    }
+
     private void beginRunedTerrorBeginningPhase(GameData gameData) {
         gameData.runedTerrorSequentialUntapInProgress = true;
         UUID activePlayerId = gameData.activePlayerId;
-        String activePlayerName = gameData.playerIdToName.get(activePlayerId);
-        boolean skipUntapStep = false;
-        if (gameData.applySkipNext(activePlayerId, SkipKind.UNTAP_STEP)) {
-            skipUntapStep = true;
-            gameLogService.append(gameData, GameLog.text(activePlayerName + " skips their untap step."));
-        }
-
-        if (skipUntapStep || untapStepService.playersSkipUntapStepApplies(gameData)) {
+        if (untapStepService.playersSkipUntapStepApplies(gameData) || applyQueuedUntapStepSkip(gameData)) {
             untapStepService.untapPermanents(gameData, activePlayerId, null, true);
         } else if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, activePlayerId)) {
             playerInputService.beginStorageMatrixUntapChoice(gameData, activePlayerId);
@@ -857,7 +864,6 @@ public class TurnProgressionService {
             return;
         }
 
-        String nextActiveName = gameData.playerIdToName.get(nextActive);
         gameData.currentTurnIsExtraTurn = currentTurnIsExtraTurn;
         if (powerUpAbilitiesDisabled) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer("", null, nextActive,
@@ -869,15 +875,6 @@ public class TurnProgressionService {
         }
         gameData.currentExtraTurnSequence = extraTurnSequence;
         gameData.extraTurnSkipsAllUntapSteps = skipUntapStep;
-
-        // Yosei, the Morning Star: a queued "skips their next untap step" is consumed by the first
-        // untap step this player would actually get (CR 614.10a). A turn whose untap step is already
-        // skipped by an extra-turn skip does not consume the queued skip; it waits for the next one.
-        if (!skipUntapStep && gameData.applySkipNext(nextActive, SkipKind.UNTAP_STEP)) {
-            skipUntapStep = true;
-            gameLogService.append(gameData, GameLog.text(nextActiveName + " skips their untap step."));
-            log.info("Game {} - {} skips their untap step", gameData.id, nextActiveName);
-        }
 
         gameData.previousTurnActivePlayerId = gameData.activePlayerId;
         gameData.activePlayerId = nextActive;
@@ -936,13 +933,17 @@ public class TurnProgressionService {
             queueExtraTurnsAfterControlledTurn(gameData, nextActive);
         }
 
+        boolean staticallySkipped = untapStepService.playersSkipUntapStepApplies(gameData);
+        if (!skipUntapStep && !staticallySkipped) {
+            skipUntapStep = applyQueuedUntapStepSkip(gameData);
+        }
         gameData.turnUntapStepSkipped = skipUntapStep;
         gameData.captureTurnStartSnapshot();
 
         // Savor the Moment (extra-turn flag) or Sands of Time (global static): skip the entire
         // untap step — no phasing, no Storage Matrix / Static Orb choice — but summoning sickness
         // still clears.
-        if (skipUntapStep || untapStepService.playersSkipUntapStepApplies(gameData)) {
+        if (skipUntapStep || staticallySkipped) {
             untapStepService.untapPermanents(gameData, nextActive, null, true);
         } else {
             // Storage Matrix: pause the untap step so the active player chooses artifact/creature/land
@@ -1084,16 +1085,11 @@ public class TurnProgressionService {
     private void beginAdditionalBeginningPhase(GameData gameData) {
         gameData.additionalBeginningPhaseUntapInProgress = true;
         UUID activePlayerId = gameData.activePlayerId;
-        String activePlayerName = gameData.playerIdToName.get(activePlayerId);
         // Savor the Moment's extra turn skips this additional untap step too (see
         // GameData.extraTurnSkipsAllUntapSteps); a queued Yosei skip then waits for a later untap step.
         boolean skipUntapStep = gameData.extraTurnSkipsAllUntapSteps;
-        if (!skipUntapStep && gameData.applySkipNext(activePlayerId, SkipKind.UNTAP_STEP)) {
-            skipUntapStep = true;
-            gameLogService.append(gameData, GameLog.text(activePlayerName + " skips their untap step."));
-        }
-
-        if (skipUntapStep || untapStepService.playersSkipUntapStepApplies(gameData)) {
+        if (skipUntapStep || untapStepService.playersSkipUntapStepApplies(gameData)
+                || applyQueuedUntapStepSkip(gameData)) {
             untapStepService.untapPermanents(gameData, activePlayerId, null, true);
         } else if (untapStepService.phaseThenCheckStorageMatrixRestriction(gameData, activePlayerId)) {
             playerInputService.beginStorageMatrixUntapChoice(gameData, activePlayerId);

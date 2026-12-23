@@ -9436,33 +9436,6 @@ run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 571. A queued "skip your next untap step" is used up by an untap step that Stasis or Sands of Time already skips.
-
-**Found:** 2026-12-23, card review of WTH 35 (Avizoa).
-
-Avizoa's ability says "You skip your next untap step." Its official ruling says you skip the next untap step that you
-are not skipping for any other reason, and that the skips save up until you skip as many as required. CR 614.10a
-likewise says that anything scheduled for the next occurrence of something waits for the first occurrence that isn't
-skipped. If Stasis ("Players skip their untap steps") is already skipping the untap step, Avizoa's skip must therefore
-wait for a later one.
-
-The engine uses the queued skip up first. TurnProgressionService.advanceTurn calls gameData.applySkipNext(nextActive,
-SkipKind.UNTAP_STEP) after checking only the extra-turn skip flag. It asks UntapStepService.playersSkipUntapStepApplies,
-which finds Stasis, Sands of Time and The Eon Fog, only later, once the floating skip has ended. When Stasis then
-leaves, the player untaps normally on their next turn although Avizoa's skip was never satisfied.
-beginAdditionalBeginningPhase and beginRunedTerrorBeginningPhase use the same order.
-processAdditionalBeginningPhaseUntap already checks the static skip first and leaves the queued skip waiting. Other
-users of SkipNextEffect with SkipKind.UNTAP_STEP, such as Yosei, the Morning Star and Brine Elemental, go through the
-same code.
-
-The likely fix is to check playersSkipUntapStepApplies before applySkipNext in those three methods, and to use the
-queued skip only when no static ability already skips the step. In advanceTurn the check reads gameData.activePlayerId,
-so it has to run after the new active player is set, or take the player as a parameter.
-
-The failing test is AvizoaTest, "The skip waits for an untap step that Stasis isn't already skipping".
-
----
-
 ## 572. Awaken the Sleeper and other effects that destroy all Equipment attached to a creature leave an artifact that became an Equipment through an effect, such as Bludgeon Brawl's
 
 **Found:** 2026-12-23, card review of ONE 119 (Awaken the Sleeper).
