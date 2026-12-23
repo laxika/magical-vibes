@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,8 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BasriKet.class, AlpineWatchdog.class})
+@CardUsed({BasriKet.class, AlpineWatchdog.class, Shock.class})
 class BasriKetTest extends BaseCardTest {
 
     @Test
@@ -209,6 +212,42 @@ class BasriKetTest extends BaseCardTest {
         assertThat(soldiers.getFirst().isSummoningSick()).isTrue();
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opposingCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("-2 counts a nontoken attacker that dies before the trigger resolves")
+    void minusTwoCountsAttackerThatLeftCombat() {
+        addReadyBasri(3);
+        Permanent doomed = addCreatureReady(player1, new AlpineWatchdog());
+        addCreatureReady(player1, new AlpineWatchdog());
+        harness.setHand(player2, List.of(new Shock()));
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1, 2));
+            harness.addMana(player2, ManaColor.RED, 1);
+            harness.castAndResolveInstant(player2, 0, doomed.getId());
+            harness.assertInGraveyard(player1, "Alpine Watchdog");
+            assertThat(findPermanents(player1, "Soldier")).isEmpty();
+            harness.passBothPriorities();
+        });
+
+        assertThat(findPermanents(player1, "Soldier")).hasSize(2)
+                .allSatisfy(soldier -> assertThat(soldier.isAttacking()).isTrue());
+    }
+
+    @Test
+    @DisplayName("+1 can't target a noncreature permanent")
+    void plusOneCannotTargetNoncreature() {
+        Permanent basri = addReadyBasri(3);
+
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(basri.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(basri.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
     }
 
     private Permanent addReadyBasri(int loyalty) {
