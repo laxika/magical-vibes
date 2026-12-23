@@ -783,9 +783,9 @@ public class GameSimulator {
     /**
      * The search's answers to the branching cast step {@code prompt} asks, each one of the step's own legal options:
      * its list keys (capped at {@link #MAX_LIST_OPTIONS}); for X the values {@link #xValuesToTry} picks; for a single
-     * target the best {@link #MAX_TARGET_CANDIDATES} of its legal targets by {@link CastStepPolicy#rankTargets}; for a
-     * group of targets the best one, the best of its least size when that is more than one, and the best up to its
-     * most.
+     * target, optional or not, the best {@link #MAX_TARGET_CANDIDATES} of its legal targets by
+     * {@link CastStepPolicy#rankTargets}; for a group of several targets the best one, the best of its
+     * least size when that is more than one, and the best up to its most.
      */
     List<SimulationAction> castStepActions(GameData gd, UUID playerId, CastStepPrompt prompt) {
         CastStep step = CastStep.valueOf(prompt.step());
@@ -810,7 +810,9 @@ public class GameSimulator {
                 int least = group.minTargets();
                 int most = choice.maxCount();
                 Set<List<UUID>> sets = new LinkedHashSet<>();
-                if (least <= 1 && most >= 1) {
+                if (most == 1) {
+                    ranked.forEach(id -> sets.add(List.of(id)));
+                } else if (least <= 1 && most > 1) {
                     sets.add(CastStepPolicy.targetSet(ranked, candidates, least, 1));
                 }
                 if (least > 1) {

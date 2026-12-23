@@ -1680,11 +1680,29 @@ class GameSimulatorTest {
             GameData copy = beginCastOnCopy(0);
             answer(copy, new SimulationAction.AnswerCastStep(CastStep.X, new InteractionAnswer.NumberChosen(1)));
             answer(copy, new SimulationAction.AnswerCastStep(CastStep.TARGETS,
-                    new InteractionAnswer.PermanentChosen(bears.getId())));
+                    new InteractionAnswer.PermanentsChosen(List.of(bears.getId()))));
 
             assertThat(copy.playerHands.get(player1.getId())).extracting(Card::getId)
                     .containsExactly(first.getId(), second.getId());
             assertThat(copy.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Every likely target is tried for a spell with one optional target")
+        void triesEachTargetOfAnOptionalSingleTarget() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent elemental = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+            harness.setHand(player1, List.of(new MarchOfSwirlingMist()));
+            harness.addMana(player1, ManaColor.BLUE, 2);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+            answer(copy, new SimulationAction.AnswerCastStep(CastStep.X, new InteractionAnswer.NumberChosen(1)));
+
+            assertThat(stepActions(copy)).extracting(SimulationAction.AnswerCastStep::answer)
+                    .containsExactlyInAnyOrder(
+                            new InteractionAnswer.PermanentsChosen(List.of(bears.getId())),
+                            new InteractionAnswer.PermanentsChosen(List.of(elemental.getId())));
         }
 
         @Test
