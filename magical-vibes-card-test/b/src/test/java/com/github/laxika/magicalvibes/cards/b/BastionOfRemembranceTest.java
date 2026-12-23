@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.e.Earthquake;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BastionOfRemembrance.class, GrizzlyBears.class, Shock.class, Naturalize.class, Opalescence.class})
+@CardUsed({BastionOfRemembrance.class, GrizzlyBears.class, Shock.class, Naturalize.class, Opalescence.class,
+        PlanarCleansing.class, Earthquake.class})
 class BastionOfRemembranceTest extends BaseCardTest {
 
     @Test
@@ -70,6 +74,7 @@ class BastionOfRemembranceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The created Human Soldier token dying triggers the drain")
     void createdTokenDeathDrainsOpponent() {
         harness.setHand(player1, List.of(new BastionOfRemembrance()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -86,6 +91,7 @@ class BastionOfRemembranceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each creature death in the same turn triggers the drain separately")
     void eachCreatureDeathInSameTurnTriggersSeparately() {
         harness.addToBattlefield(player1, new BastionOfRemembrance());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -101,6 +107,7 @@ class BastionOfRemembranceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Bastions each trigger for a single creature death")
     void eachBastionTriggersForOneCreatureDeath() {
         harness.addToBattlefield(player1, new BastionOfRemembrance());
         harness.addToBattlefield(player1, new BastionOfRemembrance());
@@ -115,6 +122,7 @@ class BastionOfRemembranceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A drain already on the stack resolves after Bastion is destroyed")
     void deathTriggerResolvesAfterBastionIsDestroyed() {
         Permanent bastion = harness.addToBattlefieldAndReturn(player1, new BastionOfRemembrance());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -131,6 +139,43 @@ class BastionOfRemembranceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures dying at the same time as Bastion leaves the battlefield each trigger the drain")
+    void creaturesDyingTogetherWithBastionEachTrigger() {
+        harness.addToBattlefield(player1, new BastionOfRemembrance());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new PlanarCleansing()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.assertInGraveyard(player1, "Bastion of Remembrance");
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Its controller loses before the drain can save them when lethal damage hits them and their creature together")
+    void controllerLosesBeforeDrainResolves() {
+        harness.addToBattlefield(player1, new BastionOfRemembrance());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLife(player1, 2);
+        harness.setHand(player1, List.of(new Earthquake()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        harness.assertLife(player1, 0);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Bastion triggers for its own death while it is a creature")
     void animatedBastionTriggersForItsOwnDeath() {
         harness.addToBattlefield(player1, new Opalescence());
         Permanent bastion = harness.addToBattlefieldAndReturn(player1, new BastionOfRemembrance());
