@@ -57,7 +57,7 @@ public class SuspectAndPerpetuallyGrantAbilityToTargetCreatureEffectHandler
             return;
         }
         UUID cardId = target.getOriginalCard().getId();
-        gameData.grantPerpetualAbilityOnce(cardId,
+        gameData.grantPerpetualAbility(cardId,
                 new TriggeredAbility(Triggers.dealsCombatDamageToCreature(), grantedAbility));
     }
 }

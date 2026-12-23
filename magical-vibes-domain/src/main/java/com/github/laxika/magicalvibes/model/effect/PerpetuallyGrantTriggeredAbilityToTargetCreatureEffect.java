@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
  * Perpetually grants a triggered ability to a targeted creature, or to each creature of the set {@code subject} names as
- * the effect resolves ({@link Subjects#creaturesYouControl()}, Antique Collector: a card that already has it doesn't
- * get it again), which doesn't target.
+ * the effect resolves ({@link Subjects#creaturesYouControl()}, Antique Collector), which doesn't target. A card that already
+ * has the ability gets another instance of it, which functions independently (CR 113.2c).
  */
 public record PerpetuallyGrantTriggeredAbilityToTargetCreatureEffect(
         Ability grantedAbility,

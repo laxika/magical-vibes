@@ -32,7 +32,7 @@ public class PerpetuallyGrantTriggeredAbilityToTargetCreatureEffectHandler
         if (!grant.subject().declaresTarget()) {
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, grant.subject())) {
                 if (permanent.getOriginalCard() != null) {
-                    gameData.grantPerpetualAbilityOnce(permanent.getOriginalCard().getId(), grant.grantedAbility());
+                    gameData.grantPerpetualAbility(permanent.getOriginalCard().getId(), grant.grantedAbility());
                 }
             }
             return;
