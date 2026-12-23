@@ -1330,32 +1330,6 @@ The failing test is AkkiLavarunnerTest, "A Clone that copied it flips after deal
 
 ---
 
-## 175. Exalted gained after a creature lost all abilities doesn't trigger
-
-**Found:** 2026-12-22, card review of ALA 1 (Akrasan Squire).
-
-Exalted means "Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn" (CR 702.83a).
-Adding and removing abilities both happen in layer 6 (CR 613.1f), and effects within a layer apply in timestamp order
-(CR 613.7). So a creature that lost all abilities and is then given exalted by an effect with a later timestamp has
-exalted, and it must trigger. If Turn to Frog resolves on Akrasan Squire and Sublime Archangel ("Other creatures you
-control have exalted") enters afterwards, the Squire has the granted exalted and gives a lone attacker +1/+1.
-
-Instead the granted ability is ignored. The loop for granted exalted abilities in CombatAttackService (the one that uses
-GRANTED_EXALTED_ABILITY) skips every permanent for which GameQueryService.hasLostPrintedAbilities is true. That method
-only says that the permanent's own abilities were removed, not that a later grant was. The layered result is right:
-CharacteristicState.loseAllAbilities clears the exalted instance count and the later grant adds one, so hasKeyword
-returns true. A second problem is behind the skip: the loop always subtracts one instance for a card with printed
-exalted, so the Squire's single granted instance would still count as zero.
-
-The likely fix is to remove the hasLostPrintedAbilities check from the skip condition, relying on hasKeyword and
-triggerKeywordInstances, and to subtract the printed instance only when the permanent has not lost its printed
-abilities.
-
-The failing test, added from reading the code and not run, is AkrasanSquireTest, "A Squire that gains exalted after
-losing all abilities gives the exalted bonus".
-
----
-
 ## 178. Al Bhed Salvagers triggers twice for its own death when it is an artifact as it dies
 
 **Found:** 2026-12-22, card review of FIN 88 (Al Bhed Salvagers).

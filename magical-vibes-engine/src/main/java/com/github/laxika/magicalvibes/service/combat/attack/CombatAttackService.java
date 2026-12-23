@@ -1052,15 +1052,14 @@ public class CombatAttackService {
         if (attackerIndices.size() == 1) {
             Permanent attacker = battlefield.get(attackerIndices.getFirst());
             for (Permanent perm : battlefield) {
-                if (gameQueryService.hasLostPrintedAbilities(gameData, perm)
-                        || !gameQueryService.hasKeyword(gameData, perm, Keyword.EXALTED)) {
+                if (!gameQueryService.hasKeyword(gameData, perm, Keyword.EXALTED)) {
                     continue;
                 }
 
                 // A printed exalted ability is implemented as an ON_ALLY_CREATURE_ATTACKS trigger on the
-                // card, so only the instances beyond the printed one are granted ones. A face-down permanent
-                // doesn't have its card's printed one (CR 708.2).
-                int printedInstances = !perm.isFaceDown() && perm.getCard().getKeywords().contains(Keyword.EXALTED) ? 1 : 0;
+                // card, so only the instances beyond the printed one are granted ones: all of them on a permanent
+                // that is face down (CR 708.2) or lost its printed one before it gained exalted (CR 613.7).
+                int printedInstances = gameQueryService.hasPrintedKeywordAbility(gameData, perm, Keyword.EXALTED) ? 1 : 0;
                 int instances = gameQueryService.triggerKeywordInstances(gameData, perm, Keyword.EXALTED)
                         - printedInstances;
                 // Each granted instance is the ability "whenever a creature you control attacks alone, that creature
