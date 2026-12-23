@@ -338,36 +338,6 @@ would enter from exile". It was not run during the review; the defect was confir
 
 ---
 
-## 277. Anafenza, the Foremost exiles a creature card that a static effect had made a noncreature permanent, because its types are read after it has left the battlefield
-
-**Found:** 2026-12-22, card review of KTK 163 (Anafenza, the Foremost).
-
-Anafenza, the Foremost says "If a nontoken creature an opponent owns would die or a creature card not on the battlefield
-would be put into an opponent's graveyard, exile that card instead." Its official ruling of 2014-09-20 says the ability
-cares only what the card would be in the zone it's moving from, not what it would be in the graveyard. Type-changing
-effects apply in layer 4 (CR 613.1d), so a Grizzly Bears enchanted by Song of the Dryads ("Enchanted permanent is a
-colorless Forest land") is not a creature. If it is destroyed, it isn't a creature dying, and it isn't a creature card
-moving from another zone, so it must go to its owner's graveyard.
-
-By reading the code, the engine exiles it. PermanentRemovalService.removePermanentToGraveyard takes the permanent off
-the battlefield first, and only then does processGraveyardAndTriggers build its graveyardSnapshot as a plain copy of the
-permanent and pass it to GraveyardService.addCardToGraveyard. GraveyardService.graveyardExileApplies evaluates the
-replacement's permanentFilter, PermanentIsCreaturePredicate, on that snapshot through GameQueryService.isCreature.
-LayerSystemService records layer 4 contributions only for permanents on the battlefield, so
-LayeredBoardState.replayL4Contribution finds nothing for the departed Bears even though the Aura is still attached. The
-query falls back to the printed card types and answers that it is a creature. Resolved effects on the permanent itself,
-such as an animated Treetop Village, are not affected, because GameData.departedPermanentEffects keeps them.
-
-The likely fix is to judge the permanentFilter by the permanent as it last existed on the battlefield. Either decide
-which graveyard exile replacements apply before the permanent is removed, or give graveyardSnapshot the effective card
-that removeFromBattlefield already captures (RemovedPermanentInfo.lastKnownCard, or the simultaneous batch's snapshot)
-and have the filter read its types from there. The physical card must still be the one that is exiled.
-
-The failing test is AnafenzaTheForemostTest, "A creature card that was a noncreature land on the battlefield goes to the
-graveyard". It was added from reading the code and has not been run locally.
-
----
-
 ## 320. A discarded card with madness granted by Falkenrath Gorger isn't seen as having madness, so Anje Falkenrath doesn't untap
 
 **Found:** 2026-12-22, card review of SLD 1874 (Anje Falkenrath).

@@ -3958,7 +3958,15 @@ public class GameQueryService {
      * global artifact animation, and metalcraft-conditional self-animation.
      */
     public boolean isCreature(GameData gameData, Permanent permanent) {
+        if (hasLastKnownCardTypes(gameData, permanent)) {
+            return permanent.getLastKnownCardTypes().contains(CardType.CREATURE);
+        }
         return isCreature(gameData, permanent, null);
+    }
+
+    /** Whether {@code permanent} has left the battlefield, its card types recorded as it last existed (CR 608.2h). */
+    private boolean hasLastKnownCardTypes(GameData gameData, Permanent permanent) {
+        return permanent.getLastKnownCardTypes() != null && findPermanentById(gameData, permanent.getId()) == null;
     }
 
     /** Evaluates the entering permanent without counting it among battlefield permanents. */
@@ -4015,7 +4023,7 @@ public class GameQueryService {
      * effects such as Imprisoned in the Moon.
      */
     public boolean isLand(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.LAND);
+        return hasEffectiveCardType(gameData, permanent, CardType.LAND);
     }
 
     /**
@@ -4023,7 +4031,7 @@ public class GameQueryService {
      * type-changing effects.
      */
     public boolean isPlaneswalker(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.PLANESWALKER);
+        return hasEffectiveCardType(gameData, permanent, CardType.PLANESWALKER);
     }
 
     /** Whether an attached Aura makes this permanent use toughness as its loyalty resource. */
@@ -4064,7 +4072,7 @@ public class GameQueryService {
     }
 
     public boolean isBattle(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.BATTLE);
+        return hasEffectiveCardType(gameData, permanent, CardType.BATTLE);
     }
 
     /**
@@ -4072,14 +4080,14 @@ public class GameQueryService {
      * judged by the types it had as it last existed there (CR 608.2h).
      */
     public boolean hasEffectiveCardType(GameData gameData, Permanent permanent, CardType type) {
-        if (permanent.getLastKnownCardTypes() != null && findPermanentById(gameData, permanent.getId()) == null) {
+        if (hasLastKnownCardTypes(gameData, permanent)) {
             return permanent.getLastKnownCardTypes().contains(type);
         }
         return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), type);
     }
 
     public boolean isKindred(GameData gameData, Permanent permanent) {
-        return hasEffectiveCardType(permanent, computeStaticBonus(gameData, permanent), CardType.KINDRED);
+        return hasEffectiveCardType(gameData, permanent, CardType.KINDRED);
     }
 
     private boolean hasEffectiveCardType(Permanent permanent, StaticBonus bonus, CardType type) {
