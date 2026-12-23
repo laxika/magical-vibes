@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LolthSpiderQueen;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BattleCryGoblin.class, GrizzlyBears.class, LolthSpiderQueen.class})
+@CardUsed({BattleCryGoblin.class, FirdochCore.class, GrizzlyBears.class, LolthSpiderQueen.class, Shock.class})
 class BattleCryGoblinTest extends BaseCardTest {
 
     @Test
@@ -166,5 +168,69 @@ class BattleCryGoblinTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The new Goblin attacks the planeswalker its controller chose")
+    void tokenAttacksChosenPlaneswalker() {
+        addCreatureReady(player1, new BattleCryGoblin());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new LolthSpiderQueen());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 4);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0, 1, 2));
+            resolveAllTriggers();
+            harness.handlePermanentChosen(player1, planeswalker.getId());
+        });
+
+        Permanent token = findPermanent(player1, "Goblin");
+        assertThat(token.isAttacking()).isTrue();
+        assertThat(token.getAttackTarget()).isEqualTo(planeswalker.getId());
+    }
+
+    @Test
+    @DisplayName("Pack tactics still creates the Goblin if Battle Cry Goblin dies in response")
+    void packTacticsResolvesAfterSourceDies() {
+        Permanent source = addCreatureReady(player1, new BattleCryGoblin());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Shock()));
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0, 1, 2));
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.castAndResolveInstant(player1, 0, source.getId());
+            harness.assertInGraveyard(player1, "Battle Cry Goblin");
+            assertThat(findPermanents(player1, "Goblin")).isEmpty();
+            resolveAllTriggers();
+        });
+
+        Permanent token = findPermanent(player1, "Goblin");
+        assertThat(token.isTapped()).isTrue();
+        assertThat(token.isAttacking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({BattleCryGoblin.class, FirdochCore.class})
+    @DisplayName("A noncreature Goblin gains haste and keeps it when it becomes a creature")
+    void noncreatureGoblinGainsHaste() {
+        addCreatureReady(player1, new BattleCryGoblin());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        resolveAllTriggers();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 1, 1, null, null);
+        resolveAllTriggers();
+
+        assertThat(gqs.isCreature(gd, core)).isTrue();
+        assertThat(gqs.hasKeyword(gd, core, Keyword.HASTE)).isTrue();
     }
 }
