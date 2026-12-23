@@ -40,7 +40,7 @@ Why: a countered bottom-room ability would otherwise leave the player stuck in a
 
 ### Text changes rewrite printed subtypes before type-changing effects (CR 612.2)
 A text change replacing a basic land type or creature type word rewrites the object's own printed subtype in layer 3, before any layer 4 effect.
-Owner: `LayerSystemService.applyTextChangesToPrintedLandTypes`.
+Owner: `LayerSystemService.applyTextChangesToPrintedSubtypes`.
 Why: later type-setting effects must overwrite the rewritten type, not be overwritten by it.
 
 ### An Aura's own protection grant does not make it illegal

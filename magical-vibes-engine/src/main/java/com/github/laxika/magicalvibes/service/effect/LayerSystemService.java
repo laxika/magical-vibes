@@ -1326,7 +1326,7 @@ public class LayerSystemService {
             // Layer 3 on the object's own type line: a text change replacing a basic land
             // type word (Mind Bend targeting a Forest) rewrites the printed subtype itself,
             // and with it the land's intrinsic mana ability (CR 612, 305.6).
-            applyTextChangesToPrintedLandTypes(gameData, permanent, state, board.landTypeOverrides());
+            applyTextChangesToPrintedSubtypes(gameData, permanent, state);
             states.put(permanent.getId(), state);
             slotsById.put(permanent.getId(), slot);
         }
@@ -3078,19 +3078,18 @@ public class LayerSystemService {
      * Layer 3 applied to the object's own characteristics: a text replacement of one basic
      * land type word for another (Mind Bend on a Forest) rewrites the type word on the type
      * line, so the state's subtype — and, for a land, the intrinsic mana ability that type
-     * carries (CR 305.6) — follows the new word. Recorded as the land's type override so the
-     * tap funnel produces the new color; a later-layer L4 setter simply overwrites the entry
-     * (layer order: text changes apply before type changes). Replacements compose in
+     * carries (CR 305.6) — follows the new word, and its other basic land types stay. A text
+     * change isn't an effect that sets the land's types (CR 305.7), so it records no type
+     * override: the mana comes from the types the state has. Replacements compose in
      * application order, like everywhere else. A replacement of one creature type word for
-     * another rewrites a printed creature type the same way (CR 612.2), without a land override.
+     * another rewrites a printed creature type the same way (CR 612.2).
      */
-    private void applyTextChangesToPrintedLandTypes(GameData gameData, Permanent permanent, CharacteristicState state,
-                                                    Map<UUID, List<CardSubtype>> landTypeOverrides) {
+    private void applyTextChangesToPrintedSubtypes(GameData gameData, Permanent permanent,
+                                                   CharacteristicState state) {
         for (TextReplacement replacement : gameData.textReplacements(permanent.getId())) {
             CardSubtype from = TextChangeTransformer.basicLandTypeForWord(replacement.fromWord());
             CardSubtype to = TextChangeTransformer.basicLandTypeForWord(replacement.toWord());
-            boolean landTypeReplacement = from != null && to != null;
-            if (!landTypeReplacement) {
+            if (from == null || to == null) {
                 from = TextChangeTransformer.creatureTypeForWord(replacement.fromWord());
                 to = TextChangeTransformer.creatureTypeForWord(replacement.toWord());
             }
@@ -3100,9 +3099,6 @@ public class LayerSystemService {
             CardSubtype replacedSubtype = from;
             state.removeSubtypesIf(subtype -> subtype == replacedSubtype);
             state.addSubtype(to);
-            if (state.hasCardType(CardType.LAND)) {
-                if (landTypeReplacement) landTypeOverrides.put(permanent.getId(), List.of(to));
-            }
         }
     }
 

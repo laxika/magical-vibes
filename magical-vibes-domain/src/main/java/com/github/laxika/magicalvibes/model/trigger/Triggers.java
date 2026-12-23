@@ -100,16 +100,6 @@ public final class Triggers {
     public static final PermanentPredicate PLANESWALKER = new PermanentIsPlaneswalkerPredicate();
     /** A Saga. */
     public static final PermanentPredicate SAGA = new PermanentHasSubtypePredicate(CardSubtype.SAGA);
-    /** A Human creature. */
-    public static final PermanentPredicate HUMAN_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(), new PermanentHasSubtypePredicate(CardSubtype.HUMAN)));
-    /** A Hero creature. */
-    public static final PermanentPredicate HERO_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(), new PermanentHasSubtypePredicate(CardSubtype.HERO)));
-    /** A non-Hydra creature. */
-    public static final PermanentPredicate NON_HYDRA_CREATURE = new PermanentAllOfPredicate(List.of(
-            new PermanentIsCreaturePredicate(),
-            new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HYDRA))));
 
     /** An artifact token. */
     public static final PermanentPredicate ARTIFACT_TOKEN = new PermanentAllOfPredicate(List.of(
@@ -1265,8 +1255,8 @@ public final class Triggers {
 
     /** "Whenever one or more +1/+1 counters are put on a Human you control" */
     public static CounterTrigger plusOneCountersPutOnHumanYouControl() {
-        return new CounterTrigger(CounterTrigger.CounterEvent.PLUS_ONE_COUNTERS_PUT,
-                ObjectRelation.YOU_CONTROL, HUMAN_CREATURE);
+        return plusOneCountersPutOnCreatureYouControl()
+                .withFilter(new PermanentHasSubtypePredicate(CardSubtype.HUMAN));
     }
 
     /** "When this Class becomes level 2" */
@@ -1286,8 +1276,8 @@ public final class Triggers {
 
     /** "Whenever one or more +1/+1 counters are put on another non-Hydra creature you control" */
     public static CounterTrigger plusOneCountersPutOnAnotherNonHydraCreatureYouControl() {
-        return new CounterTrigger(CounterTrigger.CounterEvent.PLUS_ONE_COUNTERS_PUT,
-                ObjectRelation.ANOTHER_YOU_CONTROL, NON_HYDRA_CREATURE);
+        return plusOneCountersPutOnAnotherCreatureYouControl()
+                .withFilter(new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HYDRA)));
     }
 
     /** "Whenever one or more +1/+1 counters are put on another creature you control" */
@@ -1330,7 +1320,7 @@ public final class Triggers {
     /** "Whenever you put one or more +1/+1 counters on other Heroes you control" */
     public static CounterTrigger youPutPlusOneCountersOnAnotherHeroYouControl() {
         return new CounterTrigger(CounterTrigger.CounterEvent.YOU_PUT_PLUS_ONE_COUNTERS,
-                ObjectRelation.ANOTHER_YOU_CONTROL, HERO_CREATURE);
+                ObjectRelation.ANOTHER_YOU_CONTROL, CREATURE, new PermanentHasSubtypePredicate(CardSubtype.HERO));
     }
 
     /** "Whenever you put one or more +1/+1 counters on another creature" */

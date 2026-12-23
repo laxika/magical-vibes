@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.trigger.CounterTrigger;
@@ -25,6 +23,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -65,9 +64,9 @@ public class CounterTriggers {
     private static final Trigger YOU_PUT_COUNTERS_ON_ANOTHER_CREATURE = Triggers.youPutCountersOnAnotherCreature();
     private static final Trigger OPPONENT_PUTS_COUNTERS_ON_THEIR_CREATURE =
             Triggers.opponentPutsCountersOnCreatureTheyControl();
-    private static final Trigger PLUS_ONE_ON_OTHER_HERO = Triggers.youPutPlusOneCountersOnAnotherHeroYouControl();
+    private static final Trigger YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL =
+            Triggers.youPutPlusOneCountersOnAnotherHeroYouControl().watchKey();
     private static final Trigger YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE = Triggers.youPutPlusOneCountersOnAnotherCreature();
-    private static final Trigger PLUS_ONE_ON_HUMAN = Triggers.plusOneCountersPutOnHumanYouControl();
     private static final Trigger COUNTERS_ON_CREATURE_YOU_CONTROL = Triggers.countersPutOnCreatureYouControl();
     private static final Trigger LOYALTY_ON_PLANESWALKERS = Triggers.loyaltyCountersPutOnPlaneswalkersYouControl();
     private static final Trigger YOU_PUT_LOYALTY_COUNTERS = Triggers.youPutLoyaltyCountersOnPlaneswalker();
@@ -75,8 +74,6 @@ public class CounterTriggers {
     private static final Trigger COUNTERS_ON_THIS = Triggers.countersPutOnThis();
     private static final Trigger PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL =
             Triggers.plusOneCountersPutOnAnotherCreatureYouControl();
-    private static final Trigger PLUS_ONE_ON_ANOTHER_NON_HYDRA =
-            Triggers.plusOneCountersPutOnAnotherNonHydraCreatureYouControl();
     private static final Trigger PLUS_ONE_ON_ANOTHER_PERMANENT_FIRST_TIME =
             Triggers.plusOneCountersPutOnAnotherPermanentYouControlFirstTimeEachTurn();
     private static final Trigger PLUS_ONE_ON_PERMANENT_YOU_CONTROL = Triggers.plusOneCountersPutOnPermanentYouControl();
@@ -403,7 +400,8 @@ public class CounterTriggers {
 
     private void selfCountersPut(GameData gameData, Permanent target, CounterType counterType, int previousCount,
                                  boolean firstPlacementThisTurn, boolean furtherKind) {
-        List<TriggeredAbility> own = target.getCard().getTriggeredAbilities();
+        List<TriggeredAbility> own = TextChangeTransformer.readTriggeredAbilities(gameData, target,
+                target.getCard().getTriggeredAbilities());
         List<TriggeredAbility> found = abilities.abilities(gameData, target, COUNTERS_ON_THIS).stream()
                 .filter(ability -> own.contains(ability) || firstPlacementThisTurn
                         || ability.options().limit() == TriggerLimit.NONE)
@@ -474,20 +472,19 @@ public class CounterTriggers {
     }
 
     /**
-     * "Whenever you put one or more +1/+1 counters on another Hero" once per watcher for one event that put counters
-     * on all of {@code targets} at once.
+     * "Whenever you put one or more +1/+1 counters on other [Heroes] you control" once per watcher for one event that
+     * put counters on all of {@code targets} at once: the ability's trigger says which creatures.
      */
     private void plusOneOnOtherHero(GameData gameData, List<Permanent> targets, int count, UUID placingPlayerId) {
         if (count <= 0 || placingPlayerId == null) {
             return;
         }
-        List<Permanent> heroTargets = targets.stream()
+        List<Permanent> creatures = targets.stream()
                 .filter(target -> placingPlayerId.equals(
                         gameQueryService.findPermanentController(gameData, target.getId()))
-                        && gameQueryService.isCreature(gameData, target)
-                        && gameQueryService.effectiveCreatureSubtypes(gameData, target).contains(CardSubtype.HERO))
+                        && gameQueryService.isCreature(gameData, target))
                 .toList();
-        if (heroTargets.isEmpty()) {
+        if (creatures.isEmpty()) {
             return;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(placingPlayerId);
@@ -495,13 +492,14 @@ public class CounterTriggers {
             return;
         }
         for (Permanent source : new ArrayList<>(battlefield)) {
-            if (heroTargets.stream().allMatch(target -> target.getId().equals(source.getId()))) {
-                continue;
-            }
-            for (TriggeredAbility ability : abilities.abilities(gameData, source, PLUS_ONE_ON_OTHER_HERO)) {
-                CounterTrigger trigger = counterTrigger(ability, PLUS_ONE_ON_OTHER_HERO);
-                requireNoQualifier(trigger, ability, PLUS_ONE_ON_OTHER_HERO);
-                requireWatchedEvent(trigger, ability, PLUS_ONE_ON_OTHER_HERO);
+            for (TriggeredAbility ability : abilities.abilities(gameData, source,
+                    YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL)) {
+                CounterTrigger trigger = counterTrigger(ability, YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
+                requireWatchedEvent(trigger, ability, YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
+                if (creatures.stream().noneMatch(target -> !target.getId().equals(source.getId())
+                        && matchesQualifier(gameData, trigger, target))) {
+                    continue;
+                }
                 putPlacementAbility(gameData, ability, source, placingPlayerId,
                         ConditionContext.forPermanent(source, placingPlayerId).withEventValue(count), null,
                         entry -> entry.setEventValue(count));
@@ -528,9 +526,7 @@ public class CounterTriggers {
                     YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE)) {
                 CounterTrigger trigger = counterTrigger(ability, YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE);
                 requireWatchedEvent(trigger, ability, YOU_PUT_PLUS_ONE_ON_ANOTHER_CREATURE);
-                if (trigger.qualifier() != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(gameData, target,
-                        trigger.qualifier())) {
+                if (!matchesQualifier(gameData, trigger, target)) {
                     continue;
                 }
                 putPlacementAbility(gameData, ability, source, placingPlayerId,
@@ -542,15 +538,15 @@ public class CounterTriggers {
 
     /**
      * A +1/+1 counter placement on {@code target}: its own "whenever one or more +1/+1 counters are put on this", its
-     * controller's "on another [non-Hydra] creature you control" (but {@code excludedSources}'), and "on a Human you
+     * controller's "on another [non-Hydra] creature you control" (but {@code excludedSources}'), and "on a [Human] you
      * control". The number of counters put is the event's value; a placement that names none is one.
      */
     private void plusOnePlaced(GameData gameData, Permanent target, UUID placingPlayerId,
                                List<Permanent> excludedSources, int count, boolean firstThisTurn) {
         plusOneOnSelf(gameData, target, placingPlayerId, count, firstThisTurn);
         int placed = Math.max(1, count);
-        plusOneOnAnotherNonHydra(gameData, target, placed, placingPlayerId, excludedSources);
-        plusOneOnHuman(gameData, target, placingPlayerId, placed);
+        plusOneOnAnotherCreature(gameData, target, placed, placingPlayerId, excludedSources);
+        plusOneOnQualifiedCreature(gameData, target, placingPlayerId, placed);
     }
 
     /**
@@ -594,31 +590,14 @@ public class CounterTriggers {
     }
 
     /**
-     * "Whenever one or more +1/+1 counters are put on another creature you control" and, unless it is a Hydra, "on
-     * another non-Hydra creature you control" (Wildwood Scourge).
+     * "Whenever one or more +1/+1 counters are put on another [non-Hydra] creature you control" (Wildwood Scourge): the
+     * ability's trigger says which creatures.
      */
-    private void plusOneOnAnotherNonHydra(GameData gameData, Permanent target, int count, UUID placingPlayerId,
+    private void plusOneOnAnotherCreature(GameData gameData, Permanent target, int count, UUID placingPlayerId,
                                           List<Permanent> excludedSources) {
         if (count <= 0 || target == null || !gameQueryService.isCreature(gameData, target)) {
             return;
         }
-        putAnotherCreatureCounterAbilities(gameData, target, count, placingPlayerId, excludedSources,
-                PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
-        if (predicateEvaluationService.matchesPermanentPredicate(target,
-                new PermanentHasSubtypePredicate(CardSubtype.HYDRA), FilterContext.of(gameData))) {
-            return;
-        }
-        putAnotherCreatureCounterAbilities(gameData, target, count, placingPlayerId, excludedSources,
-                PLUS_ONE_ON_ANOTHER_NON_HYDRA);
-    }
-
-    /**
-     * Hands each ability watching {@code watched} of the permanents of {@code target}'s controller other than
-     * {@code target} and {@code excludedSources} to the stack door, recording the +1/+1 counters put on {@code target}.
-     */
-    private void putAnotherCreatureCounterAbilities(GameData gameData, Permanent target, int count,
-                                                    UUID placingPlayerId, List<Permanent> excludedSources,
-                                                    Trigger watched) {
         UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
         if (targetControllerId == null) {
             return;
@@ -632,8 +611,14 @@ public class CounterTriggers {
             if (watcher.getId().equals(target.getId()) || excludedSourceIds.contains(watcher.getId())) {
                 continue;
             }
-            for (TriggeredAbility ability : abilities.abilities(gameData, watcher, watched)) {
-                requireNothingToJudge(ability, watched);
+            for (TriggeredAbility ability : abilities.abilities(gameData, watcher,
+                    PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL)) {
+                CounterTrigger trigger = counterTrigger(ability, PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
+                requireWatchedEvent(trigger, ability, PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
+                requireNoLimit(ability, PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL);
+                if (!matchesQualifier(gameData, trigger, target)) {
+                    continue;
+                }
                 putPlacementAbility(gameData, ability, watcher, targetControllerId,
                         ConditionContext.forPermanent(watcher, targetControllerId)
                                 .withTriggeringPermanentId(target.getId()).withEventValue(count), null,
@@ -642,11 +627,12 @@ public class CounterTriggers {
         }
     }
 
-    /** "Whenever one or more +1/+1 counters are put on a Human you control". */
-    private void plusOneOnHuman(GameData gameData, Permanent target, UUID placingPlayerId, int count) {
-        if (target == null || !gameQueryService.isCreature(gameData, target)
-                || !predicateEvaluationService.matchesPermanentPredicate(target,
-                new PermanentHasSubtypePredicate(CardSubtype.HUMAN), FilterContext.of(gameData))) {
+    /**
+     * "Whenever one or more +1/+1 counters are put on a [Human] you control": the abilities whose trigger says which
+     * creatures; {@link #plusOneOnControlled} reads those about any creature you control.
+     */
+    private void plusOneOnQualifiedCreature(GameData gameData, Permanent target, UUID placingPlayerId, int count) {
+        if (target == null || !gameQueryService.isCreature(gameData, target)) {
             return;
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
@@ -658,10 +644,12 @@ public class CounterTriggers {
             return;
         }
         for (Permanent source : new ArrayList<>(battlefield)) {
-            for (TriggeredAbility ability : abilities.abilities(gameData, source, PLUS_ONE_ON_HUMAN)) {
-                CounterTrigger trigger = counterTrigger(ability, PLUS_ONE_ON_HUMAN);
-                requireNoQualifier(trigger, ability, PLUS_ONE_ON_HUMAN);
-                requireWatchedEvent(trigger, ability, PLUS_ONE_ON_HUMAN);
+            for (TriggeredAbility ability : abilities.abilities(gameData, source, PLUS_ONE_ON_CREATURE_YOU_CONTROL)) {
+                CounterTrigger trigger = counterTrigger(ability, PLUS_ONE_ON_CREATURE_YOU_CONTROL);
+                requireWatchedEvent(trigger, ability, PLUS_ONE_ON_CREATURE_YOU_CONTROL);
+                if (trigger.qualifier() == null || !matchesQualifier(gameData, trigger, target)) {
+                    continue;
+                }
                 putPlacementAbility(gameData, ability, source, controllerId,
                         ConditionContext.forPermanent(source, controllerId)
                                 .withTriggeringPermanentId(target.getId()).withEventValue(count), null,
@@ -728,6 +716,10 @@ public class CounterTriggers {
         for (Permanent source : new ArrayList<>(battlefield)) {
             for (TriggeredAbility ability : abilities.abilities(gameData, source, watched)) {
                 CounterTrigger trigger = counterTrigger(ability, watched);
+                if (trigger.qualifier() != null && watched.equals(PLUS_ONE_ON_CREATURE_YOU_CONTROL)) {
+                    // Read by plusOneOnQualifiedCreature.
+                    continue;
+                }
                 requireNoQualifier(trigger, ability, watched);
                 requireWatchedEvent(trigger, ability, watched);
                 Permanent snapshot = new Permanent(source);
@@ -1247,6 +1239,12 @@ public class CounterTriggers {
         return condition;
     }
 
+    /** Whether {@code target} is what {@code trigger} also says it must be ("another colorless creature", "a Human"). */
+    private boolean matchesQualifier(GameData gameData, CounterTrigger trigger, Permanent target) {
+        return trigger.qualifier() == null
+                || predicateEvaluationService.matchesPermanentPredicate(gameData, target, trigger.qualifier());
+    }
+
     private static void requireNoQualifier(CounterTrigger trigger, TriggeredAbility ability, Trigger watched) {
         if (trigger.qualifier() != null) {
             throw new IllegalStateException("The matcher of " + watched + " judges no filter: " + ability);
@@ -1265,6 +1263,10 @@ public class CounterTriggers {
         CounterTrigger trigger = counterTrigger(ability, watched);
         requireNoQualifier(trigger, ability, watched);
         requireWatchedEvent(trigger, ability, watched);
+        requireNoLimit(ability, watched);
+    }
+
+    private static void requireNoLimit(TriggeredAbility ability, Trigger watched) {
         if (ability.options().limit() != TriggerLimit.NONE) {
             throw new IllegalStateException("The matcher of " + watched + " judges no limit: " + ability);
         }

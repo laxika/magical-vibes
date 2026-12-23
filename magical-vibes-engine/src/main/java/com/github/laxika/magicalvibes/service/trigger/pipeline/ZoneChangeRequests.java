@@ -4,15 +4,11 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TextReplacement;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
@@ -28,8 +24,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.trigger.ZoneChangeTrigger;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -93,7 +87,7 @@ public class ZoneChangeRequests {
             // A delayed ability records what its maker gave it (CR 603.7c).
             record = EventAbilitySupport.delayedRecord(candidate.delayed(), record);
         }
-        TriggeredAbilityRequest request = new TriggeredAbilityRequest(watchedAbility(gameData, candidate), sourceCard,
+        TriggeredAbilityRequest request = new TriggeredAbilityRequest(candidate.ability(), sourceCard,
                 source, candidate.controllerId(),
                 sourceCard.getName() + (emblem ? "'s emblem" : "'s ability"), ifContext, record);
         if (emblem) {
@@ -158,21 +152,13 @@ public class ZoneChangeRequests {
                 entry.setXValue(event.xValue());
             }
         };
-        TriggeredAbilityRequest request = new TriggeredAbilityRequest(watchedAbility(gameData, candidate), sourceCard,
+        TriggeredAbilityRequest request = new TriggeredAbilityRequest(candidate.ability(), sourceCard,
                 source, candidate.controllerId(), sourceCard.getName() + "'s ability", ifContext, record);
         // A permanent being turned face up is the event the "triggers an additional time" effects that count only
         // that event judge.
         return event.change() == PermanentChange.TURNED_FACE_UP
                 ? request.withCause(new TriggerCause.TurnedFaceUp())
                 : request;
-    }
-
-    /**
-     * {@code candidate}'s ability with its effects read through its source's text changes (layer 3, CR 612.1).
-     */
-    private TriggeredAbility watchedAbility(GameData gameData, TriggerCandidate candidate) {
-        return candidate.sourcePermanent() == null ? candidate.ability()
-                : textChanged(gameData, candidate.sourcePermanent(), candidate.ability());
     }
 
     /** Whether {@code candidate}'s ability triggers on tokens being created, not on permanents entering. */
@@ -443,22 +429,5 @@ public class ZoneChangeRequests {
         Permanent named = new Permanent(perm);
         named.setCard(candidate.sourceCard());
         return named;
-    }
-
-    /** {@code ability} of {@code perm} read through its text changes (Layer 3, CR 612.1). */
-    private static TriggeredAbility textChanged(GameData gameData, Permanent perm, TriggeredAbility ability) {
-        List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
-        if (gameData.textReplacements(perm.getId()).isEmpty() && globalWordChange.isEmpty()) {
-            return ability;
-        }
-        List<EffectRegistration> transformed = new ArrayList<>(ability.effects().size());
-        boolean changed = false;
-        for (EffectRegistration registration : ability.effects()) {
-            CardEffect effect = TextChangeTransformer.transform(registration.effect(), gameData.textReplacements(perm.getId()),
-                    globalWordChange);
-            changed |= effect != registration.effect();
-            transformed.add(new EffectRegistration(effect, registration.simultaneousWithPrevious()));
-        }
-        return changed ? ability.withEffects(transformed) : ability;
     }
 }

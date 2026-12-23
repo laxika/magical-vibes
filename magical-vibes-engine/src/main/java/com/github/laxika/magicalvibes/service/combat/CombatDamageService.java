@@ -2930,7 +2930,7 @@ public class CombatDamageService {
             if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) {
                 continue;
             }
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
                 if (effect instanceof ReplaceCombatDamageWithMillEffect replacement
                         && predicateEvaluationService.matchesPermanentPredicate(
                         attacker,

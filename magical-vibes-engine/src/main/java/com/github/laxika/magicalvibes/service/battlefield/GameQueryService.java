@@ -845,7 +845,7 @@ public class GameQueryService {
             if (hasLostAllAbilities(gameData, source)) {
                 continue;
             }
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
                 if (effect instanceof PreventTransformEffect prevent
                         && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, prevent.filter())) {
                     return true;
@@ -1456,7 +1456,8 @@ public class GameQueryService {
         }
         boolean printedCreatureTypeReplaced = gameData != null && isCreatureSubtype(subtype)
                 && gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId());
-        if (!printedCreatureTypeReplaced && card.getSubtypes().contains(subtype)) return true;
+        if (!printedCreatureTypeReplaced
+                && TextChangeTransformer.typeLineSubtypes(gameData, card).contains(subtype)) return true;
         if (gameData != null && gameData.perpetualCardSubtypes
                 .getOrDefault(card.getId(), Set.of()).contains(subtype)) {
             return true;
@@ -1692,7 +1693,7 @@ public class GameQueryService {
      * types (Arcane Adaptation, Roshan, Hidden Magister).
      */
     public Set<CardSubtype> getCardSubtypes(Card card, GameData gameData, UUID cardOwnerId) {
-        Set<CardSubtype> subtypes = new java.util.HashSet<>(card.getSubtypes());
+        Set<CardSubtype> subtypes = new java.util.HashSet<>(TextChangeTransformer.typeLineSubtypes(gameData, card));
         if (gameData != null) {
             if (gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId())) {
                 subtypes.removeIf(this::isCreatureSubtype);
@@ -1942,7 +1943,7 @@ public class GameQueryService {
         if (bf != null) {
             for (Permanent perm : bf) {
                 if (perm.isFaceDown() || hasLostAllAbilities(gameData, perm)) continue;
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
                     if (effect instanceof GraveyardAbilityGrantingEffect g) {
                         if (!graveyardGrantApplies(gameData, ownerId, card, g)) continue;
                         ActivatedAbility granted = g.grantedGraveyardAbilityFor(gameData, card);
@@ -2019,7 +2020,7 @@ public class GameQueryService {
         if (battlefield != null) {
             for (Permanent permanent : battlefield) {
                 if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                     if (effect instanceof GraveyardAbilityGrantingEffect grant
                             && graveyardGrantApplies(gameData, ownerId, card, grant)) {
                         ActivatedAbility ability = grant.grantedGraveyardAbilityFor(gameData, card);
@@ -2062,7 +2063,7 @@ public class GameQueryService {
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
                 if (permanent.isFaceDown() || hasLostPrintedAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                     if (effect instanceof HandAbilityGrantingEffect grant
                             && (!grant.controllerHandOnly() || controllerId.equals(ownerId))
                             && predicateEvaluationService.matchesCardPredicate(
@@ -2089,7 +2090,7 @@ public class GameQueryService {
             if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) {
                 continue;
             }
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
                 if (effect instanceof MadnessGrantingEffect g
                         && predicateEvaluationService.matchesCardPredicate(
                                 card, g.madnessGrantFilter(), null, gameData, ownerId)) {
@@ -2110,7 +2111,7 @@ public class GameQueryService {
             if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
                 continue;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                 CardEffect activeEffect = staticEffectConditionResolver.resolve(
                         gameData, permanent, playerId, effect);
                 if (activeEffect instanceof ProwlGrantingEffect grant
@@ -2140,7 +2141,7 @@ public class GameQueryService {
             if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
                 continue;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                 CardEffect activeEffect = staticEffectConditionResolver.resolve(
                         gameData, permanent, playerId, effect);
                 if (activeEffect instanceof FreerunningGrantingEffect grant
@@ -2176,7 +2177,7 @@ public class GameQueryService {
                 if (permanent.isFaceDown() || hasLostAllAbilities(gameData, permanent)) {
                     continue;
                 }
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                     CardEffect activeEffect = staticEffectConditionResolver.resolve(
                             gameData, permanent, playerId, effect);
                     if (activeEffect instanceof BlitzGrantingEffect grant
@@ -2425,7 +2426,7 @@ public class GameQueryService {
             if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent)) {
                 continue;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                 CardEffect activeEffect = staticEffectConditionResolver.resolve(
                         gameData, permanent, playerId, effect);
                 if (activeEffect instanceof EvokeGrantingEffect grant
@@ -2451,7 +2452,7 @@ public class GameQueryService {
             if (perm.isFaceDown() || hasLostPrintedAbilities(gameData, perm)) {
                 continue;
             }
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
                 if (effect instanceof MiracleGrantingEffect grant
                         && predicateEvaluationService.matchesCardPredicate(
                                 card, grant.miracleGrantFilter(), null, gameData, playerId)) {
@@ -2859,7 +2860,7 @@ public class GameQueryService {
         int multiplier = 1;
         for (Permanent perm : bf) {
             if (hasLostAllAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, perm, perm.getCard().getStaticEffects())) {
                 if (effect instanceof ManaReflectionEffect reflection
                         && (tappedPermanent == null
                         || predicateEvaluationService.matchesPermanentPredicate(
@@ -2889,7 +2890,7 @@ public class GameQueryService {
                 if (hasLostAllAbilities(gameData, source)) {
                     continue;
                 }
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
                     if (effect instanceof TwistBasicLandManaColorsEffect twist) {
                         twist.landColorMapping().forEach((type, color) -> mappings
                                 .computeIfAbsent(type, t -> EnumSet.noneOf(ManaColor.class))
@@ -3229,7 +3230,7 @@ public class GameQueryService {
         }
         return gameData.anyPermanentMatches(p ->
                 !p.isFaceDown() && !hasLostAllAbilities(gameData, p)
-                        && p.getCard().getStaticEffects().stream()
+                        && asTextChanged(gameData, p, p.getCard().getStaticEffects()).stream()
                         .filter(CardsCantEnterBattlefieldFromZonesEffect.class::isInstance)
                         .map(CardsCantEnterBattlefieldFromZonesEffect.class::cast)
                         .anyMatch(e -> e.zones().contains(zone) && predicateEvaluationService.matchesCardPredicate(card, e.filter(), null, gameData)));
@@ -4402,7 +4403,7 @@ public class GameQueryService {
                 continue;
             }
             for (Permanent permanent : battlefield) {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                     CardEffect activeEffect = staticEffectConditionResolver.resolve(
                             gameData, permanent, sourceControllerId, effect);
                     if (activeEffect instanceof SpellCastingAbilityGrantingEffect grant
@@ -4475,7 +4476,7 @@ public class GameQueryService {
                 continue;
             }
             for (Permanent permanent : battlefield) {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                     CardEffect activeEffect = staticEffectConditionResolver.resolve(
                             gameData, permanent, sourceControllerId, effect);
                     if (activeEffect instanceof SpellCastingAbilityGrantingEffect grant
@@ -6932,7 +6933,7 @@ public class GameQueryService {
         if (battlefield == null) return false;
         for (Permanent source : battlefield) {
             if (hasLostAllAbilities(gameData, source)) continue;
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
                 if (effect instanceof ControlledCreaturesMatchingCantBeBlockedEffect restriction
                         && predicateEvaluationService.matchesPermanentPredicate(
                                 gameData, creature, restriction.filter())) {
@@ -7481,7 +7482,7 @@ public class GameQueryService {
             for (Permanent p : bf) {
                 if (p.isFaceDown() || hasLostPrintedAbilities(gameData, p)) continue;
                 List<CardEffect> activeEffects = new ArrayList<>();
-                for (CardEffect effect : p.getCard().getStaticEffects()) {
+                for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
                     collectActiveStaticEffects(gameData, p, controllerId, effect, activeEffects);
                 }
                 for (CardEffect effect : activeEffects) {
@@ -7533,7 +7534,7 @@ public class GameQueryService {
 
         for (Permanent p : bf) {
             if (p.isFaceDown() || hasLostPrintedAbilities(gameData, p)) continue;
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
                 if (effect instanceof AssignCombatDamageWithToughnessEffect acdt) {
                     PermanentSubject subject = acdt.subject();
                     boolean matchesPredicate = acdt.affectedPredicate() == null
@@ -8732,7 +8733,7 @@ public class GameQueryService {
         if (bonus == StaticBonus.NONE && !target.isFaceDown()) {
             // No continuous effect touched the permanent: its own printed protection stands (a face-down one has
             // none, CR 708.2a).
-            for (CardEffect effect : target.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
                 if (effect instanceof ProtectionGrantingEffect protection
                         && protection.protectionSubject() == null
                         && protectionColors(gameData, protection, target).contains(sourceColor)) {
@@ -9263,7 +9264,7 @@ public class GameQueryService {
         Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);
         // CR 708.2: a face-down permanent has no abilities, so its printed protection does not apply.
         if (!target.isFaceDown() && !hasLostPrintedProtection(gameData, target)) {
-            for (CardEffect effect : target.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
                 collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
             }
         }
@@ -9331,7 +9332,7 @@ public class GameQueryService {
         Set<CardSubtype> creatureOnlySubtypes = EnumSet.noneOf(CardSubtype.class);
         // CR 708.2: a face-down permanent has no abilities, so its printed protection does not apply.
         if (!target.isFaceDown() && !hasLostPrintedProtection(gameData, target)) {
-            for (CardEffect effect : target.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
                 collectProtectedSubtypes(effect, protectedSubtypes, creatureOnlySubtypes);
             }
         }
@@ -9344,7 +9345,7 @@ public class GameQueryService {
             protectedSubtypes.addAll(creatureOnlySubtypes);
         }
         if (protectedSubtypes.isEmpty()) return false;
-        for (CardSubtype subtype : sourceCard.getSubtypes()) {
+        for (CardSubtype subtype : TextChangeTransformer.typeLineSubtypes(gameData, sourceCard)) {
             if (protectedSubtypes.contains(subtype)) return true;
         }
         return sourceCard.hasKeyword(Keyword.CHANGELING)
@@ -10498,7 +10499,7 @@ public class GameQueryService {
         if (sourceCard == null || hasLostAllAbilities(gameData, target)) {
             return false;
         }
-        for (CardEffect effect : target.getCard().getStaticEffects()) {
+        for (CardEffect effect : asTextChanged(gameData, target, target.getCard().getStaticEffects())) {
             if (isNonColorSourceRestriction(gameData, target, effect, sourceCard,
                     sourceControllerId, enforceOpponentOnly)) {
                 return true;
@@ -11749,7 +11750,8 @@ public class GameQueryService {
         if (staticSource.isFaceDown() || hasLostPrintedAbilities(filterContext.gameData(), staticSource)) return 0;
 
         int count = 0;
-        for (CardEffect effect : staticSource.getCard().getStaticEffects()) {
+        for (CardEffect effect : asTextChanged(filterContext.gameData(), staticSource,
+                staticSource.getCard().getStaticEffects())) {
             if (effect instanceof AdditionalCreatureDeathTriggerEffect additional
                     && predicateEvaluationService.matchesPermanentPredicate(
                             triggeringPermanent, additional.sourcePredicate(), filterContext)) {
@@ -12025,7 +12027,7 @@ public class GameQueryService {
                     || permanent.isFaceDown() || hasLostPrintedAbilities(gameData, permanent)) {
                 return;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects())) {
                 CardEffect active = effect;
                 if (effect instanceof EnchantedPermanentConditionalEffect cond) {
                     active = matchesEnchantedPermanentPredicate(gameData, permanent, creature, cond.filter())
@@ -12052,7 +12054,7 @@ public class GameQueryService {
             return true;
         }
         if (!hasLostPrintedAbilities(gameData, attacker)) {
-            for (CardEffect effect : attacker.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, attacker, attacker.getCard().getStaticEffects())) {
                 if (effect instanceof EnchantedPermanentConditionalEffect) {
                     continue;
                 }
@@ -12064,7 +12066,7 @@ public class GameQueryService {
         return gameData.anyPermanentMatches(aura ->
                 aura.isAttached() && attacker.getId().equals(aura.getAttachedTo())
                         && !hasLostPrintedAbilities(gameData, aura)
-                        && aura.getCard().getStaticEffects().stream()
+                        && asTextChanged(gameData, aura, aura.getCard().getStaticEffects()).stream()
                         .anyMatch(e -> matchesLureBlockerFilter(gameData, attacker, aura, blocker, e)));
     }
 
@@ -12076,7 +12078,7 @@ public class GameQueryService {
     public int lureRequirementCount(GameData gameData, Permanent attacker, Permanent blocker) {
         int count = gameData.floatingEffectsOnPermanent(attacker.getId(), MustBeBlockedByAllCreaturesEffect.class).size();
         if (!hasLostPrintedAbilities(gameData, attacker)) {
-            for (CardEffect effect : attacker.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, attacker, attacker.getCard().getStaticEffects())) {
                 if (!(effect instanceof EnchantedPermanentConditionalEffect)
                         && matchesLureBlockerFilter(gameData, attacker, attacker, blocker, effect)) {
                     count++;
@@ -12087,7 +12089,7 @@ public class GameQueryService {
         gameData.forEachPermanent((controllerId, aura) -> {
             if (aura.isAttached() && attacker.getId().equals(aura.getAttachedTo())
                     && !hasLostPrintedAbilities(gameData, aura)
-                    && aura.getCard().getStaticEffects().stream()
+                    && asTextChanged(gameData, aura, aura.getCard().getStaticEffects()).stream()
                     .anyMatch(e -> matchesLureBlockerFilter(gameData, attacker, aura, blocker, e))) {
                 attached[0]++;
             }
@@ -12253,7 +12255,7 @@ public class GameQueryService {
             if (!aura.isAttached() || !aura.getAttachedTo().equals(creature.getId())) {
                 return;
             }
-            for (CardEffect effect : aura.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, aura, aura.getCard().getStaticEffects())) {
                 if (effect instanceof EnchantedCreatureCombatTaxEffect tax && tax.kind() == kind) {
                     total[0] += amountEvaluationService.evaluate(gameData, tax.amount(),
                             AmountContext.forStaticEffect(aura, playerId));
@@ -12272,7 +12274,7 @@ public class GameQueryService {
         int[] total = {0};
         gameData.forEachPermanent((playerId, source) -> {
             if (hasLostAllAbilities(gameData, source)) return;
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, source, source.getCard().getStaticEffects())) {
                 if (effect instanceof GlobalBlockLifeCostEffect tax) {
                     FilterContext ctx = FilterContext.of(gameData)
                             .withSourceControllerId(playerId)
@@ -13784,7 +13786,7 @@ public class GameQueryService {
         boolean[] hasLifelink = {false};
         gameData.forEachPermanent((playerId, p) -> {
             if (!playerId.equals(entry.getControllerId()) || hasLostPrintedAbilities(gameData, p)) return;
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
                 if (effect instanceof GrantLifelinkToControllerSpellsByColorEffect glse
                         && (glse.color() == null || getEffectiveCardColors(gameData, entry.getCard()).contains(glse.color()))
                         && predicateEvaluationService.matchesCardPredicate(entry.getCard(), glse.filter(),
@@ -14180,7 +14182,7 @@ public class GameQueryService {
                     attackerControllerId)) {
                 return;
             }
-            for (CardEffect effect : attachment.getCard().getStaticEffects()) {
+            for (CardEffect effect : asTextChanged(gameData, attachment, attachment.getCard().getStaticEffects())) {
                 isActiveEffect(gameData, attachment, attacker, effect, active -> {
                     if (active instanceof MustBeBlockedIfAbleEffect requirement) {
                         requirements.add(requirement);

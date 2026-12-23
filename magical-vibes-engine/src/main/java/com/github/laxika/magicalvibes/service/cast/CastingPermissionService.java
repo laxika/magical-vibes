@@ -650,7 +650,8 @@ public class CastingPermissionService {
             for (Permanent perm : bf) {
                 // A face-down permanent has no text (CR 708.2a).
                 if (perm.isFaceDown()) continue;
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, perm, perm.getCard().getStaticEffects())) {
                     if (effect instanceof OpponentsCantCastSpellsMatchingPredicateEffect restriction
                             && !gameQueryService.hasLostAllAbilities(gameData, perm)
                             && SubjectResolutionService.namesPlayer(
@@ -1410,7 +1411,8 @@ public class CastingPermissionService {
             List<Permanent> battlefield = gameData.playerBattlefields.get(ownerId);
             if (battlefield == null) continue;
             for (Permanent perm : battlefield) {
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, perm, perm.getCard().getStaticEffects())) {
                     CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, ownerId, effect);
                     if (resolved instanceof FirstMatchingSpellFlashGrant grant
                             && !gameQueryService.hasLostAllAbilities(gameData, perm)
@@ -1517,7 +1519,8 @@ public class CastingPermissionService {
         Optional<GraveyardLandPermission> limitedPermission = Optional.empty();
         for (Permanent perm : battlefield == null ? List.<Permanent>of() : battlefield) {
             if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, perm, perm.getCard().getStaticEffects())) {
                 CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
                 if (!(resolved instanceof PlayLandsFromGraveyardPermission permission)) {
                     continue;
@@ -1742,7 +1745,8 @@ public class CastingPermissionService {
         if (battlefield == null) return grants;
         for (Permanent perm : battlefield) {
             if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, perm, perm.getCard().getStaticEffects())) {
                 CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
                 if (resolved instanceof AllowCastFromTopOfLibraryEffect
                         || resolved instanceof PlayLandsFromTopOfLibraryEffect
@@ -1777,7 +1781,8 @@ public class CastingPermissionService {
         for (Permanent perm : battlefield) {
             if (perm.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, perm)) continue;
             if (gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(perm.getId())) continue;
-            for (CardEffect effect : perm.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, perm, perm.getCard().getStaticEffects())) {
                 CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
                 if (resolved instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
                         && predicateEvaluationService.matchesCardPredicate(
@@ -1825,7 +1830,8 @@ public class CastingPermissionService {
                 if (gameQueryService.hasLostAllAbilities(gameData, perm)) {
                     continue;
                 }
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, perm, perm.getCard().getStaticEffects())) {
                     CardEffect resolved = staticEffectConditionResolver.resolve(gameData, perm, playerId, effect);
                     if (!(resolved instanceof CastSpellsFromGraveyardPermission permission)
                             || !predicateEvaluationService.matchesCardPredicate(
@@ -1952,7 +1958,8 @@ public class CastingPermissionService {
                     .findFirst();
             if (source.isPresent()) {
                 Permanent perm = source.get();
-                List<GraveyardPlayPermission> permissions = perm.getCard().getStaticEffects().stream()
+                List<GraveyardPlayPermission> permissions = gameQueryService.asTextChanged(
+                        gameData, perm, perm.getCard().getStaticEffects()).stream()
                         .map(effect -> staticEffectConditionResolver.resolve(gameData, perm, playerId, effect))
                         .filter(GraveyardPlayPermission.class::isInstance)
                         .map(GraveyardPlayPermission.class::cast)
@@ -2155,7 +2162,8 @@ public class CastingPermissionService {
             if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
                 continue;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, permanent, permanent.getCard().getStaticEffects())) {
                 if (effect instanceof GrantMayhemToGraveyardCardsEffect mayhem
                         && predicateEvaluationService.matchesCardPredicate(
                                 card, mayhem.filter(), null, gameData, playerId)) {
@@ -2318,7 +2326,8 @@ public class CastingPermissionService {
                 if (gameQueryService.hasLostAllAbilities(gameData, permanent)) {
                     continue;
                 }
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, permanent, permanent.getCard().getStaticEffects())) {
                     CardEffect resolved = staticEffectConditionResolver.resolve(
                             gameData, permanent, sourceControllerId, effect);
                     if (resolved instanceof GrantAbilityToGraveyardCardsEffect grant

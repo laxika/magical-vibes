@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.PlayerActionTrigger.PlayerAc
 import com.github.laxika.magicalvibes.model.trigger.PlayerRelation;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -388,7 +389,8 @@ public class ActionTriggers {
      */
     private void putPrintedAbilities(GameData gameData, Card card, Permanent permanent, UUID controllerId,
                                      Trigger watched, Facts facts) {
-        for (TriggeredAbility ability : card.getTriggeredAbilities()) {
+        for (TriggeredAbility ability : TextChangeTransformer.readTriggeredAbilities(gameData, permanent,
+                card.getTriggeredAbilities())) {
             if (ability.hasWatchedTrigger(watched, Zone.BATTLEFIELD)
                     && matches(gameData, ability, watched, card, permanent, controllerId, facts)) {
                 putAbility(gameData, ability, card, permanent, controllerId, null, watched, facts);
@@ -564,7 +566,8 @@ public class ActionTriggers {
         StackEntry originalEntry = gameData.pendingEffectResolutionEntry;
         Trigger watched = objectWatched(ObjectAction.EXPLOITS, ObjectRelation.THIS);
         List<TriggeredAbility> exploitAbilities = live != null ? abilities.abilities(gameData, live, watched)
-                : sourceCard.getTriggeredAbilities().stream()
+                : (source == null ? sourceCard.getTriggeredAbilities() : TextChangeTransformer.readTriggeredAbilities(
+                        gameData, source, sourceCard.getTriggeredAbilities())).stream()
                 .filter(ability -> ability.hasWatchedTrigger(watched, Zone.BATTLEFIELD)).toList();
         for (TriggeredAbility ability : exploitAbilities) {
             Permanent snapshot = source == null ? null : new Permanent(source);

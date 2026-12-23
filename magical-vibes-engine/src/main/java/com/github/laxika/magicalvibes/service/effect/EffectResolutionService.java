@@ -364,7 +364,7 @@ public class EffectResolutionService {
             // ability does nothing. An "if" of the effect inside a "you may" is judged after the choice.
             if (effectToResolve instanceof MayEffect may
                     && may.wrapped() instanceof ConditionalEffect conditional
-                    && isInterveningIfOf(entry, conditional.condition())
+                    && isInterveningIfOf(gameData, entry, conditional.condition())
                     && !conditionEvaluationService.isMet(gameData, conditional.condition(), conditionContext,
                     entry.getEventValue())) {
                 continue;
@@ -938,11 +938,21 @@ public class EffectResolutionService {
     /**
      * Whether {@code condition} is the intervening "if" of one of the triggered abilities of {@code entry}'s source
      * card: the readers wrap an ability's effects in its {@code TriggerOptions.interveningIf()} itself, so the same
-     * object marks it, where an "if" a card writes around an effect is an object of its own.
+     * object marks it, where an "if" a card writes around an effect is an object of its own. One a text-changing
+     * effect changed is a new object each time it is read, so it is marked by what it says.
      */
-    private static boolean isInterveningIfOf(StackEntry entry, Condition condition) {
+    private static boolean isInterveningIfOf(GameData gameData, StackEntry entry, Condition condition) {
         return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY && entry.getCard() != null
                 && entry.getCard().getTriggeredAbilities().stream()
-                .anyMatch(ability -> ability.options().interveningIf() == condition);
+                .anyMatch(ability -> {
+                    Condition printed = ability.options().interveningIf();
+                    if (printed == null || printed == condition || entry.getSourcePermanentId() == null) {
+                        return printed != null && printed == condition;
+                    }
+                    Condition read = TextChangeTransformer.transformTriggeredAbility(ability,
+                            gameData.textReplacements(entry.getSourcePermanentId()),
+                            TextChangeTransformer.globalColorWordReplacements(gameData)).options().interveningIf();
+                    return read != printed && condition.equals(read);
+                });
     }
 }

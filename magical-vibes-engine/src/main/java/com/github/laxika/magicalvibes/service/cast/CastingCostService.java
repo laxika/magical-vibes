@@ -983,7 +983,8 @@ public class CastingCostService {
             if (bf == null) continue;
             for (Permanent perm : bf) {
                 List<CardEffect> effects = new ArrayList<>(gameQueryService.hasLostPrintedAbilities(gameData, perm)
-                        ? List.of() : perm.getCard().getStaticEffects());
+                        ? List.of() : gameQueryService.asTextChanged(
+                                gameData, perm, perm.getCard().getStaticEffects()));
                 effects.addAll(gameQueryService.getGrantedEffects(gameData, perm));
                 for (CardEffect effect : effects) {
                     CardEffect activeEffect = effect;
@@ -1759,7 +1760,8 @@ public class CastingCostService {
         if (battlefield == null) return;
 
         for (Permanent reducingPermanent : battlefield) {
-            for (CardEffect effect : reducingPermanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, reducingPermanent, reducingPermanent.getCard().getStaticEffects())) {
                 ActivatedAbilityCostReducingEffect reducer = activeActivatedAbilityCostReducer(
                         gameData, effect, reducingPermanent, activatingPlayerId);
                 if (!(reducer instanceof FirstActivatedAbilityCostReducingEffect first)
@@ -1853,7 +1855,8 @@ public class CastingCostService {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return values;
         for (Permanent permanent : battlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, permanent, permanent.getCard().getStaticEffects())) {
                 if (effect instanceof SpellCastingAbilityGrantingEffect grant
                         && grant.grantedAbility() == ability
                         && grant.appliesToSourceZone(sourceZone)

@@ -354,7 +354,7 @@ effect plus the `original`, which keys `managedL4Effects`/`l4Contributions`/`man
 (the assembly looks effects up by the instance it iterates off the card's static abilities);
 (b) `seedLegacyColorAndAbilityState` seeds the object's own printed protection with its
 replacements applied, plus protection tied to that object's chosen-as-enters color; (c)
-`applyTextChangesToPrintedLandTypes` applies replacements to the
+`applyTextChangesToPrintedSubtypes` applies replacements to the
 object's own printed basic land types at seed time — a Mind Bent Forest IS an Island, recorded
 in `landTypeOverrides` so the tap funnel produces the new mana color (CR 305.6); a later L4
 setter simply overwrites the entry; (d) both handler loops in

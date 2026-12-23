@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers.Read;
 import com.github.laxika.magicalvibes.model.rules.CombatDamageStepEvent;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
@@ -306,7 +307,7 @@ public class CombatDamageTriggers {
                 // Its own abilities as its text changes leave them (CR 612.1): the same instance when unchanged.
                 List<TriggeredAbility> own = creature.getCard().getTriggeredAbilities();
                 triggered.removeIf(ability -> own.stream().anyMatch(printed -> {
-                    TriggeredAbility read = EventAbilitySupport.textChanged(gameData, creature, printed);
+                    TriggeredAbility read = TextChangeTransformer.readTriggeredAbility(gameData, creature, printed);
                     return read == ability || read != printed && read.equals(ability);
                 }));
             }

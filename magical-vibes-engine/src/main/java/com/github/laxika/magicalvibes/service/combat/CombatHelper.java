@@ -44,7 +44,8 @@ public final class CombatHelper {
         boolean landwalkIgnored = isLandwalkIgnoredForBlocking(gameData)
                 || isLandwalkIgnoredForBlocking(gameData, attacker.getId());
         UUID defenderId = defenderId(gameData, defenderBattlefield);
-        List<CardEffect> declaredStaticEffects = new java.util.ArrayList<>(attacker.getCard().getStaticEffects());
+        List<CardEffect> declaredStaticEffects = new java.util.ArrayList<>(gameQueryService.asTextChanged(
+                gameData, attacker, attacker.getCard().getStaticEffects()));
         declaredStaticEffects.addAll(gameData.staticAbilitiesGrantedByEffects(attacker.getId()));
         declaredStaticEffects.addAll(gameQueryService.computeStaticBonus(gameData, attacker).grantedEffects());
         for (CardEffect effect : declaredStaticEffects) {
@@ -60,7 +61,8 @@ public final class CombatHelper {
                     || gameData.ignoresEffectOf(source.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, gameQueryService.findPermanentController(gameData, attacker.getId()))) {
                 return;
             }
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, source, source.getCard().getStaticEffects())) {
                 if (effect instanceof BlockabilityRestrictionEffect restriction
                         && unblockableByDefender(gameQueryService, predicateEvaluationService, gameData, source,
                         restriction, landwalkIgnored, defenderBattlefield, defenderId)) {

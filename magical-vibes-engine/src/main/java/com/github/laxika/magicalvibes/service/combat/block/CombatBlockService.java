@@ -1004,7 +1004,7 @@ public class CombatBlockService {
             if (gameQueryService.hasLostAllAbilities(gameData, p)) {
                 continue;
             }
-            for (CardEffect effect : p.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
                 CardEffect effectiveEffect = staticEffectConditionResolver.resolve(gameData, p,
                         gameQueryService.findPermanentController(gameData, p.getId()), effect);
                 if (effectiveEffect == null) {

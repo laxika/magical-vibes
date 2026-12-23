@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffec
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerCause;
 import com.github.laxika.magicalvibes.model.condition.Condition;
@@ -386,7 +387,10 @@ public class EtbTriggerService {
                     .forEach(abilities::add);
         }
         if (!printedAbilitiesRemoved) {
-            abilities.addAll(card.getOwnEntryAbilities());
+            // As the permanent's text reads: a change made to the permanent spell is on the permanent (CR 400.7a).
+            abilities.addAll(enteringPermanent == null ? card.getOwnEntryAbilities()
+                    : TextChangeTransformer.readTriggeredAbilities(gameData, enteringPermanent,
+                            card.getOwnEntryAbilities()));
         }
         ConditionContext ifContext = etbEffectResolver.entryContext(entryFacts);
         TriggerCause.Entered event = new TriggerCause.Entered(card, controllerId,

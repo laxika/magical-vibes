@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
@@ -107,6 +108,9 @@ class BattlefieldPlacementServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(gameQueryService.asTextChanged(org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.<List<CardEffect>>any()))
+                .thenAnswer(invocation -> invocation.getArgument(2));
         PredicateEvaluationService predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         ConditionEvaluationService conditionEvaluationService = new ConditionEvaluationService(
                 gameQueryService, predicateEvaluationService);

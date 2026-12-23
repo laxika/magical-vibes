@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
-import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
@@ -82,7 +81,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -464,7 +462,8 @@ public class SpellTriggers {
         putManaLinkedAbilityCopies(gameData, activation);
         int lifePaid = activation.lifePaid();
         gameData.forEachPermanent((ownerId, perm) -> {
-            for (ActivationAbility watching : activationAbilities(triggerIndex.permanentAbilities(gameData, perm),
+            for (ActivationAbility watching : activationAbilities(
+                    triggerIndex.textChangedPermanentAbilities(gameData, perm),
                     Zone.BATTLEFIELD)) {
                 if (!watching.triggersOn(activation, ownerId)) continue;
                 ConditionContext context = ConditionContext.forPermanent(perm, ownerId)
@@ -722,7 +721,7 @@ public class SpellTriggers {
                 ability -> ability.hasWatchedTrigger(THIS_MANA_ABILITY_RESOLVES)));
         for (TriggeredAbility ability : abilities) {
             collectUnfilteredAbility(gameData, sourcePermanent, card, controllerId, event, ability,
-                    UnaryOperator.identity(), null);
+                    null);
         }
     }
 
@@ -952,7 +951,8 @@ public class SpellTriggers {
             Permanent departed = gameData.departedPermanentSnapshots.values().stream()
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
             if (departed == null) continue;
-            for (TriggeredAbility ability : departed.getCard().getTriggeredAbilities()) {
+            for (TriggeredAbility ability : TextChangeTransformer.readTriggeredAbilities(gameData, departed,
+                    departed.getCard().getTriggeredAbilities())) {
                 SpellFilter filter = watchedSpellFilter(ability, YOU_CAST, Zone.BATTLEFIELD, false);
                 if (filter != null && filter.paidWithManaFromThis()) {
                     collectSpellAbility(gameData, departed, departed.getCard(), castingPlayerId,
@@ -1694,8 +1694,8 @@ public class SpellTriggers {
 
     /**
      * Triggers the abilities of {@code perm}, a permanent or a face-up scheme, on {@code watched} for {@code event}: the
-     * abilities it has as the layers leave it ({@link TriggerIndex#permanentAbilities}), a printed one's spell filter
-     * and effects read through the permanent's text changes (Layer 3, CR 612.1). A cast ability (with a spell filter or
+     * abilities it has as the layers leave it ({@link TriggerIndex#permanentAbilities}), a printed one
+     * read through the permanent's text changes (Layer 3, CR 612.1). A cast ability (with a spell filter or
      * none, "any spell") and a copy ability with a spell filter are judged by the cast and copy readers, one whose
      * land-play trigger has a filter or a zone by the land-play reader, a card-advantage ability by its own, and any
      * other with {@code watched} by {@link #collectUnfilteredAbility}.
@@ -1707,24 +1707,17 @@ public class SpellTriggers {
         boolean triggered = false;
         Card card = perm.getCard();
         List<TriggeredAbility> printedAbilities = card.getTriggeredAbilities();
-        List<TextReplacement> globalWordChange = null;
-        for (TriggeredAbility ability : triggerIndex.permanentAbilities(gameData, perm)) {
-            boolean printed = printedAbilities.contains(ability);
+        for (TriggeredAbility listed : triggerIndex.permanentAbilities(gameData, perm)) {
+            boolean printed = printedAbilities.contains(listed);
+            TriggeredAbility ability = printed
+                    ? TextChangeTransformer.readTriggeredAbility(gameData, perm, listed) : listed;
             if (!readsItself(ability, watched, Zone.BATTLEFIELD, !printed)
                     && !(printed ? ability.hasWatchedTrigger(watched, Zone.BATTLEFIELD)
                     : ability.hasWatchedTrigger(watched))) {
                 continue;
             }
-            if (printed && globalWordChange == null) {
-                globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
-            }
-            List<TextReplacement> wordChange = globalWordChange;
             SpellFilter filter = collectedSpellFilter(ability, watched, Zone.BATTLEFIELD, !printed);
             if (filter != null) {
-                if (printed) {
-                    filter = TextChangeTransformer.transformSpellFilter(filter, gameData.textReplacements(perm.getId()),
-                            wordChange);
-                }
                 triggered |= collectSpellAbility(gameData, perm, card, controllerId, watched, event, ability,
                         filter, null);
                 continue;
@@ -1740,10 +1733,7 @@ public class SpellTriggers {
                         null, null, ability.gainLink()), ability, (SpellEvent.CardAdvantage) event);
                 continue;
             }
-            // Layer 3 (CR 612.1): the trigger condition is read from the permanent's text-changed words.
-            triggered |= collectUnfilteredAbility(gameData, perm, card, controllerId, event, ability,
-                    printed ? effect -> TextChangeTransformer.transform(effect, gameData.textReplacements(perm.getId()), wordChange)
-                            : UnaryOperator.identity(), null);
+            triggered |= collectUnfilteredAbility(gameData, perm, card, controllerId, event, ability, null);
         }
         return triggered;
     }
@@ -1816,7 +1806,7 @@ public class SpellTriggers {
             if (ability.hasWatchedTrigger(watched)) {
                 requireNoLimit(ability, delayed.sourceCard());
                 collectUnfilteredAbility(gameData, null, delayed.sourceCard(), delayed.controllerId(), event, ability,
-                        UnaryOperator.identity(), null, delayed);
+                        null, delayed);
             }
         }
     }
@@ -1843,7 +1833,7 @@ public class SpellTriggers {
             if (anyZone ? !ability.hasWatchedTrigger(watched) : !ability.hasWatchedTrigger(watched, zone)) {
                 continue;
             }
-            collectUnfilteredAbility(gameData, null, card, controllerId, event, ability, UnaryOperator.identity(),
+            collectUnfilteredAbility(gameData, null, card, controllerId, event, ability,
                     planarObject);
         }
     }
@@ -1860,18 +1850,17 @@ public class SpellTriggers {
      */
     private boolean collectUnfilteredAbility(GameData gameData, Permanent perm, Card sourceCard, UUID controllerId,
                                              SpellEvent event, TriggeredAbility ability,
-                                             UnaryOperator<CardEffect> transform, PlanarObject planarObject) {
-        return collectUnfilteredAbility(gameData, perm, sourceCard, controllerId, event, ability, transform,
-                planarObject, null);
+                                             PlanarObject planarObject) {
+        return collectUnfilteredAbility(gameData, perm, sourceCard, controllerId, event, ability, planarObject, null);
     }
 
     /**
      * As {@link #collectUnfilteredAbility(GameData, Permanent, Card, UUID, SpellEvent, TriggeredAbility,
-     * UnaryOperator, PlanarObject)}, for {@code delayed}'s ability when it isn't {@code null}.
+     * PlanarObject)}, for {@code delayed}'s ability when it isn't {@code null}.
      */
     private boolean collectUnfilteredAbility(GameData gameData, Permanent perm, Card sourceCard, UUID controllerId,
                                              SpellEvent event, TriggeredAbility ability,
-                                             UnaryOperator<CardEffect> transform, PlanarObject planarObject,
+                                             PlanarObject planarObject,
                                              TemporaryGlobalTriggeredAbility delayed) {
         if (ability.options().multiplicity() != TriggerMultiplicity.EACH) {
             throw new IllegalStateException("No spell, land-play or activation reader reads "
@@ -1886,15 +1875,8 @@ public class SpellTriggers {
         if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
-        List<EffectRegistration> transformed = new ArrayList<>(ability.effects().size());
-        boolean changed = false;
-        for (EffectRegistration registration : ability.effects()) {
-            CardEffect effect = transform.apply(registration.effect());
-            changed |= effect != registration.effect();
-            transformed.add(new EffectRegistration(effect, registration.simultaneousWithPrevious()));
-        }
         boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
-                changed ? ability.withEffects(transformed) : ability, sourceCard, perm, controllerId,
+                ability, sourceCard, perm, controllerId,
                 sourceCard.getName() + "'s ability", context, delayed == null
                 ? spellWatchRecord(event, perm, planarObject)
                 : EventAbilitySupport.delayedRecord(delayed, spellWatchRecord(event, perm, planarObject)))

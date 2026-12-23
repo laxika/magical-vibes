@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.DamageRedirectShield;
@@ -61,7 +60,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
@@ -1733,15 +1731,7 @@ public class DamageSupport {
         }
         Permanent snapshot = new Permanent(source);
         if (!source.getKeywords().contains(Keyword.CHANGELING)) {
-            List<CardSubtype> subtypes = new ArrayList<>(source.getSubtypes());
-            for (TextReplacement replacement : gameData.spellTextReplacements.getOrDefault(source.getId(), List.of())) {
-                CardSubtype from = TextChangeTransformer.creatureTypeForWord(replacement.fromWord());
-                CardSubtype to = TextChangeTransformer.creatureTypeForWord(replacement.toWord());
-                if (from != null && to != null && subtypes.remove(from)) {
-                    subtypes.add(to);
-                }
-            }
-            snapshot.setLastKnownSubtypes(Set.copyOf(subtypes));
+            snapshot.setLastKnownSubtypes(Set.copyOf(TextChangeTransformer.typeLineSubtypes(gameData, source)));
         }
         return snapshot;
     }

@@ -8359,36 +8359,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 423. Changing the text of a permanent with an "as long as you control a [land type]" condition, such as Arctic Aven, doesn't change which land the condition looks for
-
-**Found:** 2026-12-22, card review of M13 42 (Arctic Aven).
-
-Arctic Aven (M13 42) says "This creature gets +1/+1 as long as you control a Plains." Magical Hack (4ED 83) says "Change
-the text of target spell or permanent by replacing all instances of one basic land type with another." A text-changing
-effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used as a land type
-(CR 612.2). If Magical Hack changes Plains to Island on Arctic Aven, it must get +1/+1 as long as its controller
-controls an Island, and a Plains must no longer count.
-
-The engine keeps looking for a Plains. The card is a ConditionalEffect with a ControlsPermanent condition filtered by
-PermanentHasSubtypePredicate(PLAINS). GameQueryService passes the permanent's own static effects through
-TextChangeTransformer.transform, and the ConditionalEffect case there does rewrite its condition. However, the private
-TextChangeTransformer.apply(Condition, Substitution) has cases for ControlsPermanentCount and
-ActivePlayerControlsPermanent but none for ControlsPermanent, so the condition reaches the default branch and is
-returned unchanged. Other cards whose ability uses ControlsPermanent with a basic land type have the same gap, for
-example Kird Ape, Wild Nacatl and Sedge Troll.
-
-The likely fix is a ControlsPermanent case in TextChangeTransformer.apply(Condition, Substitution) that rewrites the
-filter with the existing apply(PermanentPredicate, Substitution) and returns the same instance when nothing changes. The
-other conditions that hold a permanent filter, such as ControlsAnotherPermanent, OpponentControlsPermanent,
-AnyPlayerControlsPermanent and DefendingPlayerControlsPermanent, have no case there either and should be handled at the
-same time. This is related to the entries about Aether Shockwave, Airborne Aid and An-Havva Constable, but those concern
-effects and amounts that the transformer doesn't handle, not conditions.
-
-The failing test is in ArcticAvenTest: "Changing Plains to Island in its text makes the boost depend on controlling an
-Island". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 424. Mana abilities that cost mana, such as Arcum's Astrolabe's, are left out of the mana a player could still make, so a payment that needs their color isn't offered
 
 **Found:** 2026-12-22, card review of MH1 220 (Arcum's Astrolabe).
@@ -8955,97 +8925,6 @@ only one this turn". It was not run during the review; the defect was confirmed 
 
 ---
 
-## 447. Changing the text of an Aura or Equipment that boosts its creature by a count, such as Armored Ascension, doesn't change what it counts
-
-**Found:** 2026-12-22, card review of M10 3 (Armored Ascension).
-
-Armored Ascension (M10 3) says "Enchanted creature gets +1/+1 for each Plains you control and has flying." Mind Bend
-(10E 93) says "Change the text of target permanent by replacing all instances of one color word with another or one
-basic land type with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and
-it changes a land type word used as a land type (CR 612.2). If Plains becomes Forest on Armored Ascension, the enchanted
-creature must get +1/+1 for each Forest the Aura's controller controls.
-
-The engine keeps counting Plains. When GameQueryService assembles a permanent's static bonuses, it passes each static
-effect of the source through TextChangeTransformer.transform with the source's text replacements and any global
-color-word change. The private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
-AttachedBoostEffect, so the effect reaches the default branch and is returned unchanged. AttachedBoostEffectHandler then
-evaluates the original PermanentCount filtered by PermanentHasSubtypePredicate(PLAINS). Other Auras and Equipment that
-pass AttachedBoostEffect a count naming a basic land type, a creature type or a color have the same defect, for example
-Blanchwood Armor.
-
-The likely fix is an AttachedBoostEffect case in TextChangeTransformer.apply that rewrites powerBoost and toughnessBoost
-with the existing apply(DynamicAmount, Substitution), keeps subject and amountsFromAttachedCreature, and returns the
-same instance when nothing changes. The PermanentCount case that Armored Ascension needs already exists there. This is
-related to the entry about An-Havva Constable, but that one concerns SetPowerToughnessToAmountEffect, a different effect
-that the transformer doesn't handle.
-
-The failing test is in ArmoredAscensionTest: "Changing Plains to Forest in its text makes it count Forests instead of
-Plains". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 448. Changing the text of a creature that can't attack unless the defending player controls a land of a named type, such as Armored Galleon, doesn't change which land it needs
-
-**Found:** 2026-12-22, card review of P02 33 (Armored Galleon).
-
-Armored Galleon (P02 33) says "This creature can't attack unless defending player controls an Island." Magical Hack (4ED
-83) says "Change the text of target spell or permanent by replacing all instances of one basic land type with another."
-A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used
-as a land type (CR 612.2). If Magical Hack changes Island to Swamp on Armored Galleon, it must be able to attack a
-player who controls a Swamp, and an Island must no longer be enough. The restriction is checked as attackers are
-declared (CR 508.1c).
-
-The engine keeps looking for an Island. TextChangeContinuation.changeText records the change as a continuous effect on
-the permanent and leaves its card as printed. AttackLegalityService.cantAttackUnlessConditions then collects the
-restrictions from creature.getCard().getStaticEffects() and never passes them through TextChangeTransformer.transform
-with the permanent's text replacements. Passing them through would not be enough today, because the private
-TextChangeTransformer.apply(CardEffect, Substitution) has no case for CantAttackOrBlockUnlessEffect and returns it
-unchanged.
-
-The likely fix is to transform each of the creature's own static effects with its text replacements and any global
-color-word change in AttackLegalityService.cantAttackUnlessConditions, and to add a CantAttackOrBlockUnlessEffect case
-to TextChangeTransformer.apply that rewrites its condition with the existing apply(Condition, Substitution). That method
-also needs a DefendingPlayerControlsPermanent case, which entry 423 (Arctic Aven) already asks for. Entry 423 concerns
-only the missing condition cases, so fixing it alone leaves this defect in place. Every card that uses
-CantAttackOrBlockUnlessEffect with a land type is affected, for example Sea Serpent, Deep-Sea Serpent and Slipstream
-Eel. The block side of the same effect in BlockLegalityService should be checked at the same time.
-
-The failing test is in ArmoredGalleonTest: "Changing Island to Swamp in its text lets Armored Galleon attack a player
-who controls a Swamp". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 449. Changing the creature type or color word in an ability that has a player choose a card, such as Armored Kincaller's reveal, doesn't change which cards can be chosen
-
-**Found:** 2026-12-22, card review of LCI 174 (Armored Kincaller).
-
-Armored Kincaller (LCI 174) says "When this creature enters, you may reveal a Dinosaur card from your hand. If you do or
-if you control another Dinosaur, you gain 3 life." Artificial Evolution (ONS 67) says "Change the text of target spell
-or permanent by replacing all instances of one creature type with another." A text-changing effect can apply to the
-words of an object's rules text (CR 612.1), and it changes a creature type word used as a creature type (CR 612.2). A
-change made to the creature spell continues to apply to the permanent it becomes (CR 400.7a). If Artificial Evolution
-changes Dinosaur to Spider on the Armored Kincaller spell, the enters ability must let its controller reveal a Spider
-card, and a Dinosaur card must no longer qualify.
-
-The engine still asks for a Dinosaur card. The change is carried onto the permanent, and
-ZoneChangeRequests.watchedAbility reads the enters ability through TextChangeTransformer.transformTriggeredAbility. The
-MayEffect and SequenceEffect cases there go into the steps, but the private TextChangeTransformer.apply(CardEffect,
-Substitution) has no case for ChooseCardEffect, so that step reaches the default branch and is returned unchanged with
-its CardSubtypePredicate(DINOSAUR). With only a Spider card in hand, MayEffectHandler then finds no card to choose and
-doesn't offer the reveal at all. Other abilities that choose a card by creature type or color through ChooseCardEffect
-have the same gap.
-
-The likely fix is a ChooseCardEffect case in TextChangeTransformer.apply(CardEffect, Substitution) that rewrites the
-card filter of its card subject with the existing apply(CardPredicate, Substitution) and returns the same instance when
-nothing changes. The existing applyReach helper only handles cards outside the battlefield and in libraries, so it needs
-to cover the subjects for cards in hands and other zones too. The entry about Arctic Aven covers the
-ControlsAnotherPermanent condition of the same card, but that is about conditions, not about the card choice.
-
-The failing test is in ArmoredKincallerTest: "Changing Dinosaur to Spider in its text lets its controller reveal a
-Spider card to gain life". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 452. Attaching several Equipment with one instruction moves them one at a time, so protection granted by the first keeps a later one on its previous creature.
 
 **Found:** 2026-12-22, card review of FIC 336 (Armory Automaton).
@@ -9448,61 +9327,6 @@ trigger resolved".
 
 ---
 
-## 471. A spell whose creature type was changed by a text-changing effect still has its printed creature type while it is on the stack
-
-**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
-
-Artificial Evolution (ONS 67) says "Change the text of target spell or permanent by replacing all instances of one
-creature type with another." A text-changing effect can apply to the text in an object's type line (CR 612.1), and it
-changes a creature type word used as a creature type (CR 612.2). If it changes Elf to Faerie on an Elvish Warrior spell,
-that spell is a Faerie Warrior spell from then on, so Faerie Trickery (LRW 62, "Counter target non-Faerie spell") can't
-target it.
-
-The engine still treats the spell as an Elf Warrior spell, and Faerie Trickery can target and counter it.
-TextChangeContinuation.changeText rewrites the effects of the stack entry and records the change in
-GameData.spellTextReplacements, but the spell's subtypes are not changed. TargetLegalityService.matchesSeenEntry
-evaluates StackEntrySubtypeInPredicate from the entry's granted subtypes and GameQueryService.cardHasSubtype, and
-neither reads spellTextReplacements. Only DamageSupport applies the record to a spell's creature types, and the change
-otherwise shows on the type line only after BattlefieldPlacementService.carrySpellTextReplacements puts it on the
-permanent. The reverse case is wrong too: a Faerie spell changed to another type still can't be targeted by Faerie
-Trickery.
-
-The likely fix is one shared read of a stack spell's subtypes that applies spellTextReplacements to the printed subtypes
-before the granted ones are added, used by StackEntrySubtypeInPredicate, by the other checks of a spell's subtype such
-as "Sliver spells can't be countered", and by DamageSupport in place of its own copy.
-
-The failing test is in ArtificialEvolutionTest: "A creature spell changed from Elf to Faerie is a Faerie spell while it
-is on the stack". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 472. Changing the text of a permanent with a zone-change trigger, such as Wirewood Savage, doesn't change which permanents trigger it
-
-**Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
-
-Wirewood Savage (ONS 304) says "Whenever a Beast enters, you may draw a card." Artificial Evolution (ONS 67) says
-"Change the text of target spell or permanent by replacing all instances of one creature type with another." A
-text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word
-used as a creature type (CR 612.2). An ability triggers whenever a game event matches its trigger event (CR 603.2), so
-after Beast is changed to Elf on Wirewood Savage, it must trigger when an Elf enters and no longer when a Beast enters.
-
-The engine keeps looking for a Beast. TriggerMatcher compares the entering permanent with the filter of the printed
-ZoneChangeTrigger. The text change is read only later, when ZoneChangeRequests.watchedAbility builds the ability for the
-stack, and ZoneChangeRequests.textChanged rewrites only the ability's effects.
-TextChangeTransformer.transformTriggeredAbility, which the event, step and combat abilities use, also leaves every
-trigger as printed except a StateTrigger. Every enters, dies, sacrificed or leaves-the-battlefield ability that names a
-creature type, basic land type or color in its trigger event is affected, for every text-changing card. Cast triggers
-are not affected, because SpellTriggers passes its filter through TextChangeTransformer.transformSpellFilter.
-
-The likely fix is to have transformTriggeredAbility rewrite the permanent filter of a ZoneChangeTrigger, and the filters
-of the other trigger kinds, with the existing apply(PermanentPredicate, Substitution), and to give TriggerMatcher the
-ability already read through its source's text changes. ZoneChangeRequests.textChanged could then use the same method.
-
-The failing test is in ArtificialEvolutionTest: "Wirewood Savage changed from Beast to Elf triggers when an Elf enters".
-It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 473. Changing the text of a permanent whose activation cost names a creature type, such as Goblin Sledder, doesn't change what the cost requires
 
 **Found:** 2026-12-22, card review of ONS 67 (Artificial Evolution).
@@ -9824,34 +9648,6 @@ is still followed.
 
 The failing test is in AshcoatOfTheShadowSwarmTest: "With fewer than four cards in the library, milling can't be chosen
 and no Rat is returned (CR 701.17b)". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 488. Changing the creature type in an ability that returns cards from your graveyard to your hand, such as Ashcoat of the Shadow Swarm's, doesn't change which cards can be returned
-
-**Found:** 2026-12-22, card review of PZA 6 (Ashcoat of the Shadow Swarm).
-
-Ashcoat of the Shadow Swarm (PZA 6) says "return up to two Rat creature cards from your graveyard to your hand."
-Artificial Evolution (ONS 67) says "Change the text of target spell or permanent by replacing all instances of one
-creature type with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it
-changes a creature type word used as a creature type (CR 612.2). After Rat is changed to Elf on Ashcoat, its end-step
-ability must return Elf creature cards, and Rat creature cards that aren't Elves must no longer qualify.
-
-The engine still offers the Rat cards. EventAbilitySupport reads the triggered ability through
-TextChangeTransformer.transformTriggeredAbility, and the MayEffect and SequenceEffect cases there go into the steps. The
-private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
-ReturnCardsFromControllerGraveyardToHandEffect, so that step reaches the default branch and is returned unchanged with
-its CardSubtypePredicate(RAT). Other cards that name a creature type through this effect, such as Grim Captain's Call,
-should be checked for the same defect.
-
-The likely fix is a ReturnCardsFromControllerGraveyardToHandEffect case in TextChangeTransformer.apply(CardEffect,
-Substitution) that rewrites its filter with the existing apply(CardPredicate, Substitution) and its maxCount with the
-existing apply(DynamicAmount, Substitution), and returns the same instance when nothing changes. This is related to the
-entry about Armored Kincaller, which concerns the missing ChooseCardEffect case, a different effect.
-
-The failing test is in AshcoatOfTheShadowSwarmTest: "Changing Rat to Elf in Ashcoat's text makes the end-step ability
-return Elf creature cards instead of Rats". It was not run during the review; the defect was confirmed by reading the
-code.
 
 ---
 
@@ -12310,31 +12106,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 610. Changing one basic land type word of a dual land with Magical Hack makes tapping it for mana produce only the new type's color
-
-**Found:** 2026-12-23, card review of SUM 282 (Badlands).
-
-Badlands (SUM 282) is a Land — Swamp Mountain. Magical Hack (SUM 65) says "Change the text of target spell or permanent
-by replacing all instances of one basic land type with another." A text-changing effect can apply to the text in the
-type line (CR 612.1), so changing Mountain to Island makes Badlands a Swamp Island. A land has the intrinsic mana
-ability of each of its basic land types (CR 305.6), so it must be able to tap for {B} or {U}. The official ruling on
-Badlands says that text-changing effects that change just one of the two land types leave the other type unaffected.
-
-The engine gives only {U} when the land is tapped for mana. LayerSystemService.applyTextChangesToPrintedLandTypes
-replaces the subtype correctly, but then records List.of(to) in landTypeOverrides, as if the land's types had been set
-to that one type. AbilityActivationService.tapPermanent reads this through GameQueryService.getOverriddenLandManaColors,
-prefers it to the intrinsic colors of the current types, and adds one blue mana without a choice. PotentialManaService
-reads the same override, so estimates of the available mana miss the black mana too. Every land with two or more basic
-land types is affected, for every text-changing card that can replace a basic land type.
-
-The likely fix is to record all basic land types the state has after the replacement, or to record no override for a
-text change, because GameQueryService.intrinsicBasicLandManaColors already reads the current types.
-
-The failing test is BadlandsTest, "Badlands whose Mountain type was changed to Island can still be tapped for black
-mana". It was written from reading the code and had not been run when this was reported.
-
----
-
 ## 611. Dual lands keep the mana ability of a basic land type that a text-changing effect replaced
 
 **Found:** 2026-12-23, card review of SUM 282 (Badlands).
@@ -13156,35 +12927,6 @@ removed". It was not run during the review.
 
 ---
 
-## 647. A text-changing effect doesn't change the land type in a "when you control no Swamps" state trigger
-
-**Found:** 2026-12-23, card review of TOR 92 (Barbarian Outcast).
-
-Barbarian Outcast (TOR 92) says "When you control no Swamps, sacrifice this creature." Magical Hack (4ED 83) says
-"Change the text of target spell or permanent by replacing all instances of one basic land type with another." A
-text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a land type word used
-as a land type (CR 612.2). If Magical Hack changes Swamp to Island on Barbarian Outcast, its ability must trigger when
-its controller controls no Islands (CR 603.8), even if they control a Swamp.
-
-The engine keeps checking for Swamps. StateTriggerService.stateTriggeredAbilities reads the ability through
-TriggerIndex.textChangedPermanentAbilities, and TextChangeTransformer.transformStateTrigger does pass the trigger's
-source predicate to the private TextChangeTransformer.apply(PermanentPredicate, Substitution). The PermanentNotPredicate
-case there goes into its inner predicate, but that is a PermanentControllerControlsPermanentPredicate, which has no case
-and reaches the default branch unchanged. The creature therefore stays on the battlefield with a Swamp and no Island,
-and is sacrificed with an Island and no Swamp. Manta Ray's "When you control no Islands" ability is built from the same
-predicates and has the same defect, as does any other text-changeable ability whose land type, creature type or color is
-inside this predicate.
-
-The likely fix is a PermanentControllerControlsPermanentPredicate case in
-TextChangeTransformer.apply(PermanentPredicate, Substitution) that rewrites its filter with the same method and keeps
-its excludeSelf value. Other predicates that wrap a permanent filter, such as
-PermanentControllerControlsPermanentCountAtMostPredicate, should be checked for the same gap.
-
-The failing test is BarbarianOutcastTest, "Changing Swamp to Island in its text makes it look for Islands instead of
-Swamps".
-
----
-
 ## 650. Reversing a land tap doesn't take back the damage a triggered mana ability such as Barbflare Gremlin's made the land deal
 
 **Found:** 2026-12-23, card review of DSC 26 (Barbflare Gremlin).
@@ -13546,36 +13288,6 @@ rooms 6 and 7.
 
 The failing test is BarrowinOfClanUndurrTest, "Venturing from Undercity's Trap! room leads only to Archives (CR
 701.49b)". It has not been run yet.
-
----
-
-## 665. Changing the text of a spell or ability that creates a token, such as Baru, Fist of Krosa's Grandeur, doesn't change the token's creature type or color
-
-**Found:** 2026-12-23, card review of FUT 142 (Baru, Fist of Krosa).
-
-Baru, Fist of Krosa (FUT 142) says "Grandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm
-creature token, where X is the number of lands you control." Artificial Evolution (ONS 67) says "Change the text of
-target spell or permanent by replacing all instances of one creature type with another." CR 612.2a says that a
-text-changing effect that affects an object with an ability that creates creature tokens can change the creature type
-words in it, even though they are also used as names. If Artificial Evolution changes Wurm to Elf on Baru, Grandeur must
-create a green Elf. In the same way, an effect that changes the color word green must change the token's color (CR
-612.2).
-
-The engine still creates a green Wurm. ActivatedAbilityExecutionService.snapshotEffects does pass the ability's effects
-through TextChangeTransformer.transform with the source's text replacements and any global color-word change. However,
-the private TextChangeTransformer.apply(CardEffect, Substitution) has no case for CreateTokenEffect, so the effect
-reaches the default branch and is returned unchanged. CreateTokenEffectHandler then creates the token from the printed
-values. Triggered abilities and spells that create tokens with CreateTokenEffect use the same transformer and have the
-same defect.
-
-The likely fix is a CreateTokenEffect case in TextChangeTransformer.apply that rewrites the token's subtypes and colors,
-its amount, power and toughness with the existing apply(DynamicAmount, Substitution), its landwalk keywords, its own
-abilities and its simultaneous tokens. The token's name must follow the changed creature type when the name comes from
-the subtypes, but a name the card specifies must stay as it is. Other token-creating effect records need the same
-treatment.
-
-The failing test is in BaruFistOfKrosaTest: "Grandeur creates an Elf instead of a Wurm after Baru's text is changed from
-Wurm to Elf". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

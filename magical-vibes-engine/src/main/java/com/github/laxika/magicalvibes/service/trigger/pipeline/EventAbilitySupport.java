@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
-import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -112,7 +111,7 @@ class EventAbilitySupport {
         List<Listed> listed = new ArrayList<>();
         for (TriggeredAbility ability : triggerIndex.permanentAbilities(gameData, permanent)) {
             boolean own = printed.containsKey(ability);
-            listed.add(new Listed(own ? textChanged(gameData, permanent, ability) : ability, own));
+            listed.add(new Listed(own ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability, own));
         }
         return listed;
     }
@@ -462,15 +461,5 @@ class EventAbilitySupport {
                 entry.setSourcePermanentSnapshot(snapshot);
             }
         };
-    }
-
-    /** {@code ability} of {@code permanent} read through its text changes (Layer 3, CR 612.1). */
-    static TriggeredAbility textChanged(GameData gameData, Permanent permanent, TriggeredAbility ability) {
-        List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
-        if (gameData.textReplacements(permanent.getId()).isEmpty() && globalWordChange.isEmpty()) {
-            return ability;
-        }
-        return TextChangeTransformer.transformTriggeredAbility(ability, gameData.textReplacements(permanent.getId()),
-                globalWordChange);
     }
 }

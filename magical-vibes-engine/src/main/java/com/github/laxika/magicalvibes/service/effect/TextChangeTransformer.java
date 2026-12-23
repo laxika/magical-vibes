@@ -1,14 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AllColorWordsBecomeChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.NotRulesText;
@@ -17,9 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.SpellFilter;
-import com.github.laxika.magicalvibes.model.trigger.StateTrigger;
-import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.lang.reflect.Constructor;
@@ -172,47 +168,36 @@ public final class TextChangeTransformer {
 
     /**
      * {@code ability}, a triggered ability of a permanent, read through the permanent's own text replacements and any
-     * global color-word change ({@link #transform(CardEffect, List, List)}'s order): its effects, its intervening "if"
-     * and event condition, and a state trigger's permanent filters ("when you control no Islands", CR 612.1). Returns
-     * the same instance when no replacement changes it.
+     * global color-word change ({@link #transform(CardEffect, List, List)}'s order): what its trigger conditions watch
+     * ("whenever a Beast enters", "when you control no Islands", CR 612.1), its options' conditions, its effects and its
+     * targets. Returns the same instance when no replacement changes it.
      */
     public static TriggeredAbility transformTriggeredAbility(TriggeredAbility ability, List<TextReplacement> own,
                                                              List<TextReplacement> global) {
-        List<TextReplacement> replacements = inOrder(own, global);
-        if (replacements.isEmpty()) {
-            return ability;
-        }
-        List<EffectRegistration> effects = new ArrayList<>(ability.effects().size());
-        boolean effectsChanged = false;
-        for (EffectRegistration registration : ability.effects()) {
-            CardEffect effect = transform(registration.effect(), replacements);
-            effectsChanged |= effect != registration.effect();
-            effects.add(new EffectRegistration(effect, registration.simultaneousWithPrevious()));
-        }
-        TriggerOptions options = ability.options();
-        Condition interveningIf = applyAll(options.interveningIf(), replacements);
-        Condition eventCondition = applyAll(options.eventCondition(), replacements);
-        boolean optionsChanged = interveningIf != options.interveningIf() || eventCondition != options.eventCondition();
-        List<TriggerCondition> conditions = new ArrayList<>(ability.conditions().size());
-        boolean conditionsChanged = false;
-        for (TriggerCondition condition : ability.conditions()) {
-            TriggerCondition transformed = condition.trigger() instanceof StateTrigger state
-                    ? withTrigger(condition, applyAll(state, replacements)) : condition;
-            conditionsChanged |= transformed != condition;
-            conditions.add(transformed);
-        }
-        if (!effectsChanged && !optionsChanged && !conditionsChanged) {
-            return ability;
-        }
-        return new TriggeredAbility(conditionsChanged ? conditions : ability.conditions(),
-                optionsChanged ? new TriggerOptions(interveningIf, options.limit(), options.multiplicity(),
-                        eventCondition, options.giftAbility()) : options,
-                effectsChanged ? effects : ability.effects(), ability.chapterTargets(), ability.instance(),
-                ability.grantingPermanentId(), ability.targetFilter(), ability.gainLink());
+        return applyAll(ability, inOrder(own, global));
     }
 
-    private static TriggerCondition withTrigger(TriggerCondition condition, StateTrigger state) {
-        return state == condition.trigger() ? condition : new TriggerCondition(state, condition.zones());
+    /**
+     * {@code ability}, one of the triggered abilities of {@code permanent}'s own card, as the permanent's text now
+     * reads. An ability another object's effect gave the permanent isn't part of its text (CR 612.3) and isn't read
+     * through this. A permanent that left the battlefield keeps the text it had (CR 603.10a).
+     */
+    public static TriggeredAbility readTriggeredAbility(GameData gameData, Permanent permanent,
+                                                        TriggeredAbility ability) {
+        return transformTriggeredAbility(ability, gameData.textReplacements(permanent.getId()),
+                globalColorWordReplacements(gameData));
+    }
+
+    /** {@link #readTriggeredAbility} for each of {@code abilities}, all of them of {@code permanent}'s own card. */
+    public static List<TriggeredAbility> readTriggeredAbilities(GameData gameData, Permanent permanent,
+                                                                List<TriggeredAbility> abilities) {
+        if (abilities.isEmpty()) {
+            return abilities;
+        }
+        List<TextReplacement> replacements = inOrder(gameData.textReplacements(permanent.getId()),
+                globalColorWordReplacements(gameData));
+        return replacements.isEmpty() ? abilities
+                : abilities.stream().map(ability -> applyAll(ability, replacements)).toList();
     }
 
     /**
@@ -258,6 +243,37 @@ public final class TextChangeTransformer {
 
     public static Set<Keyword> transformKeywords(Set<Keyword> keywords, List<TextReplacement> replacements) {
         return applyAll(keywords, replacements);
+    }
+
+    /**
+     * {@code printed}, the subtypes on an object's type line, as they read after {@code replacements} in the order they
+     * were made: a basic land type or creature type word there is changed too (CR 612.1, 612.2).
+     */
+    public static List<CardSubtype> transformSubtypes(List<CardSubtype> printed, List<TextReplacement> replacements) {
+        List<CardSubtype> read = printed;
+        for (TextReplacement replacement : replacements) {
+            CardSubtype from = subtypeForWord(replacement.fromWord());
+            CardSubtype to = subtypeForWord(replacement.toWord());
+            if (from != null && to != null && read.contains(from)) {
+                read = read.stream().map(subtype -> subtype == from ? to : subtype).distinct().toList();
+            }
+        }
+        return read;
+    }
+
+    /**
+     * The subtypes on the type line of {@code card}, a card outside the battlefield: a spell on the stack has those its
+     * text changes left it ({@code GameData.spellTextReplacements}), any other card its printed ones. The one read of a
+     * spell's own subtypes.
+     */
+    public static List<CardSubtype> typeLineSubtypes(GameData gameData, Card card) {
+        List<TextReplacement> changes = gameData == null ? null : gameData.spellTextReplacements.get(card.getId());
+        return changes == null ? card.getSubtypes() : transformSubtypes(card.getSubtypes(), changes);
+    }
+
+    private static CardSubtype subtypeForWord(String word) {
+        CardSubtype landType = basicLandTypeForWord(word);
+        return landType != null ? landType : creatureTypeForWord(word);
     }
 
     /** The basic land type a text-change word denotes, or {@code null} for color words. */

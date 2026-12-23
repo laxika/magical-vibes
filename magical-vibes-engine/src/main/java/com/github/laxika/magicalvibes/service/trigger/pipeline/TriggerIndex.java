@@ -243,8 +243,8 @@ public class TriggerIndex {
         // (lostPrintedAbilityWatcherIdsBeforeLeave, CR 603.10a).
         if (!lostAll && !permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)
                 && !(departure && gameData.lostPrintedAbilityWatcherIdsBeforeLeave.contains(permanent.getId()))) {
-            abilities.addAll(withoutLost(gameData, permanent.getCard().getId(),
-                    permanent.getCard().getTriggeredAbilities()));
+            abilities.addAll(TextChangeTransformer.readTriggeredAbilities(gameData, permanent, withoutLost(gameData,
+                    permanent.getCard().getId(), permanent.getCard().getTriggeredAbilities())));
             blitzAbility(permanent, abilities);
         }
         keywordAbilities(gameData, permanent, staticBonus, abilities);
@@ -266,7 +266,8 @@ public class TriggerIndex {
         List<TriggeredAbility> printed = new ArrayList<>();
         List<TriggeredAbility> gained = new ArrayList<>();
         if (!lastKnown.isLastKnownLostPrintedAbilities() && !lastKnown.isFaceDown()) {
-            printed.addAll(withoutLost(gameData, card.getId(), card.getTriggeredAbilities()));
+            printed.addAll(TextChangeTransformer.readTriggeredAbilities(gameData, lastKnown,
+                    withoutLost(gameData, card.getId(), card.getTriggeredAbilities())));
             blitzAbility(lastKnown, printed);
         }
         triggered(departure.grantedAbilities(), gained);
@@ -367,7 +368,8 @@ public class TriggerIndex {
                                                              Permanent source, UUID controllerId,
                                                              List<TriggeredAbility> granted) {
         List<TriggeredAbility> lookBack = new ArrayList<>();
-        for (CardEffect staticEffect : source.getCard().getStaticEffects()) {
+        for (CardEffect staticEffect : gameQueryService.asTextChanged(gameData, source,
+                source.getCard().getStaticEffects())) {
             if (!(staticEffect instanceof ConditionalEffect conditional)
                     || !(conditional.condition() instanceof ControlsPermanent controls)
                     || !(conditional.wrapped() instanceof GrantTriggeredAbilityEffect grant)
@@ -427,8 +429,8 @@ public class TriggerIndex {
             boolean lostAll = staticBonus.losesAllAbilities() || staticBonus.losesAllNonManaAbilities();
             List<TriggeredAbility> abilities = new ArrayList<>();
             if (!lostAll && !permanent.isFaceDown() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
-                abilities.addAll(withoutLost(gameData, permanent.getCard().getId(),
-                        permanent.getCard().getTriggeredAbilities()));
+                abilities.addAll(TextChangeTransformer.readTriggeredAbilities(gameData, permanent, withoutLost(gameData,
+                        permanent.getCard().getId(), permanent.getCard().getTriggeredAbilities())));
             }
             abilities.addAll(grantedTriggeredAbilitySupport.grantedPermanentChangeAbilities(gameData, permanent));
             addCandidates(PermanentChangeTrigger.class, permanent.getCard(), permanent, controllerId,
@@ -438,8 +440,8 @@ public class TriggerIndex {
             Permanent lastKnown = event.permanent();
             List<TriggeredAbility> abilities = new ArrayList<>();
             if (!lastKnown.isLastKnownLostPrintedAbilities() && !lastKnown.isFaceDown()) {
-                abilities.addAll(withoutLost(gameData, lastKnown.getCard().getId(),
-                        lastKnown.getCard().getTriggeredAbilities()));
+                abilities.addAll(TextChangeTransformer.readTriggeredAbilities(gameData, lastKnown, withoutLost(gameData,
+                        lastKnown.getCard().getId(), lastKnown.getCard().getTriggeredAbilities())));
             }
             abilities.addAll(grantedTriggeredAbilitySupport.abilitiesGrantedByEffects(gameData, lastKnown));
             addCandidates(PermanentChangeTrigger.class, lastKnown.getCard(), lastKnown, event.controllerId(),
@@ -516,7 +518,8 @@ public class TriggerIndex {
         List<TriggeredAbility> printed = new ArrayList<>();
         List<TriggeredAbility> gained = new ArrayList<>();
         if (!lastKnown.isLastKnownLostPrintedAbilities() && !lastKnown.isFaceDown()) {
-            printed.addAll(withoutLost(gameData, card.getId(), card.getTriggeredAbilities()));
+            printed.addAll(TextChangeTransformer.readTriggeredAbilities(gameData, lastKnown,
+                    withoutLost(gameData, card.getId(), card.getTriggeredAbilities())));
             blitzAbility(lastKnown, printed);
         }
         // The abilities it was granted as the layers left it as it left: one granted after a "loses all abilities"
@@ -628,8 +631,8 @@ public class TriggerIndex {
 
     /**
      * {@code permanent}'s triggered abilities ({@link #permanentAbilities}) with its card's own read through its text
-     * changes (layer 3, CR 612.1), as the event abilities are ({@code EventAbilitySupport}): the step, attack and block
-     * abilities.
+     * changes (layer 3, CR 612.1), as the event abilities are ({@code EventAbilitySupport}): the step, attack, block,
+     * spell and activation abilities.
      */
     public List<TriggeredAbility> textChangedPermanentAbilities(GameData gameData, Permanent permanent) {
         List<TriggeredAbility> abilities = permanentAbilities(gameData, permanent);
@@ -640,8 +643,8 @@ public class TriggerIndex {
         Set<TriggeredAbility> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         own.addAll(LayerSystemService.currentCard(gameData, permanent).getTriggeredAbilities());
         return abilities.stream()
-                .map(ability -> own.contains(ability) ? EventAbilitySupport.textChanged(gameData, permanent, ability)
-                        : ability)
+                .map(ability -> own.contains(ability)
+                        ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability)
                 .toList();
     }
 
@@ -717,7 +720,8 @@ public class TriggerIndex {
         }
         for (TriggeredAbility ability : counters) {
             if (!suppressed || own.contains(ability)) {
-                costs.add(counterRansom(ability));
+                costs.add(counterRansom(own.contains(ability)
+                        ? TextChangeTransformer.readTriggeredAbility(gameData, permanent, ability) : ability));
             }
         }
         return costs;

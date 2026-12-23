@@ -414,7 +414,7 @@ public class UntapStepService {
             if (p.isFaceDown()) {
                 return;
             }
-            for (CardEffect e : p.getCard().getStaticEffects()) {
+            for (CardEffect e : gameQueryService.asTextChanged(gameData, p, p.getCard().getStaticEffects())) {
                 if (e instanceof StaticOrbEffect orb
                         && !gameQueryService.hasLostPrintedAbilities(gameData, p)
                         && appliesToUntapStep(orb, activePlayerId, controllerId)
@@ -648,7 +648,7 @@ public class UntapStepService {
     private boolean matchingStaticPreventsUntap(GameData gameData, Permanent permanent) {
         return gameData.anyPermanentMatches(source -> !source.isFaceDown()
                 && !gameQueryService.hasLostAllAbilities(gameData, source)
-                && source.getCard().getStaticEffects().stream()
+                && gameQueryService.asTextChanged(gameData, source, source.getCard().getStaticEffects()).stream()
                 .anyMatch(e -> e instanceof MatchingPermanentsDoesntUntapEffect lock
                         // Source-relative filters (An-Zerrin Ruins' chosen creature type) need the
                         // locking permanent as the filter's source, not just the game state.
@@ -746,7 +746,8 @@ public class UntapStepService {
             if (permanent.isFaceDown()) {
                 return;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(
+                    gameData, permanent, permanent.getCard().getStaticEffects())) {
                 collectActiveCrossPlayerUntap(gameData, permanent, controllerId, step, effect, result);
             }
         });

@@ -137,7 +137,7 @@ public class AttackLegalityService {
         List<CanAttackAsThoughHasteUnlessEnteredThisTurnEffect> permissions = new ArrayList<>(gameQueryService
                 .attachedPermanentRestrictions(gameData, creature, CanAttackAsThoughHasteUnlessEnteredThisTurnEffect.class));
         if (!gameQueryService.hasLostAllAbilities(gameData, creature)) {
-            creature.getCard().getStaticEffects().stream()
+            staticEffects(gameData, creature).stream()
                     .filter(CanAttackAsThoughHasteUnlessEnteredThisTurnEffect.class::isInstance)
                     .map(CanAttackAsThoughHasteUnlessEnteredThisTurnEffect.class::cast)
                     .forEach(permissions::add);
@@ -184,7 +184,7 @@ public class AttackLegalityService {
         if (!attackingPlayers.contains(targetId)) {
             return false;
         }
-        return creature.getCard().getStaticEffects().stream()
+        return staticEffects(gameData, creature).stream()
                 .filter(NoDefenderAttackPermissionEffect.class::isInstance)
                 .map(NoDefenderAttackPermissionEffect.class::cast)
                 .anyMatch(NoDefenderAttackPermissionEffect::
@@ -195,7 +195,7 @@ public class AttackLegalityService {
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         if (controllerId == null) return false;
 
-        for (CardEffect effect : creature.getCard().getStaticEffects()) {
+        for (CardEffect effect : staticEffects(gameData, creature)) {
             if (effect instanceof NoDefenderAttackPermissionEffect permission
                     && permission.grantsCarrierAttackAsThoughNoDefender()) {
                 return true;
@@ -249,7 +249,7 @@ public class AttackLegalityService {
                 if (grantor.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, grantor)) {
                     continue;
                 }
-                for (CardEffect effect : grantor.getCard().getStaticEffects()) {
+                for (CardEffect effect : staticEffects(gameData, grantor)) {
                     if (effect instanceof NoDefenderAttackPermissionEffect grant
                             && grant.noDefenderAttackMatcher() != null
                             && predicateEvaluationService.matchesPermanentPredicate(
@@ -272,7 +272,7 @@ public class AttackLegalityService {
         if (controllerId == null || gameQueryService.hasLostAllAbilities(gameData, creature)) {
             return false;
         }
-        boolean hasPermission = creature.getCard().getStaticEffects().stream()
+        boolean hasPermission = staticEffects(gameData, creature).stream()
                 .anyMatch(CanAttackPlayersWhoAttackedControllerLastTurnAsThoughNoDefenderEffect.class::isInstance);
         if (!hasPermission) {
             return false;
@@ -319,7 +319,7 @@ public class AttackLegalityService {
         if (creature.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, creature)) {
             return List.of();
         }
-        List<CardEffect> restrictionSources = new ArrayList<>(creature.getCard().getStaticEffects());
+        List<CardEffect> restrictionSources = new ArrayList<>(staticEffects(gameData, creature));
         restrictionSources.addAll(gameQueryService.getGrantedEffects(gameData, creature));
         List<Condition> conditions = new ArrayList<>();
         for (CardEffect effect : restrictionSources) {
@@ -374,7 +374,8 @@ public class AttackLegalityService {
         if (targetIsPlayer
                 && !gameData.playersWhoActedDuringTheirLastTurn.contains(targetId)
                 && gameData.anyPermanentMatches(permanent -> !permanent.isFaceDown()
-                && LayerSystemService.currentCard(gameData, permanent).getStaticEffects().stream()
+                && gameQueryService.asTextChanged(gameData, permanent,
+                    LayerSystemService.currentCard(gameData, permanent).getStaticEffects()).stream()
                 .anyMatch(CreaturesCantAttackUnlessDefendingPlayerActedLastTurnEffect.class::isInstance)
                 && !gameQueryService.hasLostPrintedAbilities(gameData, permanent))) {
             return false;
@@ -446,7 +447,7 @@ public class AttackLegalityService {
                 || gameQueryService.hasLostAllAbilities(gameData, attacker)) {
             return false;
         }
-        boolean hasPermission = attacker.getCard().getStaticEffects().stream()
+        boolean hasPermission = staticEffects(gameData, attacker).stream()
                 .anyMatch(CanAttackPlayersWhoAttackedControllerLastTurnAsThoughNoDefenderEffect.class::isInstance);
         if (!hasPermission) {
             return false;
@@ -594,7 +595,7 @@ public class AttackLegalityService {
         if (attachedTo == null || !gameQueryService.isCreature(gameData, attachedTo)) {
             return false;
         }
-        return target.getCard().getStaticEffects().stream()
+        return staticEffects(gameData, target).stream()
                 .filter(AttackTargetRestrictionEffect.class::isInstance)
                 .map(AttackTargetRestrictionEffect.class::cast)
                 .anyMatch(AttackTargetRestrictionEffect::preventsBeingAttacked);
@@ -622,7 +623,7 @@ public class AttackLegalityService {
             if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
                 return;
             }
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : staticEffects(gameData, permanent)) {
                 if (effect instanceof CreaturesCantAttackUnlessPredicateEffect restriction) {
                     FilterContext context = FilterContext.of(gameData)
                             .withSourceControllerId(playerId)
@@ -677,7 +678,7 @@ public class AttackLegalityService {
             if (bf == null) continue;
             for (Permanent perm : bf) {
                 if (perm.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, perm)) continue;
-                for (CardEffect effect : perm.getCard().getStaticEffects()) {
+                for (CardEffect effect : staticEffects(gameData, perm)) {
                     if (effect instanceof OpponentsCantAttackIfCastSpellThisTurnEffect restriction
                             && SubjectResolutionService.namesPlayer(perm, pid, playerId, restriction.players())) {
                         return true;
@@ -748,7 +749,7 @@ public class AttackLegalityService {
                     .withSourceCardId(permanent.getOriginalCard().getId())
                     .withSourceControllerId(playerId)
                     .withSourcePermanentId(permanent.getId());
-            count[0] += (int) permanent.getCard().getStaticEffects().stream()
+            count[0] += (int) staticEffects(gameData, permanent).stream()
                     .filter(CombatAttackRequirementEffect.class::isInstance)
                     .map(CombatAttackRequirementEffect.class::cast)
                     .filter(e -> isCombatAttackRequirementApplicable(
@@ -808,7 +809,7 @@ public class AttackLegalityService {
         UUID selfControllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         List<CardEffect> printedEffects = creature.isFaceDown()
                 || gameQueryService.hasLostPrintedAbilities(gameData, creature)
-                ? List.of() : creature.getCard().getStaticEffects();
+                ? List.of() : staticEffects(gameData, creature);
         for (CardEffect effect : printedEffects) {
             if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
                 requirements.add(new BoundMustAttack(mustAttack, null));
@@ -830,7 +831,7 @@ public class AttackLegalityService {
         UUID creatureControllerId = gameData.findControllerOf(creature);
         gameData.forEachPermanent((playerId, permanent) -> {
             if (permanent.isAttached() && permanent.getAttachedTo().equals(creature.getId())) {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : staticEffects(gameData, permanent)) {
                     if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
                         requirements.add(new BoundMustAttack(mustAttack, null));
                     }
@@ -844,7 +845,8 @@ public class AttackLegalityService {
                     .withSourceCardId(permanent.getOriginalCard().getId())
                     .withSourceControllerId(playerId)
                     .withSourcePermanentId(permanent.getId());
-            for (CardEffect effect : LayerSystemService.currentCard(gameData, permanent).getStaticEffects()) {
+            for (CardEffect effect : gameQueryService.asTextChanged(gameData, permanent,
+                    LayerSystemService.currentCard(gameData, permanent).getStaticEffects())) {
                 if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() != null
                         && gameQueryService.staticSubjectNames(gameData, permanent, playerId, creatureControllerId,
                         creature, mustAttack.subject())
@@ -935,7 +937,7 @@ public class AttackLegalityService {
                     .withSourceCardId(sourcePermanent.getOriginalCard().getId())
                     .withSourceControllerId(sourceControllerId)
                     .withSourcePermanentId(sourcePermanent.getId());
-            for (CardEffect effect : sourcePermanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
                 if (!(effect instanceof CombatAttackRequirementEffect requirement)
                         || !isCombatAttackRequirementApplicable(
                         gameData, creature, sourcePermanent, requirement, context)) {
@@ -1049,7 +1051,7 @@ public class AttackLegalityService {
                 FilterContext context = FilterContext.of(gameData)
                         .withSourceCardId(sourcePermanent.getOriginalCard().getId())
                         .withSourceControllerId(sourceControllerId);
-                for (CardEffect effect : sourcePermanent.getCard().getStaticEffects()) {
+                for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
                     if (!(effect instanceof CombatAttackRequirementEffect requirement)
                             || !requirement.requiresAttackAtOtherPlayerIfAble()
                             || !isCombatAttackRequirementApplicable(
@@ -1096,7 +1098,7 @@ public class AttackLegalityService {
                     .withSourceCardId(sourcePermanent.getOriginalCard().getId())
                     .withSourceControllerId(sourceControllerId)
                     .withSourcePermanentId(sourcePermanent.getId());
-            for (CardEffect effect : sourcePermanent.getCard().getStaticEffects()) {
+            for (CardEffect effect : staticEffects(gameData, sourcePermanent)) {
                 if (!(effect instanceof CombatAttackRequirementEffect requirement)
                         || !requirement.requiresAttackAtOtherPlayerIfAble()
                         || !isCombatAttackRequirementApplicable(
@@ -1302,5 +1304,10 @@ public class AttackLegalityService {
         return (targetIsPlayer || restriction.includePlaneswalkers())
                 && SubjectResolutionService.namesPlayer(gameData, source, sourceControllerId, judgedPlayerId,
                 restriction.players());
+    }
+
+    /** The static effects of {@code permanent}'s card as its text now reads (CR 612.1). */
+    private List<CardEffect> staticEffects(GameData gameData, Permanent permanent) {
+        return gameQueryService.asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects());
     }
 }

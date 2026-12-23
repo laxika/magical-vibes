@@ -754,7 +754,8 @@ public class BattlefieldPlacementService {
         Permanent permanent = request.permanent();
         if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId())
                 || permanent.getAmplifyRevealedCards() != null) return false;
-        AmplifyEffect amplify = permanent.getCard().getStaticEffects().stream()
+        AmplifyEffect amplify = gameQueryService.asTextChanged(
+                gameData, permanent, permanent.getCard().getStaticEffects()).stream()
                 .filter(AmplifyEffect.class::isInstance).map(AmplifyEffect.class::cast)
                 .findFirst().orElse(null);
         if (amplify == null) return false;
@@ -1250,7 +1251,7 @@ public class BattlefieldPlacementService {
             return null;
         }
         ConditionContext ctx = ConditionContext.forPermanent(permanent, controllerId);
-        return permanent.getCard().getStaticEffects().stream()
+        return gameQueryService.asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects()).stream()
                 .filter(e -> e instanceof ConditionalReplacementEffect conditional
                         && conditional.upgradedEffect() instanceof RevealSubtypeOrEntersTappedEffect
                         && conditionEvaluationService.isMet(gameData, conditional.condition(), ctx))
@@ -1265,7 +1266,8 @@ public class BattlefieldPlacementService {
             return;
         }
         RevealSubtypeOrEntersTappedEffect effect = null;
-        for (CardEffect staticEffect : permanent.getCard().getStaticEffects()) {
+        for (CardEffect staticEffect : gameQueryService.asTextChanged(
+                gameData, permanent, permanent.getCard().getStaticEffects())) {
             if (staticEffect instanceof RevealSubtypeOrEntersTappedEffect revealEffect) {
                 effect = revealEffect;
                 break;
@@ -1336,7 +1338,7 @@ public class BattlefieldPlacementService {
             return null;
         }
         ConditionContext ctx = ConditionContext.forPermanent(permanent, controllerId);
-        return permanent.getCard().getStaticEffects().stream()
+        return gameQueryService.asTextChanged(gameData, permanent, permanent.getCard().getStaticEffects()).stream()
                 .filter(e -> e instanceof ConditionalReplacementEffect conditional
                         && conditional.upgradedEffect() instanceof RevealSubtypeOrEntersWithCountersEffect
                         && conditionEvaluationService.isMet(gameData, conditional.condition(), ctx))
@@ -1352,7 +1354,8 @@ public class BattlefieldPlacementService {
             return;
         }
         RevealSubtypeOrEntersWithCountersEffect effect = null;
-        for (CardEffect staticEffect : permanent.getCard().getStaticEffects()) {
+        for (CardEffect staticEffect : gameQueryService.asTextChanged(
+                gameData, permanent, permanent.getCard().getStaticEffects())) {
             if (staticEffect instanceof RevealSubtypeOrEntersWithCountersEffect revealEffect) {
                 effect = revealEffect;
                 break;
@@ -1935,7 +1938,8 @@ public class BattlefieldPlacementService {
         if (gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, enteringPermanent)) {
             return;
         }
-        for (CardEffect effect : enteringPermanent.getCard().getStaticEffects()) {
+        for (CardEffect effect : gameQueryService.asTextChanged(
+                gameData, enteringPermanent, enteringPermanent.getCard().getStaticEffects())) {
             if (effect instanceof ConditionalReplacementEffect conditional
                     && conditional.upgradedEffect() instanceof EntersTappedEffect) {
                 ConditionContext ctx = ConditionContext.forPermanent(enteringPermanent, controllerId).withXValue(xValue);

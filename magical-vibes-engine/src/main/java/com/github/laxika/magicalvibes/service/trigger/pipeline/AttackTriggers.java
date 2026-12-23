@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -280,8 +281,8 @@ public class AttackTriggers {
                 && !gameQueryService.hasReconfigure(gameData, attacker);
         List<TriggeredAbility> abilities = new ArrayList<>(abilities(gameData, attacker, watched));
         if (equipmentAttacking) {
-            List<TriggeredAbility> own = attacker.getCard().getTriggeredAbilities().stream()
-                    .map(printed -> EventAbilitySupport.textChanged(gameData, attacker, printed)).toList();
+            List<TriggeredAbility> own = TextChangeTransformer.readTriggeredAbilities(gameData, attacker,
+                    attacker.getCard().getTriggeredAbilities());
             abilities.removeIf(own::contains);
         }
         putOwnAttackAbilities(attack, attacker, declaredSnapshots, Watcher.of(attacker, attack.playerId()), abilities);

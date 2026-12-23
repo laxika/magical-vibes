@@ -20,8 +20,10 @@ import java.util.Objects;
  *                 creature", {@link ObjectRelation#OPPONENT_CONTROLS} for "a creature you don't control" or "a creature
  *                 they control". An event about you alone (energy, proliferate, counters on a permanent or player) is
  *                 {@link ObjectRelation#ANY}
- * @param filter    what that permanent must be, or {@code null} for any permanent: a creature, a Human, a non-Hydra
- *                  creature, a Hero, a planeswalker, a Saga. The engine's counter matchers check it
+ * @param filter    what that permanent must be, or {@code null} for any permanent: a creature, a planeswalker, a Saga.
+ *                  The engine's counter matchers check it, and it is part of {@link #watchKey()}, so a word a
+ *                  text-changing effect can change (a Human, a non-Hydra creature, a Hero) is never here but in
+ *                  {@code qualifier}
  * @param qualifier what that permanent must also be, or {@code null}: "another colorless creature" is
  *                  {@code Triggers.youPutPlusOneCountersOnAnotherCreature().withFilter(new
  *                  PermanentIsColorlessPredicate())}. The counter matchers read it from the ability, through
