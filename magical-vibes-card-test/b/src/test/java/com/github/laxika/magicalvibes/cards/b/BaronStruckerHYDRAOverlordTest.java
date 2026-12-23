@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.a.AgentsOfHYDRA;
 import com.github.laxika.magicalvibes.cards.a.AgentsOfSHIELD;
 import com.github.laxika.magicalvibes.cards.d.DocOcksHenchmen;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BaronStruckerHYDRAOverlord.class, DocOcksHenchmen.class, GrizzlyBears.class, Mountain.class,
-        AgentsOfHYDRA.class, AgentsOfSHIELD.class})
+        AgentsOfHYDRA.class, AgentsOfSHIELD.class, FirdochCore.class})
 class BaronStruckerHYDRAOverlordTest extends BaseCardTest {
 
     @Test
@@ -201,6 +202,48 @@ class BaronStruckerHYDRAOverlordTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("With two triggers on the stack, conniving with one leaves nothing for the other to do")
+    void onlyOneOfTwoWaitingTriggersConnives() {
+        addCreatureReady(player1, new BaronStruckerHYDRAOverlord());
+        harness.setHand(player1, List.of(new Mountain()));
+        harness.setLibrary(player1, List.of(new AgentsOfSHIELD(), new AgentsOfSHIELD()));
+        Permanent first = harness.enterBattlefieldAndReturn(player1, new AgentsOfHYDRA());
+        Permanent second = harness.enterBattlefieldAndReturn(player1, new AgentsOfHYDRA());
+        assertThat(gd.stack).hasSize(2);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 1);
+        resolveAllTriggers();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)
+                + second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Triggers when a noncreature Villain enters under your control")
+    void triggersForNoncreatureVillain() {
+        addCreatureReady(player1, new BaronStruckerHYDRAOverlord());
+        harness.setLibrary(player1, List.of(new AgentsOfSHIELD()));
+
+        harness.castFromHand(player1, new FirdochCore(), "{3}");
+        harness.passBothPriorities();
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Firdoch Core"))).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(findPermanent(player1, "Firdoch Core").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(1);
     }
 
     private Permanent permanentFor(Card card) {
