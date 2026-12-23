@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.ChooseIndependentModesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ResolvedCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.LicidEndEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -265,6 +266,21 @@ public class PermanentCopierService {
         }
 
         clonePerm.setCard(copy);
+    }
+
+    /** "This is every creature type": a static ability of a card that defines its own creature types (CR 604.3a). */
+    public static boolean definesOwnCreatureTypes(CardEffect effect) {
+        return effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
+                && grant.subject() instanceof PermanentSubject.Source && grant.filter() == null;
+    }
+
+    /**
+     * Takes from {@code copy} the abilities that define its creature types, changeling and "this is every creature
+     * type": a copy effect that gives the copy its creature types doesn't copy them (CR 707.9d).
+     */
+    public static void removeCreatureTypeDefiningAbilities(Card copy) {
+        copy.removeKeyword(Keyword.CHANGELING);
+        copy.removeEffectsIf(PermanentCopierService::definesOwnCreatureTypes);
     }
 
     public void applyCardTypesOverride(Permanent permanent, Set<CardType> cardTypesOverride) {

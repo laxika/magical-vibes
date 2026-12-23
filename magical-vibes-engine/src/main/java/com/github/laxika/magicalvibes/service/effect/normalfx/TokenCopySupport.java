@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -34,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatu
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -719,10 +719,10 @@ public class TokenCopySupport {
 
     /**
      * A copy exception for "except it's a [creature type]" without "in addition to its other types": replaces the
-     * copy's creature types with {@code creatureTypes}, keeping its other subtypes; a changeling copy loses
-     * changeling, since the exception defines its creature types (CR 707.9d). The copy's back face, built by the same
-     * copy (CR 707.8a), gets the exception too; a prepare spell back face ignores it. Does nothing for no creature
-     * types.
+     * copy's creature types with {@code creatureTypes}, keeping its other subtypes; the copy loses changeling and any
+     * "this is every creature type" ability, since the exception defines its creature types (CR 707.9d). The copy's
+     * back face, built by the same copy (CR 707.8a), gets the exception too; a prepare spell back face ignores it.
+     * Does nothing for no creature types.
      */
     public void replaceCreatureTypes(Card tokenCard, List<CardSubtype> creatureTypes) {
         if (creatureTypes == null || creatureTypes.isEmpty()) {
@@ -747,12 +747,7 @@ public class TokenCopySupport {
             }
         }
         tokenCard.setSubtypes(subtypes);
-        if (tokenCard.getKeywords() != null && tokenCard.getKeywords().contains(Keyword.CHANGELING)) {
-            Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-            keywords.addAll(tokenCard.getKeywords());
-            keywords.remove(Keyword.CHANGELING);
-            tokenCard.setKeywords(keywords);
-        }
+        PermanentCopierService.removeCreatureTypeDefiningAbilities(tokenCard);
     }
 
     /** Builds {@code count} copies of {@code sourceCard} with the batch's exceptions and riders into {@code tokens}. */
@@ -1368,7 +1363,7 @@ public class TokenCopySupport {
                 copied -> !hasPTOverride || !copied.isPowerToughnessDefining());
         tokenCard.addStaticAbilitiesFrom(sourceCard, copied -> (!hasPTOverride || !copied.isPowerToughnessDefining())
                 && !(colorSet && definesOwnColor(copied))
-                && !(creatureSubtypesReplaced && definesOwnCreatureTypes(copied)));
+                && !(creatureSubtypesReplaced && PermanentCopierService.definesOwnCreatureTypes(copied)));
         for (TriggeredAbility ability : sourceCard.getTriggeredAbilities()) {
             if (!hasPTOverride || ability.effects().stream()
                     .noneMatch(registration -> registration.effect().isPowerToughnessDefining())) {
@@ -1404,12 +1399,6 @@ public class TokenCopySupport {
     private static boolean definesOwnColor(CardEffect effect) {
         return effect instanceof GrantColorEffect grant && grant.subject() instanceof PermanentSubject.Source
                 && grant.filter() == null && !grant.ofChosenColor();
-    }
-
-    /** "This is every creature type": a static ability of the copied card defining its own creature types. */
-    private static boolean definesOwnCreatureTypes(CardEffect effect) {
-        return effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
-                && grant.subject() instanceof PermanentSubject.Source && grant.filter() == null;
     }
 
     /**

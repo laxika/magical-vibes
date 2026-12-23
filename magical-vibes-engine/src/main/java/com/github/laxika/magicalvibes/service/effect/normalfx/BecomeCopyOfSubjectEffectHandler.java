@@ -158,6 +158,9 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         if (!exceptions.cardTypes().isEmpty()) {
             permanentCopierService.applyCardTypesOverride(copier, exceptions.cardTypes());
             copy.setSubtypes(exceptions.creatureTypes());
+            if (!exceptions.creatureTypes().isEmpty()) {
+                PermanentCopierService.removeCreatureTypeDefiningAbilities(copy);
+            }
         }
         if (!exceptions.addedSupertypes().isEmpty()) {
             Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
