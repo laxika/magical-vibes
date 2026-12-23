@@ -45,6 +45,36 @@ class BargingSergeantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mentor can't target the source or another attacking creature with equal power")
+    void mentorHasNoTargetAmongEqualPowerAttackers() {
+        Permanent first = addCreatureReady(player1, new BargingSergeant());
+        Permanent second = addCreatureReady(player1, new BargingSergeant());
+
+        declareAttackers(List.of(0, 1));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        resolveAllTriggers();
+        assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Two mentor abilities targeting the same creature add only one counter when the first makes its power equal")
+    void secondMentorDoesNothingOnceTargetReachesEqualPower() {
+        addCreatureReady(player1, new BargingSergeant());
+        addCreatureReady(player1, new BargingSergeant());
+        Permanent courier = addCreatureReady(player1, new TorchCourier());
+        courier.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+
+        declareAttackers(List.of(0, 1, 2));
+        harness.handlePermanentChosen(player1, courier.getId());
+        harness.handlePermanentChosen(player1, courier.getId());
+        resolveAllTriggers();
+
+        assertThat(courier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("Haste allows Barging Sergeant to attack the turn it enters")
     void hasteAllowsAttackingTheTurnItEnters() {
         harness.setHand(player1, List.of(new BargingSergeant()));
