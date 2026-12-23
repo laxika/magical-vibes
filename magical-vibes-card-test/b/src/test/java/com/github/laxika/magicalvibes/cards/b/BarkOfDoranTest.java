@@ -8,6 +8,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
+import com.github.laxika.magicalvibes.cards.n.NarodTheBeigeFlower;
+import com.github.laxika.magicalvibes.cards.r.RabidBite;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarkOfDoran.class, GrizzlyBears.class, GoblinPiker.class, HillGiant.class, LoxodonWarhammer.class})
+@CardUsed({BarkOfDoran.class, GrizzlyBears.class, GoblinPiker.class, HillGiant.class, LoxodonWarhammer.class,
+        NarodTheBeigeFlower.class, RabidBite.class})
 class BarkOfDoranTest extends BaseCardTest {
 
     @Test
@@ -38,6 +42,7 @@ class BarkOfDoranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't be activated without mana to pay for it")
     void equipRequiresMana() {
         Permanent bark = addBarkReady(player1);
         Permanent creature = addReadyCreature(player1, new GrizzlyBears());
@@ -49,6 +54,7 @@ class BarkOfDoranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't target an opponent's creature")
     void cannotEquipOpponentsCreature() {
         Permanent bark = addBarkReady(player1);
         Permanent creature = addReadyCreature(player2, new GrizzlyBears());
@@ -61,6 +67,7 @@ class BarkOfDoranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't be activated during combat")
     void cannotEquipDuringCombat() {
         Permanent bark = addBarkReady(player1);
         Permanent creature = addReadyCreature(player1, new GrizzlyBears());
@@ -74,6 +81,7 @@ class BarkOfDoranTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Barks add their toughness boosts and damage equals the final toughness once")
     void multipleEquipmentUseFinalToughnessWithoutMultiplyingDamage() {
         Permanent creature = addReadyCreature(player1, new GrizzlyBears());
         addBarkReady(player1).setAttachedTo(creature.getId());
@@ -301,6 +309,42 @@ class BarkOfDoranTest extends BaseCardTest {
         // creature2 gains boost and combat damage effect
         assertThat(gqs.getEffectiveToughness(gd, creature2)).isEqualTo(3);
         assertThat(gqs.getEffectiveCombatDamage(gd, creature2)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({BarkOfDoran.class, GrizzlyBears.class, HillGiant.class, RabidBite.class})
+    @DisplayName("Noncombat damage equal to the equipped creature's power uses its real power")
+    void noncombatPowerDamageUsesPower() {
+        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        addBarkReady(player1).setAttachedTo(creature.getId());
+        Permanent target = addReadyCreature(player2, new HillGiant());
+        harness.setHand(player1, List.of(new RabidBite()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castSorcery(player1, 0, List.of(creature.getId(), target.getId()));
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(2);
+        harness.assertOnBattlefield(player2, "Hill Giant");
+    }
+
+    @Test
+    @CardUsed({BarkOfDoran.class, GrizzlyBears.class, NarodTheBeigeFlower.class})
+    @DisplayName("Controller may choose toughness when a mana value assignment effect also applies")
+    void controllerChoosesBetweenToughnessAndManaValue() {
+        harness.setLife(player2, 20);
+        // Grizzly Bears has mana value 2 and, with Bark, toughness 3
+        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        addBarkReady(player1).setAttachedTo(creature.getId());
+        harness.addToBattlefield(player1, new NarodTheBeigeFlower());
+        creature.setAttacking(true);
+
+        resolveCombat();
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.assertLife(player2, 20);
+        harness.handleListChoice(player1, ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS);
+        harness.assertLife(player2, 17);
     }
 
     private Permanent addBarkReady(Player player) {
