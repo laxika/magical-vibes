@@ -668,10 +668,14 @@ public class DamagePreventionService {
                 || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
             return;
         }
-        int counters = gameQueryService.reduceMinusOneMinusOneCounters(gameData, permanent, damage);
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        int counters = gameQueryService.replaceCounters(gameData, permanent, CounterType.MINUS_ONE_MINUS_ONE, damage,
+                controllerId);
         if (counters > 0) {
             permanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
                     permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + counters);
+            permanentCounterSupportProvider.getObject().announceCountersPut(gameData, permanent,
+                    Map.of(CounterType.MINUS_ONE_MINUS_ONE, counters), controllerId);
         }
     }
 

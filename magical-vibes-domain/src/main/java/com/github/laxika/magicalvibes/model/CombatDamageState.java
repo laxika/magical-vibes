@@ -60,6 +60,8 @@ public class CombatDamageState {
             new ArrayList<>();
     /** The excess damage (CR 120.10) each creature and planeswalker was dealt by the step's damage, once it is dealt. */
     public final Map<UUID, Integer> combatExcessDamage = new LinkedHashMap<>();
+    /** The -1/-1 counters the step's infect and wither damage put on each permanent, by the player who put them. */
+    public final Map<UUID, Map<UUID, Integer>> minusOneCountersPut = new LinkedHashMap<>();
     public final Map<UUID, Integer> markedDamageBeforeStep = new HashMap<>();
     public final Map<UUID, Integer> toughnessBeforeStep = new HashMap<>();
     public final Map<UUID, Integer> lethalDamageThresholdBeforeStep = new HashMap<>();

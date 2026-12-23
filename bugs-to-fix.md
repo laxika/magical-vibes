@@ -5603,36 +5603,6 @@ party".
 
 ---
 
-## 221. Infect and wither combat damage to a creature doesn't trigger abilities that watch for counters being put on it, such as All Will Be One's
-
-**Found:** 2026-12-22, card review of ONE 118 (All Will Be One).
-
-Damage dealt to a creature by a source with wither or infect causes that source's controller to put that many -1/-1
-counters on that creature (CR 120.3d, 702.80a, 702.90c). An ability whose trigger event is such a placement must trigger
-(CR 603.2). All Will Be One says "Whenever you put one or more counters on a permanent or player, this enchantment deals
-that much damage to target opponent, creature an opponent controls, or planeswalker an opponent controls", and its
-official ruling lists combat damage from a source with toxic, infect, or wither as one of the ways it triggers. If its
-controller's Blight Mamba deals 1 combat damage to a blocking Grizzly Bears, it must trigger for 1 damage.
-
-The engine puts the counter but nothing triggers. CombatDamageService.recordCounterCombatDamage writes the -1/-1
-counters directly with Permanent.setCounterCount and then emits only damage events. No CounterChangeEvent is raised, so
-neither the general placement event (Kind.PLACED, which CounterTriggers.placed reads for All Will Be One and Generous
-Patron) nor the -1/-1 counter event is seen. The second counter-damage branch in the same class, which handles a single
-damage portion dealt to a permanent and also writes MINUS_ONE_MINUS_ONE directly, has the same omission. Noncombat
-damage is right, because DamageSupport.placeDamageMinusOneCounters announces the placement.
-DamagePreventionService.putMinusOneCountersForDamage, which replaces damage with -1/-1 counters, also writes the
-counters without any announcement and should be fixed at the same time.
-
-The likely fix is to announce the counters through PermanentCounterSupport.announceCountersPut, with the damage source's
-controller as the placing player. Combat damage is simultaneous, so the counters several sources put on one creature in
-the same damage step should be announced together, once per creature and placing player, after all the damage has been
-recorded.
-
-The failing test is in AllWillBeOneTest: "Triggers when your creature with infect puts -1/-1 counters on a creature with
-combat damage".
-
----
-
 ## 222. Lore counters put on a Saga as it enters or as the precombat main phase begins don't trigger "whenever you put one or more counters on a permanent" abilities
 
 **Found:** 2026-12-22, card review of ONE 118 (All Will Be One).

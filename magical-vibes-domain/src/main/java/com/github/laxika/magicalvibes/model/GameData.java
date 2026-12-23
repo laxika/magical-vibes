@@ -9852,6 +9852,8 @@ public class GameData {
         source.unpreventableDefDamageTaken.forEach((key, value) -> copy.unpreventableDefDamageTaken.put(key, value));
         copy.pendingDamageRecords.addAll(source.pendingDamageRecords);
         copy.combatExcessDamage.putAll(source.combatExcessDamage);
+        source.minusOneCountersPut.forEach((key, value) ->
+                copy.minusOneCountersPut.put(key, new LinkedHashMap<>(value)));
         source.markedDamageBeforeStep.forEach((key, value) -> copy.markedDamageBeforeStep.put(key, value));
         source.toughnessBeforeStep.forEach((key, value) -> copy.toughnessBeforeStep.put(key, value));
         source.lethalDamageThresholdBeforeStep.forEach((key, value) -> copy.lethalDamageThresholdBeforeStep.put(key, value));

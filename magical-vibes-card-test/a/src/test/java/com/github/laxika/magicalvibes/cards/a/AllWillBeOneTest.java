@@ -22,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,6 +70,27 @@ class AllWillBeOneTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Two creatures with infect damaging one creature together trigger it once for all the -1/-1 counters")
+    void simultaneousInfectDamageToOneCreatureTriggersOnce() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        Permanent firstMamba = addCreatureReady(player1, new BlightMamba());
+        Permanent secondMamba = addCreatureReady(player1, new BlightMamba());
+        addCreatureReady(player2, new GrizzlyBears());
+
+        declareAttackersAndPrepareBlockers(player2, List.of(0));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(1, 0), new BlockerAssignment(2, 0)));
+        resolveCombat(player2);
+        harness.handleCombatDamageAssigned(player2, 0, Map.of(firstMamba.getId(), 1, secondMamba.getId(), 1));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 18);
     }
 
     @Test

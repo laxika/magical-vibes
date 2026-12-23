@@ -209,7 +209,7 @@ public class DamageSupport {
         if (gameQueryService.isCreature(gameData, target)
                 && gameQueryService.noncombatDamageToOpponentCreatureAsCounters(
                         gameData, damageSourceControllerId, targetControllerId)) {
-            placeDamageMinusOneCounters(gameData, entry, target, damage, damageSourceControllerId,
+            placeDamageMinusOneCounters(gameData, target, damage, damageSourceControllerId,
                     damageSource != null ? damageSource.getCard() : entry.getCard());
             processPendingRedirectDamage(gameData);
             return 0;
@@ -347,7 +347,7 @@ public class DamageSupport {
             if (damage > 0) {
                 target.turnFaceUpAsDealtDamage();
             }
-            placeDamageMinusOneCounters(gameData, entry, target, damage, damageSourceControllerId, sourceCard);
+            placeDamageMinusOneCounters(gameData, target, damage, damageSourceControllerId, sourceCard);
             if (damage > 0) {
                 entry.recordPermanentDealtDamage(target.getId());
             }
@@ -389,20 +389,21 @@ public class DamageSupport {
     }
 
     /** Places counters for counter damage or a replacement that puts counters instead of dealing damage. */
-    private void placeDamageMinusOneCounters(GameData gameData, StackEntry entry, Permanent target,
-                                            int damage, UUID controllerId, Card sourceCard) {
+    private void placeDamageMinusOneCounters(GameData gameData, Permanent target, int damage,
+                                            UUID controllerId, Card sourceCard) {
         if (damage <= 0 || gameQueryService.cantHaveCounters(gameData, target)
                 || gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target)) return;
-        int counters = gameQueryService.reduceMinusOneMinusOneCounters(gameData, target, damage);
+        int counters = gameQueryService.replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE, damage,
+                controllerId);
         if (counters <= 0) return;
         target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
                 target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + counters);
-        permanentCounterSupport.notifyCountersPlaced(gameData, entry, target, counters, CounterType.MINUS_ONE_MINUS_ONE);
         gameLogService.append(gameData, GameLog.cardTextCard(sourceCard,
                 " puts " + counters + " -1/-1 counters on ", target.getCard(), "."));
         log.info("Game {} - {} puts {} -1/-1 counters on {}", gameData.id,
                 sourceCard.getName(), counters, target.getCard().getName());
-        permanentCounterSupport.fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, target, counters, controllerId);
+        permanentCounterSupport.announceCountersPut(gameData, target,
+                Map.of(CounterType.MINUS_ONE_MINUS_ONE, counters), controllerId);
     }
 
     /** "Exile it instead if it would die": the damaged creature of an entry that exiles the creatures it damages. */

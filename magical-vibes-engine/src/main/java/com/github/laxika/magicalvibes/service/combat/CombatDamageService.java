@@ -695,6 +695,7 @@ public class CombatDamageService {
         }
 
         recordStepDamage(gameData, state);
+        announceCombatDamageCounters(gameData, state);
         emitCombatDamageEvent(gameData, CombatDamageStepEvent.Stage.DEALT, state, activeId, defenderId);
         Set<StackEntry> heldDamageTriggers = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         heldDamageTriggers.addAll(state.heldGlobalDamageTriggers);
@@ -2184,9 +2185,7 @@ public class CombatDamageService {
             targetPerm.turnFaceUpAsDealtDamage();
         }
         if (infect && !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, targetPerm)) {
-            int counters = gameQueryService.reduceMinusOneMinusOneCounters(gameData, targetPerm, effectiveDamage);
-            targetPerm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
-                    targetPerm.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + counters);
+            putCombatDamageCounters(gameData, state, targetPerm, effectiveDamage, sourceControllerId);
         }
         if (!infect && ((isCreature && !toughnessAsLoyalty)
                 || (!toughnessAsLoyalty && !targetPerm.getCard().hasType(CardType.PLANESWALKER)
@@ -2755,11 +2754,7 @@ public class CombatDamageService {
                 && !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target)) {
             // Vizier of Remedies reduces the -1/-1 counters; the deathtouch marking below still
             // keys off the full damage dealt.
-            int counters = gameQueryService.reduceMinusOneMinusOneCounters(gameData, target, amount);
-            if (counters > 0) {
-                target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
-                        target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) + counters);
-            }
+            putCombatDamageCounters(gameData, state, target, amount, sourceControllerId);
         }
         pendCombatDamage(gameData, state, source.getId(), source, target, amount);
         emit(gameData, new DamageDealtEvent.CombatToPermanent(target, amount));
@@ -2769,6 +2764,36 @@ public class CombatDamageService {
         if (portion.deathtouch()) {
             target.setDamagedByDeathtouch(true);
         }
+    }
+
+    /**
+     * Puts the -1/-1 counters {@code damage} infect or wither combat damage gives {@code target}, by the source's
+     * controller (CR 120.3d). They are held for {@link #announceCombatDamageCounters}: the step's damage is dealt all
+     * at once (CR 510.2), so what one player's sources put on a creature is one placement.
+     */
+    private void putCombatDamageCounters(GameData gameData, CombatDamageState state, Permanent target, int damage,
+                                         UUID sourceControllerId) {
+        UUID placingPlayerId = sourceControllerId != null ? sourceControllerId
+                : gameQueryService.findPermanentController(gameData, target.getId());
+        int counters = gameQueryService.replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE, damage,
+                placingPlayerId);
+        if (counters <= 0) {
+            return;
+        }
+        target.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
+                SaturatingMath.add(target.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE), counters));
+        state.minusOneCountersPut.computeIfAbsent(target.getId(), ignored -> new LinkedHashMap<>())
+                .merge(placingPlayerId, counters, SaturatingMath::add);
+    }
+
+    /** Emits the placements of the step's infect and wither combat damage, before state-based actions are checked. */
+    private void announceCombatDamageCounters(GameData gameData, CombatDamageState state) {
+        state.minusOneCountersPut.forEach((permanentId, byPlacer) -> {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            byPlacer.forEach((placingPlayerId, count) -> permanentCounterSupport.announceCountersPut(gameData,
+                    permanent, Map.of(CounterType.MINUS_ONE_MINUS_ONE, count), placingPlayerId));
+        });
+        state.minusOneCountersPut.clear();
     }
 
     private boolean isGlobalCreaturePreventionLifeGain(GameData gameData, Permanent source) {
