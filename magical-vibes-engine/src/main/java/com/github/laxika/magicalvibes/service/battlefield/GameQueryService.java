@@ -8153,14 +8153,11 @@ public class GameQueryService {
             for (CardEffect effect : emblem.staticEffects()) {
                 if (effect instanceof GrantActivatedAbilityEffect grant
                         && emblemNames(gameData, emblem, target, grant.subject())
-                        // null GameData: type predicates read printed/granted types without
-                        // re-entering computeStaticBonus (same as GrantKeywordEffect below).
-                        && (grant.filter() == null || predicateEvaluationService.matchesPermanentPredicate(null, target, grant.filter()))) {
+                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addActivatedAbility(grant.ability());
                 } else if (effect instanceof DynamicStaticBoostEffect boost
                         && emblemNames(gameData, emblem, target, boost.subject())
-                        && (boost.filter() == null
-                                || predicateEvaluationService.matchesPermanentPredicate(null, target, boost.filter()))) {
+                        && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     AmountContext amountContext = boost.amountsFromTarget()
                             ? AmountContext.forStaticEffect(target, gameData.findControllerOf(target))
                             : AmountContext.forStaticEffect(null, emblem.controllerId());
@@ -8172,30 +8169,21 @@ public class GameQueryService {
                         // control get +1/+0" (Sorin, Lord of Innistrad) is judged on the board the pass
                         // already computed (emblemNames).
                         && emblemNames(gameData, emblem, target, boost.subject())
-                        // The static-filter path reads the layer-4 state of this pass, so types
-                        // granted by continuous effects (Encroaching Mycosynth) are visible.
-                        && (boost.filter() == null || predicateEvaluationService.matchesStaticFilter(
-                                target, boost.filter(),
-                                FilterContext.of(gameData).withSourceControllerId(emblem.controllerId())))) {
+                        && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     accumulator.addPower(boost.powerBoost());
                     accumulator.addToughness(boost.toughnessBoost());
                     accumulator.addKeywords(boost.grantedKeywords());
                 } else if (effect instanceof GrantKeywordEffect grant
                         && emblemNames(gameData, emblem, target, grant.subject())
-                        // Evaluate the filter with a null GameData so type predicates read the
-                        // permanent's printed/granted types directly instead of re-entering
-                        // computeStaticBonus for this same target (which would recurse forever).
-                        && (grant.filter() == null || predicateEvaluationService.matchesPermanentPredicate(null, target, grant.filter()))) {
+                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addKeywords(grant.keywords());
                 } else if (effect instanceof SetBasePowerToughnessEffect setPT
                         && emblemNames(gameData, emblem, target, setPT.subject())
-                        && (setPT.filter() == null
-                                || predicateEvaluationService.matchesPermanentPredicate(null, target, setPT.filter()))) {
+                        && emblemFilterMatches(gameData, emblem, target, setPT.filter())) {
                     accumulator.setBasePTOverride(setPT.power(), setPT.toughness());
                 } else if (effect instanceof GrantTriggeredAbilityEffect grant
                         && emblemNames(gameData, emblem, target, grant.subject())
-                        && (grant.filter() == null
-                                || predicateEvaluationService.matchesPermanentPredicate(null, target, grant.filter()))) {
+                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
                     accumulator.addGrantedEffect(grant);
                 }
             }
@@ -11830,6 +11818,16 @@ public class GameQueryService {
         return subject instanceof PermanentSubject.ControlledBy
                 && subjectResolutionService.names(gameData, null, emblem.controllerId(), emblem.controllerId(),
                 target, subject, assemblyReads);
+    }
+
+    /**
+     * Whether {@code target} matches the filter of an emblem's static ability, judged on the board the running pass has
+     * computed, so the types continuous effects give and take in layer 4 count (CR 613.1d) without computing the static
+     * bonus of {@code target} again.
+     */
+    private boolean emblemFilterMatches(GameData gameData, Emblem emblem, Permanent target, PermanentPredicate filter) {
+        return predicateEvaluationService.matchesStaticFilter(target, filter,
+                FilterContext.of(gameData).withSourceControllerId(emblem.controllerId()));
     }
 
     /**

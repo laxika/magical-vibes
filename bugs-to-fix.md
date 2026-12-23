@@ -8392,35 +8392,6 @@ abilities". It was not run during the review; the defect was confirmed by readin
 
 ---
 
-## 434. An emblem that affects creatures, such as Arlinn, Embraced by the Moon's, ignores a permanent that is a creature only because of a type-changing effect
-
-**Found:** 2026-12-22, card review of INR 230 (Arlinn Kord // Arlinn, Embraced by the Moon).
-
-Arlinn, Embraced by the Moon's emblem gives haste and a tap ability to creatures its owner controls. Type-changing
-effects are applied in layer 4 (CR 613.1d), before ability-adding effects in layer 6 (CR 613.1f). With Nature's Revolt
-on the battlefield ("All lands are 2/2 creatures that are still lands"), a Forest controlled by the emblem's owner is a
-creature and must have haste and the tap ability.
-
-The engine gives the Forest neither. The emblem's effects name permanents you control with a
-PermanentIsCreaturePredicate filter. The emblem loop in the static bonus assembly of GameQueryService evaluates the
-filters of GrantKeywordEffect and GrantActivatedAbilityEffect with PredicateEvaluationService.matchesPermanentPredicate
-and null game data, to avoid recursion. Without game data, the PermanentIsCreaturePredicate case of that method reads
-only the printed card types and awakening counters, never the layered state. Lands and artifacts turned into creatures
-are therefore skipped, and a printed creature that is no longer a creature would still get the abilities. The branches
-for SetBasePowerToughnessEffect, DynamicStaticBoostEffect and GrantTriggeredAbilityEffect in the same loop evaluate
-their filters the same way, so filters of other emblems that depend on types are affected too. Ancient Ooze's defect has
-a similar symptom but is in AmountEvaluationService, and fixing it would not fix this one.
-
-The likely fix is to evaluate these filters with PredicateEvaluationService.matchesStaticFilter and a FilterContext that
-carries the emblem's controller, as the StaticBoostEffect branch of the same loop already does. That method reads the
-layer 4 state of the current pass without recursion. LayerSystemService.applyLayer7b evaluates an emblem's
-SetBasePowerToughnessEffect filter with a null context as well and should be changed at the same time.
-
-The failing test is ArlinnKordTest, "The emblem gives its abilities to a land that has become a creature". It was not
-run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 435. "Each creature you control enters with an additional +1/+1 counter" from a resolved ability ignores a noncreature card that enters as a creature
 
 **Found:** 2026-12-22, card review of MID 211 (Arlinn, the Pack's Hope // Arlinn, the Moon's Fury).

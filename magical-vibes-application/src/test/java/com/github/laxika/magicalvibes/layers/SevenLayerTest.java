@@ -51,6 +51,12 @@ import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
 import com.github.laxika.magicalvibes.cards.w.WingsOfVelisVel;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.Emblem;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -1776,5 +1782,22 @@ class SevenLayerTest extends BaseCardTest {
             assertThat(power(merfolk)).isEqualTo(2);
             assertThat(toughness(merfolk)).isEqualTo(3);
         }
+    }
+
+    @Test
+    @DisplayName("An emblem that sets the base power and toughness of a creature type reaches a creature given that type in layer 4")
+    void emblemBasePowerToughnessReadsLayerFourTypes() {
+        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Card source = new Card();
+        source.setName("Subtype Source");
+        source.setType(CardType.ENCHANTMENT);
+        source.addStaticEffect(new GrantSubtypeEffect(CardSubtype.WIZARD, Subjects.otherCreaturesYouControl()));
+        addPermanent(player1, source);
+        gd.emblems.add(new Emblem(player1.getId(), List.of(new SetBasePowerToughnessEffect(
+                5, 6, Subjects.creaturesYouControl(), new PermanentHasSubtypePredicate(CardSubtype.WIZARD))),
+                source));
+
+        assertThat(power(bears)).isEqualTo(5);
+        assertThat(toughness(bears)).isEqualTo(6);
     }
 }

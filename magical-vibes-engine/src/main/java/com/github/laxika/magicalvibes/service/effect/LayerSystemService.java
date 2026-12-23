@@ -3978,8 +3978,8 @@ public class LayerSystemService {
                     Permanent permanent = target.permanent();
                     if (!subjectResolutionService.names(gameData, null, emblem.controllerId(),
                             target.controllerId(), permanent, setPt.subject(), layeredTypeReads)
-                            || setPt.filter() != null && !predicateEvaluationService.matchesPermanentPredicate(
-                            null, permanent, setPt.filter())) {
+                            || !predicateEvaluationService.matchesStaticFilter(permanent, setPt.filter(),
+                            FilterContext.of(gameData).withSourceControllerId(emblem.controllerId()))) {
                         continue;
                     }
                     entries.add(new BasePtEntry(permanent.getId(), setPt.power(), setPt.toughness(),
