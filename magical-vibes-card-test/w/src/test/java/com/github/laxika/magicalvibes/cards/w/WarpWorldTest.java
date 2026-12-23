@@ -42,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         RagingGoblin.class, Pacifism.class, Persuasion.class, Dehydration.class,
         RemoveSoul.class, RootMaze.class, NyxbornCourser.class, OrbOfDreams.class,
         AngelicChorus.class, SoulWarden.class, YukoraThePrisoner.class, OmenOfTheSun.class,
-        CurseOfThePiercedHeart.class})
+        CurseOfThePiercedHeart.class, WeatheredRunestone.class})
 class WarpWorldTest extends BaseCardTest {
 
     @Test
@@ -573,5 +573,25 @@ class WarpWorldTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Ichor Wellspring");
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ichor Wellspring"));
+    }
+
+    @Test
+    @DisplayName("Weathered Runestone entering with the artifacts bars only the enchantment cards that would enter after it")
+    void runestoneEnteringFirstBarsLaterEnchantments() {
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new WeatheredRunestone());
+        harness.addToBattlefield(player1, new RodOfRuin());
+        harness.addToBattlefield(player2, new RodOfRuin());
+        harness.addToBattlefield(player2, new GloriousAnthem());
+
+        harness.castFromHand(player1, new WarpWorld(), "{5}{R}{R}{R}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Weathered Runestone");
+        harness.assertOnBattlefield(player1, "Rod of Ruin");
+        harness.assertOnBattlefield(player2, "Rod of Ruin");
+        harness.assertNotOnBattlefield(player2, "Glorious Anthem");
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
     }
 }

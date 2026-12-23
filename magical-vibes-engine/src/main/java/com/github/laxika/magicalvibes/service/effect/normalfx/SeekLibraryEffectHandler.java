@@ -168,7 +168,7 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                 // Seek puts the card into the hand first and then onto the battlefield, so hand-from-library triggers see it.
                 gameData.addCardToHand(controllerId, chosen);
                 gameData.playerHands.get(controllerId).removeIf(card -> card.getId().equals(chosen.getId()));
-                Permanent permanent = new Permanent(chosen, Zone.LIBRARY);
+                Permanent permanent = new Permanent(chosen, Zone.HAND);
                 if (seek.battlefieldCloaked()) {
                     permanent.setFaceDownAsCloaked();
                 }

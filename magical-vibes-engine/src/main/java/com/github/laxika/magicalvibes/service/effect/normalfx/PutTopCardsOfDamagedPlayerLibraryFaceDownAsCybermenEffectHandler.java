@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -28,6 +30,7 @@ public class PutTopCardsOfDamagedPlayerLibraryFaceDownAsCybermenEffectHandler
     private final BattlefieldEntryService battlefieldEntryService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -48,12 +51,19 @@ public class PutTopCardsOfDamagedPlayerLibraryFaceDownAsCybermenEffectHandler
             return;
         }
 
+        // Face down each is the same kind of 2/2 creature card, so a restriction bars all of them or none.
+        if (gameQueryService.isManifestBlockedFromZone(gameData, library.getFirst(), Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
+                    + " can't put cards onto the battlefield from the library."));
+            return;
+        }
+
         int count = Math.min(cybermanEffect.count(), library.size());
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> simultaneouslyEntered = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             Card card = library.removeFirst();
-            Permanent cyberman = new Permanent(card);
+            Permanent cyberman = new Permanent(card, Zone.LIBRARY);
             cyberman.setFaceDown(2, 2,
                     Set.of(CardType.ARTIFACT, CardType.CREATURE),
                     Set.of(CardSubtype.CYBERMAN));

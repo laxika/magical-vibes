@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DalekDrone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Cybership.class, GrizzlyBears.class, Forest.class, ClockworkDroid.class, DalekDrone.class, GlazeFiend.class})
+@CardUsed({Cybership.class, GrizzlyBears.class, Forest.class, ClockworkDroid.class, DalekDrone.class, GlazeFiend.class, GrafdiggersCage.class})
 class CybershipTest extends BaseCardTest {
 
     @Test
@@ -198,5 +200,23 @@ class CybershipTest extends BaseCardTest {
 
     private Permanent addCybershipReady() {
         return addCreatureReady(player1, new Cybership());
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, the cards stay in the library in order")
+    void cageKeepsCardsInLibrary() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Permanent cybership = addCybershipReady();
+        Card firstCard = new GrizzlyBears();
+        Card secondCard = new Forest();
+        harness.setLibrary(player2, List.of(firstCard, secondCard));
+
+        animateUntilEndOfTurn(cybership, 8, 8);
+        cybership.setAttacking(true);
+        resolveCombat();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isFaceDown);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(firstCard, secondCard);
     }
 }

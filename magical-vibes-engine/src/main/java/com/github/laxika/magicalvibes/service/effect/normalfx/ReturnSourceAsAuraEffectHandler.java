@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -56,6 +57,11 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, sourceCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(sourceCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         Card auraCard = auraForm(sourceCard, returnEffect.enchantFilter(), returnEffect.retainedAbility(),
                 returnEffect.losesOtherAbilities(), returnEffect.auraStaticEffect());
         List<UUID> validTargetIds = new ArrayList<>();
@@ -124,7 +130,7 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
             return;
         }
 
-        Permanent auraPermanent = new Permanent(sourceCard);
+        Permanent auraPermanent = new Permanent(sourceCard, Zone.GRAVEYARD);
         auraPermanent.setCard(auraCard);
         auraPermanent.setAttachedTo(targetId);
         battlefieldEntryService.enterBattlefield(gameData, controllerId, auraPermanent);

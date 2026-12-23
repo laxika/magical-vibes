@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RisenReef.class, AirElemental.class, Forest.class, GrizzlyBears.class, Conspiracy.class})
+@CardUsed({RisenReef.class, AirElemental.class, Forest.class, GrizzlyBears.class, Conspiracy.class, WormsOfTheEarth.class})
 class RisenReefTest extends BaseCardTest {
 
     @Test
@@ -174,5 +175,20 @@ class RisenReefTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(card.getId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    @Test
+    @DisplayName("With Worms of the Earth on the battlefield, a top land isn't offered and goes to hand")
+    void landThatCantEnterGoesToHand() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+        Forest topLand = new Forest();
+        harness.setLibrary(player1, List.of(topLand));
+
+        castRisenReef();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).contains(topLand);
+        assertThat(findPermanent(topLand)).isNull();
     }
 }

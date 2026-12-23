@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -175,7 +176,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
             if (!gameData.removeFromExile(card.getId())) {
                 continue;
             }
-            Permanent permanent = new Permanent(card);
+            Permanent permanent = new Permanent(card, Zone.EXILE);
             if (effect.turned() == FaceDown.CLOAK) {
                 permanent.setFaceDownAsCloaked();
             } else {

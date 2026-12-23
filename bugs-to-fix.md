@@ -516,33 +516,6 @@ abilities".
 
 ---
 
-## 35. Manifest dread puts a card onto the battlefield even when Grafdigger's Cage stops creature cards in libraries from entering
-
-**Found:** 2026-12-22, card review of DSK 42 (Abhorrent Oculus).
-
-Abhorrent Oculus manifests dread at the beginning of each opponent's upkeep. A manifested card is a 2/2 face-down
-creature card (CR 701.40a), and if a rule or effect prohibits that face-down object from entering the battlefield, the
-card isn't manifested and remains in its previous zone (CR 701.40f). Manifest dread then puts the cards that were looked
-at but not manifested into the graveyard (CR 701.62a). With Grafdigger's Cage on the battlefield, nothing should be
-manifested and both cards should go to the graveyard, whatever their types.
-
-The engine manifests the chosen card anyway and puts only the other one into the graveyard.
-LibraryChoiceHandlerService.completeLibraryRevealChoice hands a manifest choice to resolveManifestChoice and returns
-before it reaches the check for blocked cards. resolveManifestChoice calls
-ManifestService.manifestCardAndReturnPermanent, which never asks GameQueryService.isManifestBlockedFromZone.
-ManifestService.manifestTopCard and the cloak path do ask it. The same applies to the other cards that manifest through
-this choice, and to other CardsCantEnterBattlefieldFromZonesEffect sources that cover creature cards in libraries.
-
-The likely fix is for resolveManifestChoice to check isManifestBlockedFromZone with Zone.LIBRARY before it manifests.
-When the card is blocked, a manifest dread choice should put both cards into the graveyard, record no manifested
-permanent and still fire the "manifests dread" event (CR 701.62b). A choice that doesn't put the rest into the graveyard
-should leave the blocked card in the library.
-
-The failing test is in AbhorrentOculusTest: "With Grafdigger's Cage on the battlefield, nothing is manifested and both
-cards go to the graveyard".
-
----
-
 ## 36. A player can choose a creature token protected by The Master, Multiplied for their own "sacrifice a creature" trigger and sacrifice nothing
 
 **Found:** 2026-12-22, card review of THS 75 (Abhorrent Overlord).
@@ -1938,36 +1911,6 @@ expects the same number prompt that spells use.
 
 ---
 
-## 125. Choosing a single card from the top of the library to put onto the battlefield ignores Grafdigger's Cage
-
-**Found:** 2026-12-22, card review of DIS 101 (Aethermage's Touch).
-
-Aethermage's Touch (DIS 101) reveals the top four cards of its controller's library and lets them put a creature card
-from among them onto the battlefield. Grafdigger's Cage says creature cards in graveyards and libraries can't enter the
-battlefield. A "can't" effect takes precedence over one that directs something to happen (CR 101.2), and a player can't
-choose an impossible option while a spell resolves (CR 608.2d). With the Cage on the battlefield, no revealed creature
-card may be put onto the battlefield, and all four cards go to the bottom of the library.
-
-The engine offers the creature and puts it onto the battlefield.
-LookAtTopCardsEffectHandler.resolveMayPutOntoBattlefield builds the list of eligible cards from the mana value limits
-and the card predicate only, and never asks GameQueryService.isCardBlockedFromEnteringFromZone. For a single pick it
-then opens a LibrarySearch prompt. The LibraryChoiceHandlerService branch that answers it for revealed cards places the
-chosen card with BattlefieldEntryService.putPermanentOntoBattlefield, again without the check.
-BattlefieldPlacementService.place only stops blocked cards that come from exile. The multiple-pick path through
-LibraryRevealChoice does check for blocked cards, as do ordinary library searches in SearchLibraryEffectHandler. The
-same gap affects the other cards that use the single-pick path, such as Mayael the Anima, Call to the Kindred and
-Summoning Trap, and other CardsCantEnterBattlefieldFromZonesEffect sources that cover libraries.
-
-The likely fix is to leave out cards for which isCardBlockedFromEnteringFromZone returns true for Zone.LIBRARY when
-resolveMayPutOntoBattlefield collects the eligible cards for a single pick, so that a reveal with only blocked cards
-goes straight to its handling of the rest. For an effect that exiles the cards before choosing, the zone to check is
-Zone.EXILE.
-
-The failing test is AethermagesTouchTest, "With Grafdigger's Cage on the battlefield, no creature can be chosen and all
-revealed cards go to the bottom".
-
----
-
 ## 126. Flanking doesn't trigger for a creature that is put onto the battlefield blocking
 
 **Found:** 2026-12-22, card review of GPT 22 (Aetherplasm).
@@ -2233,33 +2176,6 @@ complementary ConditionalEffects as in ZimoneQuandrixProdigy.
 
 Failing test: AgencyCoronerTest, "Sacrificing a suspected creature is one two-card draw that an opponent's Alms
 Collector replaces".
-
----
-
-## 142. Agency Outfitter's search puts a named card from the library onto the battlefield even when Weathered Runestone stops it from entering
-
-**Found:** 2026-12-22, card review of MKM 38 (Agency Outfitter).
-
-Agency Outfitter (MKM 38) lets its controller search their graveyard, hand and/or library for a card named Magnifying
-Glass and/or a card named Thinking Cap and put them onto the battlefield. Weathered Runestone (KHM 247) says nonland
-permanent cards in graveyards and libraries can't enter the battlefield. A "can't" effect takes precedence over one that
-directs something to happen (CR 101.2), so with the Runestone on the battlefield a named card in the library has to stay
-there, while one in the hand can still be put onto the battlefield.
-
-The engine offers the library card and puts it onto the battlefield.
-SearchZonesForCardNamedToBattlefieldEffectHandler.resolveMultipleNames filters the graveyard matches with
-GameQueryService.isCardBlockedFromEnteringFromZone, but collects the library matches by name only. As up to two cards
-may be chosen, SearchLibraryAndOrGraveyardChoiceInteractionHandler.complete then places the chosen cards through
-putCardsOntoBattlefield, which calls BattlefieldEntryService.putPermanentOntoBattlefield without the check.
-BattlefieldPlacementService only stops blocked cards that come from exile. The single-card path of the same interaction
-handler goes through GraveyardReturnSupport.putSearchedCardOntoBattlefield, which does check the origin zone.
-
-The likely fix is to leave out library cards for which isCardBlockedFromEnteringFromZone returns true for Zone.LIBRARY
-when resolveMultipleNames collects the library matches, as it already does for the graveyard. The library can still be
-searched, and is still shuffled, when the player chooses to search it.
-
-The failing test is in AgencyOutfitterTest: "With Weathered Runestone on the battlefield, a named card in the library
-can't be chosen but one in hand can".
 
 ---
 
@@ -5312,30 +5228,6 @@ CardNameContinuation.enterWithName, so both paths need the change and are best f
 
 The failing test is ArachnePsionicWeaverTest, "A cast Arachne enters under Containment Priest because it was cast". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 366. Arachnus Spinner puts Arachnus Web onto the battlefield from the graveyard or library even when Weathered Runestone stops it from entering
-
-**Found:** 2026-12-22, card review of M12 162 (Arachnus Spinner).
-
-Arachnus Spinner (M12 162) puts a card named Arachnus Web from its controller's graveyard or library onto the
-battlefield. Weathered Runestone (KHM 247) says nonland permanent cards in graveyards and libraries can't enter the
-battlefield. A "can't" effect takes precedence over one that directs something to happen (CR 101.2), so the Web has to
-stay where it is.
-
-SearchZonesForCardNamedToBattlefieldEffectHandler.doResolve, which handles searches for a single card name, matches
-cards by name only. It takes the graveyard match and calls BattlefieldEntryService.putPermanentOntoBattlefield without
-asking GameQueryService.isCardBlockedFromEnteringFromZone. Library matches are offered the same way, and the
-BATTLEFIELD_ATTACHED_TO_PERMANENT branch of LibraryChoiceHandlerService places the chosen card without the check.
-BattlefieldPlacementService only stops blocked cards that come from exile. Entry 142 describes the missing library check
-in resolveMultipleNames, the separate path for several names, and its fix would not change this one.
-
-The likely fix is to leave out graveyard and library cards for which isCardBlockedFromEnteringFromZone returns true when
-doResolve collects its matches, while still searching and shuffling a library the player chose to search.
-
-The failing test is in ArachnusSpinnerTest: "With Weathered Runestone on the battlefield, a Web in the graveyard stays
-there". It was not run when this was written.
 
 ---
 

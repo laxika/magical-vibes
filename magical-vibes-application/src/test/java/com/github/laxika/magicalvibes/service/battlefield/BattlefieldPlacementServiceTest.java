@@ -1196,4 +1196,64 @@ class BattlefieldPlacementServiceTest {
 
         assertThat(entering.isTapped()).isFalse();
     }
+
+    @Test
+    @DisplayName("A card that can't enter from a graveyard is put back there")
+    void cardThatCantEnterFromGraveyardStaysThere() {
+        Card artifact = barredArtifact(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+        gd.playerGraveyards.put(player1Id, new ArrayList<>());
+
+        putPermanentOntoBattlefield(service, gd, player1Id,
+                new Permanent(artifact, com.github.laxika.magicalvibes.model.Zone.GRAVEYARD));
+
+        assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(artifact);
+    }
+
+    @Test
+    @DisplayName("A card that can't enter from a library is put back on top, once")
+    void cardThatCantEnterFromLibraryStaysOnTop() {
+        Card artifact = barredArtifact(com.github.laxika.magicalvibes.model.Zone.LIBRARY);
+        Card other = new Card();
+        gd.playerDecks.put(player1Id, new ArrayList<>(List.of(other)));
+
+        putPermanentOntoBattlefield(service, gd, player1Id,
+                new Permanent(artifact, com.github.laxika.magicalvibes.model.Zone.LIBRARY));
+        putPermanentOntoBattlefield(service, gd, player1Id,
+                new Permanent(artifact, com.github.laxika.magicalvibes.model.Zone.LIBRARY));
+
+        assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
+        assertThat(gd.playerDecks.get(player1Id)).containsExactly(artifact, other);
+    }
+
+    private Card barredArtifact(com.github.laxika.magicalvibes.model.Zone origin) {
+        Card artifact = new Card();
+        artifact.setName("Barred artifact");
+        artifact.setType(CardType.ARTIFACT);
+        artifact.setOwnerId(player1Id);
+        when(gameQueryService.isCardBlockedFromEnteringFromZone(gd, artifact, origin)).thenReturn(true);
+        return artifact;
+    }
+
+    @Test
+    @DisplayName("A restriction entering at the same time doesn't keep a card in its zone")
+    void restrictionEnteringAtTheSameTimeDoesNotApply() {
+        Card artifact = new Card();
+        artifact.setName("Artifact");
+        artifact.setType(CardType.ARTIFACT);
+        artifact.setOwnerId(player1Id);
+        Card cageCard = new Card();
+        cageCard.setName("Cage");
+        cageCard.setType(CardType.ARTIFACT);
+        Permanent cage = new Permanent(cageCard);
+        gd.playerBattlefields.get(player1Id).add(cage);
+        lenient().when(gameQueryService.isCardBlockedFromEnteringFromZone(
+                        gd, artifact, com.github.laxika.magicalvibes.model.Zone.GRAVEYARD))
+                .thenAnswer(ignored -> gd.playerBattlefields.get(player1Id).contains(cage));
+        Permanent entering = new Permanent(artifact, com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering, Set.of(), List.of(cage));
+
+        assertThat(gd.playerBattlefields.get(player1Id)).containsExactlyInAnyOrder(cage, entering);
+    }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -33,6 +35,7 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
     private final GameLogService gameLogService;
     private final GraveyardService graveyardService;
     private final AuraAttachmentService auraAttachmentService;
+    private final GameQueryService gameQueryService;
 
     public void beginChoice(GameData gameData, UUID playerId, CardPredicate predicate, String label,
                             int maxCount, UUID sourceCardId, String sourceCardName) {
@@ -58,7 +61,8 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
         if (hand != null) {
             for (Card card : hand) {
                 if (predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId,
-                        gameData, playerId)) {
+                        gameData, playerId)
+                        && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.HAND)) {
                     validCardIds.add(card.getId());
                 }
             }
@@ -68,7 +72,8 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
             if (graveyard != null) {
                 for (Card card : graveyard) {
                     if (predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId,
-                            gameData, playerId)) {
+                            gameData, playerId)
+                            && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                         validCardIds.add(card.getId());
                     }
                 }
@@ -137,7 +142,8 @@ public class PutUpToCardsFromHandOntoBattlefieldSupport {
                     battlefieldEntryService.snapshotEnterTappedTypes(gameData);
             List<Permanent> alreadyEntered = new ArrayList<>();
             for (Card card : chosenCards) {
-                Permanent permanent = new Permanent(card);
+                Permanent permanent = new Permanent(card,
+                        chosenGraveyardCards.contains(card) ? Zone.GRAVEYARD : Zone.HAND);
                 if (chosenGraveyardCards.contains(card)) {
                     permanent.setEnteredFromGraveyardOwnerId(playerId);
                 }

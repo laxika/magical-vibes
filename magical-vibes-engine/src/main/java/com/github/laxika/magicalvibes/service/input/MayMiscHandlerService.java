@@ -475,7 +475,9 @@ public class MayMiscHandlerService {
         UUID controllerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
 
-        if (accepted && !deck.isEmpty()) {
+        boolean canEnter = !deck.isEmpty()
+                && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, deck.getFirst(), Zone.LIBRARY);
+        if (accepted && canEnter) {
             Card topCard = deck.getFirst();
             if (topCard.isAura()) {
                 // CR 303.4f: its controller chooses what it enchants as it enters; the batch leaves it on top when
@@ -530,6 +532,7 @@ public class MayMiscHandlerService {
             return;
         }
 
+        accepted = accepted && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, deck.getFirst(), Zone.LIBRARY);
         if (accepted && deck.getFirst().isAura()) {
             // CR 303.4f: the controller chooses what an Aura put onto the battlefield enchants; the
             // batch leaves the Aura in the library when there is no legal host.
@@ -741,7 +744,7 @@ public class MayMiscHandlerService {
         String controllerName = gameData.playerIdToName.get(controllerId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
 
-        if (accepted) {
+        if (accepted && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, selectedCard, Zone.LIBRARY)) {
             // Put creature onto battlefield under controller's control
             Permanent perm = new Permanent(selectedCard, Zone.LIBRARY);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);

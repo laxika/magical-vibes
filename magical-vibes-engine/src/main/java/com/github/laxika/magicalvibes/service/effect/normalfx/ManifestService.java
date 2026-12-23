@@ -56,7 +56,7 @@ public class ManifestService {
         }
 
         Card manifestedCard = library.removeFirst();
-        Permanent manifested = putManifestedCard(gameData, controllerId, manifestedCard, new ArrayList<>(),
+        Permanent manifested = putManifestedCard(gameData, controllerId, manifestedCard, Zone.LIBRARY, new ArrayList<>(),
                 battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         if (!ownLibrary) {
             graveyardReturnSupport.getObject().trackStolenCreature(
@@ -68,28 +68,14 @@ public class ManifestService {
         return manifested;
     }
 
-    public boolean manifestCard(GameData gameData, UUID playerId, Card sourceCard, Card manifestedCard) {
-        return manifestCardAndReturnPermanent(gameData, playerId, sourceCard, manifestedCard) != null;
-    }
-
-    public void manifestCards(GameData gameData, UUID playerId, Card sourceCard, List<Card> cards) {
-        if (cards == null || cards.isEmpty()) {
-            return;
-        }
-        List<Permanent> simultaneouslyEntered = new ArrayList<>();
-        var enterTappedTypesSnapshot = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        for (Card card : cards) {
-            putManifestedCard(gameData, playerId, card, simultaneouslyEntered, enterTappedTypesSnapshot);
-        }
-        for (Card card : cards) {
-            battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, card);
-        }
-        gameLogService.append(gameData, GameLog.cardThen(sourceCard, " manifests the cards."));
-    }
-
+    /** Manifests a card of the player's library that was looked at, or {@code null} when it can't be (CR 701.40f). */
     public Permanent manifestCardAndReturnPermanent(GameData gameData, UUID playerId,
                                                     Card sourceCard, Card manifestedCard) {
-        Permanent manifested = putManifestedCard(gameData, playerId, manifestedCard, new ArrayList<>(),
+        if (gameQueryService.isManifestBlockedFromZone(gameData, manifestedCard, Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.cardThen(sourceCard, " cannot manifest a card from a library."));
+            return null;
+        }
+        Permanent manifested = putManifestedCard(gameData, playerId, manifestedCard, Zone.LIBRARY, new ArrayList<>(),
                 battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, manifestedCard);
 
@@ -98,8 +84,10 @@ public class ManifestService {
         return manifested;
     }
 
+    /** Manifests the exiled cards that can be (CR 701.40f); the rest stay in exile. */
     public void manifestExiledCards(GameData gameData, UUID playerId, Card sourceCard, List<Card> cards) {
         List<Card> cardsToManifest = cards.stream()
+                .filter(card -> !gameQueryService.isManifestBlockedFromZone(gameData, card, Zone.EXILE))
                 .filter(card -> gameData.removeFromExile(card.getId()))
                 .toList();
         if (cardsToManifest.isEmpty()) {
@@ -109,7 +97,7 @@ public class ManifestService {
         List<Permanent> simultaneouslyEntered = new ArrayList<>();
         var enterTappedTypesSnapshot = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         for (Card card : cardsToManifest) {
-            putManifestedCard(gameData, playerId, card, simultaneouslyEntered, enterTappedTypesSnapshot);
+            putManifestedCard(gameData, playerId, card, Zone.EXILE, simultaneouslyEntered, enterTappedTypesSnapshot);
         }
         for (Card card : cardsToManifest) {
             battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, playerId, card);
@@ -119,9 +107,9 @@ public class ManifestService {
                 " manifests the exiled cards."));
     }
 
-    private Permanent putManifestedCard(GameData gameData, UUID playerId, Card card,
+    private Permanent putManifestedCard(GameData gameData, UUID playerId, Card card, Zone origin,
                                         List<Permanent> simultaneouslyEntered, Set<CardType> enterTappedTypesSnapshot) {
-        Permanent manifested = new Permanent(card);
+        Permanent manifested = new Permanent(card, origin);
         manifested.setManifested(true);
         manifested.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         battlefieldEntryService.putPermanentOntoBattlefield(

@@ -196,6 +196,9 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 // chosen (CR 608.2d), unless it may go to the hand instead or is put face down.
                 .filter(card -> e.cloakChosenPermanents() || e.selectedCardMayGoToHandIfBattlefieldDeclined()
                         || !auraAttachmentService.hasNothingToEnchant(gameData, card, controllerId))
+                // Nor can a card that can't enter from where it is chosen (Grafdigger's Cage).
+                .filter(card -> e.selectedCardMayGoToHandIfBattlefieldDeclined()
+                        || !cantEnter(gameData, card, e))
                 .toList();
 
         boolean randomBottom = e.restDestination() == LookDestination.BOTTOM_OF_LIBRARY_RANDOM;
@@ -310,6 +313,14 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 e.battlefieldSelectionFollowUp(), false, remainingToHand || chooseCount > 1, false,
                 e.selectedCardMayGoToHandIfBattlefieldDeclined(), e.battlefieldEntryReplacement(), remainingToHand,
                 chooseTotalManaValueAtMost == Integer.MAX_VALUE ? null : chooseTotalManaValueAtMost));
+    }
+
+    /** Whether the looked-at card can't be put onto the battlefield, or cloaked, from the zone it is chosen in. */
+    private boolean cantEnter(GameData gameData, Card card, LookAtTopCardsEffect effect) {
+        Zone origin = effect.exileBeforeChoosing() ? Zone.EXILE : Zone.LIBRARY;
+        return effect.cloakChosenPermanents()
+                ? gameQueryService.isManifestBlockedFromZone(gameData, card, origin)
+                : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, origin);
     }
 
     // ===== put one of the looked-at cards on top, rest on the bottom (Cream of the Crop) =====

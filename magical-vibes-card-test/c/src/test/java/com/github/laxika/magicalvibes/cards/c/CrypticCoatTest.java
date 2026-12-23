@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CrypticCoat.class, GrizzlyBears.class, Shock.class, TurnToFrog.class})
+@CardUsed({CrypticCoat.class, GrizzlyBears.class, Shock.class, TurnToFrog.class, GrafdiggersCage.class})
 class CrypticCoatTest extends BaseCardTest {
 
     @Test
@@ -169,5 +171,20 @@ class CrypticCoatTest extends BaseCardTest {
                 .filter(permanent -> permanent.isCloaked())
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, the top card can't be cloaked and stays in the library")
+    void cageStopsCloaking() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard));
+
+        harness.castFromHand(player1, new CrypticCoat(), "{2}{U}");
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isFaceDown);
+        assertThat(findPermanent(player1, "Cryptic Coat").getAttachedTo()).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
     }
 }

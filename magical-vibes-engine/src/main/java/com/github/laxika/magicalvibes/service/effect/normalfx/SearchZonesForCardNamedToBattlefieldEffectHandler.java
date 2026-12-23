@@ -67,6 +67,15 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         }
     }
 
+    /** Whether the card is one of that name that can be put onto the battlefield from {@code zone}. */
+    private boolean findable(GameData gameData, Card card, String cardName, Zone zone) {
+        return cardName.equals(card.getName()) && canEnter(gameData, card, zone);
+    }
+
+    private boolean canEnter(GameData gameData, Card card, Zone zone) {
+        return !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, zone);
+    }
+
     private void doResolve(GameData gameData, StackEntry entry,
                            SearchZonesForCardNamedToBattlefieldEffect effect) {
         UUID controllerId = entry.getControllerId();
@@ -118,17 +127,20 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         // matches sit in several of them. Each option searches one zone, which covers every outcome.
         if (!effect.attachToTarget() && effect.includeHand() && effect.selectedZones().isEmpty()) {
             List<ChooseOneEffect.ChooseOneOption> options = new java.util.ArrayList<>();
-            if (gameData.playerGraveyards.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
+            if (gameData.playerGraveyards.get(controllerId).stream()
+                    .anyMatch(card -> findable(gameData, card, cardName, Zone.GRAVEYARD))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your graveyard",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
                                 List.of(), Set.of(Zone.GRAVEYARD))));
             }
-            if (gameData.playerHands.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
+            if (gameData.playerHands.get(controllerId).stream()
+                    .anyMatch(card -> findable(gameData, card, cardName, Zone.HAND))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your hand",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
                                 List.of(), Set.of(Zone.HAND))));
             }
-            if (gameData.playerDecks.get(controllerId).stream().anyMatch(card -> cardName.equals(card.getName()))) {
+            if (gameData.playerDecks.get(controllerId).stream()
+                    .anyMatch(card -> findable(gameData, card, cardName, Zone.LIBRARY))) {
                 options.add(new ChooseOneEffect.ChooseOneOption("Search your library",
                         new SearchZonesForCardNamedToBattlefieldEffect(cardName, true, false,
                                 List.of(), Set.of(Zone.LIBRARY))));
@@ -145,11 +157,11 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                 && (effect.selectedZones().isEmpty() || effect.selectedZones().contains(Zone.HAND));
         if (effect.attachToTarget() && searchGraveyard && searchLibrary) {
             List<Card> matches = new java.util.ArrayList<>(gameData.playerGraveyards.get(controllerId).stream()
-                    .filter(card -> cardName.equals(card.getName())).toList());
+                    .filter(card -> findable(gameData, card, cardName, Zone.GRAVEYARD)).toList());
             // A card in the graveyard, a public zone, must be found; only the library's may be left (CR 701.23b).
             boolean canFailToFind = matches.isEmpty();
             librarySearchSupport.performLibrarySearch(gameData, controllerId,
-                    card -> cardName.equals(card.getName()), "cards named " + cardName,
+                    card -> findable(gameData, card, cardName, Zone.LIBRARY), "cards named " + cardName,
                     "Find a card named " + cardName + " in your graveyard or library.", false, true,
                     LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
                     LibrarySearchFollowUp.NONE, host.getId());
@@ -167,7 +179,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         List<Card> graveyard = searchGraveyard ? gameData.playerGraveyards.get(controllerId) : null;
         if (graveyard != null) {
             Optional<Card> graveyardMatch = graveyard.stream()
-                    .filter(card -> cardName.equals(card.getName()))
+                    .filter(card -> findable(gameData, card, cardName, Zone.GRAVEYARD))
                     .findFirst();
             if (graveyardMatch.isPresent()) {
                 Card found = graveyardMatch.get();
@@ -203,13 +215,13 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         List<Card> hand = searchHand ? gameData.playerHands.get(controllerId) : null;
         if (hand != null) {
             Optional<Card> handMatch = hand.stream()
-                    .filter(card -> cardName.equals(card.getName()))
+                    .filter(card -> findable(gameData, card, cardName, Zone.HAND))
                     .findFirst();
             if (handMatch.isPresent()) {
                 Card found = handMatch.get();
                 hand.remove(found);
                 Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-                Permanent permanent = new Permanent(found);
+                Permanent permanent = new Permanent(found, Zone.HAND);
                 battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes);
                 gameLogService.append(gameData, GameLog.textCardText(
                         playerName + " reveals ", found, " from their hand and puts it onto the battlefield."));
@@ -232,7 +244,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         librarySearchSupport.performLibrarySearch(
                 gameData,
                 controllerId,
-                card -> cardName.equals(card.getName()),
+                card -> findable(gameData, card, cardName, Zone.LIBRARY),
                 "cards named " + cardName,
                 prompt.build(),
                 false,
@@ -259,11 +271,11 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         String playerName = gameData.playerIdToName.get(controllerId);
         LibrarySearchSupport.BegunSearch begun = librarySearchSupport.beginSearch(gameData, controllerId, true);
         List<Card> graveyardMatches = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
-                .filter(card -> cardName.equals(card.getName())).toList();
+                .filter(card -> findable(gameData, card, cardName, Zone.GRAVEYARD)).toList();
         List<Card> handMatches = gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
-                .filter(card -> cardName.equals(card.getName())).toList();
+                .filter(card -> findable(gameData, card, cardName, Zone.HAND)).toList();
         List<Card> libraryMatches = begun == null ? List.of() : begun.searchableCards(gameData).stream()
-                .filter(card -> cardName.equals(card.getName())).toList();
+                .filter(card -> findable(gameData, card, cardName, Zone.LIBRARY)).toList();
 
         if (handMatches.isEmpty() && libraryMatches.isEmpty()) {
             if (!graveyardMatches.isEmpty()) {
@@ -320,16 +332,18 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         boolean librarySearchAllowed = librarySearchSupport.maySearch(gameData, controllerId, controllerId);
         List<Card> graveyardMatches = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(named)
-                .filter(card -> !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD))
+                .filter(card -> canEnter(gameData, card, Zone.GRAVEYARD))
                 .toList();
         List<Card> handMatches = effect.includeHand()
-                ? gameData.playerHands.getOrDefault(controllerId, List.of()).stream().filter(named).toList()
+                ? gameData.playerHands.getOrDefault(controllerId, List.of()).stream().filter(named)
+                .filter(card -> canEnter(gameData, card, Zone.HAND)).toList()
                 : List.of();
         List<Card> libraryMatches = List.of();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         if (librarySearchAllowed && deck != null) {
             int topLimit = librarySearchSupport.opponentSearchTopCardsLimit(gameData, controllerId);
-            libraryMatches = deck.stream().limit(Math.min(topLimit, deck.size())).filter(named).toList();
+            libraryMatches = deck.stream().limit(Math.min(topLimit, deck.size())).filter(named)
+                    .filter(card -> canEnter(gameData, card, Zone.LIBRARY)).toList();
         }
         List<Card> pool = new java.util.ArrayList<>(libraryMatches);
         pool.addAll(graveyardMatches);

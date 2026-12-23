@@ -159,7 +159,7 @@ class CollectedCompanyTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Grafdigger's Cage leaves blocked creatures among the cards to order on the bottom")
+    @DisplayName("With Grafdigger's Cage on the battlefield, a creature card isn't offered and goes to the bottom with the rest")
     void blockedCreaturesGoToBottomWithRemainder() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         GrizzlyBears bears = new GrizzlyBears();
@@ -168,7 +168,6 @@ class CollectedCompanyTest extends BaseCardTest {
         setLibrary(bears, shock, forest);
 
         castCollectedCompany();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())

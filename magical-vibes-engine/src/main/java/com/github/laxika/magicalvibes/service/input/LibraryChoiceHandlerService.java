@@ -2756,6 +2756,23 @@ public class LibraryChoiceHandlerService
                     StepOutcome.ofObjects(List.of(manifestedPermanent.getId()), List.of(controllerId)));
         }
 
+        // A card that can't be manifested is put into the graveyard with the other card, or stays in the library.
+        if (manifestedPermanent == null && remainingToGraveyard) {
+            List<Card> unmanifested = new ArrayList<>(selectedCards);
+            unmanifested.addAll(remainingCards);
+            graveyardService.addCardsFromLibraryToGraveyard(gameData, controllerId, unmanifested);
+            // Only the card not chosen is one "put into your graveyard this way".
+            Card other = remainingCards.isEmpty() ? null : remainingCards.getFirst();
+            ActionEvents.manifestedDread(gameData, controllerId, other != null
+                    && gameData.playerGraveyards.get(controllerId).stream()
+                    .anyMatch(card -> card.getId().equals(other.getId())) ? other : null);
+            performStateBasedActionsIfResolutionComplete(gameData);
+            finishSearchAndResume(gameData);
+            return;
+        }
+        if (manifestedPermanent == null) {
+            gameData.playerDecks.get(controllerId).addFirst(selectedCards.getFirst());
+        }
         if (remainingCards.isEmpty()) {
             if (remainingToGraveyard) {
                 ActionEvents.manifestedDread(gameData, controllerId, null);

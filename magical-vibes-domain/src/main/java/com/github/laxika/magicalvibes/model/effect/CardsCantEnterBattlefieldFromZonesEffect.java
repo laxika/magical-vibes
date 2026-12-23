@@ -13,10 +13,10 @@ import java.util.Set;
  * <p>
  * A {@code null} filter matches every card. Does not affect tokens (which are not cards).
  * <p>
- * {@link Zone#GRAVEYARD} and {@link Zone#LIBRARY} are checked by the put and return sites before the card
- * leaves its zone; {@link Zone#EXILE} is checked by {@code BattlefieldPlacementService} as a card arriving
- * from exile is placed, which leaves it in exile. {@link Zone#BATTLEFIELD} and {@link Zone#STACK} are not
- * enforced.
+ * {@code BattlefieldPlacementService} asks it for every card placed from exile, a graveyard, a library or a hand and
+ * leaves a barred card in that zone, so a permanent has to be made with the zone it comes from. A site that offers a
+ * choice of cards, moves others with the card or acts on what entered asks before the card leaves its zone.
+ * {@link Zone#BATTLEFIELD} and {@link Zone#STACK} are not enforced.
  * <p>
  * Used by Grafdigger's Cage (DKA), which supplies a {@code CardTypePredicate(CREATURE)} filter and
  * {@code Set.of(GRAVEYARD, LIBRARY)} so only creature cards entering from a graveyard or library are

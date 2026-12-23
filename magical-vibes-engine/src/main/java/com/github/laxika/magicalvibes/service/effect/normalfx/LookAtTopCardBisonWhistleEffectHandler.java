@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -31,6 +33,7 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
 
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -59,7 +62,8 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
                 GameLog.text(playerName + " looks at the top card of their library (" + sourceName + ")."));
 
         Card topCard = deck.getFirst();
-        if (predicateEvaluationService.matchesCardPredicate(
+        if (!gameQueryService.isCardBlockedFromEnteringFromZone(gameData, topCard, Zone.LIBRARY)
+                && predicateEvaluationService.matchesCardPredicate(
                 topCard, new CardSubtypePredicate(CardSubtype.BISON), entry.getCard().getId(),
                 gameData, controllerId)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(

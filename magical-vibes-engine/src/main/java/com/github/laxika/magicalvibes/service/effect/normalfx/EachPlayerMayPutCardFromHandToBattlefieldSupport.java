@@ -129,7 +129,7 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
         }
         hand.remove(chosenCard);
 
-        Permanent permanent = new Permanent(chosenCard);
+        Permanent permanent = new Permanent(chosenCard, Zone.HAND);
         permanent.setAttachedTo(attachmentId);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, permanent,
                 battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of());
@@ -172,7 +172,8 @@ public class EachPlayerMayPutCardFromHandToBattlefieldSupport {
         }
         return hand.stream()
                 .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, effect.predicate(), card.getId(), gameData, playerId))
+                        card, effect.predicate(), card.getId(), gameData, playerId)
+                        && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.HAND))
                 .map(Card::getId)
                 .toList();
     }

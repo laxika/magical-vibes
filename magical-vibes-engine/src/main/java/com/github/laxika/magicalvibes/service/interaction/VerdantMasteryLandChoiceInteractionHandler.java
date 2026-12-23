@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -133,7 +134,7 @@ public class VerdantMasteryLandChoiceInteractionHandler
         Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> batch = new ArrayList<>();
         for (Card card : cards) {
-            Permanent permanent = new Permanent(card);
+            Permanent permanent = new Permanent(card, Zone.LIBRARY);
             permanent.tap();
             battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, controllerId, permanent, enterTappedTypes, batch);

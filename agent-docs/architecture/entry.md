@@ -49,6 +49,11 @@ Each pick of one discard choice (Mind Rot) leaves the hand, hidden, into `GameDa
 Owner: `CardChoiceHandlerService` (`handleDiscardCardChosen`, `discardChosenCards`).
 Why: a card discarded per pick is its own batch, so the owner couldn't arrange the cards and "one or more" abilities would trigger per card.
 
+### A card that can't enter stays in the zone it comes from (CR 614.17, 701.40f)
+`BattlefieldPlacementService.place` asks every `CardsCantEnterBattlefieldFromZonesEffect` first and puts a barred card back, so make the permanent with its origin (`new Permanent(card, Zone.LIBRARY)`). It is only the last guard: a handler asks `GameQueryService.isCardBlockedFromEnteringFromZone` (`isManifestBlockedFromZone` face down) before the card leaves its zone, leaves barred cards out of the choices it offers (CR 608.2d), and names "the rest" without the barred card. Land plays ask `LandPlayLegality.cantEnterFrom`.
+Owner: `BattlefieldPlacementService`, `GameQueryService`, `LandPlayLegality`.
+Why: one missed check put a creature onto the battlefield through Grafdigger's Cage.
+
 ### An instant or sorcery card enters only face down (CR 400.4a, 708.3)
 A put or return that isn't face down asks `GameQueryService.cantEnterFaceUp` before the card leaves its zone (the entry batch and `GraveyardReturnSupport` do): it stays there.
 Owner: `GameQueryService`, `BattlefieldEntryBatchSupport`, `GraveyardReturnSupport`.

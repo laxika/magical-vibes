@@ -157,15 +157,18 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             });
         }
         addEnchantableCards(gameData, host, controllerId,
-                gameData.playerGraveyards.getOrDefault(controllerId, List.of()), ids, includeEquipment);
+                gameData.playerGraveyards.getOrDefault(controllerId, List.of()), Zone.GRAVEYARD, ids, includeEquipment);
         addEnchantableCards(gameData, host, controllerId,
-                gameData.playerHands.getOrDefault(controllerId, List.of()), ids, includeEquipment);
+                gameData.playerHands.getOrDefault(controllerId, List.of()), Zone.HAND, ids, includeEquipment);
         return ids;
     }
 
     private void addEnchantableCards(GameData gameData, Permanent host, UUID controllerId,
-            List<Card> cards, List<UUID> ids, boolean includeEquipment) {
+            List<Card> cards, Zone origin, List<UUID> ids, boolean includeEquipment) {
         for (Card card : cards) {
+            if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, origin)) {
+                continue;
+            }
             if ((host != null && card.isAura() && auraAttachmentService.canEnchant(gameData, card, controllerId, host))
                     || (includeEquipment && isEquipment(card)
                     && (host == null || equipSupport.canAttachEquipment(gameData, new Permanent(card), host)))) {

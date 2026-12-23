@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -65,6 +66,11 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, auraCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(auraCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         List<UUID> validTargetIds = findLegalCreatureIds(gameData, auraCard, auraControllerId);
         permanentRemovalService.removeCardFromGraveyardById(gameData, auraCardId);
 
@@ -105,7 +111,7 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
             return;
         }
 
-        Permanent auraPermanent = new Permanent(auraCard);
+        Permanent auraPermanent = new Permanent(auraCard, Zone.GRAVEYARD);
         auraPermanent.setAttachedTo(targetId);
         battlefieldEntryService.enterBattlefield(gameData, auraControllerId, auraPermanent);
         gameLogService.append(gameData, GameLog.builder().card(auraCard)
@@ -122,7 +128,7 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
         copy.setCardText("At the beginning of that player's upkeep, this enchantment deals 1 damage to that player.");
         copy.freeze();
 
-        Permanent enchantment = new Permanent(auraCard);
+        Permanent enchantment = new Permanent(auraCard, Zone.GRAVEYARD);
         enchantment.setCard(copy);
         // "At the beginning of that player's upkeep, this enchantment deals 1 damage to that player": the player is
         // part of the trigger condition, and the effect reads the player whose upkeep it is.

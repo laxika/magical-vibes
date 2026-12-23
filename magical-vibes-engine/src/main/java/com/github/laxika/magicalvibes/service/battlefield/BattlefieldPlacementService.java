@@ -293,6 +293,7 @@ public class BattlefieldPlacementService {
     }
 
     public void place(GameData gameData, BattlefieldEntryRequest request) {
+        if (keepCardThatCantEnter(gameData, request)) return;
         if (cloneService != null && cloneService.beginEntryCopyChoice(gameData, request.withControllerId(
                 resolveEnteringController(gameData, request.controllerId(), request.permanent())))) return;
         if (beginEnterAsCopyOrderChoice(gameData, request)) return;
@@ -327,9 +328,6 @@ public class BattlefieldPlacementService {
             return;
         }
         if (applyShuffleCreatureEnteringFromExile(gameData, controllerId, permanent, request.sourceStackEntry())) {
-            return;
-        }
-        if (keepCardThatCantEnterFromExile(gameData, controllerId, permanent)) {
             return;
         }
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)) {
@@ -1172,26 +1170,77 @@ public class BattlefieldPlacementService {
     }
 
     /**
-     * A card coming straight from exile that a {@code CardsCantEnterBattlefieldFromZonesEffect} bars from entering
-     * from exile (Bad Wolf Bay's "cards can't enter from exile this turn") stays in exile. A path that put the card
-     * aside before placing it gets it back in exile; a token is not a card, and a spell cast from exile enters from
-     * the stack.
+     * A card that a {@code CardsCantEnterBattlefieldFromZonesEffect} bars from entering from the zone it comes from
+     * (Grafdigger's Cage from a graveyard or library, Bad Wolf Bay's "cards can't enter from exile this turn") stays
+     * there: nothing that would replace its entry or be chosen as it enters applies (CR 614.17). A card put face down
+     * is judged as the face-down object it would be (CR 701.40a), and a permanent entering at the same time bars
+     * nothing yet. A path that took the card out of its zone before placing it gets it back there, on top for a
+     * library; one that offers a choice of cards must leave out the barred ones itself (CR 608.2d). A token is not a card, and a cast spell enters from the stack.
      */
-    private boolean keepCardThatCantEnterFromExile(GameData gameData, UUID controllerId, Permanent permanent) {
+    private boolean keepCardThatCantEnter(GameData gameData, BattlefieldEntryRequest request) {
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
         Card physicalCard = permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard();
-        boolean fromExile = permanent.isEnteredFromExile() || permanent.getEnteredFromZone() == Zone.EXILE;
-        if (physicalCard.isToken() || !fromExile || permanent.isCast()
-                || !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, physicalCard, Zone.EXILE)) {
+        Zone origin = permanent.isEnteredFromExile() ? Zone.EXILE
+                : permanent.getEnteredFromGraveyardOwnerId() != null ? Zone.GRAVEYARD : permanent.getEnteredFromZone();
+        if (origin == null || physicalCard.isToken() || permanent.isCast()) {
             return false;
         }
-        if (gameData.findExiledCard(physicalCard.getId()) == null) {
-            UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : controllerId;
-            gameData.addToExile(ownerId, physicalCard);
+        Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, request.simultaneouslyEntered());
+        boolean blocked;
+        try {
+            blocked = permanent.isFaceDown()
+                    ? gameQueryService.isManifestBlockedFromZone(gameData, physicalCard, origin)
+                    : gameQueryService.isCardBlockedFromEnteringFromZone(gameData, physicalCard, origin);
+        } finally {
+            restoreHiddenBattlefields(gameData, hidden);
         }
-        gameLogService.append(gameData, GameLog.cardThen(physicalCard,
-                " can't enter the battlefield from exile; it stays in exile."));
-        log.info("Game {} - {} can't enter the battlefield from exile", gameData.id, physicalCard.getName());
+        if (!blocked) {
+            return false;
+        }
+        UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId()
+                : permanent.getEnteredFromGraveyardOwnerId() != null ? permanent.getEnteredFromGraveyardOwnerId()
+                : controllerId;
+        String zoneName;
+        switch (origin) {
+            case EXILE -> {
+                zoneName = "exile";
+                if (gameData.findExiledCard(physicalCard.getId()) == null) {
+                    gameData.addToExile(ownerId, physicalCard);
+                }
+            }
+            case GRAVEYARD -> {
+                zoneName = "a graveyard";
+                keepInZone(gameData.playerGraveyards.get(ownerId), physicalCard, false);
+            }
+            case LIBRARY -> {
+                zoneName = "a library";
+                keepInZone(gameData.playerDecks.get(ownerId), physicalCard, true);
+            }
+            case HAND -> {
+                zoneName = "a hand";
+                keepInZone(gameData.playerHands.get(ownerId), physicalCard, false);
+            }
+            default -> {
+                return false;
+            }
+        }
+        String text = " can't enter the battlefield from " + zoneName + "; it stays there.";
+        boolean unseen = permanent.isFaceDown() || origin == Zone.LIBRARY || origin == Zone.HAND;
+        gameLogService.append(gameData, unseen ? GameLog.text("A card" + text) : GameLog.cardThen(physicalCard, text));
+        log.info("Game {} - {} can't enter the battlefield from {}", gameData.id, physicalCard.getName(), origin);
         return true;
+    }
+
+    private static void keepInZone(List<Card> zone, Card card, boolean onTop) {
+        if (zone == null || zone.stream().anyMatch(other -> other.getId().equals(card.getId()))) {
+            return;
+        }
+        if (onTop) {
+            zone.addFirst(card);
+        } else {
+            zone.add(card);
+        }
     }
 
     /**

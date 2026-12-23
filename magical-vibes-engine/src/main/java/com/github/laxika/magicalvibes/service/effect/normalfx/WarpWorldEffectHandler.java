@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.effect.w.WarpWorldEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -112,13 +113,19 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
         // static abilities to the others — the batch spans all players, not just one battlefield.
         // The later enchantment group is a separate, subsequent event and does see this one.
         List<Permanent> permanentGroupBatch = new ArrayList<>();
+        // A card that can't enter from the library is among the rest, put on the bottom. What entering in this group
+        // bars cards binds only the enchantment group.
+        List<Card> barred = cardsThatCantEnter(gameData, revealedByPlayer);
         for (UUID playerId : gameData.orderedPlayerIds) {
             List<Card> revealed = revealedByPlayer.getOrDefault(playerId, List.of());
 
             for (Card card : revealed) {
+                if (barred.contains(card)) {
+                    continue;
+                }
                 if (card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE)
                         || card.hasType(CardType.LAND)) {
-                    Permanent permanent = new Permanent(card);
+                    Permanent permanent = new Permanent(card, Zone.LIBRARY);
                     battlefieldEntryService.putPermanentOntoBattlefield(
                             gameData, playerId, permanent, enterTappedTypesSnapshot, permanentGroupBatch);
                     permanentGroupBatch.add(permanent);
@@ -143,13 +150,15 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
         List<UUID> choiceOrder = getApnapOrder(gameData);
 
         // Then, put enchantment cards onto the battlefield.
+        barred = cardsThatCantEnter(gameData, revealedByPlayer);
         gameData.warpWorldOperation.pendingAuraChoices.clear();
         gameData.warpWorldOperation.pendingEnchantmentPlacements.clear();
         for (UUID playerId : choiceOrder) {
             List<Card> revealed = revealedByPlayer.getOrDefault(playerId, List.of());
 
             for (Card card : revealed) {
-                if (card.hasType(CardType.ENCHANTMENT)
+                if (!barred.contains(card)
+                        && card.hasType(CardType.ENCHANTMENT)
                         && !card.hasType(CardType.ARTIFACT)
                         && !card.hasType(CardType.CREATURE)
                         && !card.hasType(CardType.LAND)) {
@@ -216,6 +225,12 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
         }
 
         warpWorldService.finalizePendingWarpWorld(gameData);
+    }
+
+    private List<Card> cardsThatCantEnter(GameData gameData, Map<UUID, List<Card>> revealedByPlayer) {
+        return revealedByPlayer.values().stream().flatMap(List::stream)
+                .filter(card -> gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY))
+                .toList();
     }
 
     private List<UUID> findLegalAuraAttachments(GameData gameData, Card auraCard, UUID auraControllerId, List<UUID> baseTargetIds) {

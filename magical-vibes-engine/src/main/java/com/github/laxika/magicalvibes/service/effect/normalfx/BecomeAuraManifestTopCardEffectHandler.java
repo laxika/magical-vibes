@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -53,8 +54,14 @@ public class BecomeAuraManifestTopCardEffectHandler implements NormalEffectHandl
             return;
         }
 
+        if (gameQueryService.isManifestBlockedFromZone(gameData, library.getFirst(), Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
+                    " cannot manifest the top card of its controller's library."));
+            return;
+        }
+
         Card manifestedCard = library.removeFirst();
-        Permanent manifested = new Permanent(manifestedCard);
+        Permanent manifested = new Permanent(manifestedCard, Zone.LIBRARY);
         manifested.setManifested(true);
         manifested.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, entry.getControllerId(), manifested);

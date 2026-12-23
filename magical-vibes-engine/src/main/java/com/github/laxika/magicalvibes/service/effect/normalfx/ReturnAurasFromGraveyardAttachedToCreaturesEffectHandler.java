@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -55,6 +56,7 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
         UUID controllerId = entry.getControllerId();
         List<Card> eligible = gameData.playerGraveyards.getOrDefault(controllerId, List.of()).stream()
                 .filter(Card::isAura)
+                .filter(card -> !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD))
                 .filter(card -> !legalCreatureIds(gameData, controllerId, card).isEmpty())
                 .toList();
         if (eligible.isEmpty()) {
@@ -141,12 +143,12 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
 
     private void returnAuraAttachedTo(GameData gameData, UUID controllerId, Card auraCard,
                                       Permanent target, List<Permanent> entered) {
-        if (target == null) {
+        if (target == null || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, auraCard, Zone.GRAVEYARD)) {
             return;
         }
         permanentRemovalService.removeCardFromGraveyardById(gameData, auraCard.getId());
 
-        Permanent aura = new Permanent(auraCard);
+        Permanent aura = new Permanent(auraCard, Zone.GRAVEYARD);
         aura.setAttachedTo(target.getId());
         aura.setExileIfLeavesBattlefield(true);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, aura);

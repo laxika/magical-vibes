@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -73,9 +74,14 @@ public class ReturnSourceAuraToOpponentCreatureOnDeathEffectHandler implements N
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, auraCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(auraCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         permanentRemovalService.removeCardFromGraveyardById(gameData, auraCardId);
 
-        Permanent auraPerm = new Permanent(auraCard);
+        Permanent auraPerm = new Permanent(auraCard, Zone.GRAVEYARD);
         auraPerm.setAttachedTo(target.getId());
         battlefieldEntryService.enterBattlefield(gameData, auraControllerId, auraPerm);
 

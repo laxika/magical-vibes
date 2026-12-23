@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.Card;
@@ -43,15 +45,16 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldSupport {
     private final GraveyardService graveyardService;
     private final GameLogService gameLogService;
     private final GraveyardReturnSupport graveyardReturnSupport;
+    private final GameQueryService gameQueryService;
 
     public void beginChoice(GameData gameData, UUID playerId, CardPredicate predicate, String label,
                             UUID sourceCardId, String sourceCardName, CounterType enterWithCounter,
                             int enterWithCounterCount, boolean grantHaste, boolean returnToHandAtEndStep,
                             boolean handleCreatureEtbAndLegendRule) {
         List<UUID> validCardIds = new ArrayList<>();
-        addMatchingCardIds(validCardIds, gameData.playerHands.get(playerId), predicate,
+        addMatchingCardIds(validCardIds, gameData.playerHands.get(playerId), Zone.HAND, predicate,
                 sourceCardId, gameData, playerId);
-        addMatchingCardIds(validCardIds, gameData.playerGraveyards.get(playerId), predicate,
+        addMatchingCardIds(validCardIds, gameData.playerGraveyards.get(playerId), Zone.GRAVEYARD, predicate,
                 sourceCardId, gameData, playerId);
         if (validCardIds.isEmpty()) {
             return;
@@ -80,7 +83,7 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldSupport {
             throw new IllegalStateException("Chosen card is no longer in an eligible zone");
         }
 
-        Permanent permanent = new Permanent(chosen);
+        Permanent permanent = new Permanent(chosen, "hand".equals(zone) ? Zone.HAND : Zone.GRAVEYARD);
         if (grantHaste) {
             gameData.addEffectOnPermanent(sourceCardName, null, playerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.UNTIL_END_OF_TURN);
         }
@@ -103,14 +106,15 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldSupport {
                 + sourceCardName + ")."));
     }
 
-    private void addMatchingCardIds(List<UUID> destination, List<Card> cards, CardPredicate predicate,
+    private void addMatchingCardIds(List<UUID> destination, List<Card> cards, Zone origin, CardPredicate predicate,
                                     UUID sourceCardId, GameData gameData, UUID playerId) {
         if (cards == null) {
             return;
         }
         for (Card card : cards) {
             if (predicateEvaluationService.matchesCardPredicate(card, predicate, sourceCardId,
-                    gameData, playerId)) {
+                    gameData, playerId)
+                    && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, origin)) {
                 destination.add(card.getId());
             }
         }

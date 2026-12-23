@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.cards.a.AnuridBarkripper;
 import com.github.laxika.magicalvibes.cards.a.AvenWarcraft;
 import com.github.laxika.magicalvibes.cards.b.BattlewiseAven;
@@ -24,7 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AnuridBarkripper.class, AvenWarcraft.class, BattlewiseAven.class, CephalidInkshrouder.class, Glory.class, InfectiousRage.class, KrosanVerge.class, SylvanSafekeeper.class, ToxicStench.class})
+@CardUsed({AnuridBarkripper.class, AvenWarcraft.class, BattlewiseAven.class, CephalidInkshrouder.class, Glory.class, InfectiousRage.class, KrosanVerge.class, SylvanSafekeeper.class, ToxicStench.class, WeatheredRunestone.class})
 class InfectiousRageTest extends BaseCardTest {
 
     @Test
@@ -247,5 +248,19 @@ class InfectiousRageTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Infectious Rage");
         harness.assertNotOnBattlefield(player1, "Infectious Rage");
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, Infectious Rage stays in the graveyard")
+    void barredAuraStaysInGraveyard() {
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        Permanent dyingCreature = addCreatureReady(player1, new AnuridBarkripper());
+        addCreatureReady(player1, new AnuridBarkripper());
+        attachRageTo(player1, dyingCreature);
+
+        destroyCreature(dyingCreature);
+
+        harness.assertNotOnBattlefield(player1, "Infectious Rage");
+        harness.assertInGraveyard(player1, "Infectious Rage");
     }
 }

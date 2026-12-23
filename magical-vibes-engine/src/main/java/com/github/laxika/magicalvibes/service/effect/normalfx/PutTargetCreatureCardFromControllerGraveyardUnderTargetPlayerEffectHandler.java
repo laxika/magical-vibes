@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -69,9 +70,14 @@ public class PutTargetCreatureCardFromControllerGraveyardUnderTargetPlayerEffect
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, targetCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(targetCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         permanentRemovalService.removeCardFromGraveyardById(gameData, targetCardId);
 
-        Permanent permanent = new Permanent(targetCard);
+        Permanent permanent = new Permanent(targetCard, Zone.GRAVEYARD);
         permanent.setEnteredFromGraveyardOwnerId(entry.getControllerId());
         gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()),
                     permanent.getId(), Duration.UNTIL_END_OF_TURN);

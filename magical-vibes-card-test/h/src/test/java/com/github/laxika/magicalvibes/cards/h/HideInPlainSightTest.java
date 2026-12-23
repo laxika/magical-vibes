@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -216,14 +217,15 @@ class HideInPlainSightTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, no card can be chosen to be cloaked")
     void cagePreventsEvenNoncreatureCardsFromBeingCloaked() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Card first = new Forest();
         Card second = new Shock();
         harness.setLibrary(player1, List.of(first, second));
         beginResolution();
-        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, second);
     }

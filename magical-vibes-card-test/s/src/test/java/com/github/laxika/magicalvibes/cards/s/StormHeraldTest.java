@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.a.AbundantGrowth;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
@@ -23,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({StormHerald.class, AbundantGrowth.class, Boomerang.class, GrizzlyBears.class,
-        HolyStrength.class, Pacifism.class, FlickerOfFate.class, SpectraWard.class})
+        HolyStrength.class, Pacifism.class, FlickerOfFate.class, SpectraWard.class, WeatheredRunestone.class})
 class StormHeraldTest extends BaseCardTest {
 
     @Test
@@ -245,5 +246,17 @@ class StormHeraldTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(2)
                 .allMatch(entry -> entry.getCard().getName().equals("Eidolon of Blossoms"));
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, no Aura in the graveyard is offered")
+    void barredAurasAreNotOffered() {
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        addCreatureReady(player1, new GrizzlyBears());
+
+        castStormHerald(List.of(new HolyStrength()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ReturnAurasFromGraveyardChoice.class)).isNull();
+        harness.assertInGraveyard(player1, "Holy Strength");
     }
 }

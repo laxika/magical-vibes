@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -36,6 +38,7 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler implements 
     private final CardRevealService cardRevealService;
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -68,7 +71,8 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler implements 
         Card topCard = deck.getFirst();
         cardRevealService.revealToPlayer(gameData, controllerId, GameEventFact.RevealZone.LIBRARY,
                 List.of(topCard), controllerId);
-        if (predicateEvaluationService.matchesCardPredicate(topCard, typed.predicate(), entry.getCard().getId(),
+        if (!gameQueryService.isCardBlockedFromEnteringFromZone(gameData, topCard, Zone.LIBRARY)
+                && predicateEvaluationService.matchesCardPredicate(topCard, typed.predicate(), entry.getCard().getId(),
                 gameData, controllerId, entry.getSourcePermanentId(), null, null,
                 entry.getSourcePermanentSnapshot())) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(

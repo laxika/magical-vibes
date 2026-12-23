@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OldGrowthTroll.class, Forest.class, WrathOfGod.class, Murder.class})
+@CardUsed({OldGrowthTroll.class, Forest.class, WrathOfGod.class, Murder.class, GrafdiggersCage.class})
 class OldGrowthTrollTest extends BaseCardTest {
 
     @Test
@@ -160,5 +161,18 @@ class OldGrowthTrollTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Old-Growth Troll");
         harness.assertNotOnBattlefield(player1, "Old-Growth Troll");
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, Old-Growth Troll stays in the graveyard")
+    void barredTrollStaysInGraveyard() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new OldGrowthTroll());
+
+        destroyTroll();
+
+        harness.assertNotOnBattlefield(player1, "Old-Growth Troll");
+        harness.assertInGraveyard(player1, "Old-Growth Troll");
     }
 }

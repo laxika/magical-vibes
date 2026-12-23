@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -59,8 +60,13 @@ public class ReturnSourceFromGraveyardAttachedToEnteringCreatureEffectHandler im
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, sourceCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(sourceCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         permanentRemovalService.removeCardFromGraveyardById(gameData, sourceCardId);
-        Permanent attachment = new Permanent(sourceCard);
+        Permanent attachment = new Permanent(sourceCard, Zone.GRAVEYARD);
         if (sourceCard.isAura()) {
             attachment.setAttachedTo(enteringCreature.getId());
         }

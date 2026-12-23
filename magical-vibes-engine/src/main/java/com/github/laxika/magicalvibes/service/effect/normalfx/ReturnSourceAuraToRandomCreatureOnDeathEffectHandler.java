@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -54,6 +55,11 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
             return;
         }
 
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, auraCard, Zone.GRAVEYARD)) {
+            gameLogService.append(gameData, GameLog.cardThen(auraCard,
+                    " can't enter the battlefield and stays in the graveyard."));
+            return;
+        }
         // "Return this card to the battlefield" instructs the ability's controller, so it enters under their control
         // (CR 110.2a) and what it can enchant is judged for them.
         UUID returningControllerId = entry.getControllerId();
@@ -83,7 +89,7 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
         }
 
         permanentRemovalService.removeCardFromGraveyardById(gameData, auraCardId);
-        Permanent auraPermanent = new Permanent(auraCard);
+        Permanent auraPermanent = new Permanent(auraCard, Zone.GRAVEYARD);
         auraPermanent.setAttachedTo(targetId);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, returningControllerId, auraPermanent);
         if (!returningControllerId.equals(auraOwnerId)) {

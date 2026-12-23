@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GryffsBoon.class, GrizzlyBears.class, HillGiant.class, Mountain.class})
+@CardUsed({GryffsBoon.class, GrizzlyBears.class, HillGiant.class, Mountain.class, WeatheredRunestone.class})
 class GryffsBoonTest extends BaseCardTest {
 
     @Test
@@ -213,5 +214,23 @@ class GryffsBoonTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Gryff's Boon");
         harness.assertNotOnBattlefield(player1, "Gryff's Boon");
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, the graveyard ability leaves Gryff's Boon in the graveyard")
+    void graveyardAbilityCantReturnBarredAura() {
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(new GryffsBoon()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateGraveyardAbility(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Gryff's Boon");
+        harness.assertInGraveyard(player1, "Gryff's Boon");
     }
 }

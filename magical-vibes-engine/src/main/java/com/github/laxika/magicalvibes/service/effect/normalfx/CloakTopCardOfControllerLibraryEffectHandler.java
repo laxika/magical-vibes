@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -31,6 +33,7 @@ public class CloakTopCardOfControllerLibraryEffectHandler implements NormalEffec
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
     private final GraveyardReturnSupport graveyardReturnSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -69,8 +72,14 @@ public class CloakTopCardOfControllerLibraryEffectHandler implements NormalEffec
             return null;
         }
 
+        if (gameQueryService.isManifestBlockedFromZone(gameData, library.getFirst(), Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
+                    + " can't cloak the top card of the library."));
+            return null;
+        }
+
         Card topCard = library.removeFirst();
-        Permanent cloaked = new Permanent(topCard);
+        Permanent cloaked = new Permanent(topCard, Zone.LIBRARY);
         cloaked.setFaceDownAsCloaked();
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, cloaked);
         boolean ownLibrary = libraryOwnerId.equals(controllerId);

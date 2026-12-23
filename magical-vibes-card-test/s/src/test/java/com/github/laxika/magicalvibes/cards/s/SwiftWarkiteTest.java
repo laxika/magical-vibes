@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.k.KolaghanAspirant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -20,7 +21,7 @@ import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SwiftWarkite.class, KolaghanAspirant.class, SummitProwler.class,
-        ScreamreachBrawler.class, StormcragElemental.class, SibsigIcebreakers.class})
+        ScreamreachBrawler.class, StormcragElemental.class, SibsigIcebreakers.class, GrafdiggersCage.class})
 class SwiftWarkiteTest extends BaseCardTest {
 
     @Test
@@ -154,5 +155,19 @@ class SwiftWarkiteTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, a creature card in the graveyard isn't offered")
+    void creatureCardThatCantEnterFromGraveyardIsNotOffered() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card warkite = new SwiftWarkite();
+        Card inHand = new KolaghanAspirant();
+        harness.setHand(player1, List.of(warkite, inHand));
+        harness.setGraveyard(player1, List.of(new KolaghanAspirant()));
+        castWarkite();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class)
+                .validCardIds()).containsExactly(inHand.getId());
     }
 }

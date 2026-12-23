@@ -118,7 +118,8 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
         List<UUID> ids = new ArrayList<>();
         for (UUID auraCardId : auraCardIds) {
             Card aura = findCard(gameData, controllerId, auraCardId);
-            if (aura != null && auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
+            if (aura != null && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, aura, Zone.GRAVEYARD)
+                    && auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
                 ids.add(auraCardId);
             }
         }
@@ -141,7 +142,8 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
     private void returnAura(GameData gameData, UUID controllerId, UUID auraCardId, Permanent target,
                             List<Permanent> entered) {
         Card aura = findCard(gameData, controllerId, auraCardId);
-        if (aura == null || !auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
+        if (aura == null || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, aura, Zone.GRAVEYARD)
+                || !auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
             return;
         }
 

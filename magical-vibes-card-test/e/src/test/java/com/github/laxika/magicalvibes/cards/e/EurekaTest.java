@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.w.WormsOfTheEarth;
 import com.github.laxika.magicalvibes.cards.a.AdventurersGuildhouse;
 import com.github.laxika.magicalvibes.cards.c.ChainLightning;
 import com.github.laxika.magicalvibes.cards.d.DurkwoodBoars;
@@ -18,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Eureka.class, AdventurersGuildhouse.class, DurkwoodBoars.class, ChainLightning.class,
-        SpiritLink.class, WallOfBlossoms.class})
+        SpiritLink.class, WallOfBlossoms.class, WormsOfTheEarth.class})
 class EurekaTest extends BaseCardTest {
 
     @Test
@@ -202,5 +203,24 @@ class EurekaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
+    }
+
+    @Test
+    @DisplayName("With Worms of the Earth on the battlefield, land cards aren't offered")
+    void landsThatCantEnterAreNotOffered() {
+        harness.addToBattlefield(player2, new WormsOfTheEarth());
+        DurkwoodBoars boars = new DurkwoodBoars();
+        AdventurersGuildhouse guildhouse = new AdventurersGuildhouse();
+        harness.setHand(player1, List.of(new Eureka(), boars, guildhouse));
+        harness.setHand(player2, List.of(new AdventurersGuildhouse()));
+
+        castEureka();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class)
+                .validCardIds()).containsExactly(boars.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(boars.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(guildhouse);
     }
 }

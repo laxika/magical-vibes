@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.ReturnToTheEarth;
 import com.github.laxika.magicalvibes.cards.w.WhispererOfTheWilds;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Cloudform.class, WhispererOfTheWilds.class, Forest.class, ReturnToTheEarth.class})
+@CardUsed({Cloudform.class, WhispererOfTheWilds.class, Forest.class, ReturnToTheEarth.class, GrafdiggersCage.class})
 class CloudformTest extends BaseCardTest {
 
     @Test
@@ -125,5 +127,20 @@ class CloudformTest extends BaseCardTest {
                 .filter(Permanent::isFaceDown)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, nothing is manifested and the top card stays in the library")
+    void cageStopsManifesting() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Card topCard = new WhispererOfTheWilds();
+        harness.setLibrary(player1, List.of(topCard));
+
+        harness.castFromHand(player1, new Cloudform(), "{1}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(Permanent::isFaceDown);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
     }
 }

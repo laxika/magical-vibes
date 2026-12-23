@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -27,6 +28,7 @@ public class LibraryNinjutsuEffectHandler implements NormalEffectHandlerBean {
     private final BattlefieldEntryService battlefieldEntryService;
     private final CloneService cloneService;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,6 +42,10 @@ public class LibraryNinjutsuEffectHandler implements NormalEffectHandlerBean {
         Card card = entry.getCard();
         List<Card> library = gameData.playerDecks.get(controllerId);
         if (card == null || library == null || library.stream().noneMatch(candidate -> candidate.getId().equals(card.getId()))) {
+            return;
+        }
+        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.cardThen(card, " can't enter the battlefield and stays in the library."));
             return;
         }
         library.removeIf(candidate -> candidate.getId().equals(card.getId()));

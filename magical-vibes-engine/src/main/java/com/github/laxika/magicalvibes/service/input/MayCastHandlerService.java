@@ -267,7 +267,7 @@ public class MayCastHandlerService {
     /** Plays {@code land} from {@code deck} as {@code player}'s land play, counted toward this turn's (CR 305.2a). */
     private void playLandFromLibrary(GameData gameData, Player player, Card land, List<Card> deck) {
         deck.removeIf(card -> card.getId().equals(land.getId()));
-        Permanent permanent = new Permanent(land);
+        Permanent permanent = new Permanent(land, Zone.LIBRARY);
         battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.LIBRARY);
         boolean landEntered = !gameData.interaction.isAwaitingInput()
                 || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
@@ -887,7 +887,7 @@ public class MayCastHandlerService {
             return;
         }
         permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
-        Permanent permanent = new Permanent(cardToPlay);
+        Permanent permanent = new Permanent(cardToPlay, Zone.GRAVEYARD);
         battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.GRAVEYARD);
         boolean landEntered = !gameData.interaction.isAwaitingInput()
             || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
