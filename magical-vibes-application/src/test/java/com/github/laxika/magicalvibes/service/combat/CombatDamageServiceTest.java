@@ -392,9 +392,6 @@ class CombatDamageServiceTest {
         lenient().when(damagePreventionService.applyControllerCreaturesNextSourceDamageShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyChosenSourceNextDamageToAnyTargetShield(
-                eq(gameData), any(UUID.class), anyInt(), any(UUID.class), anyBoolean()))
-                .thenAnswer(inv -> (int) inv.getArgument(2));
         lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
                 .thenAnswer(inv -> (int) inv.getArgument(3));

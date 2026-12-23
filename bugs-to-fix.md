@@ -12929,65 +12929,6 @@ They were not run during the review; the defect was confirmed by reading the cod
 
 ---
 
-## 577. A "next time that source would deal damage" shield prevents only the first recipient's share of noncombat damage one effect deals to several recipients at once
-
-**Found:** 2026-12-23, card review of MRD 6 (Awe Strike).
-
-Awe Strike (MRD 6) says "The next time target creature would deal damage this turn, prevent that damage. You gain life
-equal to the damage prevented this way." CR 615.8 says such an effect prevents the next instance of damage from that
-source, regardless of how much damage that is. When the targeted creature is Thrashing Wumpus and its ability deals 1
-damage to each creature and each player, that is one instance, so all of it must be prevented and the caster gains life
-equal to the total.
-
-The engine prevents only the first recipient's damage. DealDamageEffectHandler.damageEachPermanent deals the damage
-recipient by recipient, through DamageSupport.damageFilteredCreatures and then DamageSupport.dealDamageToPlayer. For the
-first recipient, DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield ends the
-SourceNextDamageToAnyTargetShield, and nothing puts it back for the others. DamageSupport.restoreNextDamageShields does
-exactly that, but it is called only from dealSimultaneousDamage, which handles damage held for an event made of several
-effects (StackEntry.isInSimultaneousDamageEvent). A single effect with several recipients is never held. Combat damage
-is right, because CombatDamageService.restoreCombatShields restores the shield for every event of the step. Other cards
-that create this shield without naming a recipient, such as Dazzling Reflection, Impulsive Maneuvers and Desperate
-Gambit (whose doubling is also applied to one recipient only), take the same path.
-
-The likely fix is to restore the next-damage shields that were in force when the effect began before each recipient of a
-single multi-recipient damage effect, and to end them after the last one, as dealSimultaneousDamage does. Holding the
-damage of such effects as one simultaneous event would also work. The other loops of DealDamageEffectHandler over
-several recipients (damageEachTarget, damagePlayers, damageTargets and the dealer variants) need the same treatment.
-
-The failing test is AweStrikeTest, "Prevents all the damage the target creature deals to several creatures and players
-at once". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 578. Awe Strike gains life separately for each recipient of the prevented damage instead of once for the total
-
-**Found:** 2026-12-23, card review of MRD 6 (Awe Strike).
-
-Awe Strike (MRD 6) says "The next time target creature would deal damage this turn, prevent that damage. You gain life
-equal to the damage prevented this way." All combat damage is dealt simultaneously (CR 510.2), and the additional effect
-of a prevention effect takes place immediately after the prevention and may refer to the amount of damage that was
-prevented (CR 615.5). If the targeted creature is blocked by two creatures and assigns 2 damage to each, the spell
-prevents 4 damage and its controller gains 4 life once. An ability that triggers whenever that player gains life must
-trigger once, with the value 4.
-
-The engine gains 2 life twice. CombatDamageService.processCollectedCombatDamage makes one DamageEvent for each
-recipient, and restoreCombatShields puts the used SourceNextDamageToAnyTargetShield back before each of them. Each time,
-DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield calls LifeSupport.applyGainLife with only that
-recipient's prevented amount. The life total is right, but there are two life-gain events, so Ageless Entity triggers
-twice and a life-gain replacement effect is applied twice. A trampling attacker whose damage is split between a blocker
-and the player has the same problem, and so does noncombat damage held as a simultaneous event, where
-DamageSupport.restoreNextDamageShields restores the shield in the same way.
-
-The likely fix is to add up the prevented damage per shield while the damage event is being dealt and to gain the total
-in one applyGainLife call when the combat damage step's events, or the simultaneous noncombat event, are finished.
-DamageSupport already totals lifelink this way with pendingLifelinkGains. The fix should also cover a single noncombat
-effect that damages several recipients, once the shield applies to all of them.
-
-The failing test is AweStrikeTest, "Combat damage prevented to two blockers is gained as one life-gain event". It was
-not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 579. Radiant Swan (Awestruck Cygnet) loses its name and base power and toughness 4/4 when it loses all abilities
 
 **Found:** 2026-12-23, card review of YBLB 1 (Awestruck Cygnet).
@@ -14675,35 +14616,6 @@ PermanentControllerControlsPermanentCountAtMostPredicate, should be checked for 
 
 The failing test is BarbarianOutcastTest, "Changing Swamp to Island in its text makes it look for Islands instead of
 Swamps".
-
----
-
-## 648. Several "prevent the next damage that source would deal" shields on one source count as one, so a second Barbed Wire activation prevents nothing from the same damage event
-
-**Found:** 2026-12-23, card review of MMQ 287 (Barbed Wire).
-
-Barbed Wire (MMQ 287) says "{2}: Prevent the next 1 damage that would be dealt by this artifact this turn." Each
-resolved activation creates its own prevention effect. After one replacement or prevention effect has been applied, the
-process repeats with every other effect that is now applicable (CR 616.1f), and a shield for a specific amount keeps
-preventing damage until it is used up (CR 615.7). If Karn, Silver Golem animates Barbed Wire into a 3/3 and its ability
-has resolved twice, its 3 combat damage to a player must be reduced to 1.
-
-The engine deals 2 damage. PreventNextDamageBySelfEffectHandler.resolve correctly adds one
-SourceNextDamageToAnyTargetShield per activation, but the ChosenSourceNextDamageShield rule in PlayerDamagePreventions
-is built with effect(...), so it has one instance and one applied key however many shields exist.
-DamagePreventionService.applyChosenSourceNextDamageToAnyTargetShield returns as soon as the first matching prevention
-shield has been used. ReplacementOrderService then marks the key as applied, and DamageCandidateSource.collect no longer
-offers the rule for that event, so the second shield stays unused. The rule of the same name in
-PermanentDamagePreventions has the same problem for damage to permanents. It is normally hidden for shields that prevent
-the whole event, because the first one leaves no damage, but it shows for shields with a limited amount.
-
-The likely fix is to offer one option per matching shield, with the floating effect's id as the instance, as bonusRule
-and multiplierRule in DamageCandidateSource do, and to apply only the selected shield, for both players and permanents.
-This is the same kind of mistake as the entry about several "prevent all but 1 of that damage" effects, but it is in a
-different rule and a different service method, so fixing one doesn't fix the other.
-
-The failing test is BarbedWireTest, "Two activations prevent two of the damage animated Barbed Wire deals at once". It
-was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -1241,7 +1240,6 @@ public class CombatDamageService {
                                      UUID activeId, UUID defenderId,
                                      DamagePhase phase) {
         state.sharedRedirectShields = gameData.shieldEffects(SourcePermanentAndControllerNextDamageRedirectShield.class);
-        state.sourceDamageShields = gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class);
         state.usedSourceKeyedRedirects.clear();
         captureCombatDamageBaselines(gameData, state, atkBf, defBf);
         // CR 510.4: all combat damage in this step is dealt simultaneously, so every value used
@@ -1412,19 +1410,6 @@ public class CombatDamageService {
             var shield = (SourcePermanentAndControllerNextDamageRedirectShield) fe.effect();
             UUID protectedId = playerTarget ? shield.protectedPlayerId() : shield.protectedPermanentId();
             if (targetId.equals(protectedId)) {
-                gameData.reinstateShield(fe);
-            }
-        }
-    }
-
-    private void restoreSourceShieldForCombatChunk(GameData gameData, CombatDamageState state,
-                                                    UUID sourceId, UUID recipientId, boolean playerTarget) {
-        for (FloatingContinuousEffect fe : state.sourceDamageShields.reversed()) {
-            var shield = (SourceNextDamageToAnyTargetShield) fe.effect();
-            if (shield.remainingDamage() == Integer.MAX_VALUE
-                    && sourceId.equals(shield.sourceId())
-                    && (shield.recipientId() == null || recipientId.equals(shield.recipientId()))
-                    && (!shield.playersOnly() || playerTarget)) {
                 gameData.reinstateShield(fe);
             }
         }
@@ -2352,7 +2337,7 @@ public class CombatDamageService {
                 && isGlobalCreaturePreventionLifeGain(gameData, source)) {
             damagePreventionService.applyAllByCreaturesPreventionLifeGain(gameData,
                     gameQueryService.applyDamageReplacementEffects(gameData, damage),
-                    gameQueryService.findPermanentController(gameData, target.getId()));
+                    gameQueryService.findPermanentController(gameData, target.getId()), true);
             return true;
         }
         collectCombatDamage(gameData, state, source, sourceStats, target.getId(), target, damage, false);
@@ -2450,6 +2435,7 @@ public class CombatDamageService {
     private void processCollectedCombatDamage(GameData gameData, CombatDamageState state) {
         // The step's damage is one "next time" for Shadowbane's shared shield (CR 510.2), and only this step's.
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        gameData.nextDamageShieldsUsedInOpenEvent.clear();
         state.damageAsInfectToPlayers.clear();
         List<DamageEvent> events = new ArrayList<>();
         state.collectedPortions.forEach((recipientId, portions) -> {
@@ -2502,6 +2488,12 @@ public class CombatDamageService {
                     return;
                 }
             }
+            // The step's damage is prevented as one event, so what a prevention does for it happens once (CR 615.5).
+            gameData.nextDamageShieldsUsedInOpenEvent.clear();
+            damageSupport.applyPreventionRiders(gameData);
+            if (damageSupport.isReplacementDecisionOutstanding(gameData)) {
+                state.pendingOptionalDamageChoices++;
+            }
         } finally {
             gameData.combatDamageStateInProgress = previous;
         }
@@ -2521,16 +2513,13 @@ public class CombatDamageService {
     }
 
     /**
-     * One-shot shields for "the next damage" from a source or to a recipient see every event of the
+     * One-shot redirections of "the next damage" to a recipient see every event of the
      * step they apply to: all of a step's combat damage is one simultaneous dealing (CR 510.2).
      */
     private void restoreCombatShields(GameData gameData, CombatDamageState state, DamageEvent event) {
         boolean playerRecipient = !event.toPermanent();
         UUID recipientId = playerRecipient ? event.recipientPlayerId() : event.recipientPermanentId();
         restoreSharedRedirectForCombatChunk(gameData, state, recipientId, playerRecipient);
-        for (DamagePortion portion : event.portions()) {
-            restoreSourceShieldForCombatChunk(gameData, state, portion.sourceId(), recipientId, playerRecipient);
-        }
     }
 
     private CombatDamageState activeCombatDamageState(GameData gameData) {

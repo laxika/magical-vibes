@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AgelessEntity;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ChantOfVituGhazi.class, GrizzlyBears.class, ProdigalSorcerer.class, Shock.class})
+@CardUsed({ChantOfVituGhazi.class, AgelessEntity.class, GrizzlyBears.class, ProdigalSorcerer.class, Shock.class})
 class ChantOfVituGhaziTest extends BaseCardTest {
 
     @Test
@@ -167,5 +169,22 @@ class ChantOfVituGhaziTest extends BaseCardTest {
     private void castChantOfVituGhazi() {
         harness.castFromHand(player1, new ChantOfVituGhazi(), "{6}{W}{W}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Combat damage prevented from two creatures is gained as one life-gain event")
+    void gainsLifeOnceForTwoAttackers() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new AgelessEntity());
+        Permanent first = addCreatureReady(player2, new GrizzlyBears());
+        Permanent second = addCreatureReady(player2, new GrizzlyBears());
+        castChantOfVituGhazi();
+
+        first.setAttacking(true);
+        second.setAttacking(true);
+        harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat(player2));
+
+        harness.assertLife(player1, 24);
+        assertThat(gd.stack).hasSize(1);
     }
 }

@@ -127,20 +127,8 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
                 eyeForAnEye("EyeForAnEyeSourcePermanent", ctx -> ctx.entry().getSourcePermanentId(), true),
                 nextSourceShield("NextSourceShield", PlayerDamageContext::damageSourceId, false),
                 nextSourceShield("NextSourceShieldBySource", PlayerDamagePreventions::spellOrPermanentSourceId, true),
-                effect("ChosenSourceNextDamageShield", PREVENTION,
-                        ctx -> prevention.hasChosenSourceNextDamageToAnyTargetShield(
-                                ctx.gameData(), ctx.damageSourceId(), ctx.playerId(), ctx.combat(),
-                                ctx.combat() ? null : ctx.entry()),
-                        ctx -> named("Use the shield against ", ctx.sourceName(), " (Sanctum Guardian)"),
-                        ctx -> {
-                            int remaining = ctx.combat()
-                                    ? prevention.applyChosenSourceNextDamageToAnyTargetShield(ctx.gameData(),
-                                    ctx.damageSourceId(), ctx.amount(), ctx.playerId(), true)
-                                    : prevention.applyChosenSourceNextDamageToAnyTargetShield(ctx.gameData(),
-                                    ctx.damageSourceId(), ctx.amount(), ctx.playerId(), ctx.entry());
-                            damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
-                            return ctx.event().withAmount(remaining);
-                        }),
+                nextDamageShieldRule(prevention, damageSupport, ctx -> true, PlayerDamageContext::damageSourceId,
+                        PlayerDamageContext::playerId),
                 effect("ChosenSourcePreventAndDealShield", PREVENTION,
                         ctx -> preventable(ctx) && prevention.hasPlayerRedirectShield(
                                 ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
@@ -363,7 +351,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
 
     private DamageEvent preventedWithCreatureLifeGain(PlayerDamageContext ctx) {
         damageSupport.getObject().applyGlobalCreaturePreventionLifeGain(
-                ctx.gameData(), ctx.entry(), ctx.amount(), ctx.playerId());
+                ctx.gameData(), ctx.entry(), ctx.amount(), ctx.playerId(), ctx.combat());
         logPrevented(ctx, null);
         return prevented(ctx);
     }

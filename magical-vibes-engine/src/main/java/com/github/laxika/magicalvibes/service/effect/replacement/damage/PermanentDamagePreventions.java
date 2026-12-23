@@ -91,7 +91,8 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 this::damageByCreaturePrevented,
                 ctx -> GameText.plain("Prevent damage dealt by creatures"),
                 ctx -> {
-                    prevention.applyAllByCreaturesPreventionLifeGain(ctx.gameData(), ctx.amount(), ctx.targetControllerId());
+                    prevention.applyAllByCreaturesPreventionLifeGain(ctx.gameData(), ctx.amount(),
+                            ctx.targetControllerId(), ctx.combat());
                     gameLogService.append(ctx.gameData(), GameLog.textCardText("Damage dealt by ",
                             preventionSource(ctx).getCard(), " is prevented."));
                     return prevented(ctx);
@@ -147,20 +148,8 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                         ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey()) + ")"),
                 ctx -> ctx.event().withAmount(prevention.applyTargetSourcePreventionShield(
                         ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey(), ctx.amount(), ctx.combat()))));
-        all.add(effect("ChosenSourceNextDamageShield", PREVENTION,
-                ctx -> !ctx.targetProtectedFromPrevention() && prevention.hasChosenSourceNextDamageToAnyTargetShield(
-                        ctx.gameData(), ctx.damageSourceKey(), ctx.target().getId(), ctx.combat(),
-                        ctx.combat() ? null : ctx.entry()),
-                ctx -> named("Use the shield against ", ctx.sourceName(), " (Sanctum Guardian)"),
-                ctx -> {
-                    int remaining = ctx.combat()
-                            ? prevention.applyChosenSourceNextDamageToAnyTargetShield(ctx.gameData(),
-                            ctx.damageSourceKey(), ctx.amount(), ctx.target().getId(), true)
-                            : prevention.applyChosenSourceNextDamageToAnyTargetShield(ctx.gameData(),
-                            ctx.damageSourceKey(), ctx.amount(), ctx.target().getId(), ctx.entry());
-                    damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
-                    return ctx.event().withAmount(remaining);
-                }));
+        all.add(nextDamageShieldRule(prevention, damageSupport, ctx -> !ctx.targetProtectedFromPrevention(),
+                PermanentDamageContext::damageSourceKey, ctx -> ctx.target().getId()));
         all.add(effect("ControllerCreaturesNextSourceShield", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && prevention.hasControllerCreaturesNextSourceDamageShield(
                         ctx.gameData(), ctx.targetControllerId(), ctx.damageSourceKey(), ctx.combat()),

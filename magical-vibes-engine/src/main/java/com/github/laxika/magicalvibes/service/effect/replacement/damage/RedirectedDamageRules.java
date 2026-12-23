@@ -32,7 +32,7 @@ public final class RedirectedDamageRules {
     private static final Set<String> SOURCE_SIDE_FAMILIES = Set.of(
             "GlobalDamageMultiplier", "SourceMultiplier", "SourceBonus", "AdditionalDamageBonus",
             "ControllerNoncombatBonus", "PerpetualNoncombatBonus", "SpellDamageReduction", "OjerAxonil",
-            "SourceKeyedRedirect");
+            "SourceKeyedRedirect", "ChosenSourceNextDamageShield");
 
     /**
      * Redirections whose option key names the one effect it is (the absorbing permanent, the enchanted creature, the
@@ -49,6 +49,9 @@ public final class RedirectedDamageRules {
      */
     private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(ALL_BUT_ONE);
 
+    /** Shields against a source's next damage, whoever it is dealt to, each option named by the shield. */
+    static final String NEXT_DAMAGE_SHIELD = "ChosenSourceNextDamageShield";
+
     private RedirectedDamageRules() {
     }
 
@@ -64,6 +67,12 @@ public final class RedirectedDamageRules {
         String family = key.substring(0, end);
         return SOURCE_SIDE_FAMILIES.contains(family) || REDIRECTION_FAMILIES.contains(family)
                 || SHARED_PREVENTION_FAMILIES.contains(family);
+    }
+
+    /** Whether the effect {@code instance} of {@code family} already applied to {@code event}, or to a part of it. */
+    static boolean isApplied(DamageEvent event, String family, String instance) {
+        String key = family + ":" + instance;
+        return event.appliedKeys().stream().anyMatch(applied -> applied.equals(key) || applied.startsWith(key + "@"));
     }
 
     /**

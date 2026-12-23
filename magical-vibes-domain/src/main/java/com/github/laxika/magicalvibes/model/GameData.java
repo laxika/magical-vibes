@@ -1299,6 +1299,14 @@ public class GameData {
      *  when the next event or step begins. */
     public final List<PlayerSourceNextDamageShield> playerSourceShieldsUsedInOpenEvent =
             Collections.synchronizedList(new ArrayList<>());
+    /** The "next time this source would deal damage" shields ({@link SourceNextDamageToAnyTargetShield}) the damage event
+     *  or combat damage step being dealt already used up: all of its damage is one instance (CR 615.8), so they still
+     *  apply to the rest of it and are dropped once it is dealt. */
+    public final List<FloatingContinuousEffect> nextDamageShieldsUsedInOpenEvent =
+            Collections.synchronizedList(new ArrayList<>());
+    /** What the prevention effects of the open damage event or combat damage step still do for the damage they
+     *  prevented, added up per effect and done once the event is dealt (CR 615.5). */
+    public final List<PendingPreventionRider> pendingPreventionRiders = Collections.synchronizedList(new ArrayList<>());
     /** Pending Eye for an Eye reflected damage to deal after a shield matches (populated by
      *  DamagePreventionService, consumed by the damage-dealing services). */
     public final List<EyeForAnEyeReflection> pendingEyeForAnEyeReflections = Collections.synchronizedList(new ArrayList<>());
@@ -9890,7 +9898,6 @@ public class GameData {
         if (source == null) return null;
         CombatDamageState copy = new CombatDamageState();
         copy.sharedRedirectShields = new ArrayList<>(source.sharedRedirectShields);
-        copy.sourceDamageShields = new ArrayList<>(source.sourceDamageShields);
         copy.usedSourceKeyedRedirects.addAll(source.usedSourceKeyedRedirects);
         copy.pendingOptionalDamageChoices = source.pendingOptionalDamageChoices;
         copy.awaitingOptionalDamageChoices = source.awaitingOptionalDamageChoices;
@@ -10241,6 +10248,8 @@ public class GameData {
         copy.temporaryGlobalTriggeredAbilities.addAll(this.temporaryGlobalTriggeredAbilities);
         copy.sourceRedirectShieldsUsedInOpenEvent.addAll(this.sourceRedirectShieldsUsedInOpenEvent);
         copy.playerSourceShieldsUsedInOpenEvent.addAll(this.playerSourceShieldsUsedInOpenEvent);
+        copy.nextDamageShieldsUsedInOpenEvent.addAll(this.nextDamageShieldsUsedInOpenEvent);
+        copy.pendingPreventionRiders.addAll(this.pendingPreventionRiders);
         copy.pendingEyeForAnEyeReflections.addAll(this.pendingEyeForAnEyeReflections);
         this.pendingSourceDamageForReflection.forEach((sourceId, pending) ->
                 copy.pendingSourceDamageForReflection.put(sourceId, pending.copy()));

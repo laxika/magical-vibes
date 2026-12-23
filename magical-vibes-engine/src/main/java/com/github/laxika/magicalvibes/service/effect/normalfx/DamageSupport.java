@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.AskedLifeLossDeparture;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -37,6 +36,7 @@ import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingLifelinkGain;
+import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.ResolutionDamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamage;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -634,6 +634,7 @@ public class DamageSupport {
         if (event.equals(gameData.openDamageEvent)) return true;
         if (!endOpenDamageEvent(gameData)) return false;
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.openDamageEvent = event;
         return true;
     }
@@ -645,16 +646,19 @@ public class DamageSupport {
      */
     public boolean endOpenDamageEvent(GameData gameData) {
         if (!dealSimultaneousDamage(gameData)) return false;
+        if (!applyPreventionRiders(gameData)) return false;
         flushLifelinkGains(gameData);
         return flushProliferateLinks(gameData);
     }
 
     /** Ends the last damage event when the outermost resolution finishes, gaining its lifelink. */
     public void endDamageEvent(GameData gameData) {
+        applyPreventionRiders(gameData);
         flushLifelinkGains(gameData);
         gameData.pendingProliferateLinks.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.openDamageEvent = null;
     }
 
@@ -671,13 +675,10 @@ public class DamageSupport {
                 .toList();
         if (held.isEmpty()) return true;
         damageJournalService.beginSimultaneousDamage(gameData, open);
-        List<FloatingContinuousEffect> shieldsAtStart = gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class);
-        List<FloatingContinuousEffect> restoredShields = new ArrayList<>();
         try {
             List<PendingSimultaneousDamage> events = combineSimultaneousDamage(held);
             Runnable deal = () -> {
                 for (PendingSimultaneousDamage combined : events) {
-                    restoreNextDamageShields(gameData, shieldsAtStart, restoredShields);
                     StackEntry entry = combined.damage().entry();
                     boolean previousExiles = entry.isExilesCreaturesDamaged();
                     entry.setExilesCreaturesDamaged(combined.exilesDamagedCreatures());
@@ -694,30 +695,14 @@ public class DamageSupport {
                 deal.run();
             }
         } finally {
-            restoredShields.forEach(gameData::endFloatingEffect);
             damageJournalService.endEffect(gameData);
         }
         if (gameData.damageJournal != null) return false;
         gameData.pendingSimultaneousDamage.removeAll(held);
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        gameData.nextDamageShieldsUsedInOpenEvent.clear();
         return true;
-    }
-
-    /**
-     * The damage an event deals is one instance (CR 615.8): a "prevent the next time this source would deal damage"
-     * shield an earlier recipient of the event used still applies to the later ones, and ends with the event.
-     */
-    private void restoreNextDamageShields(GameData gameData, List<FloatingContinuousEffect> shieldsAtStart,
-                                          List<FloatingContinuousEffect> restoredShields) {
-        List<FloatingContinuousEffect> inForce = gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class);
-        for (FloatingContinuousEffect fe : shieldsAtStart) {
-            if (((SourceNextDamageToAnyTargetShield) fe.effect()).remainingDamage() == Integer.MAX_VALUE
-                    && !inForce.contains(fe)) {
-                gameData.reinstateShield(fe);
-                restoredShields.add(fe);
-            }
-        }
     }
 
     /** Whether a permanent or player is dealt damage by more than one of {@code events}' sources. */
@@ -763,6 +748,20 @@ public class DamageSupport {
                 && (first.toPermanent() || first.recipientPlayerId().equals(second.recipientPlayerId()))
                 && first.unpreventable() == second.unpreventable()
                 && first.cantBeRedirected() == second.cantBeRedirected();
+    }
+
+    /**
+     * Does what the damage event's prevention effects do for the damage they prevented, once for each effect's total
+     * (CR 615.5): its life gain, its tokens and the damage it deals for it. Returns {@code false} while a prompt that
+     * raised waits for its player.
+     */
+    public boolean applyPreventionRiders(GameData gameData) {
+        if (gameData.pendingPreventionRiders.isEmpty()) return true;
+        List<PendingPreventionRider> riders = new ArrayList<>(gameData.pendingPreventionRiders);
+        gameData.pendingPreventionRiders.clear();
+        riders.forEach(rider -> damagePreventionService.applyPreventionRider(gameData, rider));
+        processEyeForAnEyeReflections(gameData);
+        return !gameData.interaction.isAwaitingInput();
     }
 
     private void flushLifelinkGains(GameData gameData) {
@@ -949,7 +948,8 @@ public class DamageSupport {
         if (damage <= 0) return;
         var shield = gameQueryService.getTargetSpellDamagePreventionShield(gameData, entry);
         if (shield != null && shield.lifeGainPlayerId() != null) {
-            lifeSupport.applyGainLife(gameData, shield.lifeGainPlayerId(), damage, "prevented spell damage");
+            damagePreventionService.preventedWith(gameData,
+                    PendingPreventionRider.lifeGain(shield, shield.lifeGainPlayerId(), damage), false);
         }
     }
 
@@ -1021,9 +1021,10 @@ public class DamageSupport {
     }
 
     public void applyGlobalCreaturePreventionLifeGain(GameData gameData, StackEntry entry, int damage,
-                                                      UUID affectedPlayerId) {
+                                                      UUID affectedPlayerId, boolean combatDamage) {
         if (isGlobalCreaturePreventionForEntry(gameData, entry)) {
-            damagePreventionService.applyAllByCreaturesPreventionLifeGain(gameData, damage, affectedPlayerId);
+            damagePreventionService.applyAllByCreaturesPreventionLifeGain(
+                    gameData, damage, affectedPlayerId, combatDamage);
         }
     }
 

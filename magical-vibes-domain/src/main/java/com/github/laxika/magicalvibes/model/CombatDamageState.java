@@ -15,8 +15,6 @@ public class CombatDamageState {
      * in force at the start of this simultaneous damage event.
      */
     public List<com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect> sharedRedirectShields = List.of();
-    /** The next-damage shields ({@link SourceNextDamageToAnyTargetShield}) in force at the start of the event. */
-    public List<com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect> sourceDamageShields = List.of();
     /**
      * The one-shot {@link SourceKeyedRedirectShield}s a damage step's combat damage already used: all of a step's combat
      * damage is dealt at once (CR 510.2), so each keeps redirecting the rest of its source's damage in that step.

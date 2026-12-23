@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.DamagePreventionLifeGainShield;
 import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.model.EyeForAnEyeReflection;
+import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -119,12 +120,14 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.CounterType;
 
 @Slf4j
@@ -1489,13 +1492,14 @@ public class DamagePreventionService {
 
     /** Applies exactly one rider after the affected player selects overlapping shields. */
     public void applyAllByCreaturesPreventionLifeGain(GameData gameData, int preventedDamage,
-                                                      UUID affectedPlayerId) {
+                                                      UUID affectedPlayerId, boolean combatDamage) {
         List<UUID> controllers = gameData.preventionEffects(PreventionScope.ALL_BY_CREATURES).stream()
                 .filter(prevention -> ((PreventDamageEffect) prevention.effect()).gainLife())
                 .map(prevention -> prevention.controllerId()).distinct().toList();
         if (preventedDamage <= 0 || controllers.isEmpty()) return;
         if (controllers.size() == 1) {
-            lifeSupport.applyGainLife(gameData, controllers.getFirst(), preventedDamage, "prevented damage");
+            preventedWith(gameData, PendingPreventionRider.lifeGain(
+                    PreventionScope.ALL_BY_CREATURES, controllers.getFirst(), preventedDamage), combatDamage);
             return;
         }
         var choice = new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
@@ -1674,7 +1678,7 @@ public class DamagePreventionService {
         for (var shield : List.copyOf(gameData.playerSourceShieldsUsedInOpenEvent)) {
             if (shield.playerId().equals(playerId)
                     && shieldMatchesSource(gameData, shield, sourcePermanentId, sourceCard)) {
-                applyNextSourceShieldRiders(gameData, shield, damage, sourceCard);
+                applyNextSourceShieldRiders(gameData, shield, damage, sourceCard, combatDamage);
                 return 0;
             }
         }
@@ -1699,7 +1703,7 @@ public class DamagePreventionService {
                 int prevented = shield.preventAllButOne()
                         ? Math.max(0, remaining - 1)
                         : shield.preventHalfDamage() ? remaining / 2 : remaining;
-                applyNextSourceShieldRiders(gameData, shield, prevented, sourceCard);
+                applyNextSourceShieldRiders(gameData, shield, prevented, sourceCard, combatDamage);
                 remaining -= prevented;
                 if (remaining == 0) {
                     return 0;
@@ -1765,7 +1769,7 @@ public class DamagePreventionService {
             if (shield.coversControlledCreatures()
                     && shield.playerId().equals(creatureControllerId)
                     && shieldMatchesSource(gameData, shield, sourcePermanentId, null)) {
-                applyNextSourceShieldRiders(gameData, shield, damage, null);
+                applyNextSourceShieldRiders(gameData, shield, damage, null, combatDamage);
                 return 0;
             }
         }
@@ -1780,7 +1784,7 @@ public class DamagePreventionService {
                         || gameData.effectResolutionDepth > 0) {
                     gameData.playerSourceShieldsUsedInOpenEvent.add(shield);
                 }
-                applyNextSourceShieldRiders(gameData, shield, damage, null);
+                applyNextSourceShieldRiders(gameData, shield, damage, null, combatDamage);
                 return 0;
             }
         }
@@ -1789,8 +1793,8 @@ public class DamagePreventionService {
 
     /** Applies whatever "… prevented this way" rider the consumed shield carries. */
     private void applyNextSourceShieldRiders(GameData gameData, PlayerSourceNextDamageShield shield,
-                                              int damage, Card sourceCard) {
-        gainLifeForNextSourceShield(gameData, shield, damage, sourceCard);
+                                              int damage, Card sourceCard, boolean combatDamage) {
+        gainLifeForNextSourceShield(gameData, shield, damage, sourceCard, combatDamage);
         exileFromLibraryForNextSourceShield(gameData, shield, damage);
         if (shield.drawCards() && shield.damageSourceControllerCard() != null) {
             queuePreventedDamageReflexiveTrigger(gameData, shield, damage);
@@ -1862,7 +1866,7 @@ public class DamagePreventionService {
      * effective colours at prevention time.
      */
     private void gainLifeForNextSourceShield(GameData gameData, PlayerSourceNextDamageShield shield,
-                                              int damage, Card sourceCard) {
+                                              int damage, Card sourceCard, boolean combatDamage) {
         if (!shield.gainLife()) return;
         if (shield.gainLifeOnlyFromBlackSource()) {
             Permanent source = gameQueryService.findPermanentById(gameData, shield.sourceId());
@@ -1878,120 +1882,176 @@ public class DamagePreventionService {
                 return;
             }
         }
-        lifeSupport.applyGainLife(gameData, shield.playerId(), damage, "prevented damage");
+        preventedWith(gameData, PendingPreventionRider.lifeGain(shield, shield.playerId(), damage), combatDamage);
     }
 
     /**
-     * Applies one-shot Sanctum Guardian / Honorable Passage shields: if a shield matches this source,
-     * the entire next damage event it would deal to any target (player, planeswalker, or creature) is
-     * prevented and the shield is consumed. When the shield carries Honorable Passage's rider and the
-     * source is red, schedules that much damage at the source's controller via
-     * {@link GameData#pendingEyeForAnEyeReflections}. A shield that names a recipient (Kithkin Armor)
-     * only fires when {@code recipientId} matches it. A shield with a non-zero
-     * {@code damageMultiplier} (Desperate Gambit's won flip) multiplies the event instead of
-     * preventing it — a replacement, so it applies even while damage can't be prevented. Returns the
-     * remaining damage.
+     * The {@link SourceNextDamageToAnyTargetShield}s that apply to damage {@code sourceId} would deal
+     * {@code recipientId}, each an effect of its own (CR 616.1f): those that prevent it, while it can be prevented, and
+     * those that multiply it (Desperate Gambit's won flip), which are replacements and so apply even to unpreventable
+     * damage. A spell source (Penance on a red instant) only has the color its shield requires when its stack entry is
+     * given. All damage a source deals at once is one instance of damage (CR 615.8), so a "next time" shield another
+     * recipient of the same damage event or combat damage step used still applies, and once it prevents that instance no
+     * other shield is used up for the rest of it. Of shields that do exactly the same, only the first is listed, since
+     * choosing between them changes nothing.
+     *
+     * @param applied whether the shield with this id already applied to this damage (CR 614.5)
      */
-    public int applyChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId, int damage,
-                                                            UUID recipientId) {
-        return applyChosenSourceNextDamageToAnyTargetShield(
-                gameData, sourcePermanentId, damage, recipientId, false, null);
-    }
-
-    public int applyChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId, int damage,
-                                                            UUID recipientId, StackEntry sourceEntry) {
-        return applyChosenSourceNextDamageToAnyTargetShield(
-                gameData, sourcePermanentId, damage, recipientId, false, sourceEntry);
-    }
-
-    public int applyChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId, int damage,
-                                                            UUID recipientId, boolean combatDamage) {
-        return applyChosenSourceNextDamageToAnyTargetShield(
-                gameData, sourcePermanentId, damage, recipientId, combatDamage, null);
-    }
-
-    private int applyChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId, int damage,
-                                                             UUID recipientId, boolean combatDamage,
-                                                             StackEntry sourceEntry) {
-        if (damage <= 0 || sourcePermanentId == null || !gameData.hasShields(SourceNextDamageToAnyTargetShield.class)) {
-            return damage;
+    public List<FloatingContinuousEffect> nextDamageShields(GameData gameData, UUID sourceId, UUID recipientId,
+                                                            boolean combatDamage, StackEntry sourceEntry,
+                                                            Predicate<UUID> applied) {
+        List<FloatingContinuousEffect> used = gameData.nextDamageShieldsUsedInOpenEvent.isEmpty() ? List.of()
+                : gameData.nextDamageShieldsUsedInOpenEvent.stream()
+                .filter(fe -> nextDamageShieldApplies(gameData, fe, sourceId, recipientId, combatDamage, sourceEntry))
+                .toList();
+        List<FloatingContinuousEffect> applicable = new ArrayList<>(used);
+        if (used.stream().noneMatch(DamagePreventionService::preventsNextDamage)) {
+            gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class).stream()
+                    .filter(fe -> nextDamageShieldApplies(
+                            gameData, fe, sourceId, recipientId, combatDamage, sourceEntry))
+                    .forEach(applicable::add);
         }
-        boolean preventable = gameQueryService.isDamagePreventable(gameData, combatDamage);
-        for (FloatingContinuousEffect fe : gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class)) {
-            var shield = (SourceNextDamageToAnyTargetShield) fe.effect();
-            if (!chosenSourceMatches(gameData, shield.sourceId(), sourcePermanentId)
-                    || !chosenSourceKeepsRequiredProperties(gameData, shield, sourcePermanentId, sourceEntry)) {
-                continue;
+        Set<CardEffect> listed = new HashSet<>();
+        return applicable.stream().filter(fe -> !applied.test(fe.id()) && listed.add(fe.effect())).toList();
+    }
+
+    /** The next-damage shield with the id {@code shieldId}, in force or used by the open damage event, or {@code null}. */
+    public FloatingContinuousEffect findNextDamageShield(GameData gameData, UUID shieldId) {
+        return Stream.concat(gameData.shieldEffects(SourceNextDamageToAnyTargetShield.class).stream(),
+                        List.copyOf(gameData.nextDamageShieldsUsedInOpenEvent).stream())
+                .filter(fe -> shieldId.equals(fe.id()))
+                .findFirst().orElse(null);
+    }
+
+    private static boolean preventsNextDamage(FloatingContinuousEffect shield) {
+        return ((SourceNextDamageToAnyTargetShield) shield.effect()).damageMultiplier() == 0;
+    }
+
+    private boolean nextDamageShieldApplies(GameData gameData, FloatingContinuousEffect fe, UUID sourceId,
+                                            UUID recipientId, boolean combatDamage, StackEntry sourceEntry) {
+        SourceNextDamageToAnyTargetShield shield = (SourceNextDamageToAnyTargetShield) fe.effect();
+        return sourceId != null
+                && chosenSourceMatches(gameData, shield.sourceId(), sourceId)
+                && chosenSourceKeepsRequiredProperties(gameData, shield, sourceId, sourceEntry)
+                && (!shield.combatOnly() || combatDamage)
+                && (!shield.playersOnly() || gameData.playerIdToName.containsKey(recipientId))
+                && (shield.combatPhase() == null || shield.combatPhase().equals(gameData.combatPhasesThisTurn))
+                && (shield.recipientId() == null || shield.recipientId().equals(recipientId))
+                && (!preventsNextDamage(fe) || gameQueryService.isDamagePreventable(gameData, combatDamage));
+    }
+
+    /**
+     * Applies one of the {@link #nextDamageShields} to {@code damage} and returns the damage left. A shield against
+     * "the next time" the source would deal damage prevents (or multiplies) all of it and is used up, though it still
+     * applies to the rest of the damage event; one for an amount is reduced by what it prevents (CR 615.7). What it does
+     * for the damage it prevented (Awe Strike's life gain, Honorable Passage's damage to a red source's controller,
+     * tokens) is done once for the whole damage event ({@link #preventedWith}).
+     */
+    public int applyNextDamageShield(GameData gameData, FloatingContinuousEffect fe, UUID sourceId, int damage,
+                                     boolean combatDamage, StackEntry sourceEntry) {
+        SourceNextDamageToAnyTargetShield shield = (SourceNextDamageToAnyTargetShield) fe.effect();
+        if (shield.remainingDamage() == Integer.MAX_VALUE) {
+            gameData.endFloatingEffect(fe);
+            if (isDamageEventOpen(gameData, combatDamage) && !gameData.nextDamageShieldsUsedInOpenEvent.contains(fe)) {
+                gameData.nextDamageShieldsUsedInOpenEvent.add(fe);
             }
-            if (shield.combatOnly() && !combatDamage) {
-                continue;
-            }
-            if (shield.playersOnly() && !gameData.playerIdToName.containsKey(recipientId)) {
-                continue;
-            }
-            if (shield.combatPhase() != null && !shield.combatPhase().equals(gameData.combatPhasesThisTurn)) {
-                if (gameData.combatPhasesThisTurn > shield.combatPhase()) {
-                    gameData.endFloatingEffect(fe);
-                }
-                continue;
-            }
-            if (shield.recipientId() != null && !shield.recipientId().equals(recipientId)) {
-                continue;
-            }
-            if (shield.damageMultiplier() != 0) {
-                gameData.endFloatingEffect(fe);
-                damage = SaturatingMath.multiply(SaturatingMath.multiply(damage, shield.damageMultiplier()),
-                        MaroGoneNutsSupport.doublingFactor(gameData));
-                continue;
-            }
-            if (!preventable) {
-                return damage;
-            }
-            int prevented = Math.min(damage, shield.remainingDamage());
-            if (prevented < shield.remainingDamage() && shield.remainingDamage() != Integer.MAX_VALUE) {
+        }
+        if (!preventsNextDamage(fe)) {
+            return SaturatingMath.multiply(SaturatingMath.multiply(damage, shield.damageMultiplier()),
+                    MaroGoneNutsSupport.doublingFactor(gameData));
+        }
+        int prevented = Math.min(damage, shield.remainingDamage());
+        if (shield.remainingDamage() != Integer.MAX_VALUE) {
+            if (prevented < shield.remainingDamage()) {
                 gameData.reduceShield(fe, shield.withRemainingDamage(shield.remainingDamage() - prevented));
             } else {
                 gameData.endFloatingEffect(fe);
             }
-            if (shield.damageRedSourceController()) {
-                Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                UUID sourceControllerId = gameQueryService.findPermanentController(gameData, sourcePermanentId);
-                boolean redSource = source != null
-                        && gameQueryService.getEffectiveColors(gameData, source).contains(CardColor.RED);
-                if (source == null) {
-                    StackEntry matchingEntry = sourceEntry != null
-                            && (sourcePermanentId.equals(sourceEntry.getSourcePermanentId())
-                            || sourceEntry.getEffectiveDamageSourceCard() != null
-                            && sourcePermanentId.equals(sourceEntry.getEffectiveDamageSourceCard().getId()))
-                            ? sourceEntry
-                            : gameData.stack.stream()
-                            .filter(stackEntry -> stackEntry.getCard() != null
-                                    && stackEntry.isIdentifiedBy(sourcePermanentId))
-                            .findFirst()
-                            .orElse(null);
-                    if (matchingEntry != null) {
-                        sourceControllerId = matchingEntry.getControllerId();
-                        redSource = gameQueryService.getEffectiveCardColors(
-                                gameData, matchingEntry.getEffectiveDamageSourceCard()).contains(CardColor.RED);
-                    }
-                }
-                if (sourceControllerId != null && redSource
-                        && shield.passageCard() != null && shield.passageControllerId() != null) {
-                    gameData.pendingEyeForAnEyeReflections.add(new EyeForAnEyeReflection(
-                            sourceControllerId, prevented, shield.passageCard(), shield.passageControllerId()));
-                }
-            }
-            if (shield.lifeGainPlayerId() != null) {
-                lifeSupport.applyGainLife(gameData, shield.lifeGainPlayerId(), prevented, "prevented damage");
-            }
-            if (shield.token() != null && shield.tokenControllerId() != null) {
-                permanentControlSupportProvider.getObject().applyCreateToken(
-                        gameData, shield.tokenControllerId(), shield.token(), prevented,
-                        shield.tokenSourceSetCode());
-            }
-            return damage - prevented;
         }
-        return damage;
+        EyeForAnEyeReflection reflection = shield.damageRedSourceController()
+                ? redSourceReflection(gameData, shield, sourceId, sourceEntry) : null;
+        CreateTokenEffect token = shield.tokenControllerId() == null ? null : shield.token();
+        if (shield.lifeGainPlayerId() != null || token != null || reflection != null) {
+            preventedWith(gameData, new PendingPreventionRider(fe.id(), prevented, shield.lifeGainPlayerId(), token,
+                    shield.tokenControllerId(), shield.tokenSourceSetCode(), reflection), combatDamage);
+        }
+        return damage - prevented;
+    }
+
+    /** Honorable Passage's damage to the controller of the red source, its amount open; {@code null} if it isn't red. */
+    private EyeForAnEyeReflection redSourceReflection(GameData gameData, SourceNextDamageToAnyTargetShield shield,
+                                                      UUID sourceId, StackEntry sourceEntry) {
+        Permanent source = gameQueryService.findPermanentById(gameData, sourceId);
+        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, sourceId);
+        boolean redSource = source != null
+                && gameQueryService.getEffectiveColors(gameData, source).contains(CardColor.RED);
+        if (source == null) {
+            StackEntry matchingEntry = sourceEntry != null
+                    && (sourceId.equals(sourceEntry.getSourcePermanentId())
+                    || sourceEntry.getEffectiveDamageSourceCard() != null
+                    && sourceId.equals(sourceEntry.getEffectiveDamageSourceCard().getId()))
+                    ? sourceEntry
+                    : gameData.stack.stream()
+                    .filter(stackEntry -> stackEntry.getCard() != null && stackEntry.isIdentifiedBy(sourceId))
+                    .findFirst()
+                    .orElse(null);
+            if (matchingEntry != null) {
+                sourceControllerId = matchingEntry.getControllerId();
+                redSource = gameQueryService.getEffectiveCardColors(
+                        gameData, matchingEntry.getEffectiveDamageSourceCard()).contains(CardColor.RED);
+            }
+        }
+        return sourceControllerId != null && redSource
+                && shield.passageCard() != null && shield.passageControllerId() != null
+                ? new EyeForAnEyeReflection(sourceControllerId, 0, shield.passageCard(), shield.passageControllerId())
+                : null;
+    }
+
+    /** Whether the damage being dealt belongs to a combat damage step or to a resolution's damage event. */
+    private static boolean isDamageEventOpen(GameData gameData, boolean combatDamage) {
+        return combatDamage || gameData.openDamageEvent != null || gameData.effectResolutionDepth > 0;
+    }
+
+    /**
+     * Records what a prevention effect does for the damage it just prevented. The damage of one damage event or combat
+     * damage step is prevented at once and the rest of the effect happens after it, for the total (CR 615.5), so it is
+     * added to what the same effect prevented for the event's other recipients and sources and done as the event ends;
+     * for damage outside of one it is done now.
+     */
+    public void preventedWith(GameData gameData, PendingPreventionRider rider, boolean combatDamage) {
+        if (rider.prevented() <= 0) {
+            return;
+        }
+        if (!isDamageEventOpen(gameData, combatDamage)) {
+            applyPreventionRider(gameData, rider);
+            return;
+        }
+        List<PendingPreventionRider> pending = gameData.pendingPreventionRiders;
+        for (int i = 0; i < pending.size(); i++) {
+            if (pending.get(i).isSameRider(rider)) {
+                pending.set(i, rider.withPrevented(
+                        SaturatingMath.add(pending.get(i).prevented(), rider.prevented())));
+                return;
+            }
+        }
+        pending.add(rider);
+    }
+
+    /** Does what a prevention effect does for the damage it prevented; its own damage waits for the caller to deal it. */
+    public void applyPreventionRider(GameData gameData, PendingPreventionRider rider) {
+        int prevented = rider.prevented();
+        EyeForAnEyeReflection reflection = rider.reflection();
+        if (reflection != null) {
+            gameData.pendingEyeForAnEyeReflections.add(new EyeForAnEyeReflection(reflection.targetPlayerId(),
+                    prevented, reflection.eyeCard(), reflection.eyeControllerId(), reflection.sourcePermanentId()));
+        }
+        if (rider.lifeGainPlayerId() != null) {
+            lifeSupport.applyGainLife(gameData, rider.lifeGainPlayerId(), prevented, "prevented damage");
+        }
+        if (rider.token() != null) {
+            permanentControlSupportProvider.getObject().applyCreateToken(gameData, rider.tokenControllerId(),
+                    rider.token(), prevented, rider.tokenSetCode());
+        }
     }
 
     private CombatDamageState activeCombatDamageState(GameData gameData) {
@@ -3086,36 +3146,6 @@ public class DamagePreventionService {
         return source != null && shieldSourceId.equals(source.getCard().getId());
     }
 
-    /**
-     * Whether {@link #applyChosenSourceNextDamageToAnyTargetShield(GameData, UUID, int, UUID, StackEntry)}
-     * would use a shield for this damage: one that multiplies it, or one that prevents it while damage
-     * can be prevented.
-     */
-    public boolean hasChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId,
-                                                              UUID recipientId, boolean combatDamage) {
-        return hasChosenSourceNextDamageToAnyTargetShield(
-                gameData, sourcePermanentId, recipientId, combatDamage, null);
-    }
-
-    /**
-     * Stack-entry-aware form of {@link #hasChosenSourceNextDamageToAnyTargetShield(GameData, UUID, UUID, boolean)}:
-     * a spell source (Penance on a red instant) only satisfies a color filter when its stack entry is given.
-     */
-    public boolean hasChosenSourceNextDamageToAnyTargetShield(GameData gameData, UUID sourcePermanentId,
-                                                              UUID recipientId, boolean combatDamage,
-                                                              StackEntry sourceEntry) {
-        if (sourcePermanentId == null) return false;
-        boolean preventable = gameQueryService.isDamagePreventable(gameData, combatDamage);
-        return gameData.shields(SourceNextDamageToAnyTargetShield.class).stream()
-                .anyMatch(shield -> chosenSourceMatches(gameData, shield.sourceId(), sourcePermanentId)
-                        && chosenSourceKeepsRequiredProperties(gameData, shield, sourcePermanentId, sourceEntry)
-                        && (!shield.combatOnly() || combatDamage)
-                        && (!shield.playersOnly() || gameData.playerIdToName.containsKey(recipientId))
-                        && (shield.combatPhase() == null || shield.combatPhase().equals(gameData.combatPhasesThisTurn))
-                        && (shield.recipientId() == null || shield.recipientId().equals(recipientId))
-                        && (shield.damageMultiplier() != 0 || preventable));
-    }
-
     /** Whether a Channel Harm shield would take over damage from {@code sourceControllerId}'s source. */
     public boolean hasChannelHarmShield(GameData gameData, UUID protectedPlayerId, UUID sourceControllerId) {
         return gameQueryService.isDamagePreventable(gameData)
@@ -3358,7 +3388,7 @@ public class DamagePreventionService {
                                                                 UUID sourceId, boolean combatDamage) {
         if (!gameQueryService.isDamagePreventable(gameData, combatDamage)
                 || creatureControllerId == null || sourceId == null) return false;
-        return java.util.stream.Stream.concat(gameData.shields(PlayerSourceNextDamageShield.class).stream(),
+        return Stream.concat(gameData.shields(PlayerSourceNextDamageShield.class).stream(),
                         gameData.playerSourceShieldsUsedInOpenEvent.stream())
                 .anyMatch(shield -> shield.coversControlledCreatures()
                         && shield.playerId().equals(creatureControllerId)

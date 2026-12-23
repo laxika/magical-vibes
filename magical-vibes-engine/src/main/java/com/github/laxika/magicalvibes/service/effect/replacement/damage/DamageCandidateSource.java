@@ -6,13 +6,17 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
+import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -222,6 +226,53 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                     logPartPrevented(ctx, ctx.amount() - 1);
                     return new ApplyResult.Applied<>(ctx.event().withAmount(Math.min(1, ctx.amount())));
                 });
+    }
+
+    /**
+     * "The next time [a source] would deal damage", "prevent the next N damage [a source] would deal", one option per
+     * shield, so a second one still applies to what the first left (CR 616.1f).
+     */
+    protected static <C extends DamageContext> Rule<C> nextDamageShieldRule(
+            DamagePreventionService prevention, ObjectProvider<DamageSupport> damageSupport, Predicate<C> applies,
+            Function<C, UUID> sourceId, Function<C, UUID> recipientId) {
+        Function<C, List<FloatingContinuousEffect>> shields = ctx -> !applies.test(ctx) ? List.of()
+                : prevention.nextDamageShields(ctx.gameData(), sourceId.apply(ctx), recipientId.apply(ctx),
+                        ctx.combat(), ctx.combat() ? null : ctx.event().entry(),
+                        shieldId -> RedirectedDamageRules.isApplied(ctx.event(),
+                                RedirectedDamageRules.NEXT_DAMAGE_SHIELD, shieldId.toString()));
+        return new Rule<C>(RedirectedDamageRules.NEXT_DAMAGE_SHIELD, ReplacementOption.Kind.PREVENTION, false,
+                ctx -> shields.apply(ctx).stream().map(shield -> shield.id().toString()).toList(),
+                (ctx, instance) -> nextDamageShieldLabel(ctx, shield(prevention, ctx, instance)),
+                (ctx, instance) -> ctx.event(),
+                (ctx, instance) -> {
+                    FloatingContinuousEffect shield = shield(prevention, ctx, instance);
+                    if (shield == null) {
+                        return new ApplyResult.Applied<>(ctx.event());
+                    }
+                    int remaining = prevention.applyNextDamageShield(ctx.gameData(), shield, sourceId.apply(ctx),
+                            ctx.amount(), ctx.combat(), ctx.combat() ? null : ctx.event().entry());
+                    damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
+                    return new ApplyResult.Applied<>(ctx.event().withAmount(remaining));
+                });
+    }
+
+    private static FloatingContinuousEffect shield(DamagePreventionService prevention, DamageContext ctx,
+                                                   String instance) {
+        return prevention.findNextDamageShield(ctx.gameData(), UUID.fromString(instance));
+    }
+
+    private static GameText nextDamageShieldLabel(DamageContext ctx, FloatingContinuousEffect effect) {
+        if (effect == null) {
+            return GameText.plain("Prevent the next damage");
+        }
+        SourceNextDamageToAnyTargetShield shield = (SourceNextDamageToAnyTargetShield) effect.effect();
+        if (shield.damageMultiplier() != 0) {
+            return named("Multiply ", ctx.sourceName(), "'s next damage by " + shield.damageMultiplier());
+        }
+        return named("Prevent the next " + (shield.remainingDamage() == Integer.MAX_VALUE ? ""
+                : shield.remainingDamage() + " ") + "damage from ", ctx.sourceName(),
+                shield.lifeGainPlayerId() == null ? "" : " (" + ctx.gameData().playerIdToName.get(
+                        shield.lifeGainPlayerId()) + " gains that much life)");
     }
 
     /** Logs that {@code prevented} of the source's damage is prevented. */

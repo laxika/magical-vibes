@@ -208,6 +208,7 @@ public class TurnCleanupService {
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
+        gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.pendingEyeForAnEyeReflections.clear();
         gameData.pendingSourceDamageForReflection.clear();
         // A "this turn" one that waits for its controller to lose control of a permanent ends after control is

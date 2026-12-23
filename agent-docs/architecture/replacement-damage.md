@@ -81,6 +81,11 @@ Why: a step's combat damage is dealt at once; a myriad copy may damage another o
 Owner: `DamageCandidateSource` (`wholeView`), `DamagePreventionService` (`buildCreatureDamageSteps`).
 Why: one combat event can mix both kinds of damage.
 
+### A "next time that source would deal damage" shield prevents one instance (CR 615.8)
+Each `SourceNextDamageToAnyTargetShield` is an option of its own. All damage a source deals in one damage event or combat damage step is one instance, so a used shield keeps applying until that ends (`GameData.nextDamageShieldsUsedInOpenEvent`). What a prevention does for the damage it prevented (life gain, tokens, damage back) is recorded with `preventedWith` and done once for the event's total (CR 615.5), never per recipient.
+Owner: `DamagePreventionService` (`nextDamageShields`, `preventedWith`), `DamageSupport` (`applyPreventionRiders`).
+Why: Awe Strike's life gain is one event, whatever the creature damaged.
+
 ### Redirected damage runs through the new recipient's pool (CR 614.9)
 Source-side and global effects already applied, and every redirection effect that already moved the damage, stay spent (CR 614.5); the new recipient's own effects still apply. A fought or bitten permanent's damage sent to a player is dealt through that permanent's own entry (CR 120.1).
 Owner: `RedirectedDamageRules` (`staysSpent`), `DamageEvent` (`redirectedTo`, `dealtThrough`).

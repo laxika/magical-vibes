@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 import com.github.laxika.magicalvibes.model.effect.SoulEchoUpkeepEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageReplacementEffect;
@@ -17,7 +18,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
 import com.github.laxika.magicalvibes.service.effect.DamagePreventionReplacementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -47,7 +47,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
     private final DamagePreventionService prevention;
     private final DamagePreventionReplacementSupport preventionReplacementSupport;
     private final ObjectProvider<DamageSupport> damageSupport;
-    private final LifeSupport lifeSupport;
     private final GraveyardService graveyardService;
     private final ObjectProvider<PermanentControlSupport> permanentControlSupport;
     private final ObjectProvider<CombatDamageService> combatDamageService;
@@ -56,7 +55,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
     PlayerDamageFinalReplacements(GameQueryService gameQueryService, GameLogService gameLogService,
                                   DamagePreventionService prevention,
                                   DamagePreventionReplacementSupport preventionReplacementSupport,
-                                  ObjectProvider<DamageSupport> damageSupport, LifeSupport lifeSupport,
+                                  ObjectProvider<DamageSupport> damageSupport,
                                   GraveyardService graveyardService,
                                   ObjectProvider<PermanentControlSupport> permanentControlSupport,
                                   ObjectProvider<CombatDamageService> combatDamageService) {
@@ -64,7 +63,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         this.prevention = prevention;
         this.preventionReplacementSupport = preventionReplacementSupport;
         this.damageSupport = damageSupport;
-        this.lifeSupport = lifeSupport;
         this.graveyardService = graveyardService;
         this.permanentControlSupport = permanentControlSupport;
         this.combatDamageService = combatDamageService;
@@ -80,7 +78,8 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                                     ctx.gameData(), ctx.playerId(), ctx.amount());
                             gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
                                     "'s " + prevented + " damage to " + ctx.playerName() + " is prevented."));
-                            lifeSupport.applyGainLife(ctx.gameData(), ctx.playerId(), prevented, "prevented damage");
+                            prevention.preventedWith(ctx.gameData(), PendingPreventionRider.lifeGain(
+                                    "NoncombatPreventionLifeGain", ctx.playerId(), prevented), false);
                             return ctx.event().withAmount(ctx.amount() - prevented);
                         }),
                 effect("OpponentDamageMill", REPLACEMENT,

@@ -30,7 +30,6 @@ class RedirectedDamageRulesTest {
         assertThat(RedirectedDamageRules.staysSpent("RecipientMultiplier")).isFalse();
         assertThat(RedirectedDamageRules.staysSpent("DamageReplacement")).isFalse();
         assertThat(RedirectedDamageRules.staysSpent("SourceRedirectShield")).isFalse();
-        assertThat(RedirectedDamageRules.staysSpent("ChosenSourceNextDamageShield:4d")).isFalse();
     }
 
     @Test
@@ -38,6 +37,7 @@ class RedirectedDamageRulesTest {
     void sharedPreventionsStaySpent() {
         assertThat(RedirectedDamageRules.staysSpent("AllButOnePrevention:emblem0#1")).isTrue();
         assertThat(RedirectedDamageRules.staysSpent("AllButOnePrevention:3f1c#1@a1b2")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("ChosenSourceNextDamageShield:4d")).isTrue();
     }
 
     @Test
