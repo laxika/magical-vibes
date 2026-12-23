@@ -1711,8 +1711,9 @@ public class LayerSystemService {
                 || inner instanceof EnchantedPermanentBecomesCreatureEffect) {
             // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
             // ... base power and base toughness each equal to its mana value" (with or without "as long as you
-            // control five or more enchantments"), an Aura's "enchanted land is a 2/2 creature": one ability whose layer 4 part (the type change) and layer 7b
-            // part (the base P/T) are the same effect. So is the layer 6 part of a self-animation, its keywords.
+            // control five or more enchantments"), an Aura's "enchanted land is a 2/2 creature": one ability whose
+            // layer 4 part (the type change) and layer 7b part (the base P/T) are the same effect. So is the layer 6
+            // part of a self-animation, its keywords.
             return effect;
         }
         if (inner instanceof GrantKeywordEffect grant) {
