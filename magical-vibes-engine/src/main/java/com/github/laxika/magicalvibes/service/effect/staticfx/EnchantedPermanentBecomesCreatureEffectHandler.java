@@ -37,13 +37,8 @@ public class EnchantedPermanentBecomesCreatureEffectHandler implements StaticEff
         int power = becomes.power();
         int toughness = becomes.toughness();
         if (becomes.powerToughnessEqualsManaValue()) {
-            // Animate Artifact: only while the enchanted artifact isn't already a creature (printed,
-            // or made one by its own conditional animation such as Warden of the Wall's "not your
-            // turn"), and base P/T each equal to its mana value.
-            if (context.target().getCard().hasType(CardType.CREATURE)
-                    || gameQueryService.hasSelfBecomeCreatureEffect(context.gameData(), context.target())) {
-                return;
-            }
+            // Animate Artifact's "as long as enchanted artifact isn't a creature" is decided once, when the
+            // layered pass applies the type change; its callers skip an artifact that already was a creature.
             power = gameQueryService.getPermanentManaValue(context.gameData(), context.target());
             toughness = power;
         }

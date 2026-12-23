@@ -237,8 +237,8 @@ subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Ever
 with a volatile condition — stays legacy-additive as before. An `EnchantedPermanentConditionalEffect` carries a
 permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
 (Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
-type (CR 613.1d), and to layer 6 when a branch is a "loses all abilities" effect; any other one stays
-legacy-additive. A granted ability such an unmanaged grant adds keeps its source's timestamp
+type (CR 613.1d), to layer 6 when a branch is a "loses all abilities" effect, and to sublayer 7b when a branch sets
+base power and toughness (Awakened Awareness); any other one stays legacy-additive. A granted ability such an unmanaged grant adds keeps its source's timestamp
 (`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
 lost its abilities after it (Caduceus attached after Turn to Frog keeps its quoted prevention).
 `GameQueryService.hasKeyword` answers from `bonus.keywords()`;
@@ -825,7 +825,8 @@ for Goddric; Graaz's "are Juggernauts ... base 5/3"). The 7b step then keeps the
 only where `board.hasL4Contribution(layer4Effect, target)` — ungrouped effects are unchanged. A
 grouped `ConditionalEffect(SetBasePowerToughnessEffect)` is admitted in 7b by `admitsConditionalWrapper`
 so its entry takes part in the layered pass. A mana-value animation (`AnimateNoncreatureArtifactsEffect`, bare or
-inside a `ConditionalEffect`) is its own layer-4 part. Floating effects are the
+inside a `ConditionalEffect`) is its own layer-4 part, and so is an `EnchantedPermanentBecomesCreatureEffect`: Animate
+Artifact sets the base P/T of exactly the artifacts that weren't creatures when its type change applied. Floating effects are the
 one-shot results of already-resolved spells/abilities and exist independently of their source.
 
 **The Cairn Wanderer distinction:** its graveyard-scanning keyword gain is applied CDA-first

@@ -1643,6 +1643,12 @@ public class LayerSystemService {
             if (layer == Layer.L4_TYPE) {
                 return changesOnlyTypes(enchantedConditional);
             }
+            if (layer == Layer.L7B_SET_PT) {
+                // "As long as enchanted permanent is a creature, it has base power and toughness 1/1" (Awakened
+                // Awareness) is ordered against the other setters by the Aura's timestamp (CR 613.7).
+                return enchantedConditional.ifMatch() instanceof SetBasePowerToughnessEffect
+                        || enchantedConditional.ifNotMatch() instanceof SetBasePowerToughnessEffect;
+            }
             // An Aura's "as long as enchanted creature is red, it loses all abilities" (Ray of
             // Frost) must be ordered against the other layer 6 effects by timestamp (CR 613.7), or an
             // ability granted before it would survive the removal. Its filter is evaluated when the
@@ -1694,10 +1700,11 @@ public class LayerSystemService {
     private static CardEffect sameAbilityLayer4Part(CardEffect effect) {
         CardEffect inner = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
         if (effect instanceof ConditionalEffect && isFixedSelfAnimation(inner)
-                || inner instanceof AnimateNoncreatureArtifactsEffect) {
+                || inner instanceof AnimateNoncreatureArtifactsEffect
+                || inner instanceof EnchantedPermanentBecomesCreatureEffect) {
             // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
             // ... base power and base toughness each equal to its mana value" (with or without "as long as you
-            // control five or more enchantments"): one ability whose layer 4 part (the type change) and layer 7b
+            // control five or more enchantments"), an Aura's "enchanted land is a 2/2 creature": one ability whose layer 4 part (the type change) and layer 7b
             // part (the base P/T) are the same effect.
             return effect;
         }
@@ -3941,6 +3948,17 @@ public class LayerSystemService {
                                                 provenanceSourceName(gameData, instance)));
                                     }
                                 });
+                case EnchantedPermanentConditionalEffect ignored ->
+                        applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
+                                (target, harvested) -> {
+                                    if (harvested.isBasePTOverridden()) {
+                                        entries.add(new BasePtEntry(target.permanent().getId(),
+                                                harvested.getBasePowerOverride(),
+                                                harvested.getBaseToughnessOverride(),
+                                                instance.timestamp(), instance.position(),
+                                                provenanceSourceName(gameData, instance)));
+                                    }
+                                });
                 case AllLandsAreCreaturesEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
@@ -3955,6 +3973,12 @@ public class LayerSystemService {
                 case EnchantedPermanentBecomesCreatureEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
+                                    // Animate Artifact's "isn't a creature" was decided when the type change
+                                    // applied, and the base P/T follows that decision (CR 613.6).
+                                    if (!board.hasL4Contribution(
+                                            instance.original(), target.permanent().getId())) {
+                                        return;
+                                    }
                                     if (harvested.isBasePTOverridden()) {
                                         entries.add(new BasePtEntry(target.permanent().getId(),
                                                 harvested.getBasePowerOverride(),

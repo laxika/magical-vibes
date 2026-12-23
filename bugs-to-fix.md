@@ -3225,45 +3225,6 @@ an Omen". It was not run during the review; the defect was confirmed by reading 
 
 ---
 
-## 315. Animate Artifact sets base power and toughness by the artifact's printed card type instead of by whether it was a creature when the type change applied
-
-**Found:** 2026-12-22, card review of 4ED 60 (Animate Artifact).
-
-Animate Artifact (4ED 60) says "As long as enchanted artifact isn't a creature, it's an artifact creature with power and
-toughness each equal to its mana value." The official ruling says that if it is enchanting an artifact that's already a
-creature, it won't change its power and toughness. The type change applies in layer 4 (CR 613.1d) and the power and
-toughness in layer 7b (CR 613.4b), and an effect that applies in several layers applies to the same set of objects in
-each of them (CR 613.6). The layer 7b part must therefore apply exactly when the layer 4 part did.
-
-Layer 4 is right: LayerSystemService.applyL4Effect skips the enchanted artifact when its layered state is already a
-creature, and records a contribution otherwise. Layer 7b does not read that decision. LayerSystemService.applyLayer7b
-runs EnchantedPermanentBecomesCreatureEffectHandler.apply through applyStaticInstanceViaHandlers and adds a base power
-and toughness entry for whatever the handler returns. The handler tests only whether the card is printed as a creature
-and whether GameQueryService.hasSelfBecomeCreatureEffect finds a conditional static animation of its own, such as that
-of Warden of the Wall.
-
-An artifact made a creature by a resolved effect passes that test, so its power and toughness are overwritten. A crewed
-Smuggler's Copter that gets enchanted becomes 2/2 instead of keeping its printed 3/3, because crewing adds no layer 7b
-entry of its own. A Chimeric Staff that animated itself with X=5 and is then enchanted becomes 4/4 instead of staying
-5/5, because the Aura has the later timestamp.
-
-The same test fails the other way for a card printed as a creature that is no longer one. An Air Elemental enchanted by
-Minimus Containment is a noncreature Treasure artifact, so Animate Artifact should make it a 5/5 artifact creature.
-Layer 4 makes it a creature, but the handler returns early because of the printed type, and it keeps its printed 4/4.
-
-The likely fix is to make the mana value variant of EnchantedPermanentBecomesCreatureEffect follow the recorded layer 4
-decision. In applyLayer7b, add the mana value entry only for permanents for which
-board.hasL4Contribution(instance.original(), targetId) is true, much as addManaValueBasePtEntries uses the permanents
-March of the Machines animated in layer 4, and remove the printed type and self-animation tests from the handler. The
-static-bonus assembly in GameQueryService already skips the handler when there is no layer 4 contribution.
-
-The failing tests are in AnimateArtifactTest: "Enchanting an artifact that already animated itself doesn't change its
-power and toughness", "Enchanting a crewed Vehicle leaves it with its printed power and toughness" and "A creature card
-that is only a Treasure artifact is animated with P/T equal to its mana value". They were not run during the review; the
-defect was confirmed by reading the code.
-
----
-
 ## 319. Animate Dead's and Dance of the Dead's sacrifice ability is a printed ability instead of a delayed one, so it is lost with the Aura's abilities and triggers before it should exist
 
 **Found:** 2026-12-22, card review of 5ED 140 (Animate Dead).
@@ -6359,38 +6320,6 @@ hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT), and the same for the Au
 
 The failing test is AwakenTheSleeperTest, "Destroys an attached artifact that Bludgeon Brawl made an Equipment". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 576. Awakened Awareness's conditional base power and toughness 1/1 is overridden by earlier setters and by the enchanted creature's own characteristic-defining ability
-
-**Found:** 2026-12-23, card review of NEO 47 (Awakened Awareness).
-
-Awakened Awareness (NEO 47) says "As long as enchanted permanent is a creature, it has base power and toughness 1/1."
-This sets power and toughness in layer 7b (CR 613.4b), after characteristic-defining abilities have applied in layer 7a
-(CR 613.4a). Within layer 7b, effects apply in timestamp order (CR 613.7), and an Aura gets a new timestamp when it
-becomes attached (CR 613.7e). Its ruling of 2022-02-18 says that it overwrites any previous effects that set the
-creature's power and toughness to specific numbers. A Fountain of Youth that Tezzeret, Betrayer of Flesh made a 4/4
-creature must therefore have base 1/1 once the Aura is attached to it, and an enchanted Maro must be 1/1 whatever its
-controller's hand size is.
-
-The engine leaves the artifact at base 4/4 and Maro at its hand size. The card wraps its SetBasePowerToughnessEffect in
-an EnchantedPermanentConditionalEffect. LayerSystemService.admitsConditionalWrapper admits that wrapper only in layer 6,
-and only when a branch is a "loses all abilities" effect, so LayerSystemService.applyLayer7b gets no entry for the Aura.
-The 1/1 is only written to the accumulator by EnchantedPermanentConditionalEffectHandler while GameQueryService
-assembles the static bonus. In the same assembly, SetPowerToughnessToAmountSelfEffectHandler then writes the creature's
-own layer 7a value over it, and the layer 7b result from the board is merged last and replaces it regardless of
-timestamps. The 1/1 therefore survives only when nothing else sets the creature's power and toughness.
-
-The likely fix is to admit EnchantedPermanentConditionalEffect in layer 7b when one of its branches is a
-SetBasePowerToughnessEffect, and to add a case for it in applyLayer7b that judges the filter on the attached permanent
-against the layered states computed so far and adds the matching branch's values at the Aura's timestamp. This has the
-same root as the entries about Aerial Modification's creature type (layer 4) and Armament of Nyx's double strike (layer
-6), but their fixes admit the wrapper only in those layers and would not correct layer 7b.
-
-The failing tests are AwakenedAwarenessTest, "Overwrites an earlier effect that set the enchanted creature's base power
-and toughness" and "Overwrites power and toughness set by the enchanted creature's characteristic-defining ability".
-They were not run during the review; the defect was confirmed by reading the code.
 
 ---
 
