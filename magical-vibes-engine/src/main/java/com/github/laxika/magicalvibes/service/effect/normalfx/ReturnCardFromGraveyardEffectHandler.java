@@ -52,8 +52,9 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
     /**
      * The step's result: the cards that were in a graveyard before it and are now in a hand (the card) or on the
      * battlefield (the permanent it became, also one of the entry's permanents returned this resolution, read by
-     * {@code Subjects.returnedThisResolution()}), and their owners. A return that waits for its player's choice records
-     * none: the choice's completion returns the card, so this handler is not an earlier step that may be read.
+     * {@code Subjects.returnedThisResolution()}), and their owners. A return that waits for its player's choice of card
+     * records none: the choice's completion returns the card, so this handler is not an earlier step that may be read.
+     * A card already taken that waits for a choice about its entry is added to the step as it enters.
      */
     private void recordReturned(GameData gameData, StackEntry entry, Map<UUID, UUID> before) {
         Set<UUID> inGraveyards = new HashSet<>();
@@ -79,9 +80,20 @@ public class ReturnCardFromGraveyardEffectHandler implements NormalEffectHandler
                 } else {
                     entry.rememberReturnedPermanent(returnedId);
                 }
+            } else if (gameData.interaction.isAwaitingInput() && isInNoZone(gameData, cardId)) {
+                entry.awaitReturnedEntry(cardId, ownerId);
             }
         });
         entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(returned, owners, moved));
+    }
+
+    /** Whether a card that isn't in a graveyard, a hand or on the battlefield is in no other zone either. */
+    private static boolean isInNoZone(GameData gameData, UUID cardId) {
+        return gameData.findExiledCard(cardId) == null
+                && gameData.playerDecks.values().stream().flatMap(List::stream)
+                .noneMatch(card -> card.getId().equals(cardId))
+                && gameData.playerCommandZones.values().stream().flatMap(List::stream)
+                .noneMatch(card -> card.getId().equals(cardId));
     }
 
     private void returnCard(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect e) {

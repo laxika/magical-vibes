@@ -13668,37 +13668,6 @@ token can't come back". It has not been run yet.
 
 ---
 
-## 594. A "when you do" ability after returning a card from a graveyard, such as Back for More's fight, never triggers if the returned creature makes a choice before it enters, such as Clone
-
-**Found:** 2026-12-23, card review of IKO 177 (Back for More).
-
-Back for More (IKO 177) says "Return target creature card from your graveyard to the battlefield. When you do, it fights
-up to one target creature you don't control." The second sentence is a reflexive triggered ability, which triggers if
-its event occurred earlier in the same resolution (CR 603.12). A returned Clone chooses what to copy before it enters
-(CR 614.12a) and then enters as that copy (CR 707.5). It has still been returned by the spell, so the fight ability must
-trigger and its controller must be able to choose a target for it.
-
-Instead the Clone enters and no fight ability is created. ReturnCardFromGraveyardEffectHandler.resolve calls
-recordReturned as soon as returnCard comes back. For a Clone, CloneService.beginEntryCopyChoice has paused the placement
-at that point, so the card is in no graveyard, hand or battlefield. recordReturned then records an empty StepKind.RETURN
-step and does not call rememberReturnedPermanent. CloneService.completeCloneEntry later places the permanent but never
-adds it to the parked stack entry's RETURN step. When the resolution continues, Back for More's
-HappenedThisWay(StepKind.RETURN) condition is false and QueueReflexiveAbilityEffect is skipped.
-Subjects.returnedThisResolution() would find nothing either. The card type and card name choices begun in
-GraveyardReturnSupport.putCardOntoBattlefield also return before the permanent is on the battlefield, so they should
-lose the step in the same way. Other cards whose later steps read what a ReturnCardFromGraveyardEffect returned are
-exposed to the same defect.
-
-The likely fix is to record the return when the paused entry completes: the parked resolving entry should get the
-permanent added to its RETURN step and remembered as returned once it has been placed, before its next effect is
-evaluated. BattlefieldEntryBatchSupport already records entries on the step this way, so sending the single-card return
-through it is another option.
-
-The failing test is BackForMoreTest, "A returned Clone that enters as a copy fights the chosen creature". It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 595. A bargained Back for Seconds leaves a creature card in the graveyard when it is chosen for the battlefield but can't enter because of Grafdigger's Cage
 
 **Found:** 2026-12-23, card review of WOE 80 (Back for Seconds).

@@ -56,6 +56,16 @@ Why: "one or more cards leave your graveyard" triggers once (Grave Sifter).
 
 ## Entry replacements and pauses
 
+### Placement alone fires no enters ability (CR 603.6a)
+Code that puts a nontoken card onto the battlefield calls `enterBattlefield` (place, then its entry), or `processEntry`/`processEntries` for permanents already placed; never `putPermanentOntoBattlefield` alone. It picks landfall or the general path by type, goes on under the player who controls the permanent by then, and does nothing when the entry was paused or replaced. Saga lore counters start there too, once (`Permanent.sagaEntryBegun`).
+Owner: `BattlefieldEntryService`, `BattlefieldEntryBatchSupport.processEntries`, `EtbTriggerService`.
+Why: some thirty handlers placed a card and forgot landfall, constellation or its own enters ability.
+
+### A paused entry carries its whole request (CR 614.12a)
+An entry cost (Lotus Vale, Mox Diamond, land casualty) keeps the `BattlefieldEntryRequest` and ends through `completeEntryCost`/`completeLandCasualty`; a "choose a number / type / name / odd or even" asked first keeps `ChoiceContext.EntryAfterChoice`; a returned card waiting for a choice joins its return step as it enters (`StackEntry.awaitReturnedEntry`). An "or it enters tapped" land's entry abilities wait for the answer (`processAnsweredLandEntry`).
+Owner: `BattlefieldPlacementService`, `EnterChoiceContinuation.continueEntry`, `EtbTriggerService`.
+Why: each rebuilt the entry from the permanent alone and lost its zone, kicker, targets or triggers.
+
 ### Every entry is offered its copy choice once (CR 614.1c)
 An entry reaching `BattlefieldPlacementService.place` unasked pauses for its "enter as a copy" choice and resumes the same request; `Permanent.copyEntryResolved` prevents a second ask. One choice is open at a time, others queue in `GameData.pendingEntryCopyChoices`, and a copy picks only permanents present when it began.
 Owner: `CloneService` (`beginEntryCopyChoice`, `beginNextQueuedEntryCopyChoice`), `CloneOperationState`.

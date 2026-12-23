@@ -38,4 +38,23 @@ class StackEntryCarryResolutionResultsTest {
 
         assertThat(reflexive.getReturnedPermanentIds()).isEmpty();
     }
+
+    @Test
+    @DisplayName("A card waiting for a choice about its entry joins the return step once, as it enters, copies included")
+    void awaitedReturnJoinsTheStepAsItEnters() {
+        UUID cardId = UUID.randomUUID();
+        UUID permanentId = UUID.randomUUID();
+        resolving.awaitReturnedEntry(cardId, CONTROLLER);
+        StackEntry copy = new StackEntry(resolving);
+
+        resolving.completeAwaitedReturn(UUID.randomUUID(), UUID.randomUUID());
+        assertThat(resolving.getReturnedPermanentIds()).isEmpty();
+        resolving.completeAwaitedReturn(cardId, permanentId);
+        resolving.completeAwaitedReturn(cardId, UUID.randomUUID());
+
+        assertThat(resolving.getReturnedPermanentIds()).containsExactly(permanentId);
+        assertThat(copy.getReturnedPermanentIds()).isEmpty();
+        copy.completeAwaitedReturn(cardId, permanentId);
+        assertThat(copy.getReturnedPermanentIds()).containsExactly(permanentId);
+    }
 }

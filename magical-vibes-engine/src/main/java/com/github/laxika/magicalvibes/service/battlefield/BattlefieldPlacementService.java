@@ -493,6 +493,11 @@ public class BattlefieldPlacementService {
         // CR 400.7: the entering permanent is a new object, so it forgets mana noted by its previous object.
         gameData.notedMana.remove(permanent.getCard().getId());
         gameData.playerBattlefields.get(controllerId).add(permanent);
+        for (StackEntry returning : new StackEntry[]{gameData.resolvingEntry, gameData.pendingEffectResolutionEntry}) {
+            if (returning != null) {
+                returning.completeAwaitedReturn(permanent.getOriginalCard().getId(), permanent.getId());
+            }
+        }
         // Its characteristics as it entered, which the turn history keeps ("a creature entered this turn").
         Card enteredCharacteristics = permanent.getCard().createRuntimeCopy();
         java.util.Set<CardType> entryTypes = gameQueryService.getEffectiveCardTypes(gameData, permanent);

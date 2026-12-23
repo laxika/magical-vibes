@@ -230,6 +230,11 @@ public class StackEntry {
     private final Map<UUID, Map<CounterType, Integer>> lastKnownPermanentCounters = new HashMap<>();
     /** Permanents returned by a previous effect in this resolution, for follow-up effects. */
     private final Set<UUID> returnedPermanentIds = new LinkedHashSet<>();
+    /**
+     * Cards this resolution returned that wait outside every zone for a choice made before they enter (what a Clone
+     * copies, CR 614.12a), each with its owner: its entry completes the return step ({@link #completeAwaitedReturn}).
+     */
+    private final Map<UUID, UUID> returnsAwaitingEntry = new HashMap<>();
     /** Owners whose library an earlier effect of this resolution left unshuffled for a later shuffle. */
     private final Set<UUID> deferredLibraryShuffleOwnerIds = new LinkedHashSet<>();
     /** Effective colors of declared targets just before they left the battlefield. */
@@ -1671,6 +1676,7 @@ public class StackEntry {
         source.lastKnownPermanentCounters.forEach((id, counts) ->
                 this.lastKnownPermanentCounters.put(id, new EnumMap<>(counts)));
         this.returnedPermanentIds.addAll(source.returnedPermanentIds);
+        this.returnsAwaitingEntry.putAll(source.returnsAwaitingEntry);
         this.lastKnownTargetColors.putAll(source.lastKnownTargetColors);
         this.counters.putAll(source.counters);
         this.enteringCounters.putAll(source.enteringCounters);
@@ -3237,6 +3243,20 @@ public class StackEntry {
 
     public void clearReturnedPermanentIds() {
         returnedPermanentIds.clear();
+    }
+
+    /** A return step took {@code cardId} from its zone, and it enters only once a choice about its entry is made. */
+    public void awaitReturnedEntry(UUID cardId, UUID ownerId) {
+        returnsAwaitingEntry.put(cardId, ownerId);
+    }
+
+    /** {@code cardId}, awaited by a return step, entered as {@code permanentId}: the step has returned it. */
+    public void completeAwaitedReturn(UUID cardId, UUID permanentId) {
+        UUID ownerId = returnsAwaitingEntry.remove(cardId);
+        if (ownerId != null) {
+            addToStep(StepKind.RETURN, StepOutcome.ofObjects(List.of(permanentId), List.of(ownerId)));
+            rememberReturnedPermanent(permanentId);
+        }
     }
 
     public void rememberReturnedPermanent(UUID permanentId) {
