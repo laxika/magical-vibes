@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.cards.g.GiantMantis;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.p.PatagiaGolem;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -212,6 +214,31 @@ class BasaltGolemTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Giant Mantis");
         assertThat(findPermanents(player2, "Wall")).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(RayOfCommand.class)
+    @DisplayName("A player who took control of the blocker sacrifices it at end of combat and gets the Wall")
+    void newControllerOfBlockerSacrificesItAndGetsWall() {
+        Permanent golem = addCreatureReady(player1, new BasaltGolem());
+        golem.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new GiantMantis());
+        harness.setHand(player1, List.of(new RayOfCommand()));
+
+        prepareDeclareBlockers();
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, blocker.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker);
+
+        harness.passUntil(player1, TurnStep.END_OF_COMBAT);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Giant Mantis");
+        harness.assertInGraveyard(player2, "Giant Mantis");
+        assertThat(findPermanents(player1, "Wall")).hasSize(1);
+        assertThat(findPermanents(player2, "Wall")).isEmpty();
     }
 
     @Test
