@@ -57,7 +57,7 @@ public class ChooseCreatureCardInHandOrCreatureYouControlAndApplyPerpetualPowerT
                     && gameQueryService.isCreature(gameData, permanent)
                     && !gameQueryService.cantBeChosen(gameData, permanent)) {
                 PerpetualCardPowerToughnessSupport.remember(
-                        gameData, permanent.getCard(), interaction.powerBoost(), interaction.toughnessBoost());
+                        gameData, permanent.getOriginalCard(), interaction.powerBoost(), interaction.toughnessBoost());
                 return;
             }
         }

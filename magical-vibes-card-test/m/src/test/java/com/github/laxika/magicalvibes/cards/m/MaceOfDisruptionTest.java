@@ -124,4 +124,34 @@ class MaceOfDisruptionTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, replacement)).isEqualTo(2);
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("A Clone boosted while it was a copy keeps the boost in hand")
+    @CardUsed(com.github.laxika.magicalvibes.cards.c.Clone.class)
+    void boostStaysWithTheCopyingCard() {
+        var clone = new com.github.laxika.magicalvibes.cards.c.Clone();
+        Permanent copy = cloneOfOpposingBears(clone);
+        copy.setSummoningSick(false);
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent mace = addCreatureReady(player1, new MaceOfDisruption());
+        mace.setAttachedTo(copy.getId());
+        declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(copy)));
+        resolveAllTriggers();
+        assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
+
+        harness.getPermanentRemovalService().removePermanentToHand(gd, copy);
+
+        assertThat(gqs.getEffectiveCardPower(gd, clone)).isEqualTo(1);
+    }
+
+    /** A Clone card on {@code player1}'s battlefield as a copy of the Grizzly Bears of {@code player2}. */
+    private Permanent cloneOfOpposingBears(com.github.laxika.magicalvibes.cards.c.Clone clone) {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, clone, "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard() == clone).findFirst().orElseThrow();
+    }
 }

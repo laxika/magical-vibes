@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardNames;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -43,11 +42,8 @@ public class PerpetuallyBoostEquippedCreatureIfNameSharedEffectHandler implement
         }
 
         var boost = (PerpetuallyBoostEquippedCreatureIfNameSharedEffect) effect;
-        gameData.perpetualCardPowerToughnessModifiers.merge(
-                equippedCreature.getCard().getId(),
-                new CardPowerToughnessModifier(boost.powerBoost(), boost.toughnessBoost()),
-                (oldValue, newValue) -> new CardPowerToughnessModifier(
-                        oldValue.power() + newValue.power(), oldValue.toughness() + newValue.toughness()));
+        PerpetualCardPowerToughnessSupport.remember(gameData, equippedCreature.getOriginalCard(),
+                boost.powerBoost(), boost.toughnessBoost());
     }
 
     private Permanent findEquippedCreature(GameData gameData, StackEntry entry) {

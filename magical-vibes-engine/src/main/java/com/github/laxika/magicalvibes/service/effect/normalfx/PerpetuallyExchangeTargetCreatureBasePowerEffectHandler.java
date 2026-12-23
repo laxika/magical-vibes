@@ -57,11 +57,12 @@ public class PerpetuallyExchangeTargetCreatureBasePowerEffectHandler implements 
 
     /**
      * Records the new base power as a perpetual layer 7b setter, so it also overrides a
-     * characteristic-defining power (CR 613.4a/b) while the toughness stays whatever it was.
+     * characteristic-defining power (CR 613.4a/b) while the toughness stays whatever it was. The change is made to the
+     * physical card, which keeps it when the permanent stops being a copy or changes zones.
      */
     private void replacePower(GameData gameData, Permanent permanent, int power) {
-        var existing = gameData.perpetualCardBasePowerToughness.get(permanent.getCard().getId());
-        gameData.perpetualCardBasePowerToughness.put(permanent.getCard().getId(),
+        var existing = gameData.perpetualCardBasePowerToughness.get(permanent.getOriginalCard().getId());
+        gameData.perpetualCardBasePowerToughness.put(permanent.getOriginalCard().getId(),
                 new GameData.PerpetualBasePowerToughness(power,
                         existing == null ? null : existing.toughness(), gameData.nextTimestamp()));
     }

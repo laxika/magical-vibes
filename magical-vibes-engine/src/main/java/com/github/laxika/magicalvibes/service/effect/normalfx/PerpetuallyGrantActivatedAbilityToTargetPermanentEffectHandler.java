@@ -39,7 +39,7 @@ public class PerpetuallyGrantActivatedAbilityToTargetPermanentEffectHandler
                 continue;
             }
 
-            gameData.grantPerpetualAbilityOnce(target.getCard().getId(), grant.ability());
+            gameData.grantPerpetualAbilityOnce(target.getOriginalCard().getId(), grant.ability());
         }
     }
 }

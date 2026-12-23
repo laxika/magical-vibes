@@ -1128,33 +1128,6 @@ was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 445. A perpetual +1/+1 given to a creature that is a copy is lost when it leaves the battlefield or stops being a copy
-
-**Found:** 2026-12-22, card review of YSNC 16 (Arming Gala).
-
-Arming Gala (YSNC 16) perpetually gives +1/+1 to creatures you control. A perpetual change belongs to the physical card
-and stays with it in every zone. If a Clone that entered as a copy of Grizzly Bears gets the boost and is then returned
-to its owner's hand, the Clone card must still have +1/+1. When it is cast again and its controller declines to copy
-anything, it must enter as a 1/1 and survive.
-
-The engine forgets the boost, so that Clone enters as a 0/0 and dies. PermanentCopierService.applyCloneCopy gives the
-copying permanent a newly created Card with its own id, while the physical card stays in Permanent.getOriginalCard().
-PerpetuallyBoostOtherControlledCreaturesAndCardsInHandAndLibraryEffectHandler.resolve passes permanent.getCard() to
-PerpetualCardPowerToughnessSupport.remember, so the modifier is stored under the id of the temporary copied card and is
-never found again once that card is gone. Stalwart Speartail uses the same handler.
-PerpetuallyBoostTargetCreatureEffectHandler.resolve also passes target.getCard() and has the same defect.
-
-The likely fix is to store the modifier under permanent.getOriginalCard() in both handlers. The keyword and triggered
-ability grants, such as PerpetuallyGrantKeywordToMatchingCardsEffectHandler, already do this. GameQueryService already
-adds the modifier of the original card to a permanent that is a copy, so the boost would still apply on the battlefield.
-The other callers of PerpetualCardPowerToughnessSupport.remember that pass a permanent's current card should be checked
-as well.
-
-The failing test is ArmingGalaTest, "A Clone boosted while it is a copy keeps the boost after it is returned to hand and
-cast again". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 462. Arterial Alchemy turns nontoken copies of a Blood token into Equipment
 
 **Found:** 2026-12-22, card review of VOC 23 (Arterial Alchemy).

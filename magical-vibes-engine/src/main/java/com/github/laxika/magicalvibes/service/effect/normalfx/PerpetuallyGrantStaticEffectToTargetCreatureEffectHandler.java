@@ -55,7 +55,7 @@ public class PerpetuallyGrantStaticEffectToTargetCreatureEffectHandler
             }
 
             List<CardEffect> granted = List.of(new GrantEffectEffect(grant.staticEffect(), Subjects.target()));
-            PerpetualCardBattlefieldEffectSupport.remember(gameData, target.getCard(), granted);
+            PerpetualCardBattlefieldEffectSupport.remember(gameData, target.getOriginalCard(), granted);
             PerpetualCardBattlefieldEffectSupport.apply(gameData,
                     gameQueryService.findPermanentController(gameData, targetId), target, granted);
         }

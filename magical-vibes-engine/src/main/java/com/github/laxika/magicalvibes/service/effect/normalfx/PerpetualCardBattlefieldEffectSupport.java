@@ -32,7 +32,7 @@ public final class PerpetualCardBattlefieldEffectSupport {
             return;
         }
         apply(gameData, controllerId, permanent,
-                gameData.perpetualCardBattlefieldEffectGrants.get(permanent.getCard().getId()));
+                gameData.perpetualCardBattlefieldEffectGrants.get(permanent.getOriginalCard().getId()));
     }
 
     public static void apply(GameData gameData, UUID controllerId, Permanent permanent,

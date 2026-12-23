@@ -44,7 +44,7 @@ public class PerpetuallyBoostTargetCreatureEffectHandler implements NormalEffect
             }
 
             PerpetualCardPowerToughnessSupport.remember(
-                    gameData, target.getCard(), boost.powerBoost(), boost.toughnessBoost());
+                    gameData, target.getOriginalCard(), boost.powerBoost(), boost.toughnessBoost());
         }
     }
 }

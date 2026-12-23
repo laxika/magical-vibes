@@ -155,4 +155,35 @@ class HighFaePranksterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(1);
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("A Clone whose base power was exchanged while it was a copy keeps the new base power in hand")
+    @CardUsed(com.github.laxika.magicalvibes.cards.c.Clone.class)
+    void exchangedBasePowerStaysWithTheCopyingCard() {
+        var clone = new com.github.laxika.magicalvibes.cards.c.Clone();
+        Permanent copy = cloneOfOpposingBears(clone);
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        castPrankster();
+        harness.handleListChoice(player1,
+                "Perpetually exchange target creature's base power with another target creature's base power.");
+        harness.handlePermanentChosen(player1, copy.getId());
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(3);
+
+        harness.getPermanentRemovalService().removePermanentToHand(gd, copy);
+
+        assertThat(gqs.getEffectiveCardPower(gd, clone)).isEqualTo(3);
+    }
+
+    /** A Clone card on {@code player1}'s battlefield as a copy of the Grizzly Bears of {@code player2}. */
+    private Permanent cloneOfOpposingBears(com.github.laxika.magicalvibes.cards.c.Clone clone) {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.castFromHand(player1, clone, "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard() == clone).findFirst().orElseThrow();
+    }
 }
