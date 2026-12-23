@@ -22,7 +22,7 @@ import java.util.List;
 public class KitsuneDragonsDaughter extends Card {
 
     public KitsuneDragonsDaughter() {
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
 
         PermanentPredicate otherCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

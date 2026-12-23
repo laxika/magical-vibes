@@ -130,7 +130,8 @@ public class TriggerTargetGroupContinuation implements MultiPermanentChoiceConti
 
     private void validateAtMostOnePermanentPerController(GameData gameData, Card sourceCard, List<UUID> permanentIds) {
         if (sourceCard == null
-                || sourceCard.getMultiTargetConstraint() != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER) {
+                || sourceCard.getMultiTargetConstraint() != MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                && sourceCard.getMultiTargetConstraint() != MultiTargetConstraint.DIFFERENT_CONTROLLERS) {
             return;
         }
         Set<UUID> controllers = new HashSet<>();

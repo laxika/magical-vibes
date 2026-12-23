@@ -757,6 +757,7 @@ public class ETBTokenTargetService {
 
     private boolean isOnePerControllerConstraint(MultiTargetConstraint constraint) {
         return constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                || constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS
                 || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE;
     }
 

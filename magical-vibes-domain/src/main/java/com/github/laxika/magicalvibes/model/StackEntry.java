@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -176,7 +178,7 @@ public class StackEntry {
     /**
      * Controller of each target permanent when it was chosen, for targets worded "that player controls"
      * ("for each opponent, choose up to one target creature that player controls"). A target whose
-     * controller differs on resolution is illegal.
+     * controller differs on resolution is illegal. Recorded by {@link #tieTargetsToPlayers}.
      */
     private final Map<UUID, UUID> targetControllersAtCast = new HashMap<>();
     private boolean targetIdOverriddenForEffectResolution;
@@ -2960,6 +2962,43 @@ public class StackEntry {
                 : targetIds.contains(targetId);
     }
 
+    /**
+     * The constraint between this entry's targets that holds as it resolves: an ability's own, or else the card's, which
+     * is written for its spell and triggered abilities. A Saga's is that of its chapters with one group of several
+     * targets: a chapter with a single target, or with a group for each of its targets, isn't bound by it.
+     */
+    public MultiTargetConstraint targetConstraint() {
+        if (multiTargetConstraint != null || card == null || entryType == StackEntryType.ACTIVATED_ABILITY) {
+            return multiTargetConstraint;
+        }
+        for (int chapter = 1; chapter <= card.getSagaFinalChapter(); chapter++) {
+            List<SagaChapterTargetGroup> groups = card.getSagaChapterTargetGroups(chapter);
+            if ((groups.size() > 1 || groups.size() == 1 && groups.getFirst().maxTargets() <= 1)
+                    && card.getTriggerEffects(Triggers.chapter(chapter)).equals(effectsToResolve)) {
+                return null;
+            }
+        }
+        return card.getMultiTargetConstraint();
+    }
+
+    /**
+     * Ties each target to the player it was chosen for, the one {@code controllerOf} gives, when the targets are chosen
+     * "for each player" ({@link MultiTargetConstraint#tiesTargetsToPlayers()}). Called as the targets are chosen.
+     */
+    public void tieTargetsToPlayers(Function<UUID, UUID> controllerOf) {
+        MultiTargetConstraint constraint = targetConstraint();
+        if (nonTargeting || constraint == null || !constraint.tiesTargetsToPlayers()) {
+            return;
+        }
+        for (TargetSlot slot : targetSlots()) {
+            UUID targetId = targetAt(slot);
+            UUID controllerId = controllerOf.apply(targetId);
+            if (controllerId != null) {
+                targetControllersAtCast.put(targetId, controllerId);
+            }
+        }
+    }
+
     /** The target {@code slot} keeps. */
     public UUID targetAt(TargetSlot slot) {
         return switch (slot.store()) {
@@ -2976,6 +3015,10 @@ public class StackEntry {
      */
     public void replaceTargetAt(TargetSlot slot, UUID newTargetId) {
         UUID previous = targetAt(slot);
+        UUID tiedPlayerId = targetControllersAtCast.remove(previous);
+        if (tiedPlayerId != null) {
+            targetControllersAtCast.put(newTargetId, tiedPlayerId);
+        }
         forgetCardStays(newTargetId);
         switch (slot.store()) {
             case PRIMARY -> {

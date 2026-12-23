@@ -25,7 +25,7 @@ public class CloudsLimitBreak extends Card {
         PermanentPredicateTargetFilter tappedCreatureTarget = new PermanentPredicateTargetFilter(
                 tappedCreature, "Target must be a tapped creature");
 
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Cross-Slash - {0} - Destroy target tapped creature",

@@ -24,7 +24,7 @@ import java.util.List;
 public class LagrellaTheMagpie extends Card {
 
     public LagrellaTheMagpie() {
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
 
         PermanentPredicate targetFilter = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),

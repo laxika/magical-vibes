@@ -1711,6 +1711,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         StackEntry entry = record.copyForNewStackObject();
         entry.setParkedAtStackDoor(false);
         choice.accept(entry);
+        entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         enqueue(gameData, entry);
         if (entry.hasAnyTarget() &&!gameData.stack.isEmpty() && gameData.stack.getLast() == entry) {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);

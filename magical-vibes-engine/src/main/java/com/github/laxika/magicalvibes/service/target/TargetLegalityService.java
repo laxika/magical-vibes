@@ -2581,6 +2581,12 @@ public class TargetLegalityService {
         List<StackEntry.TargetSlot> slots = entry.targetSlots();
         StackEntry.TargetSlot slot = position < slots.size() ? slots.get(position)
                 : new StackEntry.TargetSlot(StackEntry.TargetStore.PRIMARY, 0);
+        UUID tiedPlayerId = position < slots.size()
+                ? entry.getTargetControllersAtCast().get(entry.targetAt(slot)) : null;
+        if (tiedPlayerId != null
+                && !tiedPlayerId.equals(gameQueryService.findPermanentController(gameData, candidateId))) {
+            return false;
+        }
         return gameQueryService.withQueryScope(gameData, () -> {
             try {
                 if (isAbility(entry) && (slots.size() <= 1 || dividedDamage(entry) != null)) {
@@ -2871,6 +2877,7 @@ public class TargetLegalityService {
             case DISTINCT_TARGETS, SINGLE_GRAVEYARD, DIFFERENT_NAMES, DIFFERENT_MANA_VALUES, SHARE_TOUGHNESS,
                  SHARE_CREATURE_TYPES, SHARE_NO_CREATURE_TYPES, SHARE_ARTIFACT_CREATURE_OR_LAND_TYPE,
                  SHARE_ARTIFACT_OR_CREATURE_TYPE, SHARE_PERMANENT_TYPE, SHARE_CARD_TYPE, AT_MOST_ONE_PER_CONTROLLER,
+                 DIFFERENT_CONTROLLERS,
                  ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                  AT_MOST_ONE_INSTANT_AND_ONE_SORCERY -> ConstraintPairs.EVERY_PAIR;
             case CONTROLLED_BY_FIRST_TARGET, CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT,
@@ -3615,6 +3622,7 @@ public class TargetLegalityService {
             return;
         }
         if (constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER
+                || constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS
                 || constraint == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
                 || constraint == MultiTargetConstraint.ONE_PER_OPPONENT
                 || constraint == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE) {
@@ -3695,7 +3703,7 @@ public class TargetLegalityService {
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_AND_ONE_LAND,
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER,
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
-                         AT_MOST_ONE_PER_CONTROLLER, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
+                         AT_MOST_ONE_PER_CONTROLLER, DIFFERENT_CONTROLLERS, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                          ONE_PER_PLAYER, AT_MOST_ONE_INSTANT_AND_ONE_SORCERY, AT_MOST_ONE_CREATURE_AND_ONE_LAND,
                          DIFFERENT_MANA_VALUES, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST, SINGLE_GRAVEYARD -> {
                         // Handled by early returns above.
@@ -4159,24 +4167,6 @@ public class TargetLegalityService {
         return controllerId != null ? controllerId : gameQueryService.findGraveyardOwnerById(gameData, targetId);
     }
 
-    /**
-     * The card-level multi-target constraint of a Saga is written for its single-group chapter; a
-     * chapter with several target groups (each group picks its own targets) is not bound by it.
-     */
-    private boolean sagaChapterIgnoresCardTargetConstraint(StackEntry entry) {
-        Card card = entry.getCard();
-        List<CardEffect> effects = entry.getEffectsToResolve();
-        if (card == null || effects == null || effects.isEmpty()) {
-            return false;
-        }
-        for (int chapter = 1; chapter <= card.getSagaFinalChapter(); chapter++) {
-            if (card.getTriggerEffects(Triggers.chapter(chapter)).equals(effects)) {
-                return card.getSagaChapterTargetGroups(chapter).size() > 1;
-            }
-        }
-        return false;
-    }
-
     private MultiTargetConstraint multiTargetConstraintForResolution(StackEntry entry) {
         if (entry.getMultiTargetConstraint() != null) {
             return entry.getMultiTargetConstraint();
@@ -4263,9 +4253,8 @@ public class TargetLegalityService {
         // (CR 608.2b). Rivals' Duel: no shared creature type. Run Away Together: different controllers.
         // Only targets still on the battlefield are compared here.
         if (entry.getCard() != null) {
-            MultiTargetConstraint constraint = sagaChapterIgnoresCardTargetConstraint(entry)
-                    ? null : entry.getCard().getMultiTargetConstraint();
-            if (constraint == MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER) {
+            MultiTargetConstraint constraint = entry.targetConstraint();
+            if (constraint == MultiTargetConstraint.DIFFERENT_CONTROLLERS) {
                 // A target that already left the battlefield is compared by the controller it had as
                 // it left (last known information), so it can still make its partner illegal.
                 List<UUID> controllers = new java.util.ArrayList<>();

@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class ChaosMutation extends Card {
 
     public ChaosMutation() {
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
         target(TargetFilters.creature(), 0, 99)
                 .addSpellEffect(new ExileTargetPermanentEffect())
                 .addSpellEffect(RevealUntilCardPredicateRestOnBottomRandomEffect.ontoBattlefield(

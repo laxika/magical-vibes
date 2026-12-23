@@ -8002,14 +8002,7 @@ public class SpellCastingService {
             entry.setRequiredTargetControllerId(
                     gameQueryService.findPermanentController(gameData, cast.targetIds().getFirst()));
         }
-        if (card.isTargetControllersFixedAtCast()) {
-            for (UUID chosenTargetId : cast.targetIds()) {
-                UUID chosenTargetController = gameQueryService.findPermanentController(gameData, chosenTargetId);
-                if (chosenTargetController != null) {
-                    entry.getTargetControllersAtCast().put(chosenTargetId, chosenTargetController);
-                }
-            }
-        }
+        entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         // Only an instant or sorcery records that it was cast as an Adventure (refactors entry 100).
         if (!permanentSpell && cast.adventure()) {
             entry.setCastWithAdventure(true);

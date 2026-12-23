@@ -66,8 +66,16 @@ public enum MultiTargetConstraint {
     AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_AND_ONE_PLANESWALKER,
     /** At most one chosen target may be assigned to each of the artifact, creature, enchantment, planeswalker, and land slots. */
     AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
-    /** At most one chosen target may belong to each player. */
+    /**
+     * At most one chosen target for each player ("for each opponent, up to one target creature that player controls").
+     * Each target stays tied to the player it was chosen for ({@link #tiesTargetsToPlayers()}).
+     */
     AT_MOST_ONE_PER_CONTROLLER,
+    /**
+     * The chosen permanents must be controlled by different players ("two target creatures controlled by different
+     * players", Run Away Together): a relation between the targets, whoever controls them, checked again on resolution.
+     */
+    DIFFERENT_CONTROLLERS,
     /** One target must be chosen for each player who controls at least one legal target. */
     ONE_PER_CONTROLLER_IF_ABLE,
     /** Exactly one permanent controlled by each opponent must be targeted. */
@@ -94,5 +102,18 @@ public enum MultiTargetConstraint {
     /** Every chosen target must be a different object or player, including across modes. */
     DISTINCT_TARGETS,
     /** Every chosen graveyard card must be in the same graveyard; non-card targets are ignored (Waste Management). */
-    SINGLE_GRAVEYARD
+    SINGLE_GRAVEYARD;
+
+    /**
+     * Whether each target is one "that player controls" for a player the phrase names in turn ("for each player", "for
+     * each opponent"): a target that has changed controllers since it was chosen is illegal (CR 608.2b), and the others
+     * don't become illegal with it.
+     */
+    public boolean tiesTargetsToPlayers() {
+        return switch (this) {
+            case AT_MOST_ONE_PER_CONTROLLER, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
+                 ONE_PER_PLAYER -> true;
+            default -> false;
+        };
+    }
 }

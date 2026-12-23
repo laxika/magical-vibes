@@ -1562,6 +1562,7 @@ public class ActivatedAbilityExecutionService {
         List<StackEntry> rollCostTriggers = new ArrayList<>(
                 gameData.stack.subList(stackBeforeRollCosts, gameData.stack.size()));
         gameData.stack.subList(stackBeforeRollCosts, gameData.stack.size()).clear();
+        entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         gameData.stack.add(entry);
         gameData.stack.addAll(rollCostTriggers);
         targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);

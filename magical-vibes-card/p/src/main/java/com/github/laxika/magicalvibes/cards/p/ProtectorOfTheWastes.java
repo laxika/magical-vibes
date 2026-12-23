@@ -27,7 +27,7 @@ public class ProtectorOfTheWastes extends Card {
                 "{4}{W}: Monstrosity 3."
         ));
 
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
         PermanentAnyOfPredicate artifactOrEnchantment = new PermanentAnyOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsEnchantmentPredicate()));

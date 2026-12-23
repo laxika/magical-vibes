@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
@@ -154,5 +156,26 @@ class UnexplainedAbsenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0, targetIds);
+    }
+
+    @Test
+    @CardUsed(RayOfCommand.class)
+    @DisplayName("A target that changed controller isn't exiled, but the other player's target still is")
+    void controlChangeMakesOnlyThatTargetIllegal() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setHand(player1, List.of(new UnexplainedAbsence(), new RayOfCommand()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castInstant(player1, 0, List.of(own.getId(), stolen.getId()));
+        harness.castAndResolveInstant(player1, 0, stolen.getId());
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(stolen).doesNotContain(own);
+        assertThat(gd.findExiledCard(own.getCard().getId())).isNotNull();
     }
 }

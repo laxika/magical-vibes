@@ -17,6 +17,6 @@ public class RunAwayTogether extends Card {
     public RunAwayTogether() {
         target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
         target(TargetFilters.creature()).addSpellEffect(ReturnToHandEffect.target());
-        setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
     }
 }

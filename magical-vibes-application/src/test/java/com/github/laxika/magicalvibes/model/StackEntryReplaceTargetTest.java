@@ -114,4 +114,33 @@ class StackEntryReplaceTargetTest {
         assertThat(entry.getTargetIds()).containsExactly(b, a);
         assertThat(entry.getTargetCardIds()).containsExactly(b, a);
     }
+
+    @Test
+    @DisplayName("Targets chosen for each player are tied to their controllers, and a new target takes over the tie")
+    void newTargetStaysTiedToThePlayer() {
+        Card card = card();
+        card.setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
+        UUID firstPlayer = UUID.randomUUID();
+        UUID secondPlayer = UUID.randomUUID();
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, firstPlayer, "Spell", List.of(), 0,
+                List.of(a, b));
+
+        entry.tieTargetsToPlayers(id -> id.equals(a) ? firstPlayer : secondPlayer);
+        replace(entry, 1, c);
+
+        assertThat(entry.getTargetControllersAtCast()).isEqualTo(Map.of(a, firstPlayer, c, secondPlayer));
+    }
+
+    @Test
+    @DisplayName("Targets controlled by different players aren't tied to those players")
+    void differentControllersTieNothing() {
+        Card card = card();
+        card.setMultiTargetConstraint(MultiTargetConstraint.DIFFERENT_CONTROLLERS);
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, UUID.randomUUID(), "Spell", List.of(), 0,
+                List.of(a, b));
+
+        entry.tieTargetsToPlayers(id -> UUID.randomUUID());
+
+        assertThat(entry.getTargetControllersAtCast()).isEmpty();
+    }
 }

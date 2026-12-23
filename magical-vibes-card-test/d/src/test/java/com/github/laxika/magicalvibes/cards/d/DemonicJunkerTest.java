@@ -166,4 +166,24 @@ class DemonicJunkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
     }
+
+    @Test
+    @DisplayName("A target that changed controller before the ability resolves isn't destroyed, but the other target is")
+    void controlChangeMakesOnlyThatTargetIllegal() {
+        Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        GrizzlyBears bears = new GrizzlyBears();
+        bears.setOwnerId(player2.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, bears);
+        prepareJunkerCast();
+        harness.castCreature(player1, 0, List.of(own.getId(), stolen.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        gainControl(player1, stolen);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(stolen).doesNotContain(own);
+        assertThat(findPermanent(player1, "Demonic Junker")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
 }

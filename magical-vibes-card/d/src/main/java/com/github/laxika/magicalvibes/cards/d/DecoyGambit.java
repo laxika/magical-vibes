@@ -14,7 +14,6 @@ public class DecoyGambit extends Card {
 
     public DecoyGambit() {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
-        setTargetControllersFixedAtCast(true);
         // Every controller chooses in turn order, then you draw, then the creatures return together (its ruling).
         target(TargetFilters.creatureAnOpponentControls(), 0, 99)
                 .addSpellEffect(UnlessPaysEffect.forEach(Subjects.target(), Subjects.controllerOf(Subjects.target()),

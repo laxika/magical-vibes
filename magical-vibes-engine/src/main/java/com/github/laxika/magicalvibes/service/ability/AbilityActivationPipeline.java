@@ -453,6 +453,7 @@ public class AbilityActivationPipeline {
     private void putOnStack(GameData gameData, Player player, ActivationSources.ResolvedSource source,
                             ActivatedAbility ability, StackEntry entry) {
         UUID playerId = player.getId();
+        entry.tieTargetsToPlayers(targetId -> gameQueryService.findPermanentController(gameData, targetId));
         gameData.stack.add(entry);
         if (entry.hasAnyTarget()) {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
