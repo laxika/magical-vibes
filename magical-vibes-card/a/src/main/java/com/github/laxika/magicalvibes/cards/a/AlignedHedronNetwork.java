@@ -19,6 +19,6 @@ public class AlignedHedronNetwork extends Card {
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtLeastPredicate(5))),
-                false));
+                false, true));
     }
 }

@@ -1672,7 +1672,8 @@ public class CardChoiceHandlerService {
         boolean exileDurationAlreadyEnded = exileMode && revealedHandChoice.sourcePermanentId() != null
                 && !revealedHandChoice.imprintOnSource()
                 && !exileReturnsThroughSeparateLeavesTrigger(gameData)
-                && gameQueryService.findPermanentById(gameData, revealedHandChoice.sourcePermanentId()) == null;
+                && gameQueryService.findPermanentById(gameData, revealedHandChoice.sourcePermanentId()) == null
+                && gameData.findPhasedOutPermanent(revealedHandChoice.sourcePermanentId()) == null;
         if (keepInHand || exileDurationAlreadyEnded) {
             gameData.playerHands.get(targetPlayerId).addAll(chosenCards);
             if (keepInHand && gameData.pendingEffectResolutionEntry != null) {

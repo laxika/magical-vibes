@@ -48,7 +48,8 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
                 ? entry.getSourcePermanentId()
                 : findSourcePermanentId(gameData, entry);
         if (e.requiresSourcePresent() && (sourcePermanentId == null
-                || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null)) {
+                || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null
+                && gameData.findPhasedOutPermanent(sourcePermanentId) == null)) {
             return;
         }
         if (sourcePermanentId == null) {

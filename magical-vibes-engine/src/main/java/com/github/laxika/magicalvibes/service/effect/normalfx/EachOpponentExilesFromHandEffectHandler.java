@@ -45,7 +45,8 @@ public class EachOpponentExilesFromHandEffectHandler implements NormalEffectHand
         var e = (EachOpponentExilesFromHandEffect) effect;
         // A "until this leaves the battlefield" exile never happens if the source already left.
         if (e.returnOnSourceLeave() && (entry.getSourcePermanentId() == null
-                || gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null)) {
+                || gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null
+                && gameData.findPhasedOutPermanent(entry.getSourcePermanentId()) == null)) {
             return;
         }
         UUID controllerId = entry.getControllerId();

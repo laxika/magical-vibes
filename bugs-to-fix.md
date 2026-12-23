@@ -3837,32 +3837,6 @@ The failing test is AlabornVeteranTest, "Cannot activate during an additional up
 
 ---
 
-## 183. A creature's "exile target until this leaves the battlefield" ability does nothing if its source phased out before the ability resolved
-
-**Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
-
-Alabaster Host Intercessor (MOM 3) says "When this creature enters, exile target creature an opponent controls until
-this creature leaves the battlefield." The object stays where it is only if the specified event has already occurred
-before the triggered ability resolves (CR 610.3b). Phasing out doesn't cause a permanent to change zones, and effects
-that check its history don't treat phasing as leaving the battlefield (CR 702.26d). So if the Intercessor phases out in
-response, for example to Slip Out the Back, the target must still be exiled, and it returns only once the Intercessor
-really leaves the battlefield.
-
-The engine leaves the target on the battlefield. ExileTargetPermanentUntilSourceLeavesEffectHandler.resolve looks for
-the source with GameQueryService.findPermanentById, which only searches playerBattlefields. PhasingService keeps
-phased-out permanents in GameData.phasedOutPermanents, so the lookup returns null, and the handler returns early as if
-the source had left. Every card using this effect with exileIfSourceAlreadyLeft set to false is affected.
-ExileAllPermanentsUntilSourceLeavesEffectHandler uses the same lookup in its own check.
-
-The likely fix is to look for the source in phasedOutPermanents as well when deciding whether it has already left, and
-to register the return under its permanent id as usual. The id is unchanged when the permanent phases in, so the
-existing return on leaving then works.
-
-The failing test is in AlabasterHostIntercessorTest: "The ETB still exiles its target if the source phased out before
-resolution". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 184. A card exiled until a permanent leaves the battlefield still returns after it left exile and was exiled again by something else
 
 **Found:** 2026-12-22, card review of MOM 3 (Alabaster Host Intercessor).
@@ -4455,30 +4429,6 @@ The failing test is in AlignedHeartTest, with the display name "A Monk token get
 noncreature spell". It was not run during the review; the defect was confirmed by reading the code. The older test of
 the token's boost doesn't show the defect because it checks the Monk after only the first of the two triggers has
 resolved.
-
----
-
-## 209. Aligned Hedron Network still exiles creatures, permanently, when it left the battlefield before its enters ability resolves
-
-**Found:** 2026-12-22, card review of BFZ 222 (Aligned Hedron Network).
-
-Aligned Hedron Network (BFZ 222) says "When this artifact enters, exile all creatures with power 5 or greater until this
-artifact leaves the battlefield." If the specified event has already occurred after the ability triggered but before its
-effect would happen, the object doesn't move (CR 610.3b). The official ruling says the same: if the Network leaves the
-battlefield before its triggered ability resolves, no creatures will be exiled.
-
-The engine exiles them anyway. The AlignedHedronNetwork constructor uses the two-argument constructor of
-ExileAllPermanentsUntilSourceLeavesEffect, which sets requiresSourcePresent to false.
-ExileAllPermanentsUntilSourceLeavesEffectHandler.resolve therefore skips its check that the source is still on the
-battlefield, exiles every matching creature and registers the returns under the id of a permanent that has already left.
-Nothing processes those returns later, so the creatures stay in exile for the rest of the game.
-
-The likely fix is to pass true for requiresSourcePresent in the AlignedHedronNetwork constructor, as Temporary Lockdown,
-Pinnacle Starcage and Consulate Crackdown already do. The check then also has to accept a phased-out source, which is
-entry 183.
-
-The failing test is AlignedHedronNetworkTest, "No creature is exiled if the network leaves before its enters ability
-resolves". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

@@ -43,7 +43,8 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
         // CR 610.3b: if the source already left the battlefield before this triggered ability
         // resolved, the "until" one-shot effect has already happened and nothing is exiled.
         if (entry.getSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null) {
+                && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) == null
+                && gameData.findPhasedOutPermanent(entry.getSourcePermanentId()) == null) {
             return;
         }
         FilterContext filterContext = FilterContext.of(gameData)

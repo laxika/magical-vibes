@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.Peek;
+import com.github.laxika.magicalvibes.cards.s.SlipOutTheBack;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -316,5 +317,28 @@ class KitesailFreebooterTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(first);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(second);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed({SlipOutTheBack.class})
+    @DisplayName("The ETB still exiles a card if Freebooter phased out before it resolved")
+    void phasedOutSourceStillExiles() {
+        Card instant = new Peek();
+        harness.setHand(player2, List.of(instant));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new KitesailFreebooter()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castCreature(player1, 0, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new SlipOutTheBack()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Kitesail Freebooter"));
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertNotOnBattlefield(player1, "Kitesail Freebooter");
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(instant);
     }
 }

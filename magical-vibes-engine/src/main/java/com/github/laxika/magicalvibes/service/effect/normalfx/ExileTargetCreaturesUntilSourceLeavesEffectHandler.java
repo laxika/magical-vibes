@@ -64,7 +64,8 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
         // The source may have left in response to the trigger — then the cards are still exiled,
         // but nothing is left to return them.
         UUID sourcePermanentId = entry.getSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null
+                && (gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null
+                || gameData.findPhasedOutPermanent(entry.getSourcePermanentId()) != null)
                 ? entry.getSourcePermanentId() : null;
 
         for (UUID cardId : chosenCardIds) {

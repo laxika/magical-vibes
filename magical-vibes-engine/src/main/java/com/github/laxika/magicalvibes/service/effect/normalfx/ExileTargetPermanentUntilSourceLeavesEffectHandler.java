@@ -53,8 +53,11 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
         Permanent sourcePermanent = sourcePermanentId == null
                 ? null
                 : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (sourcePermanent == null && sourcePermanentId == null) {
-            sourcePermanentId = null;
+        if (sourcePermanent == null && sourcePermanentId != null) {
+            // Phasing out isn't leaving the battlefield, so the duration hasn't ended (CR 702.26d, 610.3b).
+            sourcePermanent = gameData.findPhasedOutPermanent(sourcePermanentId);
+        }
+        if (sourcePermanentId == null) {
             UUID controllerId = entry.getControllerId();
             List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
             if (battlefield != null) {

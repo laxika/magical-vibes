@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *
  * @param filter       which permanents to exile
  * @param returnTapped whether the returned permanents enter tapped
+ * @param requiresSourcePresent whether nothing is exiled once the source has left (CR 610.3b), as for every "until"
+ *                     duration
  * @param returnsOnSourceLeavesTrigger whether the return is a separate leaves-the-battlefield triggered
  *                     ability (Realm Razer, Worldgorger Dragon style) that triggers even when the
  *                     enters ability never exiled anything, rather than a "until" duration
@@ -25,7 +27,4 @@ public record ExileAllPermanentsUntilSourceLeavesEffect(PermanentPredicate filte
         this(filter, returnTapped, requiresSourcePresent, false);
     }
 
-    public ExileAllPermanentsUntilSourceLeavesEffect(PermanentPredicate filter, boolean returnTapped) {
-        this(filter, returnTapped, false, false);
-    }
 }

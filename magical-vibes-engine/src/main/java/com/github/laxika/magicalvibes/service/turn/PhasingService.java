@@ -479,11 +479,7 @@ public class PhasingService {
     }
 
     public Permanent findPhasedOutPermanent(GameData gameData, UUID permanentId) {
-        return gameData.phasedOutPermanents.values().stream()
-                .flatMap(Collection::stream)
-                .filter(permanent -> permanent.getId().equals(permanentId))
-                .findFirst()
-                .orElse(null);
+        return gameData.findPhasedOutPermanent(permanentId);
     }
 
     private boolean permanentsCantPhaseIn(GameData gameData) {

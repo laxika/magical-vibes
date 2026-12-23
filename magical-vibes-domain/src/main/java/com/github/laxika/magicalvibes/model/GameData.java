@@ -8944,6 +8944,21 @@ public class GameData {
     }
 
     /**
+     * The phased-out permanent {@code permanentId}, or {@code null}. A permanent that phased out hasn't left the
+     * battlefield (CR 702.26d), so "until this leaves the battlefield" hasn't ended for it.
+     */
+    public Permanent findPhasedOutPermanent(UUID permanentId) {
+        for (List<Permanent> permanents : phasedOutPermanents.values()) {
+            for (Permanent permanent : permanents) {
+                if (permanent.getId().equals(permanentId)) {
+                    return permanent;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
      * Takes {@code entry} out of {@link #exiledCards} as a cast of its card from exile begins (CR 601.2a), keeping it
      * and its position as {@link #castSourceExiledEntry}: nothing else about the card in exile changes until the cast
      * completes ({@link #removeFromExile}) or is undone ({@link #putBackExiledCastCard}).

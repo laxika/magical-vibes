@@ -112,7 +112,8 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         UUID sourcePermanentId = e.trackWithSource() ? entry.getSourcePermanentId() : null;
         // CR 610.3b: an "until it leaves" exile whose source already left moves nothing.
         if (e.untilSourceLeaves() && (sourcePermanentId == null
-                || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null)) {
+                || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null
+                && gameData.findPhasedOutPermanent(sourcePermanentId) == null)) {
             return;
         }
         for (SubjectResolutionService.LocatedCard located : cards) {
@@ -229,7 +230,8 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         UUID sourcePermanentId = null;
         if (e.trackWithSource()
                 && entry.getSourcePermanentId() != null
-                && gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null) {
+                && (gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) != null
+                || gameData.findPhasedOutPermanent(entry.getSourcePermanentId()) != null)) {
             sourcePermanentId = entry.getSourcePermanentId();
         }
 
