@@ -44,7 +44,7 @@ import com.github.laxika.magicalvibes.model.condition.OpponentDealtDamageThisTur
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EnterWithKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithTokenAttachedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentsEnterUntappedEffect;
@@ -397,7 +397,7 @@ public class BattlefieldPlacementService {
             applySpellGrantedSubtypes(gameData, controllerId, permanent);
             applySpellCastCharacteristics(gameData, permanent, request.sourceStackEntry());
             applyEntryReplacementEffects(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
-            applyEnterWithKeywords(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
+            applyEnterWithAbilities(gameData, controllerId, permanent, xValue, kicked, repeatedAdditionalCosts);
             applyControlledPermanentEntryCharacteristics(gameData, controllerId, permanent);
             if (discardReplacement != null) {
                 entryCounters.add(discardReplacement.counterType(), discardReplacement.counterCount());
@@ -1988,20 +1988,20 @@ public class BattlefieldPlacementService {
 
     /**
      * "If this creature was kicked, it enters with ... and with fear" (CR 614.1c): grants the keyword
-     * as the permanent enters, evaluating an optional {@link ConditionalEffect} gate against the cast.
+     * or ability as the permanent enters, evaluating an optional {@link ConditionalEffect} gate against the cast.
      */
-    private void applyEnterWithKeywords(GameData gameData, UUID controllerId, Permanent permanent,
+    private void applyEnterWithAbilities(GameData gameData, UUID controllerId, Permanent permanent,
                                         int xValue, boolean kicked, List<String> repeatedAdditionalCosts) {
         if (permanent.isFaceDown()
                 || gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, permanent)) {
             return;
         }
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-            EnterWithKeywordEffect enterWith;
-            if (effect instanceof EnterWithKeywordEffect direct) {
+            EnterWithAbilityEffect enterWith;
+            if (effect instanceof EnterWithAbilityEffect direct) {
                 enterWith = direct;
             } else if (effect instanceof ConditionalEffect conditional
-                    && conditional.wrapped() instanceof EnterWithKeywordEffect wrapped) {
+                    && conditional.wrapped() instanceof EnterWithAbilityEffect wrapped) {
                 ConditionContext conditionContext = new ConditionContext(controllerId, null, permanent,
                         permanent.getCard(), kicked, false, permanent.isProwl(), permanent.isMadness(), false,
                         false, permanent.getCastFromZone(), xValue, null, null, false,
@@ -2015,8 +2015,13 @@ public class BattlefieldPlacementService {
             } else {
                 continue;
             }
-            grantOnEntry(gameData, controllerId, permanent,
-                    new GrantKeywordEffect(enterWith.keyword(), Subjects.target()));
+            if (enterWith.keyword() != null) {
+                grantOnEntry(gameData, controllerId, permanent,
+                        new GrantKeywordEffect(enterWith.keyword(), Subjects.target()));
+            } else {
+                gameData.grantAbilityToPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
+                        permanent.getId(), controllerId, enterWith.ability(), permanent.getId(), Duration.PERMANENT);
+            }
         }
     }
 

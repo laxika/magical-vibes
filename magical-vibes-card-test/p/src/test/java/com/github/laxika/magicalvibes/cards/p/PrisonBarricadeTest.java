@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.CapashenUnicorn;
 import com.github.laxika.magicalvibes.cards.r.Repulse;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -8,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PrisonBarricade.class, CapashenUnicorn.class, Repulse.class})
+@CardUsed({Clone.class, PrisonBarricade.class, CapashenUnicorn.class, Repulse.class})
 class PrisonBarricadeTest extends BaseCardTest {
 
     @Test
@@ -109,6 +111,28 @@ class PrisonBarricadeTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         returned.setSummoningSick(false);
         assertThatThrownBy(() -> declareAttackers(List.of(0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
+    }
+
+    @Test
+    @DisplayName("A Clone of a kicked Prison Barricade can't attack, as copies don't get what it entered with")
+    void cloneOfKickedBarricadeCannotAttack() {
+        harness.setHand(player1, List.of(new PrisonBarricade()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+        Permanent barricade = findPermanent(player1, "Prison Barricade");
+
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, barricade.getId());
+        Permanent copy = gd.playerBattlefields.get(player1.getId()).getLast();
+        assertThat(copy.getCard().getName()).isEqualTo("Prison Barricade");
+        copy.setSummoningSick(false);
+
+        assertThatThrownBy(() -> declareAttackers(List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }

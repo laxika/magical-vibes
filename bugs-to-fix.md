@@ -1849,38 +1849,6 @@ graveyard". It was added from reading the code and has not been run locally.
 
 ---
 
-## 278. A kicked Anavolver or similar creature loses the abilities it entered with when it becomes a copy of another creature
-
-**Found:** 2026-12-22, card review of APC 75 (Anavolver).
-
-Anavolver (APC 75) says that if it was kicked with its {1}{U} kicker it enters with two +1/+1 counters on it and with
-flying, and that if it was kicked with its {B} kicker it enters with a +1/+1 counter on it and with "Pay 3 life:
-Regenerate this creature." An effect that says a permanent "enters with" something is a replacement effect (CR 614.1c),
-applied once as the permanent enters. The abilities it gives are not part of the card's copiable values (CR 707.2). A
-later copy effect applies in layer 1 (CR 613.1a) and the added abilities in layer 6 (CR 613.1f), so a kicked Anavolver
-that becomes a copy of Bog Gnarr through Cytoshape must keep flying and the regeneration ability, just as it keeps its
-counters.
-
-Instead both abilities disappear while the copy lasts. The Anavolver constructor registers them as ConditionalEffect
-static abilities wrapping GrantKeywordEffect and GrantActivatedAbilityEffect on Subjects.source(), so they exist only
-while the permanent's current card has that text. PermanentCopierService.applyCloneCopy gives the permanent a new Card
-with only the copied creature's static abilities, so the grants are gone. The kicked state stays on the permanent, but
-nothing reads it any more.
-
-The same modelling is used for "enters with" abilities on Cetavolver, Degavolver, Necravolver, Rakavolver, Kavu Titan,
-Faerie Squadron, Pouncing Kavu and Dralnu's Pet. Other kicker creatures should be checked too.
-
-The likely fix for keywords is to use the existing EnterWithKeywordEffect, as Duskwalker does.
-BattlefieldPlacementService.applyEnterWithKeywords grants it to the permanent as it enters, and its Javadoc says the
-grant survives the permanent becoming a copy. It already receives the kicked state and the repeated additional costs, so
-both kinds of kicker condition work. Activated and triggered abilities need an equivalent as-enters grant, because
-EnterWithKeywordEffect only takes a keyword.
-
-The failing tests are in AnavolverTest: "Kicked with blue, Anavolver keeps flying after it becomes a copy of another
-creature" and "Kicked with black, Anavolver keeps its regeneration ability after it becomes a copy of another creature".
-
----
-
 ## 279. A spell that counts cards with a given name in a graveyard doesn't count a card that has all card names
 
 **Found:** 2026-12-22, card review of SOS 106 (Ancestral Anger).

@@ -8,9 +8,8 @@ import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.EnterWithAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
@@ -36,9 +35,8 @@ public class SkywayRobber extends Card {
                         new CardTypePredicate(CardType.SORCERY)))));
         addStaticEffect(new ConditionalEffect(
                 new SourceWasCastWithEscape(),
-                new GrantTriggeredAbilityEffect(
+                EnterWithAbilityEffect.of(
                         new TriggeredAbility(Triggers.dealsCombatDamageToPlayer(),
-                        new MayCastCardExiledWithSourceEffect(artifactInstantOrSorcery)),
-                        Subjects.source())));
+                        new MayCastCardExiledWithSourceEffect(artifactInstantOrSorcery)))));
     }
 }
