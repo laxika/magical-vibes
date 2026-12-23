@@ -76,7 +76,7 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
         }
 
         boolean bothPilesFaceDown = e.disposition().bothPilesFaceDown();
-        if (bothPilesFaceDown && e.targetedSeparator() && entry.getTargetId() != null) {
+        if ((e.faceDownPile() || bothPilesFaceDown) && e.targetedSeparator() && entry.getTargetId() != null) {
             gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getTargetId())
                     + " looks at the top " + revealedCards.size() + " cards of " + playerName + "'s library."));
         } else if (e.faceDownPile() || bothPilesFaceDown) {

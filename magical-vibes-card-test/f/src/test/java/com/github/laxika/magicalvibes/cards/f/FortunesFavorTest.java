@@ -169,4 +169,15 @@ class FortunesFavorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0, player2.getId());
     }
+
+    @Test
+    @DisplayName("Only the targeted opponent is logged as looking at the top four cards")
+    void logNamesTargetedOpponentAsLooking() {
+        harness.setLibrary(player1, List.of(new Island(), new Forest(), new Swamp(), new Plains()));
+
+        cast();
+
+        assertThat(gameLogContains(gd.playerIdToName.get(player1.getId()) + " looks at the top 4 cards")).isFalse();
+        assertThat(gameLogContains(gd.playerIdToName.get(player2.getId()) + " looks at the top 4 cards")).isTrue();
+    }
 }

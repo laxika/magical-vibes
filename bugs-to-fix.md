@@ -2343,30 +2343,6 @@ without haste". It has not been run yet.
 
 ---
 
-## 525. The game log says the controller of Atris, Oracle of Half-Truths or Fortune's Favor looks at the cards when only the targeted opponent does
-
-**Found:** 2026-12-22, card review of THB 209 (Atris, Oracle of Half-Truths).
-
-Atris, Oracle of Half-Truths says "target opponent looks at the top three cards of your library and separates them into
-a face-down pile and a face-up pile". Looking at a card shows it only to the specified player (CR 701.20e), so the
-controller doesn't see the cards before the piles are made, and the face-down pile stays unknown to them while they
-choose.
-
-RevealTopCardsAndSeparateEffectHandler.resolve writes the wrong player into the game log. The line naming the targeted
-player is written only when both piles are face down (Phyrexian Portal). An effect with one face-down pile falls into
-the next branch, which always logs that the controller looks at the top cards of their library, even when the effect's
-targetedSeparator is true. The separation prompt itself goes to the targeted opponent, so only the log is wrong, but it
-tells every player that the controller has seen the cards. Fortune's Favor builds the same effect and is affected too.
-Effects where the controller separates, such as Curator of Destinies, are logged correctly.
-
-The likely fix is to use the targeted player's line whenever targetedSeparator is true and the cards are looked at
-rather than revealed, that is, for faceDownPile as well as bothPilesFaceDown.
-
-The failing test is AtrisOracleOfHalfTruthsTest, "Only the targeted opponent is logged as looking at the top three
-cards".
-
----
-
 ## 527. A creature tapped by Aurelia's Fury or Dread Wight doesn't trigger "becomes tapped" abilities.
 
 **Found:** 2026-12-22, card review of LCI 4 (Attentive Sunscribe).
