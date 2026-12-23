@@ -167,11 +167,25 @@ class BlanketOfNightTest extends BaseCardTest {
 
     @Test
     @CardUsed({BlanketOfNight.class, AshayaSoulOfTheWild.class, Opalescence.class})
-    @DisplayName("Blanket of Night is itself a Swamp while it is a land")
+    @DisplayName("Blanket of Night entering after the effects that make it a land is itself a Swamp")
     void isItselfASwampWhileALand() {
         harness.addToBattlefield(player1, new Opalescence());
         harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
         Permanent blanket = harness.addToBattlefieldAndReturn(player1, new BlanketOfNight());
+
+        assertThat(gqs.effectiveBasicLandTypes(gd, blanket))
+                .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
+    }
+
+    @Test
+    @CardUsed({BlanketOfNight.class, AshayaSoulOfTheWild.class, Opalescence.class})
+    @DisplayName("Blanket of Night is itself a Swamp when later effects make it a land")
+    void isItselfASwampWhenLaterEffectsMakeItALand() {
+        Permanent blanket = harness.addToBattlefieldAndReturn(player1, new BlanketOfNight());
+        harness.addToBattlefield(player1, new Opalescence());
+        assertThat(gqs.effectiveBasicLandTypes(gd, blanket)).isEmpty();
+
+        harness.addToBattlefield(player1, new AshayaSoulOfTheWild());
 
         assertThat(gqs.effectiveBasicLandTypes(gd, blanket))
                 .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);

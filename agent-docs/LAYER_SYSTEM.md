@@ -857,6 +857,10 @@ hashes that face-down flag so abandoning a scheme invalidates the cached board.
 - **Compute-once approximation:** the CR re-evaluates dependencies after each application;
   we compute the relation once against the layer-entry states and topo-sort. The difference
   is theoretical.
+- **Register one printed type change as one effect.** Dependencies relate effect instances, so "nontoken creatures
+  you control are Forest lands" split into a `source()` grant and an `otherCreaturesYouControl()` grant is ordered as
+  two unrelated effects: another effect waits only for the half that already changes something at layer entry. Use the
+  subject that includes the source (`creaturesYouControl()`); `scopeTargets` judges the source like any permanent.
 - **Detection is only as good as the recorded operations:** an effect whose applicability or
   parameters hinge on state OUTSIDE `CharacteristicState` (side conditions read from
   `Permanent`/`GameData`, e.g. tapped-ness, counters, chosen values) produces identical

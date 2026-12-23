@@ -28,10 +28,8 @@ public class AshayaSoulOfTheWild extends Card {
         addStaticEffect(new SetPowerToughnessToAmountEffect(landsYouControl, landsYouControl));
 
         PermanentNotPredicate nontoken = new PermanentNotPredicate(new PermanentIsTokenPredicate());
-        addStaticEffect(new GrantCardTypeEffect(CardType.LAND, Subjects.source(), nontoken));
-        addStaticEffect(new GrantCardTypeEffect(CardType.LAND, Subjects.otherCreaturesYouControl(), nontoken));
-        addStaticEffect(new GrantSubtypeEffect(CardSubtype.FOREST, Subjects.source(), false, nontoken));
-        addStaticEffect(new GrantSubtypeEffect(CardSubtype.FOREST, Subjects.otherCreaturesYouControl(), false, nontoken));
+        addStaticEffect(new GrantCardTypeEffect(CardType.LAND, Subjects.creaturesYouControl(), nontoken));
+        addStaticEffect(new GrantSubtypeEffect(CardSubtype.FOREST, Subjects.creaturesYouControl(), false, nontoken));
         addStaticEffect(new GrantActivatedAbilityEffect(
                 ManaAbilities.tapFor(ManaColor.GREEN), Subjects.creaturesYouControl(), nontoken));
     }

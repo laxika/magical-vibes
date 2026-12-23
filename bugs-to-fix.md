@@ -10504,32 +10504,6 @@ not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 486. Ashaya, Soul of the Wild makes itself a Forest even while it isn't a creature
-
-**Found:** 2026-12-22, card review of ZNR 179 (Ashaya, Soul of the Wild).
-
-Ashaya, Soul of the Wild (ZNR 179) says "Nontoken creatures you control are Forest lands in addition to their other
-types." Ashaya is affected only while it is a creature itself. Imprisoned in the Moon makes the enchanted permanent a
-colorless land that loses all other card types. Both type changes apply in layer 4 (CR 613.1d), and Ashaya's effect
-depends on the Aura's because the Aura changes what Ashaya's effect applies to (CR 613.8a), so Ashaya's effect waits
-until the Aura's has applied (CR 613.8b). By then Ashaya is not a creature, so it must not become a Forest.
-
-The engine leaves it a Forest. The AshayaSoulOfTheWild constructor splits the ability into one pair of
-GrantCardTypeEffect and GrantSubtypeEffect for Subjects.otherCreaturesYouControl() and another pair for
-Subjects.source(), whose only filter is that the permanent isn't a token. LayerSystemService.scopeTargets therefore
-names Ashaya whether or not it is a creature, and no dependency on the Aura is found for that pair. The Forest type
-remains when the Aura then sets the card type to land. Effects that count Forests or basic land types, or that look for
-a Forest, see the wrong type.
-
-The likely fix is to replace the two pairs with one GrantCardTypeEffect and one GrantSubtypeEffect on
-Subjects.creaturesYouControl() with the same nontoken filter. LayerSystemService.scopeTargets checks every permanent for
-that subject, including the source, and judges whether it is a creature from the layer 4 state.
-
-The failing test is AshayaSoulOfTheWildTest, "Ashaya doesn't become a Forest while it isn't a creature". It was not run
-during the review; the defect was confirmed by reading the code.
-
----
-
 ## 487. "You may mill four cards. If you do, ..." is still offered to a player with fewer cards in their library, such as with Ashcoat of the Shadow Swarm
 
 **Found:** 2026-12-22, card review of PZA 6 (Ashcoat of the Shadow Swarm).

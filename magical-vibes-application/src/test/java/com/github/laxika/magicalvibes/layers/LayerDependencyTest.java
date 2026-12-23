@@ -2,11 +2,14 @@ package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.a.AccordersShield;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
+import com.github.laxika.magicalvibes.cards.b.BlanketOfNight;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.s.StarfieldOfNyx;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
@@ -420,5 +423,27 @@ class LayerDependencyTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
+    }
+
+    /**
+     * Applying Ashaya's land grant makes Ashaya a land, so "each land is a Swamp" depends on it from the start, and the
+     * grant depends on Opalescence, which adds creatures to it (CR 613.8a): Opalescence, Ashaya, Blanket of Night.
+     */
+    @Test
+    @DisplayName("A chain of layer-4 dependencies applies in dependency order whatever the timestamps")
+    void chainOfTypeDependenciesIgnoresTimestamps() {
+        for (List<Integer> order : List.of(List.of(0, 1, 2), List.of(0, 2, 1), List.of(1, 0, 2),
+                List.of(1, 2, 0), List.of(2, 0, 1), List.of(2, 1, 0))) {
+            gd.playerBattlefields.get(player1.getId()).clear();
+            List<Card> cards = List.of(new BlanketOfNight(), new Opalescence(), new AshayaSoulOfTheWild());
+            Permanent blanket = null;
+            for (int index : order) {
+                Permanent added = harness.addToBattlefieldAndReturn(player1, cards.get(index));
+                blanket = index == 0 ? added : blanket;
+            }
+
+            assertThat(gqs.effectiveBasicLandTypes(gd, blanket)).as("entry order %s", order)
+                    .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.SWAMP);
+        }
     }
 }
