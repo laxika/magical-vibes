@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ContentiousPlan;
 import com.github.laxika.magicalvibes.cards.e.EbondeathDracolich;
+import com.github.laxika.magicalvibes.cards.e.EllywickTumblestrum;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.IntrepidOutlander;
 import com.github.laxika.magicalvibes.cards.t.TargNar;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         BardClass.class,
         ContentiousPlan.class,
         EbondeathDracolich.class,
+        EllywickTumblestrum.class,
         Forest.class,
         IntrepidOutlander.class,
         TargNar.class
@@ -31,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BardClassTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Only legendary creatures you control enter with an additional +1/+1 counter")
     void legendaryCreaturesEnterWithAdditionalCounter() {
         harness.castFromHand(player1, new BardClass(), "{R}{G}");
         harness.passBothPriorities();
@@ -51,6 +55,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2 a legendary spell that costs {R}{G} is cast for no mana")
     void levelTwoReducesOnlyColoredManaOfLegendarySpells() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
@@ -63,6 +68,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2 a nonlegendary spell doesn't cost less")
     void levelTwoDoesNotReduceNonlegendarySpells() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
@@ -75,6 +81,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 3 casting a legendary spell exiles the top two cards and lets you play them this turn")
     void levelThreeExilesTopCardsWhenCastingLegendarySpell() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToThree(bard);
@@ -97,6 +104,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The unused colored reduction doesn't reduce generic mana or mana of other colors")
     void unusedColoredReductionDoesNotPayGenericOrOtherColors() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
@@ -113,6 +121,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can be played and an exiled spell can be cast for its normal cost")
     void levelThreeAllowsPlayingLandAndCastingSpellWithNormalCosts() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToThree(bard);
@@ -134,6 +143,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The level 3 ability still resolves if the Class leaves the battlefield after it triggered")
     void levelThreeTriggerSurvivesSourceLeavingBattlefield() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToThree(bard);
@@ -149,6 +159,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2 casting a legendary spell exiles nothing")
     void legendarySpellAtLevelTwoDoesNotExileCards() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
@@ -162,6 +173,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Level 3 can't be gained from level 1, and no level can be gained outside a main phase")
     void cannotSkipLevelTwoOrLevelUpOutsideMainPhase() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -176,6 +188,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Bard Classes give two counters, and an opponent's legendary creature gets none")
     void entryCounterDoesNotApplyToOpponentAndMultipleClassesStack() {
         harness.addToBattlefield(player1, new BardClass());
         harness.addToBattlefield(player1, new BardClass());
@@ -194,6 +207,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 3 casting a nonlegendary spell exiles nothing")
     void nonlegendarySpellAtLevelThreeDoesNotExileCards() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToThree(bard);
@@ -207,6 +221,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled card that wasn't played stays exiled and can't be played on a later turn")
     void exilePermissionExpiresAfterTheTurn() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToThree(bard);
@@ -225,6 +240,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 2 an opponent's legendary spells don't cost less")
     void levelTwoReductionDoesNotApplyToOpponent() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
@@ -244,6 +260,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At level 1 legendary spells don't cost less")
     void levelOneDoesNotReduceLegendarySpells() {
         harness.addToBattlefield(player1, new BardClass());
         harness.setHand(player1, List.of(new TargNar()));
@@ -258,6 +275,70 @@ class BardClassTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reductions of two level 2 Bard Classes add up, but still leave the generic mana to pay")
+    void reductionsOfTwoClassesAddUp() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new BardClass());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new BardClass());
+        levelUpToTwo(first);
+        levelUpToTwo(second);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castFromHand(player1, new EllywickTumblestrum(), "{0}"))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.castFromHand(player1, new EllywickTumblestrum(), "{1}");
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Ellywick Tumblestrum");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A legendary spell cast from exile costs less and triggers the level 3 ability again")
+    void legendarySpellCastFromExileIsReducedAndTriggersAgain() {
+        Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
+        levelUpToThree(bard);
+        Card ellywick = new EllywickTumblestrum();
+        Card second = new Forest();
+        Card third = new Forest();
+        Card fourth = new IntrepidOutlander();
+        Card fifth = new Forest();
+        harness.setLibrary(player1, List.of(ellywick, second, third, fourth, fifth));
+        harness.castFromHand(player1, new TargNar(), "{0}");
+        resolveAllTriggers();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, fourth, fifth);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castFromExile(player1, ellywick.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(second, third, fourth);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fifth);
+        assertThat(findPermanent(player1, "Ellywick Tumblestrum").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("The level 3 ability resolves before the legendary spell that triggered it")
+    void levelThreeAbilityResolvesBeforeTheSpell() {
+        Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
+        levelUpToThree(bard);
+        Card first = new Forest();
+        Card second = new IntrepidOutlander();
+        harness.setLibrary(player1, List.of(first, second));
+        harness.castFromHand(player1, new TargNar(), "{0}");
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
+        harness.assertNotOnBattlefield(player1, "Targ Nar, Demon-Fang Gnoll");
+
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Targ Nar, Demon-Fang Gnoll");
+    }
+
+    @Test
+    @DisplayName("A Class level isn't a counter, so proliferate can't choose the Class")
     void classLevelDoesNotMakeBardEligibleForProliferate() {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardClass());
         levelUpToTwo(bard);
