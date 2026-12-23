@@ -12762,30 +12762,6 @@ public class SpellCastingService {
                 cast.withRequest(cast.request().toBuilder().chosenCounterTypes(chosen).build()));
     }
 
-    /**
-     * Whether the caster's mana pool can pay escalate's mana for {@code modesChosen} modes of a spell
-     * cast without paying its mana cost (CR 702.120a: escalate is an additional cost, so it is still paid).
-     */
-    public boolean canPayFreeCastEscalateMana(GameData gameData, UUID playerId, Card card,
-                                              EscalateCost cost, int modesChosen) {
-        return canPayFreeCastAdditionalMana(gameData, playerId, card,
-                additionalSpellCostService.escalateManaSuffix(card, cost, modesChosen));
-    }
-
-    /**
-     * Whether the caster's mana pool can pay {@code manaCost}, an additional mana cost of a spell cast without paying
-     * its mana cost (escalate, spree or tiered for the modes chosen), with the spell's cost changes (CR 601.2f).
-     */
-    public boolean canPayFreeCastAdditionalMana(GameData gameData, UUID playerId, Card card, String manaCost) {
-        if (manaCost == null || manaCost.isEmpty()) {
-            return true;
-        }
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card);
-        return pool != null && new ManaCost(manaCost).canPay(pool, spellContext(gameData, playerId, card), 0,
-                additionalCost);
-    }
-
     private void payLandPlayCost(GameData gameData, UUID playerId, Card card) {
         ManaCost cost = gameData.manaCostOf(card);
         if (cost == null) {

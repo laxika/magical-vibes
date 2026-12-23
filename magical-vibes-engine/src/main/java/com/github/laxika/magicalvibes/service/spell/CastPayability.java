@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
-import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -123,27 +121,6 @@ public class CastPayability {
                 .filter(candidate -> !candidate.getId().equals(card.getId())).toList();
     }
 
-    private static boolean kickerHasX(KickerEffect kicker) {
-        return kicker.hasManaCost() && new ManaCost(kicker.cost()).hasX();
-    }
-
-    /** The greatest X the caster could pay for {@code kicker}, with the spell's mana cost when it pays it. */
-    private int maxKickerX(GameData gameData, UUID playerId, Card card, Zone zone, KickerEffect kicker,
-                           boolean paysManaCost) {
-        String spellCost = paysManaCost ? gameData.baseManaCostOf(card) : null;
-        return maxXPayableWithManaAbilities(gameData, playerId,
-                kickedSpell(gameData, playerId, card, zone),
-                new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost()));
-    }
-
-    /**
-     * Casting {@code card} (the face or half being cast) kicked from {@code zone}, as {@code playerId}'s free cast:
-     * what its kicker's mana pays for. Its X isn't announced yet as its kicker is (CR 601.2b).
-     */
-    private static ManaPaidFor.Spell kickedSpell(GameData gameData, UUID playerId, Card card, Zone zone) {
-        return freeCast(gameData, playerId, card, true, 0, zone);
-    }
-
     /**
      * {@code card}'s optional additional cost whose payment makes the spell choose every mode (Pyrrhic Strike's
      * blight), or null.
@@ -231,82 +208,6 @@ public class CastPayability {
     }
 
     /**
-     * Whether {@code card}'s caster could pay {@code kicker} during its free cast from {@code zone}: its mana, for
-     * the kicked spell, from the pool or with mana abilities while the cast is paid for (CR 601.2g), and each other cost
-     * with what they have now (CR 118.3). A kicker with {X} is payable for the card's least X; one whose X must be
-     * paid with mana of a color isn't offered.
-     */
-    public boolean kickerPayable(GameData gameData, UUID playerId, Card card, Zone zone, KickerEffect kicker) {
-        if (kicker.hasManaCost()) {
-            if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
-                    || maxKickerX(gameData, playerId, card, zone, kicker, false)
-                    < Math.max(0, card.getMinimumXValue()))) {
-                return false;
-            }
-            if (!kickerHasX(kicker) && !manaPayableWithManaAbilities(gameData, playerId,
-                    kickedSpell(gameData, playerId, card, zone), new ManaCost(kicker.cost()))) {
-                return false;
-            }
-        }
-        return nonManaKickerCosts(kicker).stream().allMatch(cost ->
-                additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true));
-    }
-
-    /**
-     * Whether {@code card}'s caster could pay {@code kicker} during a cast from {@code zone} that pays its mana
-     * cost: the spell's mana cost (X as 0) and the kicker's mana together, for the kicked spell, with mana abilities
-     * (CR 601.2g), and each other cost now (CR 118.3). A kicker with {X} is payable for the card's least X, unless
-     * the spell's mana cost has an X of its own or the kicker's X must be paid with mana of a color.
-     */
-    public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, Zone zone,
-                                             KickerEffect kicker) {
-        return kickerPayableWithManaCost(gameData, playerId, card, zone, kicker,
-                com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
-    }
-
-    /**
-     * As {@link #kickerPayableWithManaCost(GameData, UUID, Card, Zone, KickerEffect)}, with the mana spent as
-     * {@code spending} lets it.
-     */
-    public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, Zone zone,
-                                             KickerEffect kicker,
-                                             com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
-        if (kicker.hasManaCost()) {
-            String spellCost = paidManaCost(gameData, playerId, card, zone);
-            if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
-                    || spellCost != null && new ManaCost(spellCost).hasX()
-                    || maxKickerX(gameData, playerId, card, zone, kicker, true)
-                    < Math.max(0, card.getMinimumXValue()))) {
-                return false;
-            }
-            ManaCost total = new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost());
-            if (!kickerHasX(kicker) && !manaPayableWithManaAbilities(gameData, playerId,
-                    kickedSpell(gameData, playerId, card, zone), total, spending)) {
-                return false;
-            }
-        }
-        return nonManaKickerCosts(kicker).stream().allMatch(cost ->
-                additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true));
-    }
-
-    /**
-     * The mana a cast of {@code card} from {@code zone} that pays its mana cost pays as that cost: the mana of the
-     * alternative cost its caster named instead ({@link GameData#resolutionCastAlternativeCostIds}), "" for life, energy
-     * or a free cast, else its mana cost.
-     */
-    private String paidManaCost(GameData gameData, UUID playerId, Card card, Zone zone) {
-        String announced = gameData.resolutionCastAlternativeCostIds.get(card.getId());
-        if (announced != null && !HandAlternativeCost.MANA_COST_ID.equals(announced)) {
-            String alternative = castingCostService.manaPaymentAlternativeManaCost(gameData, playerId, card, zone,
-                    announced);
-            if (alternative != null) {
-                return alternative;
-            }
-        }
-        return gameData.baseManaCostOf(card);
-    }
-
-    /**
      * Whether {@code card} is a modal spell whose number of modes depends on a condition such as being kicked
      * ("If this spell was kicked, choose any number instead"), so its kicker is announced before its modes (CR 601.2b).
      */
@@ -383,44 +284,51 @@ public class CastPayability {
     }
 
     /**
-     * Whether the caster can pay {@code cost}, mana for {@code spell}, the spell they are casting (a kicker's, a
-     * mode's), from the pool or with the mana their untapped sources could make while it is asked (CR 601.2g).
+     * Whether the caster can pay {@code cost}, mana for {@code spell}, the spell they are casting, from the pool or
+     * with the mana their untapped sources could make while it is asked (CR 601.2g).
      */
     public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
                                                 ManaCost cost) {
-        return manaPayableWithManaAbilities(gameData, casterId, spell, cost, AnyManaSpending.NONE);
+        return manaPayableWithManaAbilities(gameData, casterId, spell, cost, 0);
     }
 
-    /**
-     * As {@link #manaPayableWithManaAbilities(GameData, UUID, ManaPaidFor.Spell, ManaCost)}, with the mana spent as
-     * {@code spending} lets it ("mana of any type can be spent", CR 118.14).
-     */
-    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
-                                                ManaCost cost, AnyManaSpending spending) {
+    private boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
+                                                 ManaCost cost, int additionalGeneric) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        if (pool != null && cost.canPayWithSpending(pool, spellContext(gameData, casterId, pool, spell), 0,
-                spending)) {
+        if (pool != null && cost.canPay(pool, spellContext(gameData, casterId, pool, spell), 0, additionalGeneric)) {
             return true;
         }
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
-        return cost.canPayWithSpending(potential, spellContext(gameData, casterId, potential, spell), 0, spending);
+        return cost.canPay(potential, spellContext(gameData, casterId, potential, spell), 0, additionalGeneric);
     }
 
     /**
-     * The greatest X for which the caster can pay {@code cost}, mana with {X} for {@code spell}, the spell they are
-     * casting (a kicker with {X}), from the pool or with the mana their untapped sources could make (CR 601.2g);
-     * below 0 when not even X = 0 can be paid.
+     * Whether the caster of {@code card} (the face being cast) from {@code zone} could pay {@code additionalMana}, the
+     * mana its modes add to its cost (spree, tiered, escalate, entwine), from the pool or with mana abilities
+     * (CR 601.2g). {@code paidMana} is the mana cost or price the cast pays beside it, "" when it pays none.
+     *
+     * <p>The cost changes apply once, to the total cost both are part of (CR 601.2f): a generic reduction comes off
+     * {@code additionalMana} only as far as the generic mana of {@code paidMana} can't absorb it. Whether
+     * {@code paidMana} itself can be paid isn't judged, as convoke, delve or a reduction its targets give may pay it.
      */
-    public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
-                                            ManaCost cost) {
-        ManaPool pool = gameData.playerManaPools.get(casterId);
-        int fromPool = pool == null ? -1 : maxXPayable(cost, pool, spellContext(gameData, casterId, pool, spell));
-        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
-        return Math.max(fromPool, maxXPayable(cost, potential, spellContext(gameData, casterId, potential, spell)));
-    }
-
-    private static int maxXPayable(ManaCost cost, ManaPool pool, ManaSpendContext context) {
-        return cost.canPay(pool, context, 0) ? cost.calculateMaxX(pool, context, 0) : -1;
+    public boolean additionalManaPayable(GameData gameData, UUID casterId, Card card, Zone zone, String paidMana,
+                                         String additionalMana) {
+        if (additionalMana.isEmpty()) {
+            return true;
+        }
+        int change = castingCostService.getTotalCostChange(gameData, casterId, card, 0, zone,
+                paidMana + additionalMana, 0);
+        ManaCost cost;
+        if (paidMana.isEmpty()) {
+            cost = castingCostService.costWithoutOwnMana(gameData, casterId, card, additionalMana);
+        } else {
+            cost = new ManaCost(additionalMana);
+            if (change < 0) {
+                change = Math.min(0, change + new ManaCost(paidMana).getGenericCost());
+            }
+        }
+        return manaPayableWithManaAbilities(gameData, casterId, freeCast(gameData, casterId, card, false, 0, zone),
+                cost, change);
     }
 
     /**

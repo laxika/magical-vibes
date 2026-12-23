@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.t.TearAsunder;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -251,6 +252,27 @@ class ArchmageOfRunesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("A spell that only has a target when kicked isn't offered when an increase makes the kicked cost unpayable")
+    @CardUsed({ThaliaGuardianOfThraben.class, TearAsunder.class})
+    void spellNeedingKickerForTargetIsNotOfferedAtIncreasedCost() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(new TearAsunder()));
+        // {1}{G} kicked with {1}{B} costs {2}{B}{G}, and {1} more.
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).containsExactly(0);

@@ -5055,7 +5055,7 @@ public class LibraryChoiceHandlerService
             return null;
         }
         ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, controllerId, card,
-                card.getId(), modal);
+                card.getId(), modal, false, sourceZone);
         if (count == null) {
             return null;
         }
@@ -5094,6 +5094,7 @@ public class LibraryChoiceHandlerService
                     return !doubleFaced || castingPermissionService.canCastDuringResolution(gameData, controllerId,
                             backFaceMode ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card, sourceZone);
                 },
+                sourceZone, "",
                 selection -> {
                     ExileFreeCastQueueSupport.PreparedModalCast prepared;
                     try {

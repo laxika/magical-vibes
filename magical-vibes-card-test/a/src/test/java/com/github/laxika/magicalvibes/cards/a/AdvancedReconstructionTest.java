@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FaithlessLooting;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.cards.t.TearAsunder;
 import com.github.laxika.magicalvibes.cards.t.TormodsCrypt;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -145,6 +146,46 @@ class AdvancedReconstructionTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.ColorChoice.class,
                 choice -> assertThat(choice.keys())
                         .contains("Explosive Derailment deals 4 damage to target creature"));
+    }
+
+    @Test
+    @DisplayName("Level 3's reduction counts for spree modes paid with mana an untapped land could make")
+    void levelThreeReductionCountsForSpreeModesPaidWithLands() {
+        Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
+        levelUpToThree(reconstruction);
+        prepareForSorcery();
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Card derailment = exileWithPlayPermission(player1, new ExplosiveDerailment());
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(derailment.getId())
+                .openSteps(EnumSet.allOf(CastStep.class)).build());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.ColorChoice.class,
+                choice -> assertThat(choice.keys())
+                        .contains("Explosive Derailment deals 4 damage to target creature"));
+    }
+
+    @Test
+    @CardUsed({TearAsunder.class})
+    @DisplayName("Level 3's reduction counts when a spell cast from exile step by step offers its kicker")
+    void levelThreeReductionCountsForKickerOffered() {
+        Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
+        levelUpToThree(reconstruction);
+        prepareForSorcery();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Card tearAsunder = exileWithPlayPermission(player1, new TearAsunder());
+        // {1}{G} kicked with {1}{B}, less {2}.
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(tearAsunder.getId())
+                .openSteps(EnumSet.allOf(CastStep.class)).build());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(PendingInteraction.ColorChoice.class,
+                choice -> assertThat(choice.keys()).contains("Pay the kicker cost ({1}{B})"));
     }
 
     @Test

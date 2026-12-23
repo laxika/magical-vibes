@@ -391,7 +391,7 @@ public class CastAnnouncer {
             request = request.answering(CastStep.KICKER);
         }
         ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, castModal,
-                List.of(), request.kicked(), gameData.castSourceOf(playerId));
+                List.of(), request.kicked(), gameData.castSourceOf(playerId), gameData.announcedAlternativeCostId);
         if (question.offered().isEmpty()) {
             throw new IllegalStateException("No mode of the spell can be chosen");
         }
@@ -544,7 +544,7 @@ public class CastAnnouncer {
         ChooseOneEffect modal = modalOf(face);
         ChooseOneEffect castModal = modalAsCast(gameData, face, modal, cast.castSource());
         ModeQuestion question = modeQuestion(gameData, cast.player().getId(), cast.castCardId(), face, modal,
-                castModal, chosen, cast.request().kicked(), cast.castSource());
+                castModal, chosen, cast.request().kicked(), cast.castSource(), cast.alternativeCostId());
         if (finished || chosen.size() >= question.maximumChoices() || question.offered().isEmpty()) {
             if (!question.mayStop()) {
                 throw new IllegalStateException("Too few modes of the spell can be chosen");
@@ -585,14 +585,16 @@ public class CastAnnouncer {
      * The modes the cast from {@code source} may choose next after {@code chosen}, by label, and whether it may stop
      * choosing: how many modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, and up to as many
      * more as {@code castModal}, the modal as the cast reads it ({@link #modalAsCast}), adds; which modes are legal
-     * from {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c). A split
+     * from {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c, and mana a mode
+     * costs beside what the cast pays otherwise, naming the alternative cost {@code alternativeCostId} or none). A split
      * card's half is offered as {@link #splitHalfMayBeCast} judges it.
      */
     private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
                                       ChooseOneEffect modal, ChooseOneEffect castModal, List<Integer> chosen,
-                                      boolean kicked, CastSource source) {
+                                      boolean kicked, CastSource source, String alternativeCostId) {
+        Zone zone = source == null ? gameData.castingSourceZone(playerId) : source.zone();
         ExileFreeCastQueueSupport.ModeCount printed = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
-                cardId, modal, kicked);
+                cardId, modal, kicked, zone);
         if (printed == null) {
             throw new IllegalStateException("The spell's modes can't be chosen");
         }
@@ -614,12 +616,13 @@ public class CastAnnouncer {
             count = new ExileFreeCastQueueSupport.ModeCount(count.modeChoice(), most, false);
         }
         Card copy = face.createRuntimeCopy();
-        List<Integer> legal = SplitCards.isSplitCard(face)
-                ? exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
-                count.maximumChoices(), kicked,
-                modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source))
-                : exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
-                count.maximumChoices(), kicked);
+        ChooseOneEffect modeChoice = count.modeChoice();
+        int maximumChoices = count.maximumChoices();
+        List<Integer> legal = exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, modeChoice,
+                chosen, maximumChoices, kicked, SplitCards.isSplitCard(face)
+                        ? modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source)
+                        : exileFreeCastQueueSupport.unfusedModes(gameData, copy, playerId), zone,
+                manaPaid(gameData, playerId, face, cardId, zone, source, true, alternativeCostId));
         Map<String, Integer> offered = new LinkedHashMap<>();
         for (int modeIndex : legal) {
             offered.put(modal.options().get(modeIndex).label(), modeIndex);
@@ -2518,9 +2521,10 @@ public class CastAnnouncer {
     /**
      * Whether the cast is offered {@code kicker} (CR 601.2b, 702.33a): its costs other than mana could be paid with what
      * its caster has (a permanent to sacrifice, tap or return, a card to discard, life, a forage); its mana could be
-     * paid beside the mana the cast pays otherwise ({@link #paidMana}), with the spell's mana cost when
-     * {@code paysManaCost}, spent as though of any type when the cast an effect makes lets it be (CR 609.4b); a kicker
-     * with {X} for at least the card's least X (CR 107.3a), unless the price the cast pays has an {X} of its own; and,
+     * paid beside the mana the cast pays otherwise ({@link #manaPaid}), with the spell's mana cost when
+     * {@code paysManaCost} and with every cost change of the kicked spell (CR 601.2f), spent as though of any type when
+     * the cast an effect makes lets it be (CR 609.4b); a kicker with {X} for at
+     * least the card's least X (CR 107.3a), unless the price the cast pays has an {X} of its own; and,
      * when kicking the spell asks for targets, with those targets (CR 601.2c).
      */
     private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
@@ -2540,21 +2544,53 @@ public class CastAnnouncer {
         if (!kicker.hasManaCost()) {
             return true;
         }
-        com.github.laxika.magicalvibes.model.AnyManaSpending spending = source != null
-                && source.resolution() != null && source.resolution().anyManaType()
-                ? com.github.laxika.magicalvibes.model.AnyManaSpending.ANY_TYPE
-                : com.github.laxika.magicalvibes.model.AnyManaSpending.NONE;
-        if (!(paysManaCost
-                ? castPayability.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker,
-                spending)
-                : castPayability.kickerPayable(gameData, playerId, face, zone, kicker))) {
-            return false;
-        }
-        String paid = paidMana(gameData, face, true, source, physicalCard.getId());
-        int tax = castingCostService.getCastCostModifier(gameData, playerId, costed(physicalCard, face), 0, zone);
+        // The total cost is the mana the cast pays with the kicker's, then every cost change (CR 601.2f).
+        String paid = manaPaid(gameData, playerId, face, physicalCard.getId(), zone, source, paysManaCost,
+                gameData.announcedAlternativeCostId) + kicker.cost();
+        Card costed = costed(physicalCard, face);
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, costed,
+                new ManaCost(paid));
+        int change = castingCostService.getTotalCostChange(gameData, playerId, costed, 0, zone, true, false, paid, 0);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(paid).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
-                face, true, source == null ? null : source.resolution()), 0, tax);
+        return cost.canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
+                face, true, source == null ? null : source.resolution()), 0, change);
+    }
+
+    /**
+     * The mana, X as 0, the cast of {@code face}, whose card is {@code cardId}, from {@code zone} pays before any
+     * additional cost: the price the effect making it sets; the mana of the alternative cost it named
+     * ({@code alternativeCostId}, or the one a cast during a resolution chose), "" for one without mana or for a free
+     * cast (CR 118.9); else, when {@code paysManaCost}, its mana cost, unless an effect has it cast for nothing.
+     */
+    private String manaPaid(GameData gameData, UUID playerId, Card face, UUID cardId, Zone zone, CastSource source,
+                            boolean paysManaCost, String alternativeCostId) {
+        String price = source == null || source.resolution() == null ? null
+                : source.resolution().replacementManaCost();
+        if (price != null) {
+            return price.replace("{X}", "");
+        }
+        String named = gameData.resolutionCastAlternativeCostIds.getOrDefault(cardId, alternativeCostId);
+        if (named != null && !HandAlternativeCost.MANA_COST_ID.equals(named)) {
+            String mana = castingCostService.manaPaymentAlternativeManaCost(gameData, playerId, face, zone, named);
+            return mana == null ? "" : mana.replace("{X}", "");
+        }
+        String manaCost = gameData.baseManaCostOf(face);
+        return !paysManaCost || manaCost == null
+                || named == null && castForNothing(gameData, playerId, face, cardId, zone) ? ""
+                : manaCost.replace("{X}", "");
+    }
+
+    /**
+     * Whether a cast of {@code face}, whose card is {@code cardId}, from {@code zone} that names no cost doesn't pay its
+     * mana cost: a permanent applies a {0} by itself, or what lets it be cast from exile or the top of a library makes
+     * the cast free.
+     */
+    private boolean castForNothing(GameData gameData, UUID playerId, Card face, UUID cardId, Zone zone) {
+        return castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone)
+                || zone == Zone.EXILE && (gameData.exilePlayWithoutPayingManaCost(cardId)
+                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId))
+                || zone == Zone.LIBRARY
+                && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
     }
 
     /**

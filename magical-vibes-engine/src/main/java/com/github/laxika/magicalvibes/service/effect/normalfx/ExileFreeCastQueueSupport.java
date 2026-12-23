@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
@@ -473,12 +472,15 @@ public class ExileFreeCastQueueSupport {
      */
     public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
                                ChooseOneEffect modal) {
-        return modeCount(gameData, playerId, cardToCast, cardId, modal, false);
+        return modeCount(gameData, playerId, cardToCast, cardId, modal, false, Zone.EXILE);
     }
 
-    /** As {@link #modeCount(GameData, UUID, Card, UUID, ChooseOneEffect)}, for a cast that is {@code kicked} or not. */
+    /**
+     * As {@link #modeCount(GameData, UUID, Card, UUID, ChooseOneEffect)}, for a cast from {@code zone} that is
+     * {@code kicked} or not.
+     */
     public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
-                               ChooseOneEffect modal, boolean kicked) {
+                               ChooseOneEffect modal, boolean kicked, Zone zone) {
         AdditionalSpellCostService.ExtractedCosts additionalCosts =
                 additionalSpellCostService.peek(gameData, playerId, cardToCast);
         if (additionalCosts.hasNonEscalateCost()
@@ -489,7 +491,7 @@ public class ExileFreeCastQueueSupport {
         ChooseOneEffect modeChoice = additionalModes && modal.anyNumberWhenConditionMet()
                 ? modal.withChoiceCount(0, modal.choicesMax()) : modal;
         int maximumChoices = additionalCosts.hasEscalate()
-                ? maxEscalateModes(gameData, playerId, cardToCast, additionalCosts, modal)
+                ? maxEscalateModes(gameData, playerId, cardToCast, additionalCosts, modal, zone)
                 : modal.effectiveChoicesMax(additionalModes);
         if (modal.allModesWhenOptionalCostPaid()) {
             // Paying the optional cost that chooses every mode is the modes step's own answer (CR 601.2b).
@@ -522,31 +524,42 @@ public class ExileFreeCastQueueSupport {
         // Queued spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
         // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices, kicked,
-                modeIndex -> !SplitCards.isFusedMode(card, modeIndex)
-                        && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
-                        || mayBeCastFromExile(gameData, controllerId,
-                        modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card)));
+                unfusedModes(gameData, card, controllerId), Zone.EXILE, "");
     }
 
-    /** As above, offering only the modes {@code modeAllowed} admits. */
+    /** The modes of {@code card} but a fused one, and one casting a double-faced card's face that can't be cast. */
+    public java.util.function.IntPredicate unfusedModes(GameData gameData, Card card, UUID controllerId) {
+        return modeIndex -> !SplitCards.isFusedMode(card, modeIndex)
+                && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
+                || mayBeCastFromExile(gameData, controllerId,
+                modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card));
+    }
+
+    /**
+     * As above, offering only the modes {@code modeAllowed} admits, for a cast from {@code zone} that pays the mana
+     * {@code paidMana} beside what its modes cost, "" when it doesn't pay its mana cost.
+     */
     public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
                                               int maximumChoices, boolean kicked,
-                                              java.util.function.IntPredicate modeAllowed) {
+                                              java.util.function.IntPredicate modeAllowed, Zone zone,
+                                              String paidMana) {
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
-                modeAllowed, selection -> isLegalModalSelection(gameData, card, controllerId, modal, selection,
-                        maximumChoices, kicked));
+                modeAllowed, zone, paidMana, selection -> isLegalModalSelection(gameData, card, controllerId, modal,
+                        selection, maximumChoices, kicked));
     }
 
     /**
      * The modes a free cast of the modal {@code card} may choose next after {@code chosenModeIndices} (CR 700.2): not
      * one already chosen unless modes may repeat, one {@code modeAllowed} admits, one whose spree or tiered mana could
-     * be paid (CR 702.172a, 702.183a), and, once the modes reach the number the spell specifies, a selection
-     * {@code selectionAllowed} judges legal (its targets, CR 601.2c).
+     * be paid from {@code zone} beside {@code paidMana}, the mana the cast pays otherwise
+     * ({@code CastPayability.additionalManaPayable}, CR 702.172a, 702.183a), and, once the modes reach the number the
+     * spell specifies, a selection {@code selectionAllowed} judges legal (its targets, CR 601.2c).
      */
     public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
                                               int maximumChoices, java.util.function.IntPredicate modeAllowed,
+                                              Zone zone, String paidMana,
                                               java.util.function.Predicate<List<Integer>> selectionAllowed) {
         List<Integer> legal = new ArrayList<>();
         for (int modeIndex = 0; modeIndex < modal.options().size(); modeIndex++) {
@@ -560,10 +573,8 @@ public class ExileFreeCastQueueSupport {
             trial.add(modeIndex);
             // A spree or tiered mode's cost is an additional cost, paid even without the mana cost (CR 702.172a,
             // 702.183a).
-            String trialMana = modeCostMana(card.getCastingCosts(), trial);
-            if (!spellCastingService.canPayFreeCastAdditionalMana(gameData, controllerId, card, trialMana)
-                    && !castPayability.manaPayableWithManaAbilities(gameData, controllerId,
-                    new ManaPaidFor.Spell(card), new com.github.laxika.magicalvibes.model.ManaCost(trialMana))) {
+            if (!castPayability.additionalManaPayable(gameData, controllerId, card, zone, paidMana,
+                    modeCostMana(card.getCastingCosts(), trial))) {
                 continue;
             }
             if (trial.size() < modal.choicesRequired() || selectionAllowed.test(trial)) {
@@ -765,7 +776,7 @@ public class ExileFreeCastQueueSupport {
         if (costs.hasNonEscalateCost() && !modalCostsPayable(gameData, playerId, card, modal, costs)) {
             return false;
         }
-        int maximumChoices = costs.hasEscalate() ? maxEscalateModes(gameData, playerId, card, costs, modal)
+        int maximumChoices = costs.hasEscalate() ? maxEscalateModes(gameData, playerId, card, costs, modal, Zone.EXILE)
                 : modal.choicesMax();
         return modal.choicesRequired() <= maximumChoices && hasLegalModeOrTarget(gameData, playerId, card);
     }
@@ -852,26 +863,26 @@ public class ExileFreeCastQueueSupport {
     /**
      * The most modes a free cast of an escalate spell may choose: one, plus one for each escalate
      * payment the caster can still make (CR 702.120a); for an entwine spell every mode when the caster
-     * can pay entwine, else the number specified (CR 702.42a). The spell is cast from exile, so every
-     * card in the caster's hand can be discarded.
+     * can pay entwine, else the number specified (CR 702.42a). The spell is cast from {@code zone},
+     * not a hand, so every card in the caster's hand can be discarded.
      */
     private int maxEscalateModes(GameData gameData, UUID playerId, Card card,
-                                 AdditionalSpellCostService.ExtractedCosts costs, ChooseOneEffect modal) {
+                                 AdditionalSpellCostService.ExtractedCosts costs, ChooseOneEffect modal, Zone zone) {
         if (costs.escalateCost().kind() == EscalateCost.Kind.ENTWINE) {
             int allModes = modal.options().size();
-            return allModes > modal.choicesRequired() && canPayEscalate(gameData, playerId, card, costs, allModes)
+            return allModes > modal.choicesRequired() && canPayEscalate(gameData, playerId, card, costs, allModes, zone)
                     ? allModes : modal.choicesRequired();
         }
         int choicesMax = modal.choicesMax();
         int modes = 1;
-        while (modes < choicesMax && canPayEscalate(gameData, playerId, card, costs, modes + 1)) {
+        while (modes < choicesMax && canPayEscalate(gameData, playerId, card, costs, modes + 1, zone)) {
             modes++;
         }
         return modes;
     }
 
     private boolean canPayEscalate(GameData gameData, UUID playerId, Card card,
-                                   AdditionalSpellCostService.ExtractedCosts costs, int modes) {
+                                   AdditionalSpellCostService.ExtractedCosts costs, int modes, Zone zone) {
         EscalateCost cost = costs.escalateCost();
         if (cost == null) {
             return false;
@@ -881,10 +892,8 @@ public class ExileFreeCastQueueSupport {
             return gameData.playerHands.getOrDefault(playerId, List.of()).size() >= payments;
         }
         if (cost.manaCost() != null) {
-            return spellCastingService.canPayFreeCastEscalateMana(gameData, playerId, card, cost, modes)
-                    || castPayability.manaPayableWithManaAbilities(gameData, playerId,
-                    new ManaPaidFor.Spell(card), new com.github.laxika.magicalvibes.model.ManaCost(
-                            additionalSpellCostService.escalateManaSuffix(card, cost, modes)));
+            return castPayability.additionalManaPayable(gameData, playerId, card, zone, "",
+                    additionalSpellCostService.escalateManaSuffix(card, cost, modes));
         }
         return escalatePermanentCandidates(gameData, playerId, cost).size()
                 >= cost.permanentsPerPayment() * payments;

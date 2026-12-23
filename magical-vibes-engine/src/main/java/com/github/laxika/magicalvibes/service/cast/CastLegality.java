@@ -501,7 +501,7 @@ public class CastLegality {
         if (!allTargetsOptional && needsSpellCastTarget) {
             boolean hasValidTarget = validTargetService.hasValidTargetsForSpell(
                     gameData, card, playerId, maxXValue);
-            if (!hasValidTarget && canAffordKickerCost(gameData, playerId, card, pool, additionalGenericCost)) {
+            if (!hasValidTarget && canAffordKickerCost(gameData, candidate, pool, additionalGenericCost)) {
                 int kickerXValue = maxXValue != null ? maxXValue : 0;
                 hasValidTarget = card.getEffectiveMinTargets(kickerXValue, true) == 0
                         || validTargetService.hasValidTargetsForSpell(
@@ -613,8 +613,15 @@ public class CastLegality {
                         gameData, permanent, card.getFlashCastTargetPredicate()));
     }
 
-    private boolean canAffordKickerCost(GameData gameData, UUID playerId, Card card,
-                                        ManaPool pool, int additionalGenericCost) {
+    /**
+     * Whether {@code candidate}'s kicker could be paid with its mana cost: its other costs with what the caster has, and
+     * the mana of both together with {@code additionalGenericCost} more generic mana, every cost increase and less the
+     * reductions, from {@code pool} (CR 601.2f, 702.33a).
+     */
+    private boolean canAffordKickerCost(GameData gameData, CastCandidate candidate, ManaPool pool,
+                                        int additionalGenericCost) {
+        UUID playerId = candidate.playerId();
+        Card card = candidate.face();
         KickerEffect kicker = gameData.kickerOf(card);
         if (kicker == null) {
             return false;
@@ -653,17 +660,16 @@ public class CastLegality {
         ManaSpendContext kickedContext = spellContext(gameData, playerId, pool, ManaPaidFor.Spell.kicked(card, true));
 
         String combinedManaCost = ownManaCost + kicker.cost();
-        if (additionalGenericCost > 0) {
-            combinedManaCost += "{" + additionalGenericCost + "}";
-        }
-        ManaCost totalCost = new ManaCost(combinedManaCost)
-                .increasedBy(gameData.perpetualManaCostIncreases.get(card.getId()));
+        ManaCost totalCost = castingCostService.applyColoredManaCostReductions(gameData, playerId, card,
+                new ManaCost(combinedManaCost));
+        int change = castingCostService.getTotalCostChange(gameData, playerId, card, 0, candidate.zone(), true, false,
+                combinedManaCost, additionalGenericCost);
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             totalCost = totalCost.withBlackManaAsPhyrexian();
         }
-        int kickerXValue = totalCost.hasX() ? totalCost.calculateMaxX(pool, kickedContext, 0) : 0;
+        int kickerXValue = totalCost.hasX() ? totalCost.calculateMaxX(pool, kickedContext, change) : 0;
         if (kicker.xUsesEachColorAtMostOnce() && kicker.hasXColorRestriction() && totalCost.hasX()) {
-            int maxByColor = totalCost.calculateMaxX(pool, kickedContext, kicker.xColorRestrictions(), 0);
+            int maxByColor = totalCost.calculateMaxX(pool, kickedContext, kicker.xColorRestrictions(), change);
             int maxDistinct = 0;
             for (ManaColor color : kicker.xColorRestrictions()) {
                 if (pool.get(color) > 0) {
@@ -672,7 +678,7 @@ public class CastLegality {
             }
             kickerXValue = Math.min(maxByColor, maxDistinct);
         }
-        return totalCost.canPay(pool, kickedContext, kickerXValue);
+        return totalCost.canPay(pool, kickedContext, kickerXValue, change);
     }
 
     /**

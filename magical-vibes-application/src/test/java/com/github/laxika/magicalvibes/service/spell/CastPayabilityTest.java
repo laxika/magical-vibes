@@ -102,6 +102,33 @@ class CastPayabilityTest {
     }
 
     @Nested
+    @DisplayName("Whether the mana a spell's modes add to its cost could be paid")
+    class AdditionalManaPayable {
+
+        @Test
+        @DisplayName("A reduction comes off the modes' mana only as far as the mana cost's generic mana can't absorb it")
+        void reductionIsAbsorbedByTheManaCostFirst() {
+            when(castingCostService.getTotalCostChange(gd, casterId, card, 0, Zone.EXILE, "{1}{R}{2}", 0))
+                    .thenReturn(-2);
+            when(castingCostService.getTotalCostChange(gd, casterId, card, 0, Zone.EXILE, "{1}{R}{1}", 0))
+                    .thenReturn(-2);
+            when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(new VirtualManaPool());
+
+            assertThat(payability.additionalManaPayable(gd, casterId, card, Zone.EXILE, "{1}{R}", "{2}")).isFalse();
+            assertThat(payability.additionalManaPayable(gd, casterId, card, Zone.EXILE, "{1}{R}", "{1}")).isTrue();
+        }
+
+        @Test
+        @DisplayName("The whole reduction comes off the modes' mana when the mana cost isn't paid")
+        void freeCastReducesTheModesMana() {
+            when(castingCostService.getTotalCostChange(gd, casterId, card, 0, Zone.EXILE, "{2}", 0)).thenReturn(-2);
+            when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(new VirtualManaPool());
+
+            assertThat(payability.additionalManaPayable(gd, casterId, card, Zone.EXILE, "", "{2}")).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("Whether kicking a spell changes how many modes it chooses")
     class KickerChangesModeCount {
 
