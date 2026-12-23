@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
@@ -24,8 +25,7 @@ import java.util.List;
 public class LanternFlare extends Card {
 
     public LanternFlare() {
-        PermanentCount creaturesYouControl =
-                new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER);
+        DeterminedOnce creaturesYouControl = new DeterminedOnce(new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER));
         addCastingOption(AlternateHandCast.cleave("{X}{R}{W}", creatureOrPlaneswalker()));
         target(creatureOrPlaneswalker())
                 .addSpellEffect(new ConditionalEffect(

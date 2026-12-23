@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -20,8 +21,8 @@ import java.util.List;
 public class NorthernAirTemple extends Card {
 
     public NorthernAirTemple() {
-        PermanentCount shrineCount = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.SHRINE), CountScope.CONTROLLER);
+        DeterminedOnce shrineCount = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.SHRINE), CountScope.CONTROLLER));
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 new LoseLifeEffect(shrineCount, Subjects.eachOpponent()),
                 new GainLifeEffect(shrineCount)));

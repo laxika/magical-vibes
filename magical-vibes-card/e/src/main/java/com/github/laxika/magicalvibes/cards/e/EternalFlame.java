@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -18,8 +19,8 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 public class EternalFlame extends Card {
 
     public EternalFlame() {
-        PermanentCount mountains = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.CONTROLLER);
+        DeterminedOnce mountains = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN), CountScope.CONTROLLER));
 
         DealDamageEffect targetDamage = DealDamageEffect.toTargetOpponentOrPlaneswalker(mountains);
         target(new AnyTargetPredicateTargetFilter(

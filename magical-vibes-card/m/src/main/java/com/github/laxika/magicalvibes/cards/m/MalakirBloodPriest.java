@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PartySize;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -15,7 +16,7 @@ public class MalakirBloodPriest extends Card {
 
     public MalakirBloodPriest() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new LoseLifeEffect(new PartySize(), Subjects.eachOpponent()),
-                new GainLifeEffect(new PartySize())));
+                new LoseLifeEffect(new DeterminedOnce(new PartySize()), Subjects.eachOpponent()),
+                new GainLifeEffect(new DeterminedOnce(new PartySize()))));
     }
 }

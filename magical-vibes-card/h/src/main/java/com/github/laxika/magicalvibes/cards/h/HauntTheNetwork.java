@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -23,8 +24,8 @@ import java.util.Set;
 public class HauntTheNetwork extends Card {
 
     public HauntTheNetwork() {
-        PermanentCount artifactsYouControl = new PermanentCount(
-                new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce artifactsYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentIsArtifactPredicate(), CountScope.CONTROLLER));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -44,8 +44,8 @@ public class TezzeretAgentOfBolas extends Card {
         ));
 
         // −4: Target player loses X life and you gain X life, where X is twice the number of artifacts you control.
-        DynamicAmount twiceArtifacts = new Scaled(
-                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER), 2);
+        DeterminedOnce twiceArtifacts = new DeterminedOnce(new Scaled(
+                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER), 2));
         addActivatedAbility(new ActivatedAbility(
                 -4,
                 List.of(new LoseLifeEffect(twiceArtifacts, Subjects.targetPlayer()),

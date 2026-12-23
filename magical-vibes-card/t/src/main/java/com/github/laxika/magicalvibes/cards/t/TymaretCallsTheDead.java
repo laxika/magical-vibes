@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -39,8 +40,8 @@ public class TymaretCallsTheDead extends Card {
         addTrigger(Triggers.chapter(1), chapterOneAndTwo);
         addTrigger(Triggers.chapter(2), chapterOneAndTwo);
 
-        PermanentCount zombies = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER);
+        DeterminedOnce zombies = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER));
         addTrigger(Triggers.chapter(3), SequenceEffect.of(
                 new GainLifeEffect(zombies), new ScryEffect(zombies)));
     }

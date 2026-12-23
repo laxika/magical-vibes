@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -86,8 +87,8 @@ public class CommodoreGuff extends Card {
 
         // −3: You draw X cards and Commodore Guff deals X damage to each opponent, where X is the
         // number of planeswalkers you control.
-        PermanentCount planeswalkersYouControl = new PermanentCount(
-                new PermanentIsPlaneswalkerPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce planeswalkersYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentIsPlaneswalkerPredicate(), CountScope.CONTROLLER));
         addActivatedAbility(new ActivatedAbility(
                 -3,
                 List.of(

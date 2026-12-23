@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.i.IsshinTwoHeavensAsOne;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GuulDrazVampire;
@@ -15,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-@CardUsed({ArabellaAbandonedDoll.class, GrizzlyBears.class, GuulDrazVampire.class, HillGiant.class, Unsummon.class})
+@CardUsed({ArabellaAbandonedDoll.class, GrizzlyBears.class, GuulDrazVampire.class, HillGiant.class, Unsummon.class,
+        IsshinTwoHeavensAsOne.class})
 class ArabellaAbandonedDollTest extends BaseCardTest {
 
     @Test
@@ -110,8 +112,10 @@ class ArabellaAbandonedDollTest extends BaseCardTest {
         // 1/1 until an opponent has 10 or less life, then 3/2: the 2 damage switches the bonus on.
         harness.addToBattlefield(player1, new GuulDrazVampire());
 
-        declareAttackers(List.of(0));
-        resolveAllTriggers();
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+        });
 
         harness.assertLife(player2, 10);
         harness.assertLife(player1, 12);
@@ -129,5 +133,24 @@ class ArabellaAbandonedDollTest extends BaseCardTest {
 
         harness.assertLife(player1, 10);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("An ability that triggers an additional time counts X for itself as it resolves")
+    void doubledTriggerCountsXAgain() {
+        harness.setLife(player1, 10);
+        harness.setLife(player2, 12);
+        addCreatureReady(player1, new ArabellaAbandonedDoll());
+        harness.addToBattlefield(player1, new GuulDrazVampire());
+        harness.addToBattlefield(player1, new IsshinTwoHeavensAsOne());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(0));
+            resolveAllTriggers();
+        });
+
+        // 2 first (Arabella and the Vampire), then 1, as the Vampire is 3/2 with the opponent at 10 life.
+        harness.assertLife(player2, 9);
+        harness.assertLife(player1, 13);
     }
 }

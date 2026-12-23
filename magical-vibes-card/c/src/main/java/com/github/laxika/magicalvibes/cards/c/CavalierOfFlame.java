@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -40,8 +41,8 @@ public class CavalierOfFlame extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(new DiscardAnyNumberEffect(), new DrawCardEffect(new AmountThisWay(StepKind.DISCARD))));
 
-        CardsInGraveyard landsInGraveyard = new CardsInGraveyard(
-                new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER);
+        DeterminedOnce landsInGraveyard = new DeterminedOnce(new CardsInGraveyard(
+                new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER));
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.simultaneous(
                 DealDamageEffect.to(Subjects.eachOpponent(), landsInGraveyard),
                 DealDamageEffect.toEach(Subjects.controlledBy(Subjects.eachOpponent(),

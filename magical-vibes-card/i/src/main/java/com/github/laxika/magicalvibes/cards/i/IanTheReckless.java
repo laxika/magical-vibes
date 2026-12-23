@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.SourceMatchesPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -22,8 +23,8 @@ public class IanTheReckless extends Card {
                         new SourceMatchesPermanentPredicate(new PermanentIsModifiedPredicate())),
                 new MayEffect(
                         SequenceEffect.simultaneous(
-                                DealDamageEffect.to(Subjects.you(), new SourcePower()),
-                                DealDamageEffect.toAnyTarget(new SourcePower())),
+                                DealDamageEffect.to(Subjects.you(), new DeterminedOnce(new SourcePower())),
+                                DealDamageEffect.toAnyTarget(new DeterminedOnce(new SourcePower()))),
                         "Have Ian the Reckless deal damage equal to its power to you and any target?"));
     }
 }

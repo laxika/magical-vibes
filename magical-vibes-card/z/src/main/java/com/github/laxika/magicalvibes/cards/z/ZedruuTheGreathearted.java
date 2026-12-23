@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -26,8 +27,8 @@ import java.util.List;
 public class ZedruuTheGreathearted extends Card {
 
     public ZedruuTheGreathearted() {
-        PermanentCount permanentsYouOwnOpponentsControl = new PermanentCount(
-                new PermanentOwnedBySourceControllerPredicate(), CountScope.OPPONENTS);
+        DeterminedOnce permanentsYouOwnOpponentsControl = new DeterminedOnce(new PermanentCount(
+                new PermanentOwnedBySourceControllerPredicate(), CountScope.OPPONENTS));
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new GainLifeEffect(permanentsYouOwnOpponentsControl),
                 new DrawCardEffect(permanentsYouOwnOpponentsControl)));

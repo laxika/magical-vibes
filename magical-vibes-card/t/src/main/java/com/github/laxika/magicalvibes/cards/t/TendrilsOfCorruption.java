@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -25,8 +26,8 @@ public class TendrilsOfCorruption extends Card {
         // Tendrils of Corruption deals X damage to target creature and you gain X life,
         // where X is the number of Swamps you control. The life gain doesn't depend on
         // the damage being dealt — both amounts count Swamps at resolution.
-        PermanentCount swampCount = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.SWAMP), CountScope.CONTROLLER);
+        DeterminedOnce swampCount = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.SWAMP), CountScope.CONTROLLER));
         addSpellEffect(DealDamageEffect.toTargetCreature(swampCount));
         addSpellEffect(new GainLifeEffect(swampCount));
     }

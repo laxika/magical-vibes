@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -17,8 +18,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 public class MonumentalCorruption extends Card {
 
     public MonumentalCorruption() {
-        PermanentCount artifactsYouControl =
-                new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce artifactsYouControl = new DeterminedOnce(new PermanentCount(new PermanentIsArtifactPredicate(), CountScope.CONTROLLER));
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"

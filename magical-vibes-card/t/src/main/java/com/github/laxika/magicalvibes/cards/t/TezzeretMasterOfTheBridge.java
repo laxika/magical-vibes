@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -28,6 +29,7 @@ public class TezzeretMasterOfTheBridge extends Card {
     public TezzeretMasterOfTheBridge() {
         PermanentCount artifactsYouControl = new PermanentCount(
                 new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce damageAndLife = new DeterminedOnce(artifactsYouControl);
 
         addStaticEffect(new ReduceCastCostForMatchingSpellsEffect(
                 new CardAnyOfPredicate(List.of(
@@ -38,8 +40,8 @@ public class TezzeretMasterOfTheBridge extends Card {
         addActivatedAbility(new ActivatedAbility(
                 +2,
                 List.of(
-                        DealDamageEffect.to(Subjects.eachOpponent(), artifactsYouControl),
-                        new GainLifeEffect(artifactsYouControl)),
+                        DealDamageEffect.to(Subjects.eachOpponent(), damageAndLife),
+                        new GainLifeEffect(damageAndLife)),
                 "+2: Tezzeret deals X damage to each opponent, where X is the number of artifacts you control. "
                         + "You gain X life."
         ));

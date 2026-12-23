@@ -476,30 +476,6 @@ enters as a token". It has not been run yet.
 
 ---
 
-## 207. Alibou, Ancient Witness counts tapped artifacts again for its scry instead of using the same X as its damage
-
-**Found:** 2026-12-22, card review of MAR 39 (Alibou, Ancient Witness).
-
-Alibou, Ancient Witness (MAR 39) has "Whenever one or more artifact creatures you control attack, Alibou deals X damage
-to any target and you scry X, where X is the number of tapped artifacts you control." One X is defined for both
-instructions, and CR 608.2h says that information an effect requires from the game is determined only once, when the
-effect is applied. The scry must therefore use the same number as the damage, even if the damage instruction changes how
-many tapped artifacts there are.
-
-The constructor of AlibouAncientWitness passes a plain PermanentCount to both DealDamageEffect.toAnyTarget and
-ScryEffect. DealDamageEffectHandler and ScryEffectHandler.resolve each evaluate it through AmountEvaluationService, so
-the scry counts the battlefield again after the damage step. Suppose the controller has two tapped artifacts and targets
-their own Dralnu, Lich Lord. The 2 damage is replaced by sacrificing two permanents. If they sacrifice the two tapped
-artifacts, the second count is 0 and they don't scry, although they should scry 2.
-
-The likely fix is to wrap the count in DeterminedOnce and share that instance between the two steps, as Essence Harvest
-and Niv-Mizzet, Guildpact do. The value is then still read as the ability resolves, but only once.
-
-The failing test is in AlibouAncientWitnessTestMarRegression: "Scries the same X as the damage when the damage is
-replaced by sacrificing the tapped artifacts".
-
----
-
 ## 208. Aligned Heart's Monk tokens get +2/+2 instead of +1/+1 for each noncreature spell because they have prowess twice
 
 **Found:** 2026-12-22, card review of TDC 12 (Aligned Heart).
@@ -902,32 +878,6 @@ artifact card describe the same kind of mistake in the stack-target and discard 
 
 The failing test is in AprilONeilHacktivistTest: "A creature spell that Encroaching Mycosynth makes an artifact
 contributes both card types". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 361. Arabella, Abandoned Doll counts creatures again for its life gain instead of using the same X as its damage
-
-**Found:** 2026-12-22, card review of DSK 208 (Arabella, Abandoned Doll).
-
-Arabella, Abandoned Doll (DSK 208) has "Whenever Arabella attacks, it deals X damage to each opponent and you gain X
-life, where X is the number of creatures you control with power 2 or less." One X is defined for both instructions. CR
-608.2h says that information an effect requires from the game is determined only once, when the effect is applied, and
-the card's official ruling (2024-09-20) says the value of X is determined only once, as Arabella's ability resolves.
-
-The constructor of ArabellaAbandonedDoll passes a plain PermanentCount to both
-DealDamageEffect.to(Subjects.eachOpponent(), ...) and GainLifeEffect inside a SequenceEffect.
-DealDamageEffectHandler.evaluatePlayerAmount and GainLifeEffectHandler.gainLife each evaluate it through
-AmountEvaluationService, so the life gain counts the battlefield again after the damage has been dealt. Suppose the
-opponent is at 12 life and the controller has Arabella and a Guul Draz Vampire, which is 1/1 until an opponent has 10 or
-less life. The 2 damage puts the opponent at 10, the Vampire becomes 3/2, and the second count is 1. The controller
-gains 1 life instead of 2.
-
-The likely fix is to wrap the count in DeterminedOnce and share that amount between the two steps, as Essence Harvest
-and Niv-Mizzet, Guildpact do. The value is then still read as the ability resolves, but only once. Alibou, Ancient
-Witness has the same mistake in its own constructor and needs its own card fix.
-
-The failing test is ArabellaAbandonedDollTest, "Gains the same X life as the damage dealt when that damage raises a
-counted creature's power above 2". It has not been run yet.
 
 ---
 

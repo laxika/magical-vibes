@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -12,8 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class Sanguimancy extends Card {
 
     public Sanguimancy() {
-        ColorManaSymbolsAmongControlledPermanents blackDevotion =
-                new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLACK);
+        DeterminedOnce blackDevotion = new DeterminedOnce(new ColorManaSymbolsAmongControlledPermanents(ManaColor.BLACK));
         addSpellEffect(new DrawCardEffect(blackDevotion));
         addSpellEffect(new LoseLifeEffect(blackDevotion, Subjects.you()));
     }

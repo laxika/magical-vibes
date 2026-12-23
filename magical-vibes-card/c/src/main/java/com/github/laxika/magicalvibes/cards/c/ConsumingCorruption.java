@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -20,9 +21,9 @@ import java.util.List;
 public class ConsumingCorruption extends Card {
 
     public ConsumingCorruption() {
-        PermanentCount swampsYouControl = new PermanentCount(
+        DeterminedOnce swampsYouControl = new DeterminedOnce(new PermanentCount(
                 new PermanentHasSubtypePredicate(CardSubtype.SWAMP),
-                CountScope.CONTROLLER);
+                CountScope.CONTROLLER));
         PermanentPredicateTargetFilter creatureOrPlaneswalker = new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
@@ -29,8 +30,8 @@ public class MishraClaimedByGix extends Card {
     public MishraClaimedByGix() {
         setBackFaceCard(new MishraLostToPhyrexia());
 
-        PermanentCount attackingCreatures = new PermanentCount(
-                new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER);
+        DeterminedOnce attackingCreatures = new DeterminedOnce(new PermanentCount(
+                new PermanentIsAttackingPredicate(), CountScope.ANY_PLAYER));
 
         addTrigger(Triggers.youAttack(), new LoseLifeEffect(attackingCreatures, Subjects.eachOpponent()),
                 new GainLifeEffect(attackingCreatures, Subjects.you()),

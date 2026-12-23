@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -39,8 +40,8 @@ public class NissaVoiceOfZendikar extends Card {
                 "−2: Put a +1/+1 counter on each creature you control."
         ));
 
-        PermanentCount landsYouControl = new PermanentCount(
-                new PermanentIsLandPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce landsYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentIsLandPredicate(), CountScope.CONTROLLER));
         addActivatedAbility(new ActivatedAbility(
                 -7,
                 List.of(new GainLifeEffect(landsYouControl), new DrawCardEffect(landsYouControl)),

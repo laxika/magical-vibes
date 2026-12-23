@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -34,8 +35,8 @@ public class LichLordOfUnx extends Card {
 
         // {U}{U}{B}{B}: Target player loses X life and mills X cards, where X is the
         // number of Zombies you control. Both parts act on the ability's targeted player.
-        PermanentCount zombiesYouControl = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER);
+        DeterminedOnce zombiesYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER));
         addActivatedAbility(new ActivatedAbility(
                 false, "{U}{U}{B}{B}",
                 List.of(

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -16,8 +17,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SanctumOfStoneFangs extends Card {
 
     public SanctumOfStoneFangs() {
-        PermanentCount shrinesYouControl = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.SHRINE), CountScope.CONTROLLER);
+        DeterminedOnce shrinesYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.SHRINE), CountScope.CONTROLLER));
 
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),
                 new LoseLifeEffect(shrinesYouControl, Subjects.eachOpponent()),

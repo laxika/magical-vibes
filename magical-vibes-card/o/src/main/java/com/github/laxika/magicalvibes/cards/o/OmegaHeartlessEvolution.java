@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -32,7 +33,7 @@ public class OmegaHeartlessEvolution extends Card {
                 new PermanentIsLandPredicate(),
                 new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.BASIC))
         ));
-        PermanentCount nonbasicLands = new PermanentCount(nonbasicLand, CountScope.CONTROLLER);
+        DeterminedOnce nonbasicLands = new DeterminedOnce(new PermanentCount(nonbasicLand, CountScope.CONTROLLER));
 
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.nonlandPermanentAnOpponentControls(), 0, 99)

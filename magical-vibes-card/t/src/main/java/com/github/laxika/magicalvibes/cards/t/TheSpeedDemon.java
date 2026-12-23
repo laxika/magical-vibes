@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ControllerSpeed;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,8 +16,8 @@ public class TheSpeedDemon extends Card {
 
     public TheSpeedDemon() {
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
-                new DrawCardEffect(new ControllerSpeed()),
-                new LoseLifeEffect(new ControllerSpeed(), Subjects.you())
+                new DrawCardEffect(new DeterminedOnce(new ControllerSpeed())),
+                new LoseLifeEffect(new DeterminedOnce(new ControllerSpeed()), Subjects.you())
         ));
     }
 }

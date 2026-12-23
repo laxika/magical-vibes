@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -16,15 +17,14 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 public class EldritchPact extends Card {
 
     public EldritchPact() {
-        var cardsInTargetGraveyard = new CardsInGraveyard(new CardTruePredicate(), CountScope.TARGET_PLAYER);
+        DeterminedOnce cardsInTargetGraveyard = new DeterminedOnce(new CardsInGraveyard(new CardTruePredicate(), CountScope.TARGET_PLAYER));
         // X is fixed once on resolution, so the life loss runs before the draws: a draw replacement that
         // mills cards from the target's graveyard must not change how much life is lost.
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"
         ))
-                .addSpellEffect(new LoseLifeEffect(
-                        cardsInTargetGraveyard, Subjects.targetPlayer()))
-                .addSpellEffect(new DrawCardEffect(cardsInTargetGraveyard, Subjects.targetPlayer()));
+                .addSpellEffect(new DrawCardEffect(cardsInTargetGraveyard, Subjects.targetPlayer()))
+                .addSpellEffect(new LoseLifeEffect(cardsInTargetGraveyard, Subjects.targetPlayer()));
     }
 }

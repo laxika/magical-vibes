@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -26,8 +27,8 @@ public class ErietteOfTheCharmedApple extends Card {
                 new PermanentNotPredicate(new PermanentIsEnchantedBySourceControllerAuraPredicate()),
                 true));
 
-        PermanentCount aurasYouControl = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.AURA), CountScope.CONTROLLER);
+        DeterminedOnce aurasYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.AURA), CountScope.CONTROLLER));
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(
                 new LoseLifeEffect(aurasYouControl, Subjects.eachOpponent()),
                 new GainLifeEffect(aurasYouControl)));

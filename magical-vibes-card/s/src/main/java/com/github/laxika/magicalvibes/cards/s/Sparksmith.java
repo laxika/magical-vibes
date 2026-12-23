@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -17,8 +18,8 @@ import java.util.List;
 public class Sparksmith extends Card {
 
     public Sparksmith() {
-        PermanentCount goblinCount = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.GOBLIN), CountScope.ANY_PLAYER);
+        DeterminedOnce goblinCount = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.GOBLIN), CountScope.ANY_PLAYER));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,

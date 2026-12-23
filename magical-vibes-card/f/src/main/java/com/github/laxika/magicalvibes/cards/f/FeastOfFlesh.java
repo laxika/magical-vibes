@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -14,9 +15,9 @@ import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 public class FeastOfFlesh extends Card {
 
     public FeastOfFlesh() {
-        var amount = new Sum(
+        DeterminedOnce amount = new DeterminedOnce(new Sum(
                 new Fixed(1),
-                new CardsInGraveyard(new CardNamedPredicate("Feast of Flesh"), CountScope.ANY_PLAYER));
+                new CardsInGraveyard(new CardNamedPredicate("Feast of Flesh"), CountScope.ANY_PLAYER)));
         addSpellEffect(DealDamageEffect.toTargetCreature(amount));
         addSpellEffect(new GainLifeEffect(amount));
     }

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongPermanentsSacrificedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentTypesAmongCardsInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -18,7 +19,7 @@ public class KorvoldGleefulGlutton extends Card {
     public KorvoldGleefulGlutton() {
         addStaticEffect(new ReduceOwnCastCostEffect(new CardTypesAmongPermanentsSacrificedThisTurn()));
 
-        PermanentTypesAmongCardsInGraveyard permanentTypes = new PermanentTypesAmongCardsInGraveyard();
+        DeterminedOnce permanentTypes = new DeterminedOnce(new PermanentTypesAmongCardsInGraveyard());
         addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, permanentTypes),
                 new DrawCardEffect(permanentTypes)));

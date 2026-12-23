@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -24,7 +25,7 @@ public class FellBeastOfMordor extends Card {
         var targetOpponent = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent");
-        var counters = new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE);
+        DeterminedOnce counters = new DeterminedOnce(new CountersOnSource(CounterType.PLUS_ONE_PLUS_ONE));
         var loseLife = new LoseLifeEffect(counters, Subjects.targetPlayer());
         var gainLife = new GainLifeEffect(counters);
 

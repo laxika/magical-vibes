@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -18,8 +19,8 @@ public class DescentIntoAvernus extends Card {
     public DescentIntoAvernus() {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 PutCountersEffect.onSelf(CounterType.DESCENT, 2),
-                CreateTokenEffect.ofTreasureToken(new CountersOnSource(CounterType.DESCENT))
+                CreateTokenEffect.ofTreasureToken(new DeterminedOnce(new CountersOnSource(CounterType.DESCENT)))
                         .forController(Subjects.eachPlayer()),
-                DealDamageEffect.to(Subjects.eachPlayer(), new CountersOnSource(CounterType.DESCENT))));
+                DealDamageEffect.to(Subjects.eachPlayer(), new DeterminedOnce(new CountersOnSource(CounterType.DESCENT)))));
     }
 }

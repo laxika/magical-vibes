@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DamageDealtToTargetPlayerThisTurn;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -117,11 +118,14 @@ public record DrawCardEffect(DynamicAmount amount, DynamicAmount castTimeXValue,
         // the number of cards target opponent discarded this turn; Knollspine Dragon equal to the damage dealt to target
         // opponent this turn; Recurring Insight draws equal to the number of cards
         // in target opponent's hand).
-        boolean declares = player.declaresTarget() || player instanceof PlayerSubject.You && isTargetRelative();
+        boolean declares = player.declaresTarget() || player instanceof PlayerSubject.You && isTargetRelative(amount);
         return declares ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
     }
 
-    private boolean isTargetRelative() {
+    private static boolean isTargetRelative(DynamicAmount amount) {
+        if (amount instanceof DeterminedOnce once) {
+            return isTargetRelative(once.amount());
+        }
         if (amount instanceof CardsDiscardedByTargetPlayerThisTurn || amount instanceof DamageDealtToTargetPlayerThisTurn) {
             return true;
         }

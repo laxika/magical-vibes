@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -18,14 +19,14 @@ import java.util.Set;
 public class ValleyRotcaller extends Card {
 
     public ValleyRotcaller() {
-        PermanentCount otherValleyCreatures = new PermanentCount(
+        DeterminedOnce otherValleyCreatures = new DeterminedOnce(new PermanentCount(
                 new PermanentHasAnySubtypePredicate(Set.of(
                         CardSubtype.SQUIRREL,
                         CardSubtype.BAT,
                         CardSubtype.LIZARD,
                         CardSubtype.RAT)),
                 CountScope.CONTROLLER,
-                true);
+                true));
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 new LoseLifeEffect(otherValleyCreatures, Subjects.eachOpponent()),
                 new GainLifeEffect(otherValleyCreatures)));

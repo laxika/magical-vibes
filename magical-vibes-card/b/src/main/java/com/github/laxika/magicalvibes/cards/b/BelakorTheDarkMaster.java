@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -19,8 +20,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BelakorTheDarkMaster extends Card {
 
     public BelakorTheDarkMaster() {
-        PermanentCount demons = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.DEMON), CountScope.CONTROLLER);
+        DeterminedOnce demons = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.DEMON), CountScope.CONTROLLER));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new DrawCardEffect(demons),
                 new LoseLifeEffect(demons, Subjects.you()));

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -15,8 +16,8 @@ public class Shimmercreep extends Card {
 
     public Shimmercreep() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new LoseLifeEffect(new ColorsAmongControlledPermanents(), Subjects.eachOpponent()),
-                new GainLifeEffect(new ColorsAmongControlledPermanents())
+                new LoseLifeEffect(new DeterminedOnce(new ColorsAmongControlledPermanents()), Subjects.eachOpponent()),
+                new GainLifeEffect(new DeterminedOnce(new ColorsAmongControlledPermanents()))
         ));
     }
 }

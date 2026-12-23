@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -43,8 +44,8 @@ public class TheBrothersWar extends Card {
                         new PermanentIsBattlePredicate())),
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a creature, planeswalker, battle, or player.");
-        var artifactCount = new PermanentCount(
-                new PermanentIsArtifactPredicate(), CountScope.CONTROLLER);
+        DeterminedOnce artifactCount = new DeterminedOnce(new PermanentCount(
+                new PermanentIsArtifactPredicate(), CountScope.CONTROLLER));
         DealDamageEffect firstDamage =
                 DealDamageEffect.toAnyTargetInGroup(artifactCount, 1);
         DealDamageEffect secondDamage =

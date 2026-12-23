@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -32,12 +33,12 @@ public class DaiLiAgents extends Card {
                 .bindEffect(earthbendTargetLand2);
         addTrigger(Triggers.enters(ObjectRelation.THIS), earthbendTargetLand, earthbendTargetLand2);
 
-        PermanentCount creaturesWithCounters = new PermanentCount(
+        DeterminedOnce creaturesWithCounters = new DeterminedOnce(new PermanentCount(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE)
                 )),
-                CountScope.CONTROLLER);
+                CountScope.CONTROLLER));
         addTrigger(Triggers.attacks(),
                 new LoseLifeEffect(creaturesWithCounters, Subjects.eachOpponent()),
                 new GainLifeEffect(creaturesWithCounters));

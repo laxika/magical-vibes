@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInExile;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Min;
@@ -54,7 +55,7 @@ public class KayaOrzhovUsurper extends Card {
                 )
         ));
 
-        CardsInExile cardsOwnedInExile = new CardsInExile(null, CountScope.TARGET_PLAYER);
+        DeterminedOnce cardsOwnedInExile = new DeterminedOnce(new CardsInExile(null, CountScope.TARGET_PLAYER));
         addActivatedAbility(new ActivatedAbility(
                 -5,
                 List.of(

@@ -427,30 +427,7 @@ public class AmountEvaluationService {
         }
         int value = evaluate(gameData, amount.amount(), ctx);
         ctx.stackEntry().getAmountsDeterminedOnce().put(amount, value);
-        shareDeterminedOnceWithSiblingTriggers(gameData, ctx.stackEntry(), amount, value);
         return value;
-    }
-
-    /**
-     * One triggered ability the engine splits into one stack entry per effect (e.g. Niv-Mizzet,
-     * Guildpact's damage, draw and life gain) still has a single "where X is ..." definition, so the
-     * value is determined once for all of its parts (CR 608.2h). The entries still on the stack for
-     * the same source permanent inherit the value instead of recounting after an earlier part
-     * changed the game state.
-     */
-    private void shareDeterminedOnceWithSiblingTriggers(GameData gameData, StackEntry resolving,
-                                                         DeterminedOnce amount, int value) {
-        UUID sourcePermanentId = resolving.getSourcePermanentId();
-        if (sourcePermanentId == null || resolving.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
-            return;
-        }
-        for (StackEntry sibling : gameData.stack) {
-            if (sibling != resolving
-                    && sibling.getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                    && sourcePermanentId.equals(sibling.getSourcePermanentId())) {
-                sibling.getAmountsDeterminedOnce().putIfAbsent(amount, value);
-            }
-        }
     }
 
     /**
@@ -2196,6 +2173,7 @@ public class AmountEvaluationService {
             case TreasureManaSpentToCast ignored -> false;
             case TreasureManaSpentToActivate ignored -> false;
             case CardsDrawnThisResolution ignored -> false;
+            case DeterminedOnce d -> referencesXValue(d.amount());
             case Scaled s -> referencesXValue(s.amount());
             case OfTargetGroup o -> referencesXValue(o.amount());
             case Divided d -> referencesXValue(d.amount());
@@ -2220,6 +2198,7 @@ public class AmountEvaluationService {
             case TreasureManaSpentToCast ignored -> false;
             case TreasureManaSpentToActivate ignored -> false;
             case CardsDrawnThisResolution ignored -> false;
+            case DeterminedOnce d -> referencesEventValue(d.amount());
             case Scaled s -> referencesEventValue(s.amount());
             case OfTargetGroup o -> referencesEventValue(o.amount());
             case Divided d -> referencesEventValue(d.amount());
@@ -2236,6 +2215,7 @@ public class AmountEvaluationService {
         return switch (amount) {
             case null -> false;
             case TargetSpellManaValue ignored -> true;
+            case DeterminedOnce once -> referencesTargetSpellManaValue(once.amount());
             case Scaled scaled -> referencesTargetSpellManaValue(scaled.amount());
             case Divided divided -> referencesTargetSpellManaValue(divided.amount());
             case HalvedRoundedUp halved -> referencesTargetSpellManaValue(halved.amount());

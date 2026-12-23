@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -19,8 +20,7 @@ public class SunflareShaman extends Card {
     public SunflareShaman() {
         // {1}{R}, {T}: This creature deals X damage to any target and X damage to itself,
         // where X is the number of Elemental cards in your graveyard.
-        CardsInGraveyard elementalsInGraveyard =
-                new CardsInGraveyard(new CardSubtypePredicate(CardSubtype.ELEMENTAL), CountScope.CONTROLLER);
+        DeterminedOnce elementalsInGraveyard = new DeterminedOnce(new CardsInGraveyard(new CardSubtypePredicate(CardSubtype.ELEMENTAL), CountScope.CONTROLLER));
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}{R}",

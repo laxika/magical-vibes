@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -39,8 +40,8 @@ import java.util.Set;
 public class TheScarabGod extends Card {
 
     public TheScarabGod() {
-        PermanentCount zombiesYouControl = new PermanentCount(
-                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER);
+        DeterminedOnce zombiesYouControl = new DeterminedOnce(new PermanentCount(
+                new PermanentHasSubtypePredicate(CardSubtype.ZOMBIE), CountScope.CONTROLLER));
 
         // At the beginning of your upkeep, each opponent loses X life and you scry X,
         // where X is the number of Zombies you control.

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -19,11 +20,11 @@ import java.util.List;
 public class ArabellaAbandonedDoll extends Card {
 
     public ArabellaAbandonedDoll() {
-        PermanentCount smallCreatures = new PermanentCount(
+        DeterminedOnce smallCreatures = new DeterminedOnce(new PermanentCount(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentPowerAtMostPredicate(2))),
-                CountScope.CONTROLLER);
+                CountScope.CONTROLLER));
         addTrigger(Triggers.attacks(), SequenceEffect.of(
                 DealDamageEffect.to(Subjects.eachOpponent(), smallCreatures),
                 new GainLifeEffect(smallCreatures)));
