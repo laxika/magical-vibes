@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.cards.i.InterfaceAce;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OriginSpellbomb;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GuidelightPathmaker.class, OriginSpellbomb.class, SolemnSimulacrum.class,
-        InterfaceAce.class, Island.class})
+        InterfaceAce.class, Island.class, WeatheredRunestone.class})
 class GuidelightPathmakerTest extends BaseCardTest {
 
     @Test
@@ -199,5 +200,21 @@ class GuidelightPathmakerTest extends BaseCardTest {
         int index = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
                 .params().cards().indexOf(card);
         harness.handleCardChosen(player1, index);
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, a found artifact with mana value 2 or less stays in the library")
+    void artifactThatCantEnterStaysInLibrary() {
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        setupAndCast();
+        OriginSpellbomb lowManaValue = new OriginSpellbomb();
+        setLibrary(lowManaValue);
+        resolveMayAbility(true);
+
+        chooseCard(lowManaValue);
+
+        harness.assertNotOnBattlefield(player1, "Origin Spellbomb");
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(lowManaValue);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(lowManaValue);
     }
 }

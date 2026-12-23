@@ -24,6 +24,7 @@ public class AnimalMagnetism extends Card {
                         "a creature card to put onto the battlefield")
                 .by(Subjects.playersThisWay(StepKind.CHOOSE)));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
-        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay()));
+        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.except(Subjects.revealedThisWay(),
+                Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

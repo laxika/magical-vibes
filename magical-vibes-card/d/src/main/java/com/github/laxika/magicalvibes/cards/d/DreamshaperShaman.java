@@ -35,6 +35,6 @@ public class DreamshaperShaman extends Card {
                         SequenceEffect.of(
                                 new RevealCardsFromTopUntilEffect(match),
                                 new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(match)),
-                                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay()))));
+                                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.restRevealedThisWay(match)))));
     }
 }

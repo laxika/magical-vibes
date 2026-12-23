@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.w.WeatheredRunestone;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BronzeSword;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
@@ -20,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DreamshaperShaman.class, Forest.class, NyxbornColossus.class, BronzeSword.class, FinalFlare.class, SetessanTraining.class, OmenOfTheSun.class})
+@CardUsed({DreamshaperShaman.class, Forest.class, NyxbornColossus.class, BronzeSword.class, FinalFlare.class, SetessanTraining.class, OmenOfTheSun.class, WeatheredRunestone.class})
 class DreamshaperShamanTest extends BaseCardTest {
 
     @Test
@@ -166,7 +167,7 @@ class DreamshaperShamanTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A revealed Aura stays in the library when no legal creature remains")
+    @DisplayName("A revealed Aura with no legal creature left stays on top of the library, and only the rest go to the bottom")
     void auraWithoutLegalAttachmentStaysInLibrary() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new DreamshaperShaman());
         harness.setLibrary(player1, List.of(new Forest(), new SetessanTraining(), new FinalFlare()));
@@ -177,10 +178,10 @@ class DreamshaperShamanTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Setessan Training");
         harness.assertNotInGraveyard(player1, "Setessan Training");
-        assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Final Flare");
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst().getName()).isEqualTo("Setessan Training");
         assertThat(gd.playerDecks.get(player1.getId()).subList(1, 3))
                 .extracting(Card::getName)
-                .containsExactlyInAnyOrder("Setessan Training", "Forest");
+                .containsExactly("Final Flare", "Forest");
     }
 
     @Test
@@ -238,5 +239,24 @@ class DreamshaperShamanTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("With Weathered Runestone on the battlefield, the revealed permanent card stays on top and the rest go to the bottom")
+    void permanentThatCantEnterStaysOnTop() {
+        harness.addToBattlefield(player2, new WeatheredRunestone());
+        harness.addToBattlefield(player1, new DreamshaperShaman());
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new NyxbornColossus());
+        Card sword = new BronzeSword();
+        harness.setLibrary(player1, List.of(new Forest(), new FinalFlare(), sword, new Forest()));
+
+        resolveEndStepTrigger();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sacrifice.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Bronze Sword");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(sword);
     }
 }

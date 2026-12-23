@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -32,7 +33,8 @@ public class GuidelightPathmaker extends Card {
                                 LibrarySearchDestination.REVEAL_ONLY, null, false),
                         new PutCardsOntoBattlefieldEffect(
                                 Subjects.cardsThisWay(StepKind.SEARCH, new CardMaxManaValuePredicate(2))),
-                        new PutCardsIntoHandEffect(Subjects.foundThisWay()),
+                        new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.SEARCH,
+                                new CardNotPredicate(new CardMaxManaValuePredicate(2)))),
                         new ShuffleLibraryEffect(false)),
                         "Search your library for an artifact card?"));
 

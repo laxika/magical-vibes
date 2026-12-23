@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CollisionOfRealms.class, Forest.class, GrizzlyBears.class, PsychogenicProbe.class})
+@CardUsed({CollisionOfRealms.class, Forest.class, GrizzlyBears.class, PsychogenicProbe.class, GrafdiggersCage.class})
 class CollisionOfRealmsTest extends BaseCardTest {
 
     @Test
@@ -161,5 +162,19 @@ class CollisionOfRealmsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.castAndResolveSorcery(player1, 0, 0);
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, the revealed creature card stays on top and the rest go to the bottom")
+    void creatureThatCantEnterStaysOnTop() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+
+        cast();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isInstanceOf(GrizzlyBears.class);
     }
 }

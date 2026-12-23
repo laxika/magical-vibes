@@ -31,6 +31,6 @@ public class PartInFriendship extends Card {
                         creatureCard, new CardManaValueAtMostControlledLandsPredicate())))),
                 new PutCardsIntoHandEffect(Subjects.revealedThisWay(new CardAllOfPredicate(List.of(creatureCard,
                         new CardNotPredicate(new CardManaValueAtMostControlledLandsPredicate()))))),
-                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay()));
+                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.restRevealedThisWay(creatureCard)));
     }
 }

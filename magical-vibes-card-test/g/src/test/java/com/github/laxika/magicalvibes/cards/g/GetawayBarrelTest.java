@@ -16,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GetawayBarrel.class, Shatter.class, Forest.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({GetawayBarrel.class, Shatter.class, Forest.class, GrizzlyBears.class, HillGiant.class, GrafdiggersCage.class})
 class GetawayBarrelTest extends BaseCardTest {
 
     @Test
@@ -111,5 +111,17 @@ class GetawayBarrelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, barrel.getId());
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, the random creature card stays on top and the rest go to the bottom")
+    void creatureThatCantEnterStaysOnTop() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        GrizzlyBears creature = new GrizzlyBears();
+        setUpAndDestroyBarrel(List.of(new Forest(), creature, new Forest()));
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(creature);
     }
 }

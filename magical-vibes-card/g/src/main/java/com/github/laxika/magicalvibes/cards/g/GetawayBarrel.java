@@ -22,6 +22,7 @@ public class GetawayBarrel extends Card {
                 RevealTopCardOfLibraryEffect.topCards(Subjects.you(), new Fixed(13)),
                 ChooseCardEffect.atRandom(Subjects.revealedThisWay(new CardTypePredicate(CardType.CREATURE)), "a creature card"),
                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay()));
+                PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.except(Subjects.revealedThisWay(),
+                        Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

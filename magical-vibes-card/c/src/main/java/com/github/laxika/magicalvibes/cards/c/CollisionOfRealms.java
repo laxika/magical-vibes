@@ -24,6 +24,7 @@ public class CollisionOfRealms extends Card {
         addSpellEffect(new RevealCardsFromTopUntilEffect(
                 Subjects.ownersOf(Subjects.cardsThisWay(StepKind.SHUFFLE_INTO_LIBRARY)), creatureCard));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureCard)));
-        addSpellEffect(PutCardsIntoLibraryEffect.onBottomInRandomOrder(Subjects.revealedThisWay()));
+        addSpellEffect(PutCardsIntoLibraryEffect.onBottomInRandomOrder(
+                Subjects.restRevealedThisWay(creatureCard)));
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -14,7 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({PartInFriendship.class, Forest.class, GrizzlyBears.class, Shock.class})
+@CardUsed({PartInFriendship.class, Forest.class, GrizzlyBears.class, Shock.class, GrafdiggersCage.class})
 class PartInFriendshipTest extends BaseCardTest {
 
     @Test
@@ -222,5 +224,24 @@ class PartInFriendshipTest extends BaseCardTest {
         harness.castInstant(caster, 0, targetId);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("With Grafdigger's Cage on the battlefield, a creature card that would enter stays on top of the library")
+    void creatureThatCantEnterStaysOnTop() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.addToBattlefield(player1, new PartInFriendship());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Card land = new Forest();
+        Card creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(land, creature));
+
+        killCreature(player2, player1);
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature, land);
     }
 }

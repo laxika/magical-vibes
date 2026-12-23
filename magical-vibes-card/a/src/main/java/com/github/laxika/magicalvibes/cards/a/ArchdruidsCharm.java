@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -44,7 +45,8 @@ public class ArchdruidsCharm extends Card {
                                         LibrarySearchDestination.REVEAL_ONLY, null, false),
                                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.SEARCH,
                                         new CardTypePredicate(CardType.LAND))).enteringTapped(),
-                                new PutCardsIntoHandEffect(Subjects.foundThisWay()),
+                                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.SEARCH,
+                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))),
                                 new ShuffleLibraryEffect(false))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on target creature you control. It deals damage equal to its power to target creature you don't control",
