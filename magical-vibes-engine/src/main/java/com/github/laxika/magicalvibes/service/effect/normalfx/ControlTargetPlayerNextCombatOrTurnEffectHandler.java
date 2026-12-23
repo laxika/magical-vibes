@@ -38,7 +38,7 @@ public class ControlTargetPlayerNextCombatOrTurnEffectHandler implements NormalE
         String targetName = gameData.playerIdToName.get(targetPlayerId);
         if (entry.isWaterbendCostPaid()) {
             gameData.controlPlayer(entry.getCard().getName(), entry.getSourcePermanentId(), controllerId,
-                    targetPlayerId, Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                    targetPlayerId, Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
             gameLogService.append(gameData, GameLog.text(controllerName + " will control " + targetName
                     + " during their next turn."));
             log.info("Game {} - {} will control {} during their next turn", gameData.id,

@@ -137,7 +137,7 @@ class FaceDownChoiceOptionTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());
             harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                     player2.getId(), new ControlPlayerEffect(player2.getId(), false), player1.getId(),
-                    Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
+                    Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)));
             harness.clearMessages();
             askDeathReplacement(player1, bears, arbiter, angel);
 

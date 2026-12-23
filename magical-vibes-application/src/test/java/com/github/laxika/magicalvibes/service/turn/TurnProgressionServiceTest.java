@@ -705,7 +705,7 @@ class TurnProgressionServiceTest {
             gd.activePlayerId = player1Id;
             FloatingCombatRules.skipNext(gd, player2Id, SkipKind.TURN, 1);
             gd.controlPlayer("Mindslaver", null, player1Id, player2Id,
-                    com.github.laxika.magicalvibes.model.effect.Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                    com.github.laxika.magicalvibes.model.effect.Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
 
             turnProgressionService.advanceTurn(gd);
 
@@ -929,7 +929,7 @@ class TurnProgressionServiceTest {
                     "Mindslaver", null, controllerId,
                     new com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect(controllerId, extraTurnAfter),
                     controlledId,
-                    com.github.laxika.magicalvibes.model.effect.Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN));
+                    com.github.laxika.magicalvibes.model.effect.Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));
         }
 
         @Test

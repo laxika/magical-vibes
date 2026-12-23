@@ -256,16 +256,16 @@ public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase,
     /** The effect of a static ability (CR 611.3): Auras, Equipment, Stations. */
     public static final Duration STATIC = new Duration(End.NEVER, AsLongAs.STATIC_ABILITY);
 
-    /** "During your next turn": it applies from its controller's next turn's beginning to that turn's end. */
-    public static final Duration DURING_YOUR_NEXT_TURN = new Duration(Start.YOUR_NEXT_TURN, End.END_OF_TURN, null);
-    /** "During target player's next turn": it applies through the next turn of the player it affects (Taunt). */
-    public static final Duration DURING_AFFECTED_PLAYERS_NEXT_TURN =
-            new Duration(Start.AFFECTED_PLAYERS_NEXT_TURN, End.END_OF_TURN, null);
     /**
-     * "You control target player during that player's next turn": it applies through the whole next turn of the player
-     * it affects, cleanup steps included, and ends as the turn after it begins (CR 724.1).
+     * "During your next turn": it applies through its controller's whole next turn, cleanup steps included, and ends as
+     * the turn after it begins. It is no "until end of turn" effect, which the cleanup step would end (CR 514.2).
      */
-    public static final Duration THROUGH_AFFECTED_PLAYERS_NEXT_TURN =
+    public static final Duration DURING_YOUR_NEXT_TURN = new Duration(Start.YOUR_NEXT_TURN, End.NEXT_TURN, null);
+    /**
+     * "During target player's next turn" (Taunt, Mindslaver): it applies through the whole next turn of the player it
+     * affects, cleanup steps included, and ends as the turn after it begins.
+     */
+    public static final Duration DURING_AFFECTED_PLAYERS_NEXT_TURN =
             new Duration(Start.AFFECTED_PLAYERS_NEXT_TURN, End.NEXT_TURN, null);
     /**
      * "During its controller's next combat phase" (or, on a player, "during that player's next combat phase"): it

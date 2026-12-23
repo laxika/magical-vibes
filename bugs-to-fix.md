@@ -9827,38 +9827,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 587. A "during that player's next turn" effect ends at the cleanup step's reset instead of lasting the whole turn, so an opponent restricted by Azor, the Lawbringer can cast instants in that cleanup step
-
-**Found:** 2026-12-23, card review of RIX 154 (Azor, the Lawbringer).
-
-Azor, the Lawbringer (RIX 154) says "When Azor enters, each opponent can't cast instant or sorcery spells during that
-player's next turn." A continuous effect lasts as long as the ability that created it states (CR 611.2a), here that
-player's whole next turn. The cleanup step ends only "until end of turn" and "this turn" effects (CR 514.2), and "during
-that player's next turn" is neither. When a triggered ability is waiting during the cleanup step, players get priority
-and may cast spells (CR 514.3a). It is still that player's turn, so the opponent still can't cast instants.
-
-The engine lets the opponent cast them. Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN is defined with
-Duration.End.END_OF_TURN, and DurationClock.endsAtCleanup ends every such effect on TurnEvent.Cleanup, which
-TurnCleanupService publishes during the cleanup resets. After a discard to maximum hand size,
-CardChoiceHandlerService.finishDiscardChoice applies those resets before players get priority for the discard trigger.
-By then GameData.restrictionsOnPlayer no longer holds Azor's restriction, and GameQueryService.restrictedSpellTypes
-finds nothing to stop an instant.
-
-Sphinx's Decree uses the same duration and has the same problem. Duration.DURING_YOUR_NEXT_TURN, used by Galvanic
-Relay's permission to play the exiled card, also ends with END_OF_TURN and should be checked at the same time. This is
-separate from entry 57, the missing additional cleanup step: adding that step would not bring back a restriction that
-the first cleanup step's reset has already ended.
-
-The likely fix is to end DURING_AFFECTED_PLAYERS_NEXT_TURN as the following turn begins, with Duration.End.NEXT_TURN.
-The existing THROUGH_AFFECTED_PLAYERS_NEXT_TURN already combines that start and end for effects that control a player,
-so the two constants could become one. The combat requirements that share the duration would not change in practice,
-because no combat follows the cleanup step.
-
-The failing test is in AzorTheLawbringerTest: "The restriction still applies when players get priority in the cleanup
-step of the opponent's next turn". It has not been run yet; the defect was found by reading the code.
-
----
-
 ## 589. A creature put onto the battlefield with ninjutsu is still attacking when the planeswalker or battle it would attack has left the battlefield
 
 **Found:** 2026-12-23, card review of MH1 79 (Azra Smokeshaper).

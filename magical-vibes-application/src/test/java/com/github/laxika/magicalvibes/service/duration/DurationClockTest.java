@@ -74,7 +74,7 @@ class DurationClockTest extends BaseCardTest {
     @DisplayName("Control of a player begins with that player's next turn and ends as the turn after it begins")
     void playerControlLastsThroughTheControlledTurn() {
         gd.controlPlayer("Mindslaver", null, player1.getId(), player2.getId(),
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
 
         advance(new TurnEvent.Began(player1.getId()));
         assertThat(gd.mindControlledPlayerId()).isNull();
@@ -111,9 +111,9 @@ class DurationClockTest extends BaseCardTest {
     @DisplayName("A newer control effect on a player overwrites the older one; an older extra turn stays with a new one")
     void newerPlayerControlOverwritesTheOlder() {
         gd.controlPlayer("Emrakul, the Promised End", null, player1.getId(), player2.getId(),
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, true);
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, true);
         gd.controlPlayer("Emrakul, the Promised End", null, player1.getId(), player2.getId(),
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, true);
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, true);
         assertThat(gd.pendingTurnControlExtraTurns()).containsExactly(player2.getId(), player2.getId());
 
         gd.controlPlayer("Secret of Bloodbending", null, player1.getId(), player2.getId(),
@@ -391,7 +391,7 @@ class DurationClockTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An effect \"during your next turn\" begins as its controller's next turn begins and ends at its cleanup")
+    @DisplayName("An effect \"during your next turn\" begins as its controller's next turn begins and ends as the turn after it begins")
     void duringYourNextTurnBeginsAtThatTurn() {
         FloatingContinuousEffect next = add(player1.getId(), Duration.DURING_YOUR_NEXT_TURN);
 
@@ -403,6 +403,8 @@ class DurationClockTest extends BaseCardTest {
         assertThat(gd.floatingEffects).containsExactly(next);
         assertThat(gd.scheduledFloatingEffects).isEmpty();
         advance(new TurnEvent.Cleanup(player1.getId()));
+        assertThat(gd.floatingEffects).containsExactly(next);
+        advance(new TurnEvent.Began(player2.getId()));
         assertThat(gd.floatingEffects).isEmpty();
     }
 
@@ -417,6 +419,10 @@ class DurationClockTest extends BaseCardTest {
         assertThat(gd.floatingEffects).isEmpty();
         advance(new TurnEvent.Began(player2.getId()));
         assertThat(gd.floatingEffects).containsExactly(taunt);
+        advance(new TurnEvent.Cleanup(player2.getId()));
+        assertThat(gd.floatingEffects).containsExactly(taunt);
+        advance(new TurnEvent.Began(player1.getId()));
+        assertThat(gd.floatingEffects).isEmpty();
     }
 
     @Test

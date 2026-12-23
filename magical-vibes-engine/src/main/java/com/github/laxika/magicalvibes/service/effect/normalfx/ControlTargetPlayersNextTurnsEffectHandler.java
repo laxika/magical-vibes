@@ -42,9 +42,9 @@ public class ControlTargetPlayersNextTurnsEffectHandler implements NormalEffectH
         }
 
         gameData.controlPlayer(entry.getCard().getName(), entry.getSourcePermanentId(), firstPlayerId, secondPlayerId,
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
         gameData.controlPlayer(entry.getCard().getName(), entry.getSourcePermanentId(), secondPlayerId, firstPlayerId,
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
 
         String firstName = gameData.playerIdToName.get(firstPlayerId);
         String secondName = gameData.playerIdToName.get(secondPlayerId);

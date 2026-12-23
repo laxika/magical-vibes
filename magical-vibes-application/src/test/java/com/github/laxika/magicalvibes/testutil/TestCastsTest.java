@@ -57,7 +57,7 @@ class TestCastsTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                 player1.getId(), new ControlPlayerEffect(player1.getId(), false), player2.getId(),
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)));
         harness.setLife(player1, 20);
 
         casts.playCardWithSplice(player1, 0, 0, player1.getId(), null, List.of(), List.of(1));

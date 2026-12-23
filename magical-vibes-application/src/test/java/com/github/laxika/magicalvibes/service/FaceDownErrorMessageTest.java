@@ -266,6 +266,6 @@ class FaceDownErrorMessageTest extends BaseCardTest {
     private void controlPlayer(Player controller, Player controlled) {
         harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                 controller.getId(), new ControlPlayerEffect(controller.getId(), false), controlled.getId(),
-                Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
+                Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)));
     }
 }

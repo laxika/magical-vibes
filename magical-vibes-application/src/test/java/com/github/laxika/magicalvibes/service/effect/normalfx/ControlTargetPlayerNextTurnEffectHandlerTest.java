@@ -151,7 +151,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
             @DisplayName("Overwrites previous turn control for the same target")
             void overwritesPreviousTurnControl() {
                 gd.controlPlayer("Mindslaver", null, player2Id, player2Id,
-                        com.github.laxika.magicalvibes.model.effect.Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, false);
+                        com.github.laxika.magicalvibes.model.effect.Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, false);
 
                 Card card = createCard("Mindslaver", CardType.ARTIFACT);
                 ControlTargetPlayerNextTurnEffect effect = new ControlTargetPlayerNextTurnEffect();
@@ -181,7 +181,7 @@ class ControlTargetPlayerNextTurnEffectHandlerTest {
             @DisplayName("Mindslaver overwrite clears a stale Emrakul extra-turn flag")
             void mindslaverOverwriteClearsExtraTurnFlag() {
                 gd.controlPlayer("Mindslaver", null, player1Id, player2Id,
-                        com.github.laxika.magicalvibes.model.effect.Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, true);
+                        com.github.laxika.magicalvibes.model.effect.Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN, true);
 
                 Card card = createCard("Mindslaver", CardType.ARTIFACT);
                 ControlTargetPlayerNextTurnEffect effect = new ControlTargetPlayerNextTurnEffect();

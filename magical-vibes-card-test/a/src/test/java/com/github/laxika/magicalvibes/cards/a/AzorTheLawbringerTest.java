@@ -140,7 +140,7 @@ class AzorTheLawbringerTest extends BaseCardTest {
     void restrictionLastsThroughCleanupStep() {
         castAzor();
         addCreatureReady(player1, new AbyssalNocturnus());
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player2, List.of(
                 new Bombard(), new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(),
                 new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(), new SecretsOfTheGoldenCity(),

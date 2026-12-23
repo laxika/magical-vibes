@@ -69,7 +69,7 @@ class SecretOfBloodbendingTest extends BaseCardTest {
 
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.playerControl().duration()).isEqualTo(Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN);
+        assertThat(gd.playerControl().duration()).isEqualTo(Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN);
     }
 
     @Test

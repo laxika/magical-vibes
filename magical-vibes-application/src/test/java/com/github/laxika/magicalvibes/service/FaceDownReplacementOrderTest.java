@@ -152,7 +152,7 @@ class FaceDownReplacementOrderTest extends BaseCardTest {
             // CR 724.5: once player 2 controls player 1, player 1 can't activate abilities, so the ping goes first.
             harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                     player2.getId(), new ControlPlayerEffect(player2.getId(), false), player1.getId(),
-                    Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
+                    Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN)));
             harness.clearMessages();
             harness.passBothPriorities();
 
