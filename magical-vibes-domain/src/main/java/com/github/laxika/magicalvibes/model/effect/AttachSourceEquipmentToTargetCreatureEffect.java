@@ -204,12 +204,12 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
      * the token: one of the permanents the resolution's effects created themselves
      * ({@link Subjects#createdByEffectThisResolution()}, not a token a replacement added such as Chatterfang's Squirrel)
      * that one of {@code attachments} could be attached to is chosen, unasked when only one could (CR 608.2d; a token
-     * doubler's second token makes it the controller's choice), and {@code attachments} are attached to it.
+     * doubler's second token makes it the choice of the attachments' controller, CR 301.5c), and {@code attachments} are attached to it.
      */
     public static SequenceEffect toCreatedPermanent(PermanentSubject attachments) {
         return SequenceEffect.of(
                 ChoosePermanentsEffect.exactly(1, Subjects.createdByEffectThisResolution(), "a created creature")
-                        .thatCanHostOneOf(attachments),
+                        .thatCanHostOneOf(attachments).chosenBy(Subjects.controllerOf(attachments)),
                 new AttachSourceEquipmentToTargetCreatureEffect(attachments, Subjects.thisWay(StepKind.CHOOSE)));
     }
 
