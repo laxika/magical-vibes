@@ -17,10 +17,19 @@ import java.util.Set;
  * feeds the {@link #targetSpec()} predicate (targeting restriction) for the TARGET subject and selects the
  * eligible permanents for the multi-permanent scopes, whereas {@code grantCondition} only gates
  * the keyword grant. Use {@link #toTargetIf(Keyword, PermanentPredicate)} to build one.
+ *
+ * <p>{@code sameAbilityEarlierPart} is the layer 3 or 4 part of the static ability this grant belongs to, or
+ * {@code null}; see {@link #partOfSameAbilityAs(CardEffect)}.
  */
 public record GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject, PermanentPredicate filter,
-                                 Duration duration, PermanentPredicate grantCondition)
+                                 Duration duration, PermanentPredicate grantCondition,
+                                 CardEffect sameAbilityEarlierPart)
         implements KeywordGrantingEffect {
+
+    public GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject, PermanentPredicate filter,
+                              Duration duration, PermanentPredicate grantCondition) {
+        this(keywords, subject, filter, duration, grantCondition, null);
+    }
 
     public GrantKeywordEffect(Keyword keyword, PermanentSubject subject) {
         this(Set.of(keyword), subject, null, Duration.UNTIL_END_OF_TURN, null);
@@ -44,6 +53,16 @@ public record GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject
 
     public GrantKeywordEffect(Set<Keyword> keywords, PermanentSubject subject, Duration duration) {
         this(keywords, subject, null, duration, null);
+    }
+
+    /**
+     * Marks this continuous static grant as the layer 6 part of the same ability as {@code earlierPart}, the layer 3
+     * or 4 effect in the card's STATIC slot (possibly a {@link ConditionalEffect}). Once that part has applied to an
+     * object, an ability removal with an earlier timestamp doesn't stop this grant (CR 613.6). An ability that makes
+     * its own source a creature carries its keywords in {@link AnimatePermanentsEffect} instead.
+     */
+    public GrantKeywordEffect partOfSameAbilityAs(CardEffect earlierPart) {
+        return new GrantKeywordEffect(keywords, subject, filter, duration, grantCondition, earlierPart);
     }
 
     /**

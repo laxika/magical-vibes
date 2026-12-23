@@ -230,8 +230,8 @@ poison, top of library — that the §10 board fingerprint deliberately does not
 cover; the assembly evaluates the condition fresh on every query
 (`conditionalStaticGrantsToggleWithoutInvalidatingTheBoard` in `LayeredBoardCacheTest`).
 Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
-`ConditionalEffect` to **layer 4** (plus layer 6 for a keyword grant and sublayer 7b for the base P/T part of an
-admitted animation), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
+`ConditionalEffect` to **layer 4** (plus layer 3 for a `SetNameEffect`, layer 6 for a keyword grant or the keywords of a
+self-animation, and sublayer 7b for the base P/T part of an admitted animation or name change), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
 fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types,
 subtypes and ownership, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition — stays legacy-additive as before. An `EnchantedPermanentConditionalEffect` carries a
@@ -711,7 +711,8 @@ Reasoning behind the non-obvious mappings:
 - **Wrappers classify by what they wrap.** `ConditionalEffect` delegates to `wrapped()`
   (passing `fromOwnStaticSlot` through); `EnchantedPermanentConditionalEffect` unions both
   branches, since which branch applies is game-state-dependent. Their declared
-  `possibleLayers` union is L4–L7d (conditions never wrap copy/control/text effects here).
+  `possibleLayers` union is L4–L7d (conditions never wrap copy/control effects), and a `ConditionalEffect` also spans L3
+  for Awestruck Cygnet's "is named Radiant Swan".
   Classification alone does not admit a wrapper to the pass — see `admitsConditionalWrapper`
   (§5, step 17).
 - **Subtypes follow their card type** (CR 205.1a, 205.3d). A layer-4 effect that sets or removes a card type calls
@@ -723,10 +724,11 @@ Reasoning behind the non-obvious mappings:
   `RemoveCardTypeFrom(Attached|Target)PermanentEffect(CREATURE, ...)`, never `SetCardTypesEffect` with the other types:
   that would also wipe card types other effects gave it.
 - **`AnimatePermanentsEffect` is L4** (step 17): "~ becomes a P/T creature" from an object's own
-  static ability, always behind a condition today (Rusted Relic, Warden of the Wall). The creature
-  card type and the granted subtypes/card types are the layer-4 contribution; base P/T (7b),
-  colour (5) and keywords (6) stay with the legacy self-handler in the accumulator pass — the
-  same split `AllLandsAreCreaturesEffect` and `EnchantedPermanentBecomesCreatureEffect` use.
+  static ability, always behind a condition today (Rusted Relic, Warden of the Wall, every Spacecraft through
+  `AnimatePermanentsEffect.spacecraft`). The creature card type and the granted subtypes/card types are the layer-4
+  contribution; a fixed base P/T is applied in 7b and the keywords in layer 6 at the source's timestamp, and all of it
+  is one ability (CR 613.6), so an older Humility stops neither. Put those keywords in the animation, not in a separate
+  `GrantKeywordEffect`. No static self-animation sets a colour today, and the pass doesn't apply one.
   Outside a static ability the effect is a one-shot resolution (manlands, Crew) that registers its
   own floating 7b entry and never reaches classification.
 - **One-shot continuous effects** (future floating effects) are classified alongside the
@@ -819,10 +821,11 @@ a lose-all'd lord grants neither its keyword nor its 7c boost (Adaptive-Automato
 doctrine), and a Blood-Mooned land's static grants stop entirely.
 **Exception (CR 613.6):** an effect that already started applying in an earlier layer keeps applying
 to the same objects in later layers even if its ability is removed. A card declares that a 7b setter
-and a layer-4 effect are one ability with `SetBasePowerToughnessEffect#partOfSameAbilityAs(layer4Effect)`
+or a keyword grant and a layer-3 or layer-4 effect are one ability with
+`SetBasePowerToughnessEffect#partOfSameAbilityAs(earlierPart)` or `GrantKeywordEffect#partOfSameAbilityAs(earlierPart)`
 (the argument is the exact instance passed to `addStaticEffect`, e.g. the `ConditionalEffect` wrapper
-for Goddric; Graaz's "are Juggernauts ... base 5/3"). The 7b step then keeps the setter, per target,
-only where `board.hasL4Contribution(layer4Effect, target)` — ungrouped effects are unchanged. A
+for Goddric; Graaz's "are Juggernauts ... base 5/3"). The 6 or 7b step then keeps it, per target,
+only where `board.hasL4Contribution(earlierPart, target)` — ungrouped effects are unchanged. A
 grouped `ConditionalEffect(SetBasePowerToughnessEffect)` is admitted in 7b by `admitsConditionalWrapper`
 so its entry takes part in the layered pass. A mana-value animation (`AnimateNoncreatureArtifactsEffect`, bare or
 inside a `ConditionalEffect`) is its own layer-4 part, and so is an `EnchantedPermanentBecomesCreatureEffect`: Animate

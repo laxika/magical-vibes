@@ -5575,60 +5575,6 @@ creature with negative power". It has not been run yet; the defect was confirmed
 
 ---
 
-## 521. A Spacecraft's station ability doesn't set its base power and toughness, so an earlier effect such as Humility's wrongly overrides them
-
-**Found:** 2026-12-22, card review of EOE 171 (Atmospheric Greenhouse).
-
-A station symbol in the same striation as a power/toughness box means "As long as this permanent has N or more charge
-counters on it, it has [abilities] and is a creature with base power and toughness [P/T] in addition to its other types"
-(CR 722.2b). Setting base power and toughness applies in layer 7b (CR 613.4b), in timestamp order (CR 613.7), and the
-static ability has the timestamp of the Spacecraft (CR 613.7a). If Humility is already on the battlefield when
-Atmospheric Greenhouse (EOE 171) enters and gets eight charge counters, Humility's 1/1 applies first and the
-Greenhouse's 5/4 applies after it. The type change already applied in layer 4, so the rest of the effect keeps applying
-even though Humility removes the ability in layer 6 (CR 613.6). The Greenhouse must be 5/4.
-
-The engine makes it 1/1. The AtmosphericGreenhouse constructor builds the 8+ animation as an AnimatePermanentsEffect
-with null power and toughness. LayerClassifier therefore classifies it as layer 4 only, and
-LayerSystemService.applyLayer7b gets no entry for it. The printed 5/4 is used only as a fallback when no other effect
-sets base power and toughness, so every setter wins regardless of its timestamp. Susurian Dirgecraft, Fell Gravship,
-Pinnacle Kill-Ship and Wurmwall Sweeper are written the same way, and other Spacecraft probably are too.
-
-A likely fix is to give the animation the fixed power and toughness from the station box, here 5 and 4.
-LayerSystemService.isFixedSelfAnimation then recognizes it, the layer 7b part is ordered by the Spacecraft's timestamp,
-and it is carried past the ability removal. The other Spacecraft need the same change.
-
-The failing test is AtmosphericGreenhouseTest, "The 8+ ability sets base power and toughness 5/4 over an earlier
-Humility".
-
----
-
-## 522. Keywords from a static ability that also makes its source a creature, such as a Spacecraft's station ability, are lost when an earlier effect such as Humility removes its abilities
-
-**Found:** 2026-12-22, card review of EOE 171 (Atmospheric Greenhouse).
-
-Atmospheric Greenhouse's (EOE 171) "8+ | Flying, trample" with its power/toughness box is one static ability that makes
-it a creature and gives it flying and trample (CR 722.2b). If an effect starts to apply in one layer, it continues to be
-applied to the same objects in later layers even if the ability generating it is removed during the process (CR 613.6).
-The type change applies in layer 4. With Humility already on the battlefield, Humility removes the abilities in layer 6
-first, because it has the earlier timestamp (CR 613.7), and the station effect then adds flying and trample. The
-stationed Greenhouse must have both keywords.
-
-The engine gives it neither. The card writes the ability as two separate ConditionalEffects, an AnimatePermanentsEffect
-and a GrantKeywordEffect, and nothing records that they are one ability. When layer 6 reaches the keyword grant,
-LayerSystemService.staticSourceAbilitiesGone reports that the source has lost all abilities and the instance is skipped.
-Layer 7b has an exception for this case through sameAbilityLayer4Part and hasL4Contribution, but layer 6 has none. The
-other Spacecraft that pair an animation with a keyword grant are affected too.
-
-A likely fix is to let a keyword grant name the layer 4 effect it belongs to, as
-SetBasePowerToughnessEffect.partOfSameAbilityAs does, and to keep applying it in layer 6 when that layer 4 effect
-applied to the permanent. The layer 4 contribution must then also be recorded for self-animations without a fixed power
-and toughness. A Humility with a later timestamp must still remove the keywords.
-
-The failing test is AtmosphericGreenhouseTest, "The 8+ ability still grants flying and trample under an earlier
-Humility".
-
----
-
 ## 523. A Commander deck can't designate two commanders, so partner abilities such as Atreus, Impulsive Son's "Partner—Father & son" do nothing
 
 **Found:** 2026-12-22, card review of SLD 2212 (Atreus, Impulsive Son).
@@ -6320,39 +6266,6 @@ hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT), and the same for the Au
 
 The failing test is AwakenTheSleeperTest, "Destroys an attached artifact that Bludgeon Brawl made an Equipment". It was
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 579. Radiant Swan (Awestruck Cygnet) loses its name and base power and toughness 4/4 when it loses all abilities
-
-**Found:** 2026-12-23, card review of YBLB 1 (Awestruck Cygnet).
-
-Awestruck Cygnet (YBLB 1) says "As long as this card's intensity is 3 or more, it has base power and toughness 4/4, has
-flying and vigilance, and is named Radiant Swan." This is one static ability with parts in several layers. Setting the
-name is a text-changing effect (CR 612.8) and applies in layer 3 (CR 613.1c), the keywords apply in layer 6 (CR 613.1f),
-and the base power and toughness apply in layer 7b (CR 613.4b). An effect that starts to apply in one layer keeps
-applying to the same objects in later layers even if the ability generating it is removed during the process (CR 613.6).
-If Merfolk Trickster makes a Radiant Swan lose all abilities, the name has already been set in layer 3, so the creature
-stays a 4/4 named Radiant Swan and loses only flying and vigilance.
-
-From reading the code, the engine makes it a 2/1 named Awestruck Cygnet. The AwestruckCygnet constructor writes the
-ability as three separate ConditionalEffects, and nothing records that they are one ability.
-LayerSystemService.admitsConditionalWrapper doesn't admit a conditional SetNameEffect to layer 3, and it admits a
-conditional SetBasePowerToughnessEffect to layer 7b only when that effect names a layer 4 part of the same ability or
-depends on an unlocked Room door. Both parts are therefore left to the loop over the target's own static effects in
-GameQueryService's static bonus computation, which skips every effect that isn't layer-managed once the permanent's
-state says it loses all abilities. The name is wrongly removed as well, although layer 3 comes before the ability
-removal in layer 6.
-
-The likely fix is to admit a conditional SetNameEffect to layer 3 when its condition reads only fingerprinted state,
-which SourceIntensityThreshold does, and to keep the legacy loop from applying it a second time. The same-ability link
-of SetBasePowerToughnessEffect, now limited to a layer 4 part, should be extended to a layer 3 part whose contribution
-is recorded, and the card should use it. The keyword grant needs the same link so that it survives an ability removal
-with an earlier timestamp. That half resembles entry 522, which concerns a layer 4 part and keyword grants only and
-wouldn't correct the name or the base power and toughness here.
-
-The failing test is AwestruckCygnetTest, "Radiant Swan keeps its name and base 4/4 but not its keywords when it loses
-all abilities". It was written from reading the code and has not been run yet.
 
 ---
 

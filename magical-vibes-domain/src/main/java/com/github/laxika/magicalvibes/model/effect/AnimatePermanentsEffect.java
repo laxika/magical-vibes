@@ -193,6 +193,17 @@ public record AnimatePermanentsEffect(DynamicAmount power, DynamicAmount toughne
     }
 
     /**
+     * A Spacecraft's station ability with a power/toughness box, "8+ | Flying, trample 5/4": as long as its condition
+     * holds, the source has the keywords and is a creature with that base power and toughness in addition to its other
+     * types (CR 722.2b). Wrapped in a {@link ConditionalEffect} on the charge counters. The keywords belong in here
+     * rather than in a separate {@link GrantKeywordEffect}, because they are part of the one ability (CR 613.6).
+     */
+    public static AnimatePermanentsEffect spacecraft(int power, int toughness, Set<Keyword> keywords) {
+        return new AnimatePermanentsEffect(new Fixed(power), new Fixed(toughness), List.of(), keywords, null,
+                Set.of(CardType.CREATURE), Subjects.source(), Duration.STATIC, null);
+    }
+
+    /**
      * "This permanent becomes a 2/4 Soldier creature [with flying]", with no duration (Opal Acrolith, Hidden Stag,
      * Lurking Evil): from the source's own timestamp, floating effects make it only a creature (CR 205.1a, layer 4),
      * the first creature type it names replaces its creature types, it gains the keywords (layer 6) and it has that

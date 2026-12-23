@@ -31,17 +31,17 @@ public class HeroOfBretagard extends Card {
         addTrigger(new TriggerCondition(Triggers.exiledFrom(Set.of(Zone.BATTLEFIELD),
                 null, ObjectRelation.ANOTHER).causedBy(PlayerRelation.YOU)), TriggerOptions.ONE_OR_MORE, counters);
 
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.PLUS_ONE_PLUS_ONE),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(5, CounterType.PLUS_ONE_PLUS_ONE),
-                new GrantSubtypeEffect(CardSubtype.ANGEL, Subjects.source())));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(10, CounterType.PLUS_ONE_PLUS_ONE),
-                new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.source())));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(10, CounterType.PLUS_ONE_PLUS_ONE),
-                new GrantSubtypeEffect(CardSubtype.GOD, Subjects.source())));
+        addTypeWithKeyword(5, CardSubtype.ANGEL, Keyword.FLYING);
+        addTypeWithKeyword(10, CardSubtype.GOD, Keyword.INDESTRUCTIBLE);
+    }
+
+    private void addTypeWithKeyword(int counters, CardSubtype subtype, Keyword keyword) {
+        SourceCounterThreshold enoughCounters =
+                new SourceCounterThreshold(counters, CounterType.PLUS_ONE_PLUS_ONE);
+        ConditionalEffect hasType = new ConditionalEffect(
+                enoughCounters, new GrantSubtypeEffect(subtype, Subjects.source()));
+        addStaticEffect(hasType);
+        addStaticEffect(new ConditionalEffect(enoughCounters,
+                new GrantKeywordEffect(keyword, Subjects.source()).partOfSameAbilityAs(hasType)));
     }
 }

@@ -43,11 +43,13 @@ public class AwestruckCygnet extends Card {
                         new SourceMatchesPermanentPredicate(new PermanentNamedPredicate(CARD_NAME))),
                 new IntensifyNamedCardsEffect(CARD_NAME));
 
+        ConditionalEffect namedRadiantSwan = new ConditionalEffect(TRANSFORM_THRESHOLD,
+                new SetNameEffect("Radiant Swan", Subjects.source()));
+        addStaticEffect(namedRadiantSwan);
         addStaticEffect(new ConditionalEffect(TRANSFORM_THRESHOLD,
-                new SetBasePowerToughnessEffect(4, 4, Subjects.source())));
+                new SetBasePowerToughnessEffect(4, 4, Subjects.source()).partOfSameAbilityAs(namedRadiantSwan)));
         addStaticEffect(new ConditionalEffect(TRANSFORM_THRESHOLD,
-                new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.source())));
-        addStaticEffect(new ConditionalEffect(TRANSFORM_THRESHOLD,
-                new SetNameEffect("Radiant Swan", Subjects.source())));
+                new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.VIGILANCE), Subjects.source())
+                        .partOfSameAbilityAs(namedRadiantSwan)));
     }
 }

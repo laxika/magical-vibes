@@ -36,7 +36,8 @@ public class GoddricCloakedReveler extends Card {
                 celebration, new SetBasePowerToughnessEffect(4, 4, Subjects.source())
                         .partOfSameAbilityAs(becomesDragon)));
         addStaticEffect(new ConditionalEffect(
-                celebration, new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
+                celebration, new GrantKeywordEffect(Keyword.FLYING, Subjects.source())
+                        .partOfSameAbilityAs(becomesDragon)));
         addStaticEffect(new ConditionalEffect(
                 celebration,
                 new GrantActivatedAbilityEffect(

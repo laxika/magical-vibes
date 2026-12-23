@@ -4,17 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -70,16 +67,8 @@ public class InspiritFlagshipVessel extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new AnimatePermanentsEffect(
-                        (DynamicAmount) null, (DynamicAmount) null, List.of(), Set.of(), null,
-                        Set.of(CardType.CREATURE), Subjects.source(), Duration.STATIC, null
-                )));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
-
+        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
+                AnimatePermanentsEffect.spacecraft(5, 5, Set.of(Keyword.FLYING))));
         addStaticEffect(new GrantKeywordEffect(
                 Set.of(Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE),
                 Subjects.otherPermanentsYouControl(),

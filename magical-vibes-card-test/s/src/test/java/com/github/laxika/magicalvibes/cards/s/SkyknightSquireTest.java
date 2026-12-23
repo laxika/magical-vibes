@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.r.ResoluteReinforcements;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SkyknightSquire.class, ResoluteReinforcements.class})
+@CardUsed({SkyknightSquire.class, ResoluteReinforcements.class, Humility.class})
 class SkyknightSquireTest extends BaseCardTest {
 
     @Test
@@ -121,5 +122,21 @@ class SkyknightSquireTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, squire, Keyword.FLYING)).isTrue();
         assertThat(gqs.effectiveCreatureSubtypes(gd, squire))
                 .contains(CardSubtype.CAT, CardSubtype.SCOUT, CardSubtype.KNIGHT);
+    }
+
+    @Test
+    @DisplayName("The three-counter ability grants flying despite an earlier Humility, but not after a later one")
+    void flyingIsOrderedAgainstHumilityByTimestamp() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent squire = harness.addToBattlefieldAndReturn(player1, new SkyknightSquire());
+        squire.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+
+        assertThat(gqs.hasEffectiveSubtype(gd, squire, CardSubtype.KNIGHT)).isTrue();
+        assertThat(gqs.hasKeyword(gd, squire, Keyword.FLYING)).isTrue();
+
+        harness.addToBattlefield(player2, new Humility());
+
+        assertThat(gqs.hasEffectiveSubtype(gd, squire, CardSubtype.KNIGHT)).isTrue();
+        assertThat(gqs.hasKeyword(gd, squire, Keyword.FLYING)).isFalse();
     }
 }

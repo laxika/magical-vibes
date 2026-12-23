@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.m.MerfolkTrickster;
 import com.github.laxika.magicalvibes.cards.p.PsychicPaper;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AwestruckCygnet.class, AceFlockbringer.class, PsychicPaper.class, MerfolkTrickster.class, Shock.class})
+@CardUsed({AwestruckCygnet.class, AceFlockbringer.class, PsychicPaper.class, MerfolkTrickster.class, Shock.class, Humility.class})
 class AwestruckCygnetTest extends BaseCardTest {
 
     @Test
@@ -219,5 +220,15 @@ class AwestruckCygnetTest extends BaseCardTest {
     private void castFlyingCreature(Player player) {
         harness.castFromHand(player, new AceFlockbringer(), "{1}{W}{U}");
         resolveAllTriggers();
+    }
+
+    @Test
+    @DisplayName("Radiant Swan is a 4/4 with flying and vigilance despite an earlier Humility")
+    void radiantSwanAppliesAfterEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        AwestruckCygnet card = new AwestruckCygnet();
+        gd.intensifyCard(card, 3);
+
+        assertTransformed(harness.addToBattlefieldAndReturn(player1, card));
     }
 }

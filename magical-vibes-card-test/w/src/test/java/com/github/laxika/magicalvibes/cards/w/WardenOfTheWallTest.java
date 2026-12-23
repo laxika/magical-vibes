@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WardenOfTheWall.class})
+@CardUsed({WardenOfTheWall.class, Humility.class})
 class WardenOfTheWallTest extends BaseCardTest {
 
     // ===== Enters tapped =====
@@ -156,5 +157,22 @@ class WardenOfTheWallTest extends BaseCardTest {
 
     private Permanent findWarden(com.github.laxika.magicalvibes.model.Player player) {
         return findPermanent(player, "Warden of the Wall");
+    }
+
+    @Test
+    @DisplayName("Has flying despite an earlier Humility, but not after a later one")
+    void flyingIsOrderedAgainstHumilityByTimestamp() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent warden = harness.addToBattlefieldAndReturn(player1, new WardenOfTheWall());
+        harness.forceActivePlayer(player2);
+
+        assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, warden)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, warden, Keyword.FLYING)).isTrue();
+
+        harness.addToBattlefield(player2, new Humility());
+
+        assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, warden, Keyword.FLYING)).isFalse();
     }
 }

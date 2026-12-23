@@ -1664,7 +1664,7 @@ public class LayerSystemService {
         if (layer == Layer.L7B_SET_PT) {
             // The 7b part of an ability whose layer 4 part is admitted too (Goddric) must be ordered
             // with it so CR 613.6 can carry it past a layer 6 ability removal.
-            if (sameAbilityLayer4Part(conditional) != null) {
+            if (sameAbilityEarlierPart(conditional) != null) {
                 return ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
             }
             // A Room door's ability starts applying with the Room's re-stamped timestamp when the
@@ -1674,7 +1674,14 @@ public class LayerSystemService {
             return conditional.condition()
                     instanceof com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
         }
-        if (layer == Layer.L6_ABILITIES && conditional.wrapped() instanceof GrantKeywordEffect) {
+        if (layer == Layer.L3_TEXT) {
+            // "As long as this card's intensity is 3 or more, it ... is named Radiant Swan" sets the name before an
+            // ability removal in layer 6 (CR 613.1c).
+            return conditional.wrapped() instanceof SetNameEffect
+                    && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+        }
+        if (layer == Layer.L6_ABILITIES && (conditional.wrapped() instanceof GrantKeywordEffect
+                || isSelfAnimation(conditional.wrapped()))) {
             // A conditionally granted keyword (a level-up creature's flying) is read by later-layer
             // filters (Gravitational Shift's "creatures with flying get +2/+0" in sublayer 7c), so
             // it must be in the in-flight states rather than unioned in after the pass.
@@ -1694,28 +1701,33 @@ public class LayerSystemService {
     }
 
     /**
-     * The layer 4 effect that the given static effect (or the effect a {@link ConditionalEffect}
-     * wraps) is the layer 7b companion of, or {@code null} when the effect is not grouped with one.
+     * The layer 3 or 4 effect that the given static effect (or the effect a {@link ConditionalEffect}
+     * wraps) is the layer 6 or 7b companion of, or {@code null} when the effect is not grouped with one.
      */
-    private static CardEffect sameAbilityLayer4Part(CardEffect effect) {
-        CardEffect inner = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
-        if (effect instanceof ConditionalEffect && isFixedSelfAnimation(inner)
+    private static CardEffect sameAbilityEarlierPart(CardEffect effect) {
+        CardEffect inner = withoutCondition(effect);
+        if (effect instanceof ConditionalEffect && isSelfAnimation(inner)
                 || inner instanceof AnimateNoncreatureArtifactsEffect
                 || inner instanceof EnchantedPermanentBecomesCreatureEffect) {
             // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
             // ... base power and base toughness each equal to its mana value" (with or without "as long as you
             // control five or more enchantments"), an Aura's "enchanted land is a 2/2 creature": one ability whose layer 4 part (the type change) and layer 7b
-            // part (the base P/T) are the same effect.
+            // part (the base P/T) are the same effect. So is the layer 6 part of a self-animation, its keywords.
             return effect;
         }
-        return inner instanceof SetBasePowerToughnessEffect setPt ? setPt.sameAbilityLayer4Part() : null;
+        if (inner instanceof GrantKeywordEffect grant) {
+            return grant.sameAbilityEarlierPart();
+        }
+        return inner instanceof SetBasePowerToughnessEffect setPt ? setPt.sameAbilityEarlierPart() : null;
     }
 
-    private static boolean isFixedSelfAnimation(CardEffect effect) {
+    private static CardEffect withoutCondition(CardEffect effect) {
+        return effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
+    }
+
+    private static boolean isSelfAnimation(CardEffect effect) {
         return effect instanceof AnimatePermanentsEffect animate
-                && animate.subject() instanceof PermanentSubject.Source
-                && animate.power() instanceof Fixed
-                && animate.toughness() instanceof Fixed;
+                && animate.subject() instanceof PermanentSubject.Source;
     }
 
     /** Equal-timestamp tie-break within one source: lose-all, then keyword removals, then grants. */
@@ -1968,8 +1980,8 @@ public class LayerSystemService {
      * copies of the board's states and side tables. A state is copied when the trial first reads
      * it ({@link TrialStates}). The trial board copies the layer-4 filter verdicts (CR 613.6 —
      * later-layer parts keep the layer-4-determined sets during trials too), the land-type
-     * overrides and the other side tables, while the managed-effect and layer-4 contribution
-     * bookkeeping starts empty; all of it is discarded afterwards. The active pass's board is
+     * overrides, the layer-4 contributions (what keeps a layer-6 part applying after its ability is
+     * removed) and the other side tables, while the managed-effect bookkeeping starts empty; all of it is discarded afterwards. The active pass's board is
      * swapped for the duration so handlers and nested queries read the trial states.
      *
      * <p>An instance's own trial records its {@link DependencyFootprint}: the states record
@@ -1988,7 +2000,7 @@ public class LayerSystemService {
         board.l4FilterVerdicts().forEach((filter, verdicts) -> trialVerdicts.put(filter, new HashMap<>(verdicts)));
         LayeredBoardState trialTables = new LayeredBoardState(trialStates,
                 new HashMap<>(board.landTypeOverrides()), copyStaticAnimations(board.staticAnimations()),
-                Collections.newSetFromMap(new IdentityHashMap<>()), new IdentityHashMap<>(),
+                Collections.newSetFromMap(new IdentityHashMap<>()), copyL4Contributions(board.l4Contributions()),
                 trialVerdicts, Collections.newSetFromMap(new IdentityHashMap<>()),
                 new HashSet<>(board.l56Touched()), new HashMap<>(board.basePt7b()),
                 new HashSet<>(board.switchedPt7d()), new HashMap<>(), new HashMap<>(),
@@ -2031,15 +2043,15 @@ public class LayerSystemService {
 
     /**
      * Records as written every side-table key whose entry differs between the layer-entry
-     * {@code board} and the {@code trial} tables after the instance applied. The managed-effect and
-     * layer-4 contribution tables start empty in a trial, so every entry there was written by it.
+     * {@code board} and the {@code trial} tables after the instance applied. The managed-effect
+     * tables start empty in a trial, so every entry there was written by it.
      */
     private static void recordSideTableWrites(DependencyFootprint footprint, LayeredBoardState board,
                                               LayeredBoardState trial) {
         recordWrites(footprint, BoardTable.LAND_TYPE_OVERRIDES, board.landTypeOverrides(), trial.landTypeOverrides());
         recordWrites(footprint, BoardTable.STATIC_ANIMATIONS, board.staticAnimations(), trial.staticAnimations());
         recordWrites(footprint, BoardTable.MANAGED_L4_EFFECTS, Collections.emptySet(), trial.managedL4Effects());
-        recordWrites(footprint, BoardTable.L4_CONTRIBUTIONS, Collections.emptyMap(), trial.l4Contributions());
+        recordWrites(footprint, BoardTable.L4_CONTRIBUTIONS, board.l4Contributions(), trial.l4Contributions());
         recordWrites(footprint, BoardTable.L4_FILTER_VERDICTS, board.l4FilterVerdicts(), trial.l4FilterVerdicts());
         recordWrites(footprint, BoardTable.MANAGED_L56_EFFECTS, Collections.emptySet(), trial.managedL56Effects());
         recordWrites(footprint, BoardTable.L56_TOUCHED, board.l56Touched(), trial.l56Touched());
@@ -2054,6 +2066,13 @@ public class LayerSystemService {
     private static Map<CardEffect, Set<UUID>> copyStaticAnimations(Map<CardEffect, Set<UUID>> animations) {
         Map<CardEffect, Set<UUID>> copy = new IdentityHashMap<>();
         animations.forEach((effect, ids) -> copy.put(effect, new HashSet<>(ids)));
+        return copy;
+    }
+
+    private static Map<CardEffect, Map<UUID, L4Contribution>> copyL4Contributions(
+            Map<CardEffect, Map<UUID, L4Contribution>> contributions) {
+        Map<CardEffect, Map<UUID, L4Contribution>> copy = new IdentityHashMap<>();
+        contributions.forEach((effect, perTarget) -> copy.put(effect, new HashMap<>(perTarget)));
         return copy;
     }
 
@@ -2116,7 +2135,20 @@ public class LayerSystemService {
 
     private void applyL3Instance(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
                                  Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
-        if (instance.effect() instanceof SetNameEffect setName) {
+        if (instance.effect() instanceof ConditionalEffect conditional
+                && conditional.wrapped() instanceof SetNameEffect setName) {
+            manage(board, instance);
+            PermanentSlot source = instance.source();
+            if (source == null || !conditionEvaluationService.isMet(gameData, conditional.condition(),
+                    ConditionContext.forStaticEffect(source.permanent(), source.controllerId()))) {
+                return;
+            }
+            for (PermanentSlot target : scopeTargets(gameData, instance, setName.subject(), null,
+                    slots, slotsById, board)) {
+                board.states().get(target.permanent().getId()).setName(setName.name());
+                record(board, instance, target, new L4Contribution(List.of(), false, false));
+            }
+        } else if (instance.effect() instanceof SetNameEffect setName) {
             for (PermanentSlot target : scopeTargets(gameData, instance, setName.subject(), null,
                     slots, slotsById, board)) {
                 board.states().get(target.permanent().getId()).setName(setName.name());
@@ -2614,7 +2646,7 @@ public class LayerSystemService {
                     for (CardSubtype subtype : animate.grantedSubtypes()) {
                         state.addSubtype(subtype);
                     }
-                    if (isFixedSelfAnimation(animate)) {
+                    if (isSelfAnimation(animate)) {
                         record(board, instance, target, new L4Contribution(List.of(), false, false));
                     }
                 }
@@ -3581,12 +3613,25 @@ public class LayerSystemService {
         // earlier-applied layer-6 removal; dependency ordering guarantees the removal applies
         // first regardless of timestamps) or had its printed abilities removed by a layer-4
         // land-type setter (CR 305.7). A lose-all'd lord grants nothing.
-        if (staticSourceAbilitiesGone(instance, board, true)) {
+        // CR 613.6: a keyword grant that belongs to an ability whose layer 3 or 4 part already applied keeps
+        // applying to the same objects; its own timestamp then orders it against the removal (CR 613.7).
+        boolean abilitiesGone = staticSourceAbilitiesGone(instance, board, true);
+        CardEffect earlierPart = sameAbilityEarlierPart(instance.original());
+        if (abilitiesGone && earlierPart == null) {
             board.managedL56Effects().add(instance.original());
+            return;
+        }
+        if (abilitiesGone && isSelfAnimation(withoutCondition(instance.original()))
+                && !board.hasL4Contribution(earlierPart, instance.source().permanent().getId())) {
+            // An animation that never started to apply stays unmanaged, so that the assembly skips it with the
+            // source's other lost abilities.
             return;
         }
         applyStaticInstanceViaHandlers(gameData, instance, slots, board, (target, harvested) -> {
             if (!hasLayer6Output(harvested)) {
+                return;
+            }
+            if (abilitiesGone && !board.hasL4Contribution(earlierPart, target.permanent().getId())) {
                 return;
             }
             if ((instance.effect() instanceof PlaneswalkersWithLoyaltyBecomeCreaturesEffect
@@ -3864,8 +3909,8 @@ public class LayerSystemService {
             // CR 613.6: the 7b part of an ability whose layer 4 part already applied to an object
             // keeps applying to that object after the source's abilities are removed.
             boolean abilitiesGone = staticSourceAbilitiesGone(instance, board, true);
-            CardEffect sameAbilityLayer4Part = sameAbilityLayer4Part(instance.original());
-            if (abilitiesGone && sameAbilityLayer4Part == null) {
+            CardEffect sameAbilityEarlierPart = sameAbilityEarlierPart(instance.original());
+            if (abilitiesGone && sameAbilityEarlierPart == null) {
                 continue;
             }
             switch (instance.effect()) {
@@ -3879,7 +3924,7 @@ public class LayerSystemService {
                     } else {
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false, (target, harvested) -> {
                             if (abilitiesGone && !board.hasL4Contribution(
-                                    sameAbilityLayer4Part, target.permanent().getId())) {
+                                    sameAbilityEarlierPart, target.permanent().getId())) {
                                 return;
                             }
                             if (harvested.isBasePTOverridden()) {
@@ -3937,7 +3982,7 @@ public class LayerSystemService {
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
                                     if (abilitiesGone && !board.hasL4Contribution(
-                                            sameAbilityLayer4Part, target.permanent().getId())) {
+                                            sameAbilityEarlierPart, target.permanent().getId())) {
                                         return;
                                     }
                                     if (harvested.isBasePTOverridden()) {

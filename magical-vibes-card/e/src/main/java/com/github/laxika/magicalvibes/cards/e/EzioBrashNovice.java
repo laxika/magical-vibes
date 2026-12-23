@@ -20,11 +20,12 @@ public class EzioBrashNovice extends Card {
     public EzioBrashNovice() {
         addTrigger(Triggers.attacks(),
                 PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE));
+        SourceCounterThreshold twoCounters = new SourceCounterThreshold(2, CounterType.ANY);
+        ConditionalEffect isAssassin = new ConditionalEffect(
+                twoCounters, new GrantSubtypeEffect(CardSubtype.ASSASSIN, Subjects.source()));
+        addStaticEffect(isAssassin);
         addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(2, CounterType.ANY),
-                new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source())));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(2, CounterType.ANY),
-                new GrantSubtypeEffect(CardSubtype.ASSASSIN, Subjects.source())));
+                twoCounters,
+                new GrantKeywordEffect(Keyword.FIRST_STRIKE, Subjects.source()).partOfSameAbilityAs(isAssassin)));
     }
 }

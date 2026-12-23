@@ -28,10 +28,11 @@ public class Aurification extends Card {
 
         addTrigger(Triggers.permanentDealsDamageToYou().withFilter(new PermanentIsCreaturePredicate()),
                 new PutCountersEffect(Subjects.triggering(), CounterType.GOLD));
-        addStaticEffect(new GrantSubtypeEffect(CardSubtype.WALL, Subjects.allCreatures(), false,
-                        goldCounterBearer));
-        addStaticEffect(new GrantKeywordEffect(Keyword.DEFENDER, Subjects.allCreatures(),
-                        goldCounterBearer));
+        GrantSubtypeEffect areWalls = new GrantSubtypeEffect(CardSubtype.WALL, Subjects.allCreatures(), false,
+                goldCounterBearer);
+        addStaticEffect(areWalls);
+        addStaticEffect(new GrantKeywordEffect(Keyword.DEFENDER, Subjects.allCreatures(), goldCounterBearer)
+                .partOfSameAbilityAs(areWalls));
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
                 RemoveCountersEffect.allFrom(Subjects.allCreatures(), CounterType.GOLD));
     }

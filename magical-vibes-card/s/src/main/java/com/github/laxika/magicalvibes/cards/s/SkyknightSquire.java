@@ -26,11 +26,12 @@ public class SkyknightSquire extends Card {
 
         SourceCounterThreshold threePlusOnePlusOneCounters =
                 new SourceCounterThreshold(3, CounterType.PLUS_ONE_PLUS_ONE);
+        ConditionalEffect isKnight = new ConditionalEffect(
+                threePlusOnePlusOneCounters,
+                new GrantSubtypeEffect(CardSubtype.KNIGHT, Subjects.source()));
+        addStaticEffect(isKnight);
         addStaticEffect(new ConditionalEffect(
                 threePlusOnePlusOneCounters,
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
-        addStaticEffect(new ConditionalEffect(
-                threePlusOnePlusOneCounters,
-                new GrantSubtypeEffect(CardSubtype.KNIGHT, Subjects.source())));
+                new GrantKeywordEffect(Keyword.FLYING, Subjects.source()).partOfSameAbilityAs(isKnight)));
     }
 }

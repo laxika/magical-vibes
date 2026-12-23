@@ -19,11 +19,13 @@ public class SigardasSummons extends Card {
         PermanentHasCountersPredicate hasPlusOnePlusOneCounters =
                 new PermanentHasCountersPredicate(CounterType.PLUS_ONE_PLUS_ONE);
 
+        GrantSubtypeEffect areAngels = new GrantSubtypeEffect(
+                CardSubtype.ANGEL, Subjects.creaturesYouControl(), false, hasPlusOnePlusOneCounters);
+        addStaticEffect(areAngels);
         addStaticEffect(new SetBasePowerToughnessEffect(
-                4, 4, Subjects.creaturesYouControl(), hasPlusOnePlusOneCounters));
+                4, 4, Subjects.creaturesYouControl(), hasPlusOnePlusOneCounters).partOfSameAbilityAs(areAngels));
         addStaticEffect(new GrantKeywordEffect(
-                Keyword.FLYING, Subjects.creaturesYouControl(), hasPlusOnePlusOneCounters));
-        addStaticEffect(new GrantSubtypeEffect(
-                CardSubtype.ANGEL, Subjects.creaturesYouControl(), false, hasPlusOnePlusOneCounters));
+                Keyword.FLYING, Subjects.creaturesYouControl(), hasPlusOnePlusOneCounters)
+                .partOfSameAbilityAs(areAngels));
     }
 }

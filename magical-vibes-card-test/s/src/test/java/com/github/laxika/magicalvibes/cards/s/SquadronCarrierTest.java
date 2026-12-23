@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SquadronCarrier.class, StarfighterPilot.class, GrizzlyBears.class})
+@CardUsed({SquadronCarrier.class, StarfighterPilot.class, GrizzlyBears.class, Humility.class})
 class SquadronCarrierTest extends BaseCardTest {
 
     @Test
@@ -139,5 +140,17 @@ class SquadronCarrierTest extends BaseCardTest {
 
         carrier.setCounterCount(CounterType.CHARGE, 9);
         assertThat(gqs.hasKeyword(gd, carrier, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The 10+ ability makes the carrier a 4/4 with flying despite an earlier Humility")
+    void stationAbilityAppliesAfterEarlierHumility() {
+        harness.addToBattlefield(player2, new Humility());
+        Permanent carrier = harness.addToBattlefieldAndReturn(player1, new SquadronCarrier());
+        carrier.setCounterCount(CounterType.CHARGE, 10);
+
+        assertThat(gqs.getEffectivePower(gd, carrier)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, carrier)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, carrier, Keyword.FLYING)).isTrue();
     }
 }

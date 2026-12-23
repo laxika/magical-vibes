@@ -8,15 +8,11 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -42,16 +38,8 @@ public class SledgeClassSeedship extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
 
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(7, CounterType.CHARGE),
-                new AnimatePermanentsEffect(
-                        (DynamicAmount) null, (DynamicAmount) null, List.of(), Set.of(), null,
-                        Set.of(CardType.CREATURE), Subjects.source(), Duration.STATIC, null
-                )));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(7, CounterType.CHARGE),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
-
+        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(7, CounterType.CHARGE),
+                AnimatePermanentsEffect.spacecraft(4, 5, Set.of(Keyword.FLYING))));
         addTrigger(Triggers.attacks(), TriggerOptions.DEFAULT.withEventCondition(
                 new SourceCounterThreshold(7, CounterType.CHARGE)),
                 new PutCardToBattlefieldEffect(new CardTypePredicate(CardType.CREATURE), "creature"));

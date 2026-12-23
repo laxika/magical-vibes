@@ -267,11 +267,18 @@ public final class LayerClassifier {
                 new Entry(Set.of(Layer.L4_TYPE, Layer.L5_COLOR, Layer.L6_ABILITIES, Layer.L7B_SET_PT),
                         (effect, fromOwnStaticSlot) -> {
                             AnimatePermanentsEffect animate = (AnimatePermanentsEffect) effect;
-                            if (animate.subject() instanceof PermanentSubject.Source && animate.power() instanceof Fixed
-                                    && animate.toughness() instanceof Fixed) {
-                                // A static self-animation's fixed P/T is a 7b setter at the source's
-                                // timestamp, so a later base P/T effect overrides it (Gideon Blackblade).
-                                return new LayerClassification(Set.of(Layer.L4_TYPE, Layer.L7B_SET_PT), false, false);
+                            if (animate.subject() instanceof PermanentSubject.Source) {
+                                EnumSet<Layer> layers = EnumSet.of(Layer.L4_TYPE);
+                                if (animate.power() instanceof Fixed && animate.toughness() instanceof Fixed) {
+                                    // A static self-animation's fixed P/T is a 7b setter at the source's
+                                    // timestamp, so a later base P/T effect overrides it (Gideon Blackblade).
+                                    layers.add(Layer.L7B_SET_PT);
+                                }
+                                if (!animate.grantedKeywords().isEmpty()) {
+                                    // Its keywords are added at that timestamp too (a Spacecraft's flying).
+                                    layers.add(Layer.L6_ABILITIES);
+                                }
+                                return new LayerClassification(Set.copyOf(layers), false, false);
                             }
                             if (!(animate.subject() instanceof PermanentSubject.ControlledBy)) {
                                 return new LayerClassification(Set.of(Layer.L4_TYPE), false, false);
@@ -419,10 +426,12 @@ public final class LayerClassifier {
         map.put(SwitchPowerToughnessEffect.class, fixed(Layer.L7D_SWITCH_PT));
 
         // Wrappers classify by what they wrap; the declared union spans every layer a wrapped
-        // static effect can contribute to (conditions never wrap copy/control/text effects).
+        // static effect can contribute to (conditions never wrap copy or control effects, and only a
+        // ConditionalEffect wraps a layer 3 one: "and is named Radiant Swan").
         Set<Layer> anyWrappedLayer = Collections.unmodifiableSet(
                 EnumSet.range(Layer.L4_TYPE, Layer.L7D_SWITCH_PT));
-        map.put(ConditionalEffect.class, new Entry(anyWrappedLayer, (effect, fromOwnStaticSlot) ->
+        map.put(ConditionalEffect.class, new Entry(Collections.unmodifiableSet(
+                EnumSet.range(Layer.L3_TEXT, Layer.L7D_SWITCH_PT)), (effect, fromOwnStaticSlot) ->
                 classify(((ConditionalEffect) effect).wrapped(), fromOwnStaticSlot)));
         map.put(WrappedGraveyardStaticEffect.class, new Entry(anyWrappedLayer, (effect, fromOwnStaticSlot) ->
                 classify(((WrappedGraveyardStaticEffect) effect).wrapped(), fromOwnStaticSlot)));

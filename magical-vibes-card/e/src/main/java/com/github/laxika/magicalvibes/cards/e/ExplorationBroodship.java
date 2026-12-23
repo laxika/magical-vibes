@@ -9,16 +9,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellFromGraveyardOncePerYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaysAdditionalLandEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
@@ -51,16 +47,8 @@ public class ExplorationBroodship extends Card {
                 new SourceCounterThreshold(3, CounterType.CHARGE),
                 new PlaysAdditionalLandEachTurnEffect(1)));
 
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new AnimatePermanentsEffect(
-                        (DynamicAmount) null, (DynamicAmount) null, List.of(), Set.of(), null,
-                        Set.of(CardType.CREATURE), Subjects.source(), Duration.STATIC, null
-                )));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new GrantKeywordEffect(Keyword.FLYING, Subjects.source())));
-
+        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
+                AnimatePermanentsEffect.spacecraft(4, 4, Set.of(Keyword.FLYING))));
         addStaticEffect(new CastSpellFromGraveyardOncePerYourTurnEffect(
                 new CardAllOfPredicate(List.of(
                         new CardIsPermanentPredicate(),

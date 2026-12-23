@@ -4,17 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlayAdditionalLandsEffect;
@@ -60,14 +56,7 @@ public class HearthhullTheWorldseed extends Card {
         addTrigger(Triggers.sacrificed(new PermanentIsLandPredicate(), ObjectRelation.YOU_CONTROL),
                 new LoseLifeEffect(2, Subjects.eachOpponent()));
 
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new AnimatePermanentsEffect(
-                        (DynamicAmount) null, (DynamicAmount) null, List.of(), Set.of(), null,
-                        Set.of(CardType.CREATURE), Subjects.source(), Duration.STATIC, null
-                )));
-        addStaticEffect(new ConditionalEffect(
-                new SourceCounterThreshold(8, CounterType.CHARGE),
-                new GrantKeywordEffect(Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.HASTE), Subjects.source())));
+        addStaticEffect(new ConditionalEffect(new SourceCounterThreshold(8, CounterType.CHARGE),
+                AnimatePermanentsEffect.spacecraft(6, 7, Set.of(Keyword.FLYING, Keyword.VIGILANCE, Keyword.HASTE))));
     }
 }
