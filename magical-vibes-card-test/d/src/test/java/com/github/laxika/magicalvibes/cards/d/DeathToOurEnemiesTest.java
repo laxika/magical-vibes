@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.r.RiteOfFlame;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,13 +10,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeathToOurEnemies.class, GrizzlyBears.class, RiteOfFlame.class})
+@CardUsed({DeathToOurEnemies.class, GrizzlyBears.class, RiteOfFlame.class, InvasionOfZendikar.class})
 class DeathToOurEnemiesTest extends BaseCardTest {
 
     @Test
@@ -112,5 +114,31 @@ class DeathToOurEnemiesTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(death.getCard());
         assertThat(gd.interaction.permanentChoiceContext())
                 .isInstanceOf(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to a battle")
+    void dealsDamageToABattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        harness.addToBattlefield(player1, new DeathToOurEnemies());
+        harness.setHand(player1, List.of(
+                new RiteOfFlame(), new RiteOfFlame(), new RiteOfFlame(), new RiteOfFlame()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        for (int i = 0; i < 4; i++) {
+            harness.castAndResolveSorcery(player1, 0, 0);
+            if (i < 3) {
+                harness.passBothPriorities();
+            }
+        }
+        harness.passBothPriorities();
+
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, battle.getId());
+        harness.handleListChoice(player1, "4");
+        harness.handleListChoice(player1, "3");
+        harness.passBothPriorities();
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(2);
     }
 }

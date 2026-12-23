@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.l.LavaSpike;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GlacialRay.class, GrizzlyBears.class, Shock.class, LavaSpike.class, ReachThroughMists.class})
+@CardUsed({GlacialRay.class, GrizzlyBears.class, Shock.class, LavaSpike.class, ReachThroughMists.class, InvasionOfZendikar.class})
 class GlacialRayTest extends BaseCardTest {
 
     @Test
@@ -175,5 +177,20 @@ class GlacialRayTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to a battle")
+    void dealsDamageToABattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new GlacialRay()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, battle.getId());
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);
     }
 }

@@ -9,14 +9,11 @@ import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RecordReturnedGraveyardCardValueEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnedGraveyardCardValue;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 
-import java.util.List;
 
 @CardRegistration(set = "ARB", collectorNumber = "62")
 @CardRegistration(set = "MM2", collectorNumber = "188")
@@ -40,10 +37,7 @@ public class VengefulRebirth extends Card {
         // the any-target group (group 0) so the position accepts players and the AI reads it as
         // harmful damage; the amount is the event value recorded above (0 = no damage, e.g. a land).
         target(new AnyTargetPredicateTargetFilter(
-                new PermanentAnyOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentIsPlaneswalkerPredicate()
-                )),
+                TargetPredicates.anyTarget().permanentRestriction().orElseThrow(),
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be any target"
         )).addSpellEffect(DealDamageEffect.toAnyTargetInGroup(new EventValue(), 0));

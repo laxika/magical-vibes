@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({VengefulRebirth.class, Forest.class, GoblinPiker.class, GrizzlyBears.class})
+@CardUsed({VengefulRebirth.class, Forest.class, GoblinPiker.class, GrizzlyBears.class, InvasionOfZendikar.class})
 class VengefulRebirthTest extends BaseCardTest {
 
     private void giveMana() {
@@ -194,5 +197,23 @@ class VengefulRebirthTest extends BaseCardTest {
         harness.assertLife(player1, 14);
         assertThat(gd.playerHands.get(player1.getId())).contains(returnedCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell).doesNotContain(returnedCard);
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to a battle")
+    void dealsDamageToABattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        Card graveyardCreature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(graveyardCreature));
+        harness.setHand(player1, List.of(new VengefulRebirth()));
+        giveMana();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castSorcery(player1, 0, graveyardCreature.getId(), List.of(battle.getId()));
+        harness.passBothPriorities();
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);
     }
 }

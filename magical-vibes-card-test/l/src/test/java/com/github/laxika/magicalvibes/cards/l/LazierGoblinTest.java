@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LazierGoblin.class, GrizzlyBears.class, ControlMagic.class, LightningBolt.class})
+@CardUsed({LazierGoblin.class, GrizzlyBears.class, ControlMagic.class, LightningBolt.class, InvasionOfZendikar.class})
 class LazierGoblinTest extends BaseCardTest {
 
     @Test
@@ -170,5 +172,19 @@ class LazierGoblinTest extends BaseCardTest {
                 List.of(new BlockerAssignment(goblinIndex, 0))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(goblin.isBlocking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to a battle")
+    void dealsDamageToABattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        harness.setHand(player1, List.of(new LazierGoblin()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castCreature(player1, 0, battle.getId());
+        resolveAllTriggers();
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(3);
     }
 }

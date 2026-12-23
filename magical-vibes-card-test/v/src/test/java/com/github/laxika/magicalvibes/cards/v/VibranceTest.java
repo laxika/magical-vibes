@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Vibrance.class, Forest.class, Plains.class})
+@CardUsed({Vibrance.class, Forest.class, Plains.class, InvasionOfZendikar.class})
 class VibranceTest extends BaseCardTest {
 
     @Test
@@ -190,5 +194,21 @@ class VibranceTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player1, "Vibrance");
         harness.assertInGraveyard(player1, "Vibrance");
+    }
+
+    @Test
+    @DisplayName("Can deal its damage to a battle")
+    void dealsDamageToABattle() {
+        Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
+        battle.setCounterCount(CounterType.DEFENSE, 5);
+        harness.setHand(player1, List.of(new Vibrance()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castCreature(player1, 0, List.of(battle.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(battle.getCounterCount(CounterType.DEFENSE)).isEqualTo(2);
     }
 }

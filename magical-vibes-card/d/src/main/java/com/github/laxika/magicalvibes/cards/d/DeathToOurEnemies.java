@@ -10,12 +10,10 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -28,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 
-import java.util.List;
 
 @CardRegistration(set = "MSH", collectorNumber = "127")
 public class DeathToOurEnemies extends Card {
@@ -39,13 +36,11 @@ public class DeathToOurEnemies extends Card {
                         CreateTokenEffect.ofTappedTreasureToken(1),
                         PutCountersEffect.onSelf(CounterType.PLAN)));
 
-        PermanentPredicate anyTargetPermanent = new PermanentAnyOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentIsPlaneswalkerPredicate()));
+        PermanentPredicate anyTargetPermanent = TargetPredicates.anyTarget().permanentRestriction().orElseThrow();
         TargetFilter anyTarget = new AnyTargetPredicateTargetFilter(
                 anyTargetPermanent,
                 new PlayerRelationPredicate(PlayerRelation.ANY),
-                "Target must be a creature, planeswalker, or player");
+                "Target must be any target");
         DealDividedDamageEffect damage = new DealDividedDamageEffect(
                 new Fixed(7), null, DivisionMode.CHOSEN, anyTargetPermanent,
                 2, true, false, true);
