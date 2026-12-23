@@ -57,7 +57,7 @@ public record ReduceEquipCostEffect(int amount, boolean otherEquipmentOnly, bool
 
     @Override
     public boolean appliesTo(ActivatedAbility ability) {
-        return ability.getEffects().stream().anyMatch(EquipEffect.class::isInstance);
+        return ability.isEquipAbility();
     }
 
     @Override

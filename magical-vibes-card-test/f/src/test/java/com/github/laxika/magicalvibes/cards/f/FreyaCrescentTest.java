@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LizardBlades;
 import com.github.laxika.magicalvibes.cards.v.VulshokMorningstar;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({FreyaCrescent.class, VulshokMorningstar.class, CopperMyr.class, GrizzlyBears.class})
+@CardUsed({FreyaCrescent.class, VulshokMorningstar.class, CopperMyr.class, GrizzlyBears.class, LizardBlades.class})
 class FreyaCrescentTest extends BaseCardTest {
 
     @Test
@@ -80,6 +81,23 @@ class FreyaCrescentTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @DisplayName("Restricted red mana can't pay for reconfigure, which is not an equip ability")
+    void restrictedManaCannotPayForReconfigure() {
+        Permanent freya = addCreatureReady(player1, new FreyaCrescent());
+        Permanent blades = addCreatureReady(player1, new LizardBlades());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, battlefieldIndex(freya), 0, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateAbility(
+                player1, battlefieldIndex(blades), 0, null, freya.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

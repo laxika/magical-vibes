@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
-import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 
 /**
  * What a mana payment pays for, as a restriction on the mana judges it (CR 106.6): a spell being cast, an
@@ -182,7 +181,7 @@ public sealed interface ManaPaidFor {
                 ability.getEffects().stream().anyMatch(ClassLevelUpEffect.class::isInstance)
                         ? AbilityKind.CLASS_LEVEL
                         : ability.isPowerUpAbility() ? AbilityKind.POWER_UP
-                        : ability.getEffects().stream().anyMatch(EquipEffect.class::isInstance) ? AbilityKind.EQUIP
+                        : ability.isEquipAbility() ? AbilityKind.EQUIP
                         : AbilityKind.ACTIVATED, ability);
     }
 
