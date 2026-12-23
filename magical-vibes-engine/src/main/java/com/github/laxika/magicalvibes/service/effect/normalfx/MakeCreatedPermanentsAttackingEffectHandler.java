@@ -25,7 +25,8 @@ public class MakeCreatedPermanentsAttackingEffectHandler implements NormalEffect
 
     /**
      * Whether permanents this entry creates are put onto the battlefield "tapped and attacking", so
-     * the creating handler must tap them before they enter (Amulet of Vigor sees them enter tapped).
+     * the creating handler must tap them before they enter (Amulet of Vigor sees them enter tapped, an untapped
+     * Archelos has them enter untapped); this step never taps them.
      */
     public static boolean entersTappedAndAttacking(StackEntry entry) {
         return entry != null && entry.getEffectsToResolve().stream()
@@ -40,18 +41,6 @@ public class MakeCreatedPermanentsAttackingEffectHandler implements NormalEffect
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var makeAttacking = (MakeCreatedPermanentsAttackingEffect) effect;
-        if (makeAttacking.tapped()) {
-            // Creators that check entersTappedAndAttacking already put these onto the battlefield
-            // tapped; this only covers the rest.
-            for (var createdId : entry.getCreatedPermanentIds()) {
-                Permanent created = gameQueryService.findPermanentById(gameData, createdId);
-                if (created != null && !created.isTapped()) {
-                    created.tap();
-                }
-            }
-        }
-
         // Its controller chooses what each one attacks (CR 508.4).
         List<CardEffect> choices = new ArrayList<>();
         for (var createdId : entry.getCreatedPermanentIds()) {

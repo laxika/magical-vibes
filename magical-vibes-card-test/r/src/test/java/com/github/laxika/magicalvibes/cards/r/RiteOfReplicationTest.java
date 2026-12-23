@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.g.GiantScorpion;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
 import com.github.laxika.magicalvibes.cards.o.OnduCleric;
+import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RiteOfReplication.class, GiantScorpion.class, Island.class, IntoTheRoil.class, OnduCleric.class})
+@CardUsed({RiteOfReplication.class, GiantScorpion.class, Island.class, IntoTheRoil.class, OnduCleric.class,
+        VoiceOfAll.class})
 class RiteOfReplicationTest extends BaseCardTest {
 
     @Test
@@ -127,6 +130,23 @@ class RiteOfReplicationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertNotOnBattlefield(player2, "Giant Scorpion");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each token copy of a creature that chooses a color as it enters gets its own choice")
+    void eachCopyMakesItsOwnAsEntersChoice() {
+        UUID targetId = harness.addToBattlefieldAndReturn(player2, new VoiceOfAll()).getId();
+        harness.setHand(player1, List.of(new RiteOfReplication()));
+        addMana(7);
+        harness.castKickedSorceryWithSacrificeNoKickerTarget(player1, 0, targetId, null);
+        harness.passBothPriorities();
+
+        for (String color : List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN")) {
+            harness.handleListChoice(player1, color);
+        }
+
+        assertThat(findPermanents(player1, "Voice of All")).extracting(Permanent::getChosenColor)
+                .containsExactlyInAnyOrder(CardColor.values());
     }
 
     private void addMana(int genericMana) {

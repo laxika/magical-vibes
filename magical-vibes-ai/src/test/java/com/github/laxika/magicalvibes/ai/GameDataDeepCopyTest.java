@@ -49,6 +49,9 @@ import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.DepartureStage;
 import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.PendingTokenEntry;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameLogSegment;
@@ -2103,6 +2106,31 @@ class GameDataDeepCopyTest {
         assertThat(copied.returnRiders()).isEqualTo(riders);
         assertThat(copied.preparedPermanent()).isNotSameAs(prepared);
         assertThat(copied.preparedPermanent().getId()).isEqualTo(prepared.getId());
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps tokens that wait to enter, and the creation they go on with, on copied permanents")
+    void deepCopyKeepsTokensWaitingToEnter() {
+        UUID playerId = UUID.randomUUID();
+        Permanent token = new Permanent(new GrizzlyBears());
+        CreateTokenEffect blueprint = new CreateTokenEffect("Bear", 2, 2, CardColor.GREEN,
+                List.of(CardSubtype.BEAR), Set.of(), Set.of());
+        PendingTokenEntry waiting = PendingTokenEntry.of(new TokenCreationEvent(playerId, 1, Set.of(), blueprint, 2, 2,
+                "LEA", List.of(), true), List.of(new BattlefieldEntryRequest(playerId, token, Set.of(), List.of(), 0,
+                false, List.of())));
+        gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(), List.of(), false,
+                List.of(), waiting);
+        gd.answeredTokenEntry = waiting;
+
+        GameData copy = gd.simulationCopy();
+
+        for (PendingTokenEntry copied : List.of(copy.pendingBattlefieldEntryBatch.tokenEntry(),
+                copy.answeredTokenEntry)) {
+            assertThat(copied.event()).isEqualTo(waiting.event());
+            assertThat(copied.tokenIds()).containsExactly(token.getId());
+            assertThat(copied.entriesInOrder().getFirst().permanent()).isNotSameAs(token);
+            assertThat(copied.entriesInOrder().getFirst().permanent().getId()).isEqualTo(token.getId());
+        }
     }
 
     @Test

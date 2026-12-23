@@ -3,11 +3,16 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
+import com.github.laxika.magicalvibes.cards.k.KavaronHarrier;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.o.OutlawStitcher;
 import com.github.laxika.magicalvibes.cards.o.OpulentPalace;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.r.RampantGrowth;
+import com.github.laxika.magicalvibes.cards.r.RiteOfReplication;
 import com.github.laxika.magicalvibes.cards.r.RootMaze;
 import com.github.laxika.magicalvibes.cards.s.SplendidReclamation;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -21,7 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ArchelosLagoonMystic.class, ArmyOfTheDamned.class, Forest.class, GrizzlyBears.class, RootMaze.class,
-        Humble.class, OpulentPalace.class, RaiseTheAlarm.class, RampantGrowth.class, SplendidReclamation.class})
+        Humble.class, OpulentPalace.class, RaiseTheAlarm.class, RampantGrowth.class, SplendidReclamation.class,
+        KavaronHarrier.class, LightningBolt.class, OutlawStitcher.class, RiteOfReplication.class})
 class ArchelosLagoonMysticTest extends BaseCardTest {
 
     @Test
@@ -215,6 +221,88 @@ class ArchelosLagoonMysticTest extends BaseCardTest {
         }
 
         assertThat(creatureTokensOfPlayer1()).hasSize(2).noneMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("Tokens created together are asked one after the other and may enter differently")
+    void tokensCreatedTogetherMayEnterDifferently() {
+        opposingArchelos();
+        harness.castFromHand(player1, new RaiseTheAlarm(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(creatureTokensOfPlayer1()).isEmpty();
+        harness.handleListChoice(player1, "Tapped");
+        assertThat(creatureTokensOfPlayer1()).isEmpty();
+        harness.handleListChoice(player1, "Untapped");
+
+        assertThat(creatureTokensOfPlayer1()).extracting(Permanent::isTapped).containsExactly(true, false);
+        assertThat(gd.pendingBattlefieldEntryBatch).isNull();
+        assertThat(gd.pendingBattlefieldEntryRequests).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Every token copy enters when each needs a tapped or untapped choice")
+    void everyTokenCopyEntersWhenEachNeedsAChoice() {
+        opposingArchelos();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new RiteOfReplication()));
+        harness.addMana(player1, ManaColor.BLUE, 9);
+        harness.castKickedSorceryWithSacrificeNoKickerTarget(player1, 0, bears.getId(), null);
+        harness.passBothPriorities();
+
+        for (String answer : List.of("Tapped", "Untapped", "Tapped", "Untapped", "Untapped")) {
+            harness.handleListChoice(player1, answer);
+        }
+
+        assertThat(creatureTokensOfPlayer1()).extracting(Permanent::isTapped)
+                .containsExactly(true, false, true, false, false);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An effect goes on with its token once the token's tapped or untapped choice is made")
+    void effectGoesOnWithTheTokenAfterItsChoice() {
+        opposingArchelos();
+        harness.setHand(player1, List.of(new LightningBolt(), new OutlawStitcher()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Untapped");
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Tapped");
+
+        assertThat(creatureTokensOfPlayer1()).singleElement().satisfies(token -> {
+            assertThat(token.isTapped()).isTrue();
+            assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        });
+    }
+
+    @Test
+    @DisplayName("A token created tapped and attacking enters untapped and attacking while Archelos is untapped")
+    void tappedAndAttackingTokenEntersUntappedAndAttacking() {
+        harness.addToBattlefield(player1, new ArchelosLagoonMystic());
+        Permanent harrier = addCreatureReady(player1, new KavaronHarrier());
+        // Something to do in combat, so the steps aren't passed over.
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(harrier)));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(creatureTokensOfPlayer1()).singleElement().satisfies(robot -> {
+            assertThat(robot.isTapped()).isFalse();
+            assertThat(robot.isAttacking()).isTrue();
+        });
+    }
+
+    /** A tapped Archelos of player 1 and an untapped one of player 2, whose effects conflict. */
+    private void opposingArchelos() {
+        harness.addToBattlefieldAndReturn(player1, new ArchelosLagoonMystic()).tap();
+        harness.addToBattlefield(player2, new ArchelosLagoonMystic());
     }
 
     private List<Permanent> creatureTokensOfPlayer1() {

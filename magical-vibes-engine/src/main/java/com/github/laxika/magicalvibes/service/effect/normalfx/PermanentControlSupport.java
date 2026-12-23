@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -13,7 +13,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
@@ -161,7 +163,7 @@ public class PermanentControlSupport {
 
     /**
      * Whether the token creation just attempted stopped for its creator to order its replacements or make Jinnie Fay's
-     * choice. A creating effect that sees this waits ({@link GameData#rerunCurrentEffectAfterInteraction}): it is
+     * choice, or for the tokens' controller to make an as-enters choice of theirs. A creating effect that sees this waits ({@link GameData#rerunCurrentEffectAfterInteraction}): it is
      * resolved again once the answer is given, then creates the ordered tokens and goes on with them.
      */
     public static boolean awaitsTokenCreationOrder(GameData gameData) {
@@ -175,7 +177,14 @@ public class PermanentControlSupport {
             event = tokens;
         }
         // A token-copy creation is finished by the answer itself (TokenCopySupport).
-        return event != null && event.copyBatch() == null;
+        return event != null && event.copyBatch() == null || awaitsTokenEntryChoice(gameData);
+    }
+
+    /** Whether a blueprint's tokens wait for one of their as-enters choices before they enter. */
+    private static boolean awaitsTokenEntryChoice(GameData gameData) {
+        PermanentChoiceContext.AuraEntryBatchChoice batch = gameData.pendingBattlefieldEntryBatch;
+        return gameData.interaction.isAwaitingInput() && batch != null && batch.tokenEntry() != null
+                && batch.tokenEntry().event() != null;
     }
 
     /**
@@ -185,8 +194,7 @@ public class PermanentControlSupport {
      * created with the blueprint's tokens.
      */
     public List<UUID> applyCreateTokenAfterReplacementOrder(GameData gameData, TokenCreationEvent event) {
-        return createInOneEvent(gameData, event.controllerId(), event.token(), event.sourceSetCode(), event.power(),
-                event.toughness(), event.additionalAbilities(), event.tokenCount(), event.addedTokens());
+        return createInOneEvent(gameData, event);
     }
 
     private static List<TokenCreationEvent.TokenGroup> simultaneousTokenGroups(CreateTokenEffect token) {
@@ -201,13 +209,10 @@ public class PermanentControlSupport {
     }
 
     /**
-     * Creates {@code tokenCount} tokens of {@code token} and every token of {@code addedTokens}: the event's final
-     * tokens, after its replacements were ordered and applied, so none of them applies again.
+     * Creates {@code event}'s tokens and every token added to it: the event's final tokens, after its replacements
+     * were ordered and applied, so none of them applies again.
      */
-    private List<UUID> createInOneEvent(GameData gameData, UUID controllerId, CreateTokenEffect token,
-                                        String sourceSetCode, int power, int toughness,
-                                        List<Ability> additionalAbilities, int tokenCount,
-                                        List<TokenCreationEvent.TokenGroup> addedTokens) {
+    private List<UUID> createInOneEvent(GameData gameData, TokenCreationEvent event) {
         // The tokens one creation puts onto the battlefield enter in one event (CR 603.2c): a "one or more" ability
         // that sees them triggers once.
         boolean alreadyCollectingEntries = gameData.collectingSimultaneousCreatureEntryTriggers;
@@ -217,8 +222,7 @@ public class PermanentControlSupport {
         }
         gameData.rulesEvents.beginBatch();
         try {
-            return createTokens(gameData, controllerId, token, sourceSetCode, power, toughness, additionalAbilities,
-                    tokenCount, addedTokens);
+            return createTokens(gameData, event);
         } finally {
             gameData.rulesEvents.endBatch();
             gameData.collectingSimultaneousCreatureEntryTriggers = alreadyCollectingEntries;
@@ -228,61 +232,61 @@ public class PermanentControlSupport {
         }
     }
 
-    private List<UUID> createTokens(GameData gameData, UUID controllerId, CreateTokenEffect token, String sourceSetCode,
-                                    int power, int toughness, List<Ability> additionalAbilities, int tokenCount,
-                                    List<TokenCreationEvent.TokenGroup> addedTokens) {
-        List<UUID> createdIds = new ArrayList<>();
-        CreateTokenEffect evaluatedToken = token.withPowerToughness(power, toughness);
-        // CR 614.12: all tokens from one effect are created simultaneously, so none of them may
-        // apply its own replacement/static abilities to the others as they enter. Inside a simultaneous token entry
-        // that is every token of the event, whichever creation placed it.
-        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
-        Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
-        enterTappedTypesSnapshot.addAll(together != null
-                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
-                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
-        List<Permanent> batch = together != null ? together.entered() : new ArrayList<>();
+    private List<UUID> createTokens(GameData gameData, TokenCreationEvent event) {
+        UUID controllerId = event.controllerId();
+        CreateTokenEffect evaluatedToken = event.token().withPowerToughness(event.power(), event.toughness());
         List<CreateTokenEffect> tokenBlueprints = new ArrayList<>();
         List<Boolean> addedByReplacement = new ArrayList<>();
-        for (int i = 0; i < tokenCount; i++) {
+        for (int i = 0; i < event.tokenCount(); i++) {
             tokenBlueprints.add(evaluatedToken);
             addedByReplacement.add(false);
         }
-        for (TokenCreationEvent.TokenGroup group : addedTokens) {
+        for (TokenCreationEvent.TokenGroup group : event.addedTokens()) {
             for (int tokenIndex = 0; tokenIndex < group.count(); tokenIndex++) {
                 tokenBlueprints.add(group.blueprint());
                 addedByReplacement.add(group.added());
             }
         }
+        PendingTokenEntry tokenEntry = gameData.answeredTokenEntry;
+        gameData.answeredTokenEntry = null;
+        boolean answered = tokenEntry != null;
+        if (!answered) {
+            Set<CardType> enterTappedTypes = enterTappedTypes(gameData);
+            tokenEntry = PendingTokenEntry.of(event, tokenBlueprints.stream()
+                    .map(blueprint -> new BattlefieldEntryRequest(controllerId,
+                            prepareToken(event, blueprint, blueprint == evaluatedToken), enterTappedTypes, List.of(), 0,
+                            false, List.of()))
+                    .toList());
+            if (battlefieldEntryBatchSupport.waitForTokenEntryChoices(gameData, tokenEntry)) {
+                return List.of();
+            }
+        }
+        List<BattlefieldEntryRequest> entries = tokenEntry.entriesInOrder();
+        // CR 614.12: all tokens from one effect are created simultaneously, so none of them may
+        // apply its own replacement/static abilities to the others as they enter. Inside a simultaneous token entry
+        // that is every token of the event, whichever creation placed it.
+        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
+        Set<CardType> enterTappedTypesSnapshot = enterTappedTypes(gameData);
+        List<Permanent> batch = together != null ? together.entered() : new ArrayList<>();
+        List<UUID> createdIds = new ArrayList<>();
         StackEntry resolving = gameData.resolvingEntry != null
                 ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
 
-        boolean hasNativeDevour = tokenBlueprints.stream().anyMatch(blueprint ->
-                blueprint.tokenEffects() != null && blueprint.tokenEffects().stream()
-                        .filter(com.github.laxika.magicalvibes.model.StaticAbility.class::isInstance)
-                        .flatMap(ability -> AbilityEffects.effectsOf(ability).stream())
-                        .anyMatch(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::isInstance));
-        List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> nativeEntries = new ArrayList<>();
         for (int blueprintIndex = 0; blueprintIndex < tokenBlueprints.size(); blueprintIndex++) {
-            CreateTokenEffect originalTokenBlueprint = tokenBlueprints.get(blueprintIndex);
-            boolean originalBlueprint = originalTokenBlueprint == evaluatedToken;
+            BattlefieldEntryRequest request = entries.get(blueprintIndex);
+            if (request == null) {
+                continue;
+            }
             // The ordered event already applied Divine Visitation and Fisher's Talent in the creator's order (CR 616.1).
-            CreateTokenEffect tokenBlueprint = originalTokenBlueprint;
+            CreateTokenEffect tokenBlueprint = tokenBlueprints.get(blueprintIndex);
             boolean blueprintIsCreature = tokenBlueprint.primaryType() == CardType.CREATURE;
             int blueprintPower = fixedStat(tokenBlueprint.power(), tokenBlueprint);
             int blueprintToughness = fixedStat(tokenBlueprint.toughness(), tokenBlueprint);
-            Card tokenCard = TokenCardFactory.create(tokenBlueprint, blueprintPower, blueprintToughness, sourceSetCode);
-            if (originalBlueprint) {
-                additionalAbilities.forEach(tokenCard::addAbility);
-            }
-
-            Permanent tokenPermanent = new Permanent(tokenCard);
-            tokenPermanent.setTokenKindReplacementsApplied(true);
-            if (tokenBlueprint.initialPlusOnePlusOneCounters() > 0) {
-                tokenPermanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
-                        tokenBlueprint.initialPlusOnePlusOneCounters());
-            }
-            if (!hasNativeDevour) {
+            Permanent tokenPermanent = request.permanent();
+            if (answered) {
+                battlefieldEntryService.resumeEntry(gameData,
+                        request.withBatchState(tokenPermanent, enterTappedTypesSnapshot, batch));
+            } else {
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, tokenPermanent, enterTappedTypesSnapshot, batch);
             }
@@ -294,13 +298,8 @@ public class PermanentControlSupport {
             UUID enteringControllerId = gameQueryService.findPermanentController(gameData, tokenPermanent.getId());
 
             if (tokenBlueprint.tappedAndAttacking()) {
-                if (!tokenBlueprint.attackingUntapped()) {
-                    tokenPermanent.tap();
-                }
                 tokenPermanent.enterAttacking(gameData.activePlayerId.equals(enteringControllerId)
                         && gameData.currentStep != null && gameData.currentStep.isCombatPhase());
-            } else if (tokenBlueprint.tapped()) {
-                tokenPermanent.tap();
             }
 
             Set<Keyword> blueprintGrantedKeywords = tokenBlueprint.grantedKeywordsUntilEndOfTurn();
@@ -340,32 +339,51 @@ public class PermanentControlSupport {
             if (blueprintIsCreature) {
                 String tappedAttackingDesc = tokenBlueprint.tappedAndAttacking() ? " tapped and attacking" : (tokenBlueprint.tapped() ? " tapped" : "");
                 String logEntry = "A " + blueprintPower + "/" + blueprintToughness + " " + colorDesc + tokenBlueprint.tokenName() + " creature token enters the battlefield" + tappedAttackingDesc + ".";
-            if (!hasNativeDevour) gameLogService.append(gameData, GameLog.text(logEntry));
-
-                    if (!hasNativeDevour) notifyEntered(gameData, controllerId, tokenPermanent);
+                gameLogService.append(gameData, GameLog.text(logEntry));
             } else {
                 String tokenTypeDesc = tokenBlueprint.primaryType().name().charAt(0) + tokenBlueprint.primaryType().name().substring(1).toLowerCase();
                 String logEntry = "A " + colorDesc + tokenBlueprint.tokenName() + " " + tokenTypeDesc.toLowerCase() + " token enters the battlefield.";
-                if (!hasNativeDevour) gameLogService.append(gameData, GameLog.text(logEntry));
-
-                // Fire ally-artifact / equipment / etc. enters triggers (e.g. Voldaren Bloodcaster
-                // watching Blood tokens). Same entry pipeline as creature tokens — type checks
-                // inside BattlefieldEntryService gate creature-only slots.
-                if (!hasNativeDevour) notifyEntered(gameData, controllerId, tokenPermanent);
+                gameLogService.append(gameData, GameLog.text(logEntry));
             }
-            if (hasNativeDevour) {
-                nativeEntries.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
-                        controllerId, controllerId, tokenCard, com.github.laxika.magicalvibes.model.Zone.STACK,
-                        null, null, tokenPermanent, List.of(), tokenBlueprint.tapped()
-                                || (tokenBlueprint.tappedAndAttacking() && !tokenBlueprint.attackingUntapped())));
+            // A token whose placement stopped for another choice has its entry processed once that is answered.
+            if (enteringControllerId != null) {
+                notifyEntered(gameData, controllerId, tokenPermanent);
             }
         }
 
-        if (hasNativeDevour) battlefieldEntryBatchSupport.begin(gameData, nativeEntries);
-
-
         log.info("Game {} - {} token(s) created for player {}", gameData.id, createdIds.size(), controllerId);
         return createdIds;
+    }
+
+    /**
+     * A token of {@code event} made from {@code blueprint}, instructed to enter with its counters and, when it is
+     * created tapped, tapped: an instruction, over which an "enters untapped" replacement applies (CR 614.1d).
+     */
+    private Permanent prepareToken(TokenCreationEvent event, CreateTokenEffect blueprint, boolean originalBlueprint) {
+        Card tokenCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power(), blueprint),
+                fixedStat(blueprint.toughness(), blueprint), event.sourceSetCode());
+        if (originalBlueprint) {
+            event.additionalAbilities().forEach(tokenCard::addAbility);
+        }
+        Permanent token = new Permanent(tokenCard);
+        token.setTokenKindReplacementsApplied(true);
+        if (blueprint.initialPlusOnePlusOneCounters() > 0) {
+            token.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, blueprint.initialPlusOnePlusOneCounters());
+        }
+        if (blueprint.tappedAndAttacking() ? !blueprint.attackingUntapped() : blueprint.tapped()) {
+            token.tap();
+        }
+        return token;
+    }
+
+    /** The types of permanents that enter tapped now, before any token of the event entered. */
+    private Set<CardType> enterTappedTypes(GameData gameData) {
+        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
+        Set<CardType> types = EnumSet.noneOf(CardType.class);
+        types.addAll(together != null
+                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
+                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
+        return types;
     }
 
     /**

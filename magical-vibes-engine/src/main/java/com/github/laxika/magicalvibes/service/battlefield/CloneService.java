@@ -140,6 +140,13 @@ public class CloneService {
         return true;
     }
 
+    /** Whether {@code permanent}, not on the battlefield yet, is still to be offered an "enter as a copy" choice. */
+    public boolean offersEntryCopy(GameData gameData, UUID controllerId, Permanent permanent) {
+        return !permanent.isCopyEntryResolved() && !permanent.isFaceDown()
+                && hasEntryCopyReplacement(gameData, controllerId, permanent.getCard())
+                && !gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, permanent);
+    }
+
     /** The target of the spell {@code request}'s permanent resolved from, which its entry abilities read. */
     private static UUID targetOf(BattlefieldEntryRequest request) {
         return request == null || request.sourceStackEntry() == null ? null : request.sourceStackEntry().getTargetId();

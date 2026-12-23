@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ParkedTokenCopyCreation;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
+import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
@@ -983,13 +985,64 @@ public class TokenCopySupport {
         }
         tokens = tokens.stream().filter(token -> !token.getCard().isAura()
                 || token.getCard().isEnchantZone() || token.isAttached()).toList();
+        for (Permanent token : tokens) {
+            // "Enters with an additional counter" (CR 122.6): the counters are there as it enters, so
+            // entry triggers that read power or counters see them.
+            if (effect.initialCounters() != null) {
+                effect.initialCounters().forEach((type, count) -> {
+                    if (count > 0) {
+                        token.enterWithCounters(type, count);
+                    }
+                });
+            }
+            // An instruction, over which an "enters untapped" replacement applies (CR 614.1d).
+            if (effect.tapped() || effect.tappedAndAttacking()) {
+                token.tap();
+            }
+        }
+        var creation = new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
+                tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, tokens.size(), afterEntry);
+        Set<CardType> tappedTypes = enterTappedTypes(gameData);
+        PendingTokenEntry tokenEntry = PendingTokenEntry.of(creation, tokens.stream()
+                .map(token -> new BattlefieldEntryRequest(tokenControllerId, token, tappedTypes, List.of(),
+                        entry.getTokenCopyXValue(), false, List.of()))
+                .toList());
+        if (battlefieldEntryBatchSupport.getObject().waitForTokenEntryChoices(gameData, tokenEntry)) {
+            return List.of();
+        }
+        return placeTokenCopies(gameData, tokenEntry, false);
+    }
+
+    /** Puts token copies whose as-enters choices are all made onto the battlefield. */
+    public void completeTokenEntryChoices(GameData gameData, PendingTokenEntry answered) {
+        placeTokenCopies(gameData, answered, true);
+    }
+
+    /** The types of permanents that enter tapped now, before any token of the event entered. */
+    private Set<CardType> enterTappedTypes(GameData gameData) {
+        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
+        Set<CardType> types = EnumSet.noneOf(CardType.class);
+        types.addAll(together != null
+                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
+                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
+        return types;
+    }
+
+    /** Puts the copies onto the battlefield together, with the choices made for them if any were {@code answered}. */
+    private List<UUID> placeTokenCopies(GameData gameData, PendingTokenEntry tokenEntry, boolean answered) {
+        var creation = tokenEntry.copies();
+        StackEntry entry = creation.entry();
+        UUID tokenControllerId = creation.controllerId();
+        CreateTokenCopyOfTargetPermanentEffect effect = creation.copyEffect();
+        Permanent sourcePermanent = creation.sourcePermanent();
+        List<UUID> expandedAttackTargets = creation.attackTargets();
+        boolean explicitAttackTargets = creation.explicitAttackTargets();
+        BiConsumer<GameData, List<Permanent>> afterEntry = creation.afterEntry();
+        List<Permanent> tokens = tokenEntry.entries().stream().map(BattlefieldEntryRequest::permanent).toList();
         // CR 614.12: the tokens enter together, so none applies its own entry replacements to the others. Inside a
         // simultaneous token entry that is every token of the event, whichever creation placed it.
         SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
-        Set<CardType> enterTappedTypes = EnumSet.noneOf(CardType.class);
-        enterTappedTypes.addAll(together != null
-                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
-                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
+        Set<CardType> enterTappedTypes = enterTappedTypes(gameData);
         List<Permanent> simultaneouslyEntered = tokens;
         if (together != null) {
             together.entered().addAll(tokens);
@@ -997,19 +1050,20 @@ public class TokenCopySupport {
         }
         List<UUID> createdIds = new ArrayList<>();
         int tokenIndex = 0;
-        for (Permanent tokenPermanent : tokens) {
-            // "Enters with an additional counter" (CR 122.6): the counters are there as it enters, so
-            // entry triggers that read power or counters see them.
-            if (effect.initialCounters() != null) {
-                for (var counterEntry : effect.initialCounters().entrySet()) {
-                    if (counterEntry.getValue() > 0) {
-                        tokenPermanent.enterWithCounters(counterEntry.getKey(), counterEntry.getValue());
-                    }
-                }
+        for (BattlefieldEntryRequest request : tokenEntry.entriesInOrder()) {
+            if (request == null) {
+                tokenIndex++;
+                continue;
             }
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                gameData, tokenControllerId, tokenPermanent, enterTappedTypes, simultaneouslyEntered,
-                entry.getTokenCopyXValue(), false);
+            Permanent tokenPermanent = request.permanent();
+            if (answered) {
+                battlefieldEntryService.resumeEntry(gameData,
+                        request.withBatchState(tokenPermanent, enterTappedTypes, simultaneouslyEntered));
+            } else {
+                battlefieldEntryService.putPermanentOntoBattlefield(
+                        gameData, tokenControllerId, tokenPermanent, enterTappedTypes, simultaneouslyEntered,
+                        entry.getTokenCopyXValue(), false);
+            }
             entry.getCreatedPermanentIds().add(tokenPermanent.getId());
             createdIds.add(tokenPermanent.getId());
             if (effect.trackWithSource() && entry.getSourcePermanentId() != null) {
@@ -1018,9 +1072,6 @@ public class TokenCopySupport {
                         .add(tokenPermanent.getId());
             }
 
-            if (effect.tapped() || effect.tappedAndAttacking()) {
-                tokenPermanent.tap();
-            }
             if (effect.tappedAndAttacking() && gameQueryService.isCreature(gameData, tokenPermanent)) {
                 tokenPermanent.enterAttacking(true);
                 if (explicitAttackTargets && tokenIndex < expandedAttackTargets.size()) {
@@ -1080,16 +1131,15 @@ public class TokenCopySupport {
         List<Permanent> enteredTokens = tokens;
         // Run in the game the entry ends in, which may be a simulated copy of this one: each token is read from it.
         Consumer<GameData> entryNotifications = game -> {
-            for (Permanent enteredToken : enteredTokens) {
-                Permanent current = gameQueryService.findPermanentById(game, enteredToken.getId());
-                Permanent tokenPermanent = current != null ? current : enteredToken;
-                Card sourceCard = tokenPermanent.getCard();
-                battlefieldEntryService.handleCreatureEnteredBattlefield(
-                        game, tokenControllerId, sourceCard, null, false);
-                if (sourceCard.isSaga()) {
-                    sagaChapterService.initializeSaga(game, tokenPermanent, sourceCard, tokenControllerId);
+            List<Permanent> entered = enteredTokens.stream()
+                    .map(token -> gameQueryService.findPermanentById(game, token.getId()))
+                    .filter(Objects::nonNull).toList();
+            for (Permanent token : entered) {
+                if (!token.isFaceDown() && token.getCard().isSaga()) {
+                    sagaChapterService.initializeSaga(game, token, token.getCard(), tokenControllerId);
                 }
             }
+            battlefieldEntryBatchSupport.getObject().processEntries(game, entered);
         };
         gameData.notifyTokensEntered(entryNotifications);
         animateTokensThatAreNotCreatures(gameData, entry, tokens, tokenControllerId, effect);

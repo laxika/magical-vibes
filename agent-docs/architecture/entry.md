@@ -39,6 +39,11 @@ Token creations of one effect over several players, or of the steps of one simul
 Owner: `GameData.beginSimultaneousTokenEntry`, `GameData.hideSimultaneousTokenEntryTokens`, `CreateTokenEffectHandler`, `EffectResolutionService` (`SimultaneousEventBatch`).
 Why: The Pit's Angels and Demons enter at the same time (ruling), so a "one or more tokens enter" ability triggers once.
 
+### Tokens make their as-enters choices before any of them enters (CR 614.12a)
+A creation prepares its tokens (counters and "tapped" are instructions, set before placement, never `tap()` after it: an "enters untapped" replacement applies over them) and asks `BattlefieldEntryBatchSupport.waitForTokenEntryChoices`. When that returns `true` the creation stops: its `PendingTokenEntry` sits in the entry batch and goes on once every token is answered, through `rerunCurrentEffectAfterInteraction` and `GameData.answeredTokenEntry` for a creating effect that waits (`waitForTokenCreationOrder` covers these choices too), else at once. Copy choices are still asked token by token as they are placed, and choices made after placement in turn (`processEntries`).
+Owner: `BattlefieldEntryBatchSupport`, `PermanentControlSupport.createTokens`, `TokenCopySupport.placeTokenCopies`.
+Why: each token's question replaced the one before it, and those tokens never entered.
+
 ### Each-player choices are simultaneous (CR 101.4)
 Every player chooses in APNAP order before any card moves; picks are only recorded (`deferredDiscardSelections`, `stagedHandExiles`, `heldHandBattlefieldPuts`) and applied as one batch.
 Owner: `CardChoiceHandlerService` (`discardDeferredSelections`), `PutCardsOntoBattlefieldTogetherEffectHandler`.

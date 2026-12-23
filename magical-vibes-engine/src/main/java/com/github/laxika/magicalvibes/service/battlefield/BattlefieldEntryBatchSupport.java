@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -31,6 +32,8 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -100,6 +103,12 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private InteractionHandlerRegistry interactionHandlerRegistry;
+    @Autowired
+    @Lazy
+    private PermanentControlSupport permanentControlSupport;
+    @Autowired
+    @Lazy
+    private TokenCopySupport tokenCopySupport;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -270,7 +279,7 @@ public class BattlefieldEntryBatchSupport {
                 return;
             }
         }
-        prepareNativeChoices(gameData, ready, new ArrayList<>(), libraryRemainders);
+        prepareNativeChoices(gameData, ready, new ArrayList<>(), libraryRemainders, null);
     }
 
     /**
@@ -317,7 +326,8 @@ public class BattlefieldEntryBatchSupport {
         remaining.set(0, remaining.getFirst().withPreparedPermanent(
                 request.permanent(), remaining.getFirst().afterEntryTriggers()));
         gameData.pendingBattlefieldEntryRequests.put(cardId, request);
-        prepareNativeChoices(gameData, remaining, new ArrayList<>(batch.ready()), batch.libraryRemainders());
+        prepareNativeChoices(gameData, remaining, new ArrayList<>(batch.ready()), batch.libraryRemainders(),
+                batch.tokenEntry());
         return true;
     }
 
@@ -341,19 +351,97 @@ public class BattlefieldEntryBatchSupport {
                 || !batch.remaining().getFirst().card().getId().equals(permanent.getOriginalCard().getId())) return;
         gameData.pendingBattlefieldEntryRequests.remove(permanent.getOriginalCard().getId());
         prepareNativeChoices(gameData, batch.remaining().subList(1, batch.remaining().size()),
-                new ArrayList<>(batch.ready()), batch.libraryRemainders());
+                new ArrayList<>(batch.ready()), batch.libraryRemainders(), batch.tokenEntry());
+    }
+
+    /**
+     * Asks the as-enters choices of tokens created together before any of them enters (CR 614.12a), each token in
+     * turn. When nothing is asked this returns {@code false} and the caller puts the tokens onto the battlefield.
+     * Otherwise it must stop: the creation goes on with the answered entries once every choice is made ({@link
+     * #finishTokenEntry}).
+     */
+    public boolean waitForTokenEntryChoices(GameData gameData, PendingTokenEntry tokenEntry) {
+        var outerBatch = gameData.pendingBattlefieldEntryBatch;
+        List<BattlefieldEntryCard> members = new ArrayList<>();
+        for (BattlefieldEntryRequest entry : tokenEntry.entries()) {
+            Permanent token = entry.permanent();
+            gameData.pendingBattlefieldEntryRequests.put(token.getOriginalCard().getId(), entry);
+            members.add(new BattlefieldEntryCard(entry.controllerId(), entry.controllerId(), token.getOriginalCard(),
+                    Zone.STACK, token.getAttachedTo(), token.getProtectorPlayerId(), token, List.of()));
+        }
+        List<BattlefieldEntryCard> ready = askNativeChoices(gameData, members, new ArrayList<>(), List.of(),
+                tokenEntry);
+        if (ready == null) {
+            return true;
+        }
+        ready.forEach(token -> gameData.pendingBattlefieldEntryRequests.remove(token.card().getId()));
+        gameData.pendingBattlefieldEntryBatch = outerBatch;
+        return false;
+    }
+
+    /**
+     * Goes on with a token creation whose tokens' as-enters choices are all made. A creating effect that waits to be
+     * resolved again ({@code PermanentControlSupport.waitForTokenCreationOrder}) creates them itself; otherwise they
+     * are created now.
+     */
+    private void finishTokenEntry(GameData gameData, PendingTokenEntry tokenEntry, List<BattlefieldEntryCard> ready) {
+        PendingTokenEntry answered = tokenEntry.withEntries(ready.stream()
+                .map(token -> gameData.pendingBattlefieldEntryRequests.remove(token.card().getId())
+                        .withPermanent(token.preparedPermanent(), List.of()))
+                .toList());
+        if (answered.copies() != null) {
+            tokenCopySupport.completeTokenEntryChoices(gameData, answered);
+            return;
+        }
+        StackEntry waiting = gameData.pendingEffectResolutionEntry;
+        gameData.answeredTokenEntry = answered;
+        if (waiting != null && gameData.rerunCurrentEffectAfterInteraction) {
+            gameData.orderedTokenCreation = answered.event();
+            return;
+        }
+        List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, answered.event());
+        StackEntry creating = waiting != null ? waiting : gameData.resolvingEntry;
+        if (creating != null) {
+            creating.getCreatedPermanentIds().addAll(createdIds);
+        }
     }
 
     private void prepareNativeChoices(GameData gameData, List<BattlefieldEntryCard> remaining,
                                       List<BattlefieldEntryCard> ready,
-                                      List<BattlefieldEntryLibraryRemainder> remainders) {
+                                      List<BattlefieldEntryLibraryRemainder> remainders,
+                                      PendingTokenEntry tokenEntry) {
+        List<BattlefieldEntryCard> prepared = askNativeChoices(gameData, remaining, ready, remainders, tokenEntry);
+        if (prepared == null) return;
+        if (tokenEntry != null) {
+            finishTokenEntry(gameData, tokenEntry, prepared);
+            return;
+        }
+        placeCards(gameData, prepared);
+        prepared.forEach(member -> gameData.pendingBattlefieldEntryRequests.remove(member.card().getId()));
+        finishLibraryRemainders(gameData, remainders);
+    }
+
+    /**
+     * Asks each member's native as-enters choices in turn. Returns the members ready to enter, or {@code null} while a
+     * member's choice is open (or once a member that doesn't enter has gone on with the rest).
+     */
+    private List<BattlefieldEntryCard> askNativeChoices(GameData gameData, List<BattlefieldEntryCard> remaining,
+                                                        List<BattlefieldEntryCard> ready,
+                                                        List<BattlefieldEntryLibraryRemainder> remainders,
+                                                        PendingTokenEntry tokenEntry) {
         var enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         for (int i = 0; i < remaining.size(); i++) {
             BattlefieldEntryCard candidate = remaining.get(i);
             Permanent permanent = candidate.preparedPermanent() == null
                     ? new Permanent(candidate.card(), candidate.origin()) : candidate.preparedPermanent();
-            // continueChoices already offered every member its copy replacement before any of them moved.
-            permanent.setCopyEntryResolved(true);
+            if (tokenEntry == null) {
+                // continueChoices already offered every member its copy replacement before any of them moved.
+                permanent.setCopyEntryResolved(true);
+            } else if (cloneService.offersEntryCopy(gameData, candidate.controllerId(), permanent)) {
+                // A token that may enter as a copy is asked that first, as it is placed.
+                ready.add(candidate);
+                continue;
+            }
             permanent.setAttachedTo(candidate.attachmentId());
             permanent.setProtectorPlayerId(candidate.protectorPlayerId());
             if (candidate.origin() == Zone.EXILE) permanent.setEnteredFromExile(true);
@@ -376,17 +464,15 @@ public class BattlefieldEntryBatchSupport {
             List<BattlefieldEntryCard> pending = new ArrayList<>(remaining.subList(i, remaining.size()));
             pending.set(0, prepared);
             gameData.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
-                    pending, ready, false, remainders);
-            if (battlefieldPlacementService.prepareNativeBatchChoices(gameData, request)) return;
+                    pending, ready, false, remainders, tokenEntry);
+            if (battlefieldPlacementService.prepareNativeBatchChoices(gameData, request)) return null;
             if (request.unleashChoice() == null) request = request.withUnleashChoice(false);
             if (request.riotCounters() == null) request = request.withRiotChoices(0, false);
             gameData.pendingBattlefieldEntryRequests.put(candidate.card().getId(), request);
             ready.add(prepared);
         }
         gameData.pendingBattlefieldEntryBatch = null;
-        placeCards(gameData, ready);
-        gameData.pendingBattlefieldEntryRequests.clear();
-        finishLibraryRemainders(gameData, remainders);
+        return ready;
     }
 
     private void finishLibraryRemainders(GameData gameData, List<BattlefieldEntryLibraryRemainder> remainders) {

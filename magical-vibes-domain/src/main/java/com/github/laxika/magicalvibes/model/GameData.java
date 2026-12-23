@@ -2861,6 +2861,11 @@ public class GameData {
      */
     public com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent orderedTokenCreation;
     /**
+     * The tokens of {@link #orderedTokenCreation} with the as-enters choices their controller made while the creating
+     * effect waited, or {@code null} when it waited for the replacements only.
+     */
+    public PendingTokenEntry answeredTokenEntry;
+    /**
      * The counter amounts and tokens of a "create a token, then put counters on it" step waiting for a player's
      * replacement order ({@link #orderedTokenCreation}), or {@code null}: resolved again, it goes on from them.
      */
@@ -10754,6 +10759,7 @@ public class GameData {
         copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
         copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
         copy.orderedTokenCreation = this.orderedTokenCreation;
+        copy.answeredTokenEntry = this.answeredTokenEntry == null ? null : this.answeredTokenEntry.deepCopy();
         copy.pendingTokenCounters = this.pendingTokenCounters;
         copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
         copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);

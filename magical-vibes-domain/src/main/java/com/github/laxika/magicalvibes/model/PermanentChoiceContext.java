@@ -137,21 +137,34 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record HandCardAuraHost(PendingInteraction.HandCardChoice choice, UUID cardId) implements PermanentChoiceContext {}
 
+    /**
+     * The permanents of one entry event making their choices, the first of {@code remaining} asked now.
+     *
+     * @param tokenEntry the token creation the members belong to, which goes on once every choice is made, or
+     *                   {@code null} for cards, which the batch then puts onto the battlefield itself
+     */
     record AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
-                               boolean choosingProtector, List<BattlefieldEntryLibraryRemainder> libraryRemainders)
+                               boolean choosingProtector, List<BattlefieldEntryLibraryRemainder> libraryRemainders,
+                               PendingTokenEntry tokenEntry)
             implements PermanentChoiceContext {
         public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
                                     boolean choosingProtector) {
             this(remaining, ready, choosingProtector, List.of());
         }
-                public AuraEntryBatchChoice {
+        public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready,
+                                    boolean choosingProtector,
+                                    List<BattlefieldEntryLibraryRemainder> libraryRemainders) {
+            this(remaining, ready, choosingProtector, libraryRemainders, null);
+        }
+        public AuraEntryBatchChoice {
             remaining = List.copyOf(remaining);
             ready = List.copyOf(ready);
             libraryRemainders = List.copyOf(libraryRemainders);
         }
         public AuraEntryBatchChoice deepCopy() {
             return new AuraEntryBatchChoice(remaining.stream().map(BattlefieldEntryCard::deepCopy).toList(),
-                    ready.stream().map(BattlefieldEntryCard::deepCopy).toList(), choosingProtector, libraryRemainders);
+                    ready.stream().map(BattlefieldEntryCard::deepCopy).toList(), choosingProtector, libraryRemainders,
+                    tokenEntry == null ? null : tokenEntry.deepCopy());
         }
     }
 

@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingTokenEntry;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -44,6 +48,21 @@ class PermanentControlSupportTokenOrderTest {
 
         assertThat(PermanentControlSupport.resumedTokenCreator(gd)).isNull();
         assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creating effect waits while one of its tokens makes an as-enters choice")
+    void waitsForATokensAsEntersChoice() {
+        Permanent soldier = new Permanent(new Card());
+        gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(), List.of(), false,
+                List.of(), PendingTokenEntry.of(orderedEvent(), List.of(new BattlefieldEntryRequest(playerId, soldier,
+                Set.of(), List.of(), 0, false, List.of()))));
+
+        assertThat(PermanentControlSupport.awaitsTokenCreationOrder(gd)).isFalse();
+        gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null, null,
+                List.of(), GameText.plain("Tapped or untapped?")));
+
+        assertThat(PermanentControlSupport.awaitsTokenCreationOrder(gd)).isTrue();
     }
 
     @Test
