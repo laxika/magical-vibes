@@ -62,7 +62,7 @@ public class BanditsTalent extends Card {
                         new AllOf(List.of(new SourceCounterThreshold(1, CounterType.LEVEL),
                                 new ActivePlayerHandAtMost(1)))),
                 new LoseLifeEffect(2, Subjects.targetPlayer()));
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU),
+        addTrigger(Triggers.drawStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(new SourceCounterThreshold(2, CounterType.LEVEL)),
                 new DrawCardEffect(new PlayersWithCardsInHandAtMost(CountScope.OPPONENTS, 1)));
     }

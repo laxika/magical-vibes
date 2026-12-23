@@ -10390,29 +10390,6 @@ It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
-## 629. Bandit's Talent's level 3 ability triggers in its controller's upkeep instead of their draw step
-
-**Found:** 2026-12-23, card review of BLB 83 (Bandit's Talent).
-
-Bandit's Talent (BLB 83) says at level 3 "At the beginning of your draw step, draw an additional card for each opponent
-who has one or fewer cards in hand." Under CR 603.2b an "at the beginning of" ability triggers when the step it names
-begins. In the draw step the active player first draws a card as a turn-based action that doesn't use the stack (CR
-504.1), and the active player gets priority after that (CR 504.2), so the additional draw resolves after the normal
-draw.
-
-The BanditsTalent constructor registers the ability with Triggers.upkeep(ActivePlayer.YOU). StepTriggerService therefore
-puts it on the stack in the upkeep and nothing triggers in the draw step. The additional cards are drawn before the
-normal draw, the opponents' hands are counted in the upkeep, and the controller still gets the cards when their draw
-step is skipped. The existing tests missed this because they only compare the hand size after both steps.
-
-The likely fix is to register the ability with Triggers.drawStep(ActivePlayer.YOU), as Sylvan Library does, and leave
-the effect as it is.
-
-The failing test is in BanditsTalentTest: "The level 3 ability triggers in the draw step, after the normal draw, not in
-the upkeep". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 635. Myriad creates a token attacking the defending player when the attacked planeswalker changes control before the trigger resolves
 
 **Found:** 2026-12-23, card review of C15 16 (Banshee of the Dread Choir).
