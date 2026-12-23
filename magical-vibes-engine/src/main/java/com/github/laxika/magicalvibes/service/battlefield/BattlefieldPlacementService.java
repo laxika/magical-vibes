@@ -336,7 +336,7 @@ public class BattlefieldPlacementService {
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, permanent, xValue)) {
             return;
         }
-        if (!applyEntryCostReplacement(gameData, controllerId, permanent)) {
+        if (!applyEntryCostReplacement(gameData, request.withControllerId(controllerId))) {
             return;
         }
         ZoneChangeCounterSupport.restore(gameData, permanent);
@@ -699,7 +699,7 @@ public class BattlefieldPlacementService {
                 || beginRiotChoices(gameData, request)) return true;
         UUID controllerId = resolveEnteringController(gameData, request.controllerId(), request.permanent());
         if (!applyRequiredGraveyardExileReplacement(gameData, controllerId, request.permanent(), request.xValue())
-                || !applyEntryCostReplacement(gameData, controllerId, request.permanent())) return true;
+                || !applyEntryCostReplacement(gameData, request.withControllerId(controllerId))) return true;
         request.permanent().setEntryCostResolved(true);
         if (request.permanent().getChosenTappedEntryState() != null) return beginNativeSacrificeChoices(gameData, request);
         Permanent preview = new Permanent(request.permanent());
@@ -1710,10 +1710,12 @@ public class BattlefieldPlacementService {
      *
      * <p>Returns {@code false} when the permanent must not be placed right now — either it went to
      * the graveyard (no legal sacrifice available) or the controller is being prompted to choose
-     * one, in which case entry resumes in {@link #completeSacrificePermanentToEnter} or
-     * {@link #completeSacrificePermanentsToEnter}.
+     * one, in which case the paused {@code request} resumes in {@link #completeEntryCost} or
+     * {@link #completeLandCasualty}.
      */
-    private boolean applyEntryCostReplacement(GameData gameData, UUID controllerId, Permanent permanent) {
+    private boolean applyEntryCostReplacement(GameData gameData, BattlefieldEntryRequest request) {
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
         if (permanent.isFaceDown() || gameData.losesAllAbilitiesByEffect(permanent.getId()) || losesNonManaAbilitiesAsLandEnters(gameData, controllerId, permanent)) {
             return true;
         }
@@ -1731,10 +1733,10 @@ public class BattlefieldPlacementService {
             return true;
         }
         if (effect.kind() == EntryCostReplacementEffect.Kind.DISCARD_CARD) {
-            return applyDiscardCardToEnter(gameData, controllerId, permanent, effect);
+            return applyDiscardCardToEnter(gameData, request, effect);
         }
         if (effect.kind() == EntryCostReplacementEffect.Kind.LAND_CASUALTY) {
-            return applyLandCasualtyToEnter(gameData, controllerId, permanent, effect);
+            return applyLandCasualtyToEnter(gameData, request, effect);
         }
 
         List<UUID> sacrificeable = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
@@ -1750,7 +1752,7 @@ public class BattlefieldPlacementService {
             playerInputService.beginMultiPermanentChoice(gameData, controllerId,
                     new ArrayList<>(sacrificeable), effect.count(),
                     new MultiPermanentChoiceContext.SacrificePermanentsToEnter(
-                            controllerId, permanent, effect.count()),
+                            controllerId, request, effect.count()),
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                             .text(" — Sacrifice " + effect.description() + " to have ")
                             .ref(FaceDownVisibility.ref(gameData, permanent))
@@ -1758,7 +1760,7 @@ public class BattlefieldPlacementService {
             return false;
         }
         gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.SacrificePermanentToEnter(controllerId, permanent));
+                new PermanentChoiceContext.SacrificePermanentToEnter(controllerId, request));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                         .text(" — Sacrifice " + effect.description() + "? (Choose yourself to decline; ")
@@ -1767,8 +1769,10 @@ public class BattlefieldPlacementService {
         return false;
     }
 
-    private boolean applyLandCasualtyToEnter(GameData gameData, UUID controllerId, Permanent permanent,
+    private boolean applyLandCasualtyToEnter(GameData gameData, BattlefieldEntryRequest request,
                                               EntryCostReplacementEffect effect) {
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
         List<UUID> sacrificeable = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
                 .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, effect.permanentFilter()))
                 .filter(p -> !gameQueryService.cantBeChosenToSacrifice(gameData, p))
@@ -1779,7 +1783,7 @@ public class BattlefieldPlacementService {
         }
 
         gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.LandCasualty(controllerId, permanent));
+                new PermanentChoiceContext.LandCasualty(controllerId, request));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                         .text(" — Land casualty: sacrifice " + effect.description()
@@ -1813,8 +1817,10 @@ public class BattlefieldPlacementService {
         return false;
     }
 
-    private boolean applyDiscardCardToEnter(GameData gameData, UUID controllerId, Permanent permanent,
+    private boolean applyDiscardCardToEnter(GameData gameData, BattlefieldEntryRequest request,
                                              EntryCostReplacementEffect effect) {
+        UUID controllerId = request.controllerId();
+        Permanent permanent = request.permanent();
         List<Card> hand = gameData.playerHands.getOrDefault(controllerId, List.of());
         List<Integer> discardable = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
@@ -1831,36 +1837,38 @@ public class BattlefieldPlacementService {
         playerInputService.beginDiscardChoice(gameData, controllerId, discardable,
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent)).text(" — Discard "
                         + effect.description() + " to have it enter (choose no card to decline).").build(), 1,
-                DiscardFollowUp.enteringPermanent(permanent, controllerId), (CardType) null, true);
+                DiscardFollowUp.enteringPermanent(request), (CardType) null, true);
         return false;
     }
 
     /**
-     * Resumes a {@link PermanentChoiceContext.SacrificePermanentToEnter} choice: {@code null} means
-     * the controller declined (the card goes to its owner's graveyard), otherwise the chosen
-     * permanent has already been sacrificed by the caller and the parked permanent now enters.
+     * Finishes the entry {@code request} paused for its entry cost, a sacrifice or a discard the caller has already
+     * performed when it was {@code paid}: the permanent enters and its entry goes on as it would have without the
+     * pause (a land played counts as played, a spell's permanent keeps its spell's X and targets). Unpaid, the card
+     * is put into its owner's graveyard.
      */
-    public void completeSacrificePermanentToEnter(GameData gameData, UUID controllerId, Permanent permanent, boolean sacrificed) {
-        if (!sacrificed) {
-            putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, null);
+    public void completeEntryCost(GameData gameData, BattlefieldEntryRequest request, boolean paid) {
+        Permanent permanent = request.permanent();
+        if (!paid) {
+            putEnteringPermanentIntoGraveyard(gameData, request.controllerId(), permanent, null);
             return;
         }
         permanent.setEntryCostPaid(true);
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, permanent)) return;
-        place(gameData, defaultRequest(gameData, controllerId, permanent));
+        preEntryChoiceSupport.placeAndContinue(gameData, request);
     }
 
     /** Resumes land casualty after the controller's optional sacrifice choice. */
-    public void completeLandCasualtyToEnter(GameData gameData, UUID controllerId, Permanent permanent,
-                                             boolean sacrificed) {
+    public void completeLandCasualty(GameData gameData, BattlefieldEntryRequest request, boolean sacrificed) {
+        Permanent permanent = request.permanent();
         permanent.setEntryCostResolved(true);
         if (sacrificed) {
             permanent.setEntryCostPaid(true);
         }
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, permanent)) return;
-        place(gameData, defaultRequest(gameData, controllerId, permanent));
+        preEntryChoiceSupport.placeAndContinue(gameData, request);
         if (sacrificed && gameQueryService.findPermanentById(gameData, permanent.getId()) != null) {
-            createLandCasualtyCopy(gameData, controllerId, permanent);
+            createLandCasualtyCopy(gameData, request.controllerId(), permanent);
         }
     }
 
@@ -1876,34 +1884,6 @@ public class BattlefieldPlacementService {
                 new ArrayList<>(List.of(copyEffect)), null,
                 permanent.getId());
         effectResolutionService.resolveNestedInCurrentResolution(gameData, copyEntry);
-    }
-
-    public void completeSacrificePermanentsToEnter(GameData gameData, UUID controllerId, Permanent permanent,
-                                                   boolean sacrificed) {
-        if (!sacrificed) {
-            putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, null);
-            return;
-        }
-        permanent.setEntryCostPaid(true);
-        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, permanent)) return;
-        place(gameData, defaultRequest(gameData, controllerId, permanent));
-    }
-
-    public void completeDiscardCardToEnter(GameData gameData, UUID controllerId, Permanent permanent,
-                                           boolean discarded) {
-        if (!discarded) {
-            putEnteringPermanentIntoGraveyard(gameData, controllerId, permanent, null);
-            return;
-        }
-        permanent.setEntryCostPaid(true);
-        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, permanent)) return;
-        place(gameData, defaultRequest(gameData, controllerId, permanent));
-    }
-
-    private BattlefieldEntryRequest defaultRequest(
-            GameData gameData, UUID controllerId, Permanent permanent) {
-        return new BattlefieldEntryRequest(controllerId, permanent, snapshotEnterTappedTypes(gameData),
-                List.of(), 0, false, List.of());
     }
 
     private void putEnteringPermanentIntoGraveyard(GameData gameData, UUID controllerId, Permanent permanent,

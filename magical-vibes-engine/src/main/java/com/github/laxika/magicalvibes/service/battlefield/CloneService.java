@@ -704,9 +704,13 @@ public class CloneService {
         // X in a copied mana cost is 0; a copy effect whose own exception uses X (Altered Ego) passes
         // the spell's X on to the copied enters abilities (CR 107.3m).
         int copiedEntryX = copiedCard != null && additionalPlusOnePlusOneCounters == null ? 0 : xValue;
+        Zone landPlayZone = entryRequest != null ? entryRequest.landPlayZone()
+                : !landPlay ? null : perm.getEnteredFromZone() == null ? Zone.HAND : perm.getEnteredFromZone();
         if (entryRequest != null) {
             battlefieldPlacementService.place(gameData,
                     entryRequest.withPermanent(perm, entryRequest.simultaneouslyEntered()));
+        } else if (landPlay) {
+            battlefieldEntryService.putLandOntoBattlefield(gameData, controllerId, perm, landPlayZone);
         } else {
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm, copiedEntryX, false);
         }
@@ -739,11 +743,12 @@ public class CloneService {
             log.info("Game {} - {} enters battlefield without copying for {}", gameData.id, enteredCard.getName(), playerName);
         }
 
-        Zone landPlayZone = entryRequest == null ? null : entryRequest.landPlayZone();
-        if (landPlay || landPlayZone != null) {
-            battlefieldEntryService.processLandETBEffects(gameData, enteredControllerId, perm.getCard());
-            ActionEvents.landPlayed(gameData, controllerId, perm.getCard(),
-                    landPlayZone == null ? Zone.HAND : landPlayZone);
+        if (landPlayZone != null) {
+            // An entry that paused again for another choice is played once that choice completes it.
+            if (holderId != null) {
+                battlefieldEntryService.processLandETBEffects(gameData, enteredControllerId, perm.getCard());
+                ActionEvents.landPlayed(gameData, controllerId, perm.getCard(), landPlayZone);
+            }
         } else {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, enteredControllerId, perm.getCard(), etbTargetId,
                     !ninjutsuEntry && entryRequest == null, 0, copiedEntryX, false, List.of());

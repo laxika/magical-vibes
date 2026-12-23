@@ -268,7 +268,7 @@ public class MayCastHandlerService {
     private void playLandFromLibrary(GameData gameData, Player player, Card land, List<Card> deck) {
         deck.removeIf(card -> card.getId().equals(land.getId()));
         Permanent permanent = new Permanent(land);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
+        battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.LIBRARY);
         boolean landEntered = !gameData.interaction.isAwaitingInput()
                 || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
 
@@ -887,7 +887,7 @@ public class MayCastHandlerService {
         }
         permanentRemovalService.removeCardFromGraveyardById(gameData, cardToPlay.getId());
         Permanent permanent = new Permanent(cardToPlay);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
+        battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.GRAVEYARD);
         boolean landEntered = !gameData.interaction.isAwaitingInput()
             || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
                 .contains(permanent);
@@ -949,7 +949,7 @@ public class MayCastHandlerService {
             gameData.removeFromExile(cardToPlay.getId());
             Permanent permanent = new Permanent(cardToPlay);
             permanent.setEnteredFromExile(true);
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
+            battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.EXILE);
             boolean landEntered = !gameData.interaction.isAwaitingInput()
                 || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
                     .contains(permanent);

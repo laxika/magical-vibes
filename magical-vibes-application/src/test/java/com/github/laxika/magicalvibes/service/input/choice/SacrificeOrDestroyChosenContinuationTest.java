@@ -307,7 +307,8 @@ class SacrificeOrDestroyChosenContinuationTest {
         @Test
         @DisplayName("Declining a sacrifice to enter lets it go on entering without the rerun flag")
         void declinedSacrificeToEnter() {
-            Permanent entering = new Permanent(new Card());
+            var entering = new com.github.laxika.magicalvibes.model.BattlefieldEntryRequest(alice.getId(),
+                    new Permanent(new Card()), java.util.Set.of(), List.of(), 0, false, List.of());
             gameData.deathReplacementsCanRerunEffect = true;
 
             Epilogue ending = continuation.apply(gameData, alice,
@@ -316,8 +317,7 @@ class SacrificeOrDestroyChosenContinuationTest {
 
             assertThat(gameData.deathReplacementsCanRerunEffect).isFalse();
             verify(destructionSupport, never()).sacrificeTogether(any(), anyList(), any());
-            verify(battlefieldEntryService).completeSacrificePermanentsToEnter(gameData, alice.getId(), entering,
-                    false);
+            verify(battlefieldEntryService).completeEntryCost(gameData, entering, false);
             assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
 

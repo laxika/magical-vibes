@@ -123,7 +123,7 @@ public class EtbTriggerService {
     public void processLandETBEffects(GameData gameData, UUID controllerId, Card card) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
         Permanent enteringPermanent = findEnteringPermanent(gameData, card);
-        if (enteringPermanent != null && awaitsEntersTappedAnswer(gameData, enteringPermanent)) {
+        if (enteringPermanent == null || awaitsEntersTappedAnswer(gameData, enteringPermanent)) {
             return;
         }
         ChooseIndependentModesOnEnterEffect independentModeChoice = card.getStaticEffects().stream()

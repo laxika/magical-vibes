@@ -590,7 +590,8 @@ class MayCastHandlerServiceTest {
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
+            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
+                    eq(Zone.LIBRARY));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
             assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -613,7 +614,8 @@ class MayCastHandlerServiceTest {
             svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
+            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
+                    eq(Zone.LIBRARY));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
             assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -1278,7 +1280,8 @@ class MayCastHandlerServiceTest {
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(land),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
 
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
+            verify(battlefieldEntryService).putLandOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class),
+                    eq(Zone.GRAVEYARD));
             assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
             assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
         }

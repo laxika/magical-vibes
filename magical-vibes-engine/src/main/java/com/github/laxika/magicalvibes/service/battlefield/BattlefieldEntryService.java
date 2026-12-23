@@ -268,25 +268,12 @@ public class BattlefieldEntryService {
         return placementService.snapshotEnterTappedTypes(gameData);
     }
 
-    public void completeSacrificePermanentToEnter(
-            GameData gameData, UUID controllerId, Permanent permanent, boolean sacrificed) {
-        placementService.completeSacrificePermanentToEnter(gameData, controllerId, permanent, sacrificed);
+    public void completeEntryCost(GameData gameData, BattlefieldEntryRequest request, boolean paid) {
+        placementService.completeEntryCost(gameData, request, paid);
     }
 
-    public void completeLandCasualtyToEnter(
-            GameData gameData, UUID controllerId, Permanent permanent, boolean sacrificed) {
-        placementService.completeLandCasualtyToEnter(gameData, controllerId, permanent, sacrificed);
-    }
-
-    public void completeSacrificePermanentsToEnter(
-            GameData gameData, UUID controllerId, Permanent permanent, boolean sacrificed) {
-        placementService.completeSacrificePermanentsToEnter(
-                gameData, controllerId, permanent, sacrificed);
-    }
-
-    public void completeDiscardCardToEnter(
-            GameData gameData, UUID controllerId, Permanent permanent, boolean discarded) {
-        placementService.completeDiscardCardToEnter(gameData, controllerId, permanent, discarded);
+    public void completeLandCasualty(GameData gameData, BattlefieldEntryRequest request, boolean sacrificed) {
+        placementService.completeLandCasualty(gameData, request, sacrificed);
     }
 
     public boolean permanentWouldHaveSubtype(

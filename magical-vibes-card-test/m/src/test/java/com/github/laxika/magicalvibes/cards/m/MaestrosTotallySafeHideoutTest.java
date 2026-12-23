@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.h.HornOfGreed;
+import com.github.laxika.magicalvibes.cards.p.PlatedGeopede;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.e.EsixFractalBloom;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
@@ -183,5 +185,21 @@ class MaestrosTotallySafeHideoutTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Maestros' Totally Safe Hideout")).isEqualTo(2);
         assertThat(findPermanents(player1, "Maestros' Totally Safe Hideout")).allMatch(Permanent::isTapped);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({PlatedGeopede.class, HornOfGreed.class})
+    @DisplayName("The land and its copy each trigger landfall, and only the land was played")
+    void landAndCopyEachTriggerLandfall() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new PlatedGeopede());
+        harness.addToBattlefield(player1, new HornOfGreed());
+        harness.setHand(player1, List.of(new MaestrosTotallySafeHideout()));
+
+        harness.playLand(player1, 0);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactlyInAnyOrder("Plated Geopede", "Plated Geopede", "Horn of Greed");
     }
 }

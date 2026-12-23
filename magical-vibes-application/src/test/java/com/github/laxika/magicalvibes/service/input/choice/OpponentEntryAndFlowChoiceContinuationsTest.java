@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -303,11 +304,16 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             continuation.validate(gameData, alice, context, alice.getId());
         }
 
+        private BattlefieldEntryRequest entryOf(Card card) {
+            return new BattlefieldEntryRequest(alice.getId(), new Permanent(card), java.util.Set.of(), List.of(), 0,
+                    false, List.of());
+        }
+
         @Test
         @DisplayName("A sacrifice to enter is refused when the chosen permanent is gone, but may be declined")
         void sacrificeToEnterRefusesAGonePermanent() {
             var context = new PermanentChoiceContext.SacrificePermanentToEnter(alice.getId(),
-                    new Permanent(card("Trading Post")));
+                    entryOf(card("Trading Post")));
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, context, UUID.randomUUID()))
                     .hasMessage("Target permanent no longer exists");
@@ -318,8 +324,8 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         @DisplayName("Only a sacrifice, not a decline, asks death replacements first")
         void onlyTheSacrificeKills() {
             var toEnter = new PermanentChoiceContext.SacrificePermanentToEnter(alice.getId(),
-                    new Permanent(card("Trading Post")));
-            var casualty = new PermanentChoiceContext.LandCasualty(alice.getId(), new Permanent(card("Land")));
+                    entryOf(card("Trading Post")));
+            var casualty = new PermanentChoiceContext.LandCasualty(alice.getId(), entryOf(card("Land")));
 
             assertThat(continuation.killsBeforeChangingAnything(toEnter, UUID.randomUUID())).isTrue();
             assertThat(continuation.killsBeforeChangingAnything(toEnter, alice.getId())).isFalse();
@@ -333,13 +339,13 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
         @Test
         @DisplayName("A declined sacrifice to enter sacrifices nothing and ends with state-based actions")
         void declinedSacrificeToEnter() {
-            Permanent entering = new Permanent(card("Trading Post"));
+            BattlefieldEntryRequest entering = entryOf(card("Trading Post"));
             var context = new PermanentChoiceContext.SacrificePermanentToEnter(alice.getId(), entering);
 
             assertThat(continuation.apply(gameData, alice, context, alice.getId()))
                     .isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
             verifyNoInteractions(destructionSupport);
-            verify(battlefieldEntryService).completeSacrificePermanentToEnter(gameData, alice.getId(), entering, false);
+            verify(battlefieldEntryService).completeEntryCost(gameData, entering, false);
         }
 
         @Test

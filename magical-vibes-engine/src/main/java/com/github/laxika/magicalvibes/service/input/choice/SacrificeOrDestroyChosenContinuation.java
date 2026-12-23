@@ -473,8 +473,7 @@ public class SacrificeOrDestroyChosenContinuation
             permanentRemovalService.removeOrphanedAuras(gameData);
         }
 
-        battlefieldEntryService.completeSacrificePermanentsToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !permanentIds.isEmpty());
+        battlefieldEntryService.completeEntryCost(gameData, context.entryRequest(), !permanentIds.isEmpty());
 
         return unlessAwaiting(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
     }

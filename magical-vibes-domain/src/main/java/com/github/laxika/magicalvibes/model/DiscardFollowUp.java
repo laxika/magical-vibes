@@ -35,8 +35,7 @@ import java.util.UUID;
  *                                          creating a trigger
  * @param collectsDiscardedCards            whether {@link #withDiscardedCard(UUID)} records each discarded card
  * @param discardedCardIds                  the cards discarded so far, when {@code collectsDiscardedCards}
- * @param enteringPermanent                 a permanent whose entry completes after its controller discards
- * @param enteringControllerId              that permanent's controller
+ * @param entryRequest                      the entry of a permanent that waits for its controller to discard
  * @param castCostReplay                    a cast stopped before paying anything to ask which card its discard cost
  *                                          discards: the choice names that card and nothing is discarded until the
  *                                          cast is made again and pays its costs
@@ -54,7 +53,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                               int thenEffectEventValue, UUID thenEffectTriggeringPlayerId,
                               boolean resolveThenDuringSameResolution,
                               boolean collectsDiscardedCards, List<UUID> discardedCardIds,
-                              Permanent enteringPermanent, UUID enteringControllerId,
+                              BattlefieldEntryRequest entryRequest,
                               GameData.SpellCastReplay castCostReplay,
                               CostKey castCostKey) {
 
@@ -118,10 +117,9 @@ public record DiscardFollowUp(int rummageDrawCount,
     }
 
     /** Completes a permanent's entry after the controller discards the required card. */
-    public static DiscardFollowUp enteringPermanent(Permanent permanent, UUID controllerId) {
+    public static DiscardFollowUp enteringPermanent(BattlefieldEntryRequest entryRequest) {
         Builder b = new Builder();
-        b.enteringPermanent = permanent;
-        b.enteringControllerId = controllerId;
+        b.entryRequest = entryRequest;
         return b.build();
     }
 
@@ -172,7 +170,7 @@ public record DiscardFollowUp(int rummageDrawCount,
     /** Copies the unresolved entering permanent for an independent simulated choice. */
     public DiscardFollowUp deepCopyEntryPayloads() {
         Builder b = toBuilder();
-        b.enteringPermanent = enteringPermanent == null ? null : new Permanent(enteringPermanent);
+        b.entryRequest = entryRequest == null ? null : entryRequest.deepCopy();
         return b.build();
     }
 
@@ -203,8 +201,7 @@ public record DiscardFollowUp(int rummageDrawCount,
         b.resolveThenDuringSameResolution = resolveThenDuringSameResolution;
         b.collectsDiscardedCards = collectsDiscardedCards;
         b.discardedCardIds = discardedCardIds;
-        b.enteringPermanent = enteringPermanent;
-        b.enteringControllerId = enteringControllerId;
+        b.entryRequest = entryRequest;
         b.castCostReplay = castCostReplay;
         b.castCostKey = castCostKey;
         return b;
@@ -231,8 +228,7 @@ public record DiscardFollowUp(int rummageDrawCount,
         private boolean resolveThenDuringSameResolution;
         private boolean collectsDiscardedCards;
         private List<UUID> discardedCardIds = List.of();
-        private Permanent enteringPermanent;
-        private UUID enteringControllerId;
+        private BattlefieldEntryRequest entryRequest;
         private GameData.SpellCastReplay castCostReplay;
         private CostKey castCostKey;
 
@@ -247,7 +243,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                     thenEffectEventValue, thenEffectTriggeringPlayerId,
                     resolveThenDuringSameResolution,
                     collectsDiscardedCards, discardedCardIds,
-                    enteringPermanent, enteringControllerId,
+                    entryRequest,
                     castCostReplay, castCostKey);
         }
     }

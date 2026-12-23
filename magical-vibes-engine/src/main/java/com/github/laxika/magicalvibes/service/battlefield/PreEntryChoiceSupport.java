@@ -769,17 +769,25 @@ public class PreEntryChoiceSupport {
         entering.answerEntryChoice(RemoveAllCountersAsEntersForCountersEffect.class);
     }
 
+    /**
+     * Places the paused entry's permanent alone and goes on with its entry as if it hadn't paused: a land's entry
+     * abilities and play, or a resolving spell's log and entry abilities. The caller ends the answer.
+     */
+    void placeAndContinue(GameData gameData, BattlefieldEntryRequest request) {
+        battlefieldPlacementService.place(gameData, request);
+        Permanent entering = request.permanent();
+        if (request.landPlayZone() != null || entering.getCard().hasType(CardType.LAND)
+                && !entering.getCard().hasType(CardType.CREATURE)) {
+            continueLandEntry(gameData, request);
+        } else {
+            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
+        }
+    }
+
     /** Resumes the paused entry: rejoins its native batch, or places it alone and runs its entry choices. */
     public void resumeEntry(GameData gameData, BattlefieldEntryRequest request) {
         if (!battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
-            battlefieldPlacementService.place(gameData, request);
-            Permanent entering = request.permanent();
-            if (request.landPlayZone() != null || entering.getCard().hasType(CardType.LAND)
-                    && !entering.getCard().hasType(CardType.CREATURE)) {
-                continueLandEntry(gameData, request);
-            } else {
-                resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
-            }
+            placeAndContinue(gameData, request);
         }
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);

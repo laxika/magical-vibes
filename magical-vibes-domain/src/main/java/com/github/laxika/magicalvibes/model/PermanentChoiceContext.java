@@ -1000,11 +1000,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  battlefield. If you don't, put it into its owner's graveyard." (Balduvian Trading Post.) The
      *  entering permanent is parked here — it is in no zone while the choice is pending. Choosing
      *  {@code controllerId} (offered as a player option) declines, sending the card to the graveyard. */
-    record SacrificePermanentToEnter(UUID controllerId, Permanent enteringPermanent) implements PermanentChoiceContext {}
+    record SacrificePermanentToEnter(UUID controllerId, BattlefieldEntryRequest entryRequest)
+            implements PermanentChoiceContext {}
 
     /** Land casualty: the controller may sacrifice a matching creature, or choose their own player
      *  id to decline. The entering land remains parked until the choice is completed. */
-    record LandCasualty(UUID controllerId, Permanent enteringPermanent) implements PermanentChoiceContext {}
+    record LandCasualty(UUID controllerId, BattlefieldEntryRequest entryRequest) implements PermanentChoiceContext {}
 
     /** Champion a creature: exile the chosen creature until the source permanent leaves the battlefield. */
     record ChampionCreature(UUID sourcePermanentId, UUID controllerId) implements PermanentChoiceContext {}

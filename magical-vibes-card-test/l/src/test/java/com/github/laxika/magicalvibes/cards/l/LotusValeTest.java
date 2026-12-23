@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.h.HornOfGreed;
+import com.github.laxika.magicalvibes.cards.p.PlatedGeopede;
 import com.github.laxika.magicalvibes.cards.w.WindingCanyons;
 import com.github.laxika.magicalvibes.cards.x.XanthicStatue;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -187,5 +189,23 @@ class LotusValeTest extends BaseCardTest {
         assertThat(land.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({PlatedGeopede.class, HornOfGreed.class})
+    @DisplayName("Entering after the sacrifice, it triggers landfall and counts as played")
+    void enteringAfterTheSacrificeTriggersLandfallAndLandPlayAbilities() {
+        harness.addToBattlefield(player1, new PlatedGeopede());
+        harness.addToBattlefield(player1, new HornOfGreed());
+        harness.addToBattlefield(player1, new WindingCanyons());
+        harness.addToBattlefield(player1, new WindingCanyons());
+        List<Permanent> lands = findPermanents(player1, "Winding Canyons");
+        harness.setHand(player1, List.of(new LotusVale()));
+
+        harness.playLand(player1, 0);
+        harness.handleMultiplePermanentsChosen(player1, lands.stream().map(Permanent::getId).toList());
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactlyInAnyOrder("Plated Geopede", "Horn of Greed");
     }
 }

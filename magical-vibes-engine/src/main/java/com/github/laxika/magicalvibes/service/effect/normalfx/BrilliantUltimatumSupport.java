@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -158,7 +159,7 @@ public class BrilliantUltimatumSupport {
         gameData.removeFromExile(card.getId());
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, permanent);
+        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, Zone.EXILE);
         boolean landEntered = !gameData.interaction.isAwaitingInput()
                 || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
         gameLogService.append(gameData, GameLog.playerPlays(playerName, card, " without paying its mana cost."));

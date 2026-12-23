@@ -150,11 +150,11 @@ public class InteractionState {
         if (context instanceof PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking copies) return copies.deepCopy();
         if (context instanceof PermanentChoiceContext.SacrificePermanentToEnter sacrifice) {
             return new PermanentChoiceContext.SacrificePermanentToEnter(sacrifice.controllerId(),
-                    new Permanent(sacrifice.enteringPermanent()));
+                    sacrifice.entryRequest().deepCopy());
         }
         if (context instanceof PermanentChoiceContext.LandCasualty casualty) {
             return new PermanentChoiceContext.LandCasualty(casualty.controllerId(),
-                    new Permanent(casualty.enteringPermanent()));
+                    casualty.entryRequest().deepCopy());
         }
         return context;
     }

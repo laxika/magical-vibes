@@ -719,10 +719,9 @@ public class CardChoiceHandlerService {
         List<Integer> validIndices = discardChoice.validIndices();
         if (cardIndex == -1 && discardChoice.declinable()) {
             DiscardFollowUp followUp = discardChoice.followUp();
-            if (followUp.enteringPermanent() != null) {
+            if (followUp.entryRequest() != null) {
                 gameData.interaction.clearAwaitingInput();
-                battlefieldEntryService.completeDiscardCardToEnter(
-                        gameData, followUp.enteringControllerId(), followUp.enteringPermanent(), false);
+                battlefieldEntryService.completeEntryCost(gameData, followUp.entryRequest(), false);
                 resumeRemainingEffectsAfterDiscard(gameData);
             } else {
                 discardChosenCards(gameData, player);
@@ -822,10 +821,9 @@ public class CardChoiceHandlerService {
         }
 
         discardChosenCards(gameData, player);
-        if (followUp.enteringPermanent() != null) {
+        if (followUp.entryRequest() != null) {
             gameData.interaction.clearAwaitingInput();
-            battlefieldEntryService.completeDiscardCardToEnter(
-                    gameData, followUp.enteringControllerId(), followUp.enteringPermanent(), true);
+            battlefieldEntryService.completeEntryCost(gameData, followUp.entryRequest(), true);
             if (gameData.interaction.isAwaitingInput()) {
                 return;
             }

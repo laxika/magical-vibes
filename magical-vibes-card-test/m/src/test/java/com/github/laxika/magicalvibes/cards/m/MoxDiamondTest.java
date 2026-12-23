@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.cards.v.VolrathsStronghold;
 import com.github.laxika.magicalvibes.cards.w.WallOfBlossoms;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -172,5 +173,21 @@ class MoxDiamondTest extends BaseCardTest {
                     .isEqualTo(candidate == color ? 1 : 0);
         }
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({RecklessFireweaver.class})
+    @DisplayName("Cast and entering after the discard, it triggers abilities that see an artifact enter (CR 603.6a)")
+    void enteringAfterTheDiscardTriggersEntersAbilities() {
+        harness.addToBattlefield(player1, new RecklessFireweaver());
+        harness.setHand(player1, List.of(new MoxDiamond(), new VolrathsStronghold()));
+
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Mox Diamond");
+        harness.assertLife(player2, 19);
     }
 }

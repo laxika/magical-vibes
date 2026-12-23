@@ -23,7 +23,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,7 +46,7 @@ import java.util.UUID;
  *       replacements asked first (CR 616.1).</li>
  * </ul>
  * Each ends with {@link Epilogue#SBA_MAY_THEN_AUTO_PASS} when nothing more is asked ({@link Epilogue#NONE} when the
- * entry abilities asked something); a declined or completed sacrifice to enter always ends with it. An entering
+ * entry abilities asked something). An entering
  * permanent or chosen permanent that is gone, or a chosen permanent the choice can't take, is refused and the prompt
  * stays.
  */
@@ -289,9 +288,8 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
         if (!declined) {
             sacrifice(gameData, chosenId, context.controllerId());
         }
-        battlefieldEntryService.completeSacrificePermanentToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !declined);
-        return Epilogue.SBA_MAY_THEN_AUTO_PASS;
+        battlefieldEntryService.completeEntryCost(gameData, context.entryRequest(), !declined);
+        return endEntry(gameData);
     }
 
     /** A land casualty: declining lets the land enter; paying creates the copy through its conditional entry effect. */
@@ -300,20 +298,7 @@ public class AsEntersChoiceContinuation implements PermanentChoiceContinuation<P
         if (!declined) {
             sacrifice(gameData, chosenId, context.controllerId());
         }
-        boolean batchEntry = gameData.pendingBattlefieldEntryRequests.containsKey(
-                context.enteringPermanent().getOriginalCard().getId());
-        battlefieldEntryService.completeLandCasualtyToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !declined);
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(context.controllerId(), List.of())
-                .contains(context.enteringPermanent());
-        if (!batchEntry && !gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(
-                    gameData, context.controllerId(), context.enteringPermanent().getCard());
-        }
-        if (!batchEntry && landEntered) {
-            ActionEvents.landPlayed(gameData, context.controllerId(), context.enteringPermanent().getCard());
-        }
+        battlefieldEntryService.completeLandCasualty(gameData, context.entryRequest(), !declined);
         return endEntry(gameData);
     }
 

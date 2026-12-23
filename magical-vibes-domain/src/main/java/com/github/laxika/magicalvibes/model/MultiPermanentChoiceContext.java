@@ -45,7 +45,7 @@ public sealed interface MultiPermanentChoiceContext {
             case AsEntersPayment payment -> new AsEntersPayment(payment.effect(), payment.controllerId(),
                     payment.entryRequest().deepCopy());
             case SacrificePermanentsToEnter sacrifice -> new SacrificePermanentsToEnter(sacrifice.controllerId(),
-                    new Permanent(sacrifice.enteringPermanent()), sacrifice.requiredCount());
+                    sacrifice.entryRequest().deepCopy(), sacrifice.requiredCount());
             case null, default -> context;
         };
     }
@@ -904,7 +904,7 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /** A permanent entering by sacrificing an exact number of matching permanents, or declining. */
-    record SacrificePermanentsToEnter(UUID controllerId, Permanent enteringPermanent, int requiredCount)
+    record SacrificePermanentsToEnter(UUID controllerId, BattlefieldEntryRequest entryRequest, int requiredCount)
             implements MultiPermanentChoiceContext {
 
         @Override

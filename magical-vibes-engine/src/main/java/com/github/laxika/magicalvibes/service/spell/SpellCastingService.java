@@ -5603,6 +5603,7 @@ public class SpellCastingService {
         permanent.setCard(landFace);
         gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace));
         log.info("Game {} - {} plays {}", gameData.id, player.getUsername(), landFace.getName());
+        permanent.setEnteredFromZone(castSourceZone);
         if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, effectiveXValue, true)) {
             gameData.cloneOperation.preparedPermanent = permanent;
             return;
@@ -9699,6 +9700,7 @@ public class SpellCastingService {
                 fromOutsideGame ? " from outside the game." : " from exile."));
         log.info("Game {} - {} plays {} from {}", gameData.id, player.getUsername(), landFace.getName(),
                 fromOutsideGame ? "outside the game" : "exile");
+        permanent.setEnteredFromZone(sourceZone);
         if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, modeEncoding, true)) {
             gameData.cloneOperation.preparedPermanent = permanent;
             return;
@@ -10827,6 +10829,7 @@ public class SpellCastingService {
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), landFace, " from the top of their library."));
         log.info("Game {} - {} plays {} from library top", gameData.id, player.getUsername(), landFace.getName());
+        permanent.setEnteredFromZone(Zone.LIBRARY);
         if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, modeEncoding, true)) {
             gameData.cloneOperation.preparedPermanent = permanent;
             return;

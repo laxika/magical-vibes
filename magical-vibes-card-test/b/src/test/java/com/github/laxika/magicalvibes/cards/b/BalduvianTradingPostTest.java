@@ -286,4 +286,19 @@ class BalduvianTradingPostTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Balduvian Trading Post");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(mountain);
     }
+
+    @Test
+    @CardUsed({HedronScrabbler.class, HornOfGreed.class})
+    @DisplayName("Put onto the battlefield without being played, it triggers landfall but isn't a land played")
+    void puttingItTriggersOnlyLandfall() {
+        harness.addToBattlefield(player1, new HedronScrabbler());
+        harness.addToBattlefield(player1, new HornOfGreed());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+        harness.enterBattlefieldAndReturn(player1, new BalduvianTradingPost());
+        harness.handlePermanentChosen(player1, mountain.getId());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Hedron Scrabbler"));
+    }
 }
