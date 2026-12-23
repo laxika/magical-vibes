@@ -181,4 +181,19 @@ class FavoredEnemyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingBears);
         assertThat(opposingBears.getMarkedDamage()).isZero();
     }
+
+    @Test
+    @DisplayName("Kindred cards that aren't creature cards count toward the noted creature type")
+    void kindredCardsCountTowardTheNotedType() {
+        harness.setLibrary(player2, List.of(new Bitterblossom(), new Bitterblossom(), new GrizzlyBears()));
+        harness.setHand(player1, List.of(new FavoredEnemy()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.castEnchantment(player1, 0, List.of(hillGiant.getId(), opposingBears.getId()));
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Favored Enemy").getChosenSubtype()).isIn(CardSubtype.FAERIE, CardSubtype.ROGUE);
+    }
 }

@@ -546,7 +546,6 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -1479,23 +1478,8 @@ public class PredicateEvaluationService {
                 }
                 UUID cardOwner = card.getOwnerId() != null ? card.getOwnerId() : cardOwnerId;
                 if (p.mostPrevalentOnly()) {
-                    java.util.Map<CardSubtype, Integer> counts = new java.util.EnumMap<>(CardSubtype.class);
-                    for (Card libraryCard : gameData.playerDecks.getOrDefault(cardOwnerId, List.of())) {
-                        if (!gameQueryService.cardHasType(libraryCard, CardType.CREATURE, gameData, cardOwnerId)) {
-                            continue;
-                        }
-                        for (CardSubtype subtype : CardSubtype.values()) {
-                            if (gameQueryService.isCreatureSubtype(subtype)
-                                    && (gameQueryService.cardHasSubtype(libraryCard, subtype, gameData, cardOwnerId)
-                                    || libraryCard.hasKeyword(Keyword.CHANGELING))) {
-                                counts.merge(subtype, 1, Integer::sum);
-                            }
-                        }
-                    }
-                    int greatestCount = counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
-                    yield counts.entrySet().stream().anyMatch(type -> type.getValue() == greatestCount
-                            && (gameQueryService.cardHasSubtype(card, type.getKey(), gameData, cardOwner)
-                            || card.hasKeyword(Keyword.CHANGELING)));
+                    yield !java.util.Collections.disjoint(gameQueryService.getCardCreatureTypes(card, gameData, cardOwner),
+                            gameQueryService.mostPrevalentCreatureTypesInLibrary(gameData, cardOwnerId));
                 }
                 yield gameData.playerDecks.getOrDefault(cardOwnerId, List.of()).stream()
                         .filter(libraryCard -> gameQueryService.cardHasType(

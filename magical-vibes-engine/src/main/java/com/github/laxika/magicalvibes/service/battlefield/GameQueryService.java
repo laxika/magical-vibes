@@ -1680,6 +1680,26 @@ public class GameQueryService {
         return subtypes;
     }
 
+    /**
+     * The creature types the most cards in {@code playerId}'s library have, in enum order: more than one when they
+     * tie, none when no card there has a creature type. Every card with creature types counts, a Kindred card that
+     * isn't a creature card included (CR 308.2).
+     */
+    public Set<CardSubtype> mostPrevalentCreatureTypesInLibrary(GameData gameData, UUID playerId) {
+        Map<CardSubtype, Integer> counts = new EnumMap<>(CardSubtype.class);
+        for (Card card : gameData.playerDecks.getOrDefault(playerId, List.of())) {
+            for (CardSubtype subtype : getCardCreatureTypes(card, gameData, playerId)) {
+                counts.merge(subtype, 1, Integer::sum);
+            }
+        }
+        int greatest = counts.values().stream().mapToInt(Integer::intValue).max().orElse(0);
+        Set<CardSubtype> mostPrevalent = EnumSet.noneOf(CardSubtype.class);
+        counts.forEach((subtype, count) -> {
+            if (count == greatest) mostPrevalent.add(subtype);
+        });
+        return mostPrevalent;
+    }
+
     private boolean hasAllZoneCreatureTypeOverride(GameData gameData, UUID ownerId) {
         for (Permanent source : gameData.playerBattlefields.getOrDefault(ownerId, List.of())) {
             if (source.getChosenSubtype() == null || source.isFaceDown()) continue;
