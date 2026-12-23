@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EzioAuditoreDaFirenze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
+import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.t.TheAesirEscapeValhalla;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,14 +20,14 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BasimIbnIshaq.class, Forest.class, GrizzlyBears.class, MindStone.class,
-        EzioAuditoreDaFirenze.class, TheAesirEscapeValhalla.class})
+        Murder.class, EzioAuditoreDaFirenze.class, TheAesirEscapeValhalla.class})
 class BasimIbnIshaqTest extends BaseCardTest {
 
     @Test
     @DisplayName("Draws and becomes unblockable for the first historic spell each turn")
     void historicSpellTriggersOnlyOnceEachTurn() {
         Permanent basim = harness.addToBattlefieldAndReturn(player1, new BasimIbnIshaq());
-        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.setHand(player1, List.of(new MindStone(), new MindStone()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -40,6 +41,28 @@ class BasimIbnIshaqTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Still draws a card if Basim is destroyed before the historic trigger resolves")
+    void drawsWhenBasimLeavesBeforeResolution() {
+        Permanent basim = harness.addToBattlefieldAndReturn(player1, new BasimIbnIshaq());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        harness.setHand(player1, List.of(new MindStone(), new Murder()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castArtifact(player1, 0);
+        harness.castInstant(player1, 0, basim.getId());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Basim Ibn Ishaq");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        harness.assertOnBattlefield(player1, "Mind Stone");
     }
 
     @Test
