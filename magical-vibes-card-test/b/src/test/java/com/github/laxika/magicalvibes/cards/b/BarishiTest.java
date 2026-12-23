@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -107,6 +108,27 @@ class BarishiTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).contains(bears).doesNotContain(barishi);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bears);
+    }
+
+    @Test
+    @DisplayName("A stolen Barishi is exiled from its owner's graveyard and shuffles creature cards from its last controller's graveyard")
+    void stolenBarishiShufflesItsControllersGraveyard() {
+        Card barishi = new Barishi();
+        barishi.setOwnerId(player2.getId());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player1, barishi);
+        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        Card controllersBears = new GrizzlyBears();
+        Card ownersGiant = new HillGiant();
+        harness.setGraveyard(player1, List.of(controllersBears));
+        harness.setGraveyard(player2, List.of(ownersGiant));
+
+        wrathAndResolveDeathTrigger();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(barishi);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(ownersGiant).doesNotContain(barishi);
+        assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(ownersGiant, barishi);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(controllersBears).doesNotContain(barishi);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(controllersBears);
     }
 
     @Test
