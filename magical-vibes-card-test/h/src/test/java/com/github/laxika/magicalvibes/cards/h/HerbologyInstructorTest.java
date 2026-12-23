@@ -41,6 +41,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -59,6 +60,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
@@ -114,6 +116,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, instructor, 1);
@@ -132,6 +135,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, instructor, -4);
@@ -149,6 +153,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -167,6 +172,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, instructor, 1);
@@ -186,6 +192,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 12);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -201,6 +208,7 @@ class HerbologyInstructorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);

@@ -116,6 +116,7 @@ class SkyclaveAerialistTest extends BaseCardTest {
         prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 10);
         harness.activateAbility(player1, battlefieldIndex(aerialist), null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aerialist), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -130,6 +131,7 @@ class SkyclaveAerialistTest extends BaseCardTest {
         prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.activateAbility(player1, battlefieldIndex(aerialist), null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         assertThat(aerialist.isTransformed()).isTrue();
         assertThat(gd.stack).hasSize(1);
@@ -152,6 +154,7 @@ class SkyclaveAerialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, battlefieldIndex(aerialist), null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
     }
 

@@ -270,6 +270,26 @@ class AbilityActivationServiceTest {
     @DisplayName("validateManaCostFor — a card's ability judged against a given pool")
     class SourceCardManaAgainstAPool {
 
+        private ActivatedAbility costing(String manaCost) {
+            return new ActivatedAbility(false, manaCost, List.of(), "");
+        }
+
+        @Test
+        @DisplayName("Phyrexian mana the pool can't pay needs 2 life its player can pay (CR 107.4f, 119.4)")
+        void phyrexianManaNeedsLife() {
+            ManaPaidFor paidFor = new ManaPaidFor.Ability(new Card(), null, ManaPaidFor.AbilityKind.ACTIVATED);
+            when(gameQueryService.canPlayerLoseLife(gameData, player1Id)).thenReturn(true);
+            when(gameQueryService.canPayLifeForCosts(gameData, false)).thenReturn(true);
+
+            gameData.playerLifeTotals.put(player1Id, 2);
+            assertThatCode(() -> service.validateManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
+                    "{B/P}", 0, 0, new ManaPool())).doesNotThrowAnyException();
+
+            gameData.playerLifeTotals.put(player1Id, 1);
+            assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id, paidFor, costing("{B/P}"),
+                    "{B/P}", 0, 0, new ManaPool())).isInstanceOf(IllegalStateException.class);
+        }
+
         @Test
         @DisplayName("Accepts a pool that covers the cost and the cost change, leaving that pool and the player's untouched")
         void acceptsACoveringPoolWithoutSpendingIt() {
@@ -279,7 +299,8 @@ class AbilityActivationServiceTest {
             hypothetical.add(ManaColor.COLORLESS, 2);
 
             assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
-                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}{G}", 0, 1,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
+                    costing("{1}{G}"), "{1}{G}", 0, 1,
                     hypothetical)).doesNotThrowAnyException();
             assertThat(hypothetical.getTotal()).isEqualTo(3);
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -294,10 +315,11 @@ class AbilityActivationServiceTest {
                     .applyTo(pool, ManaColor.COLORLESS, 1);
 
             assertThatCode(() -> service.validateManaCostFor(gameData, player1Id,
-                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}", 0, 0, pool))
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
+                    costing("{1}"), "{1}", 0, 0, pool))
                     .doesNotThrowAnyException();
             assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
-                    new ManaPaidFor.SpecialAction(), "{1}", 0, 0, pool))
+                    new ManaPaidFor.SpecialAction(), costing("{1}"), "{1}", 0, 0, pool))
                     .isInstanceOf(IllegalStateException.class);
         }
 
@@ -310,7 +332,8 @@ class AbilityActivationServiceTest {
             hypothetical.add(ManaColor.GREEN, 2);
 
             assertThatThrownBy(() -> service.validateManaCostFor(gameData, player1Id,
-                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED), "{1}{G}", 0, 1,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
+                    costing("{1}{G}"), "{1}{G}", 0, 1,
                     hypothetical))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");

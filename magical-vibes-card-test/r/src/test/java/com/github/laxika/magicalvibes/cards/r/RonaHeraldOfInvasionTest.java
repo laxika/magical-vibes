@@ -167,6 +167,7 @@ class RonaHeraldOfInvasionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(rona.isTransformed()).isTrue();

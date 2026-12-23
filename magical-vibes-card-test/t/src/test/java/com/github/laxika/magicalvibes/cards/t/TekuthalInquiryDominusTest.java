@@ -145,6 +145,7 @@ class TekuthalInquiryDominusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(other.getCounterCount(CounterType.INDESTRUCTIBLE)).isEqualTo(1);
         assertThat(tekuthal.getCounterCount(CounterType.INDESTRUCTIBLE)).isZero();

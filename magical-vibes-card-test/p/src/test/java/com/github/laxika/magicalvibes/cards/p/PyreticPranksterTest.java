@@ -34,6 +34,7 @@ class PyreticPranksterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(prankster.isTransformed()).isTrue();
@@ -81,6 +82,7 @@ class PyreticPranksterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(prankster.isTransformed()).isTrue();
@@ -132,6 +134,7 @@ class PyreticPranksterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(prankster.isTransformed()).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

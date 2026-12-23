@@ -130,6 +130,7 @@ class VerrakWarpedSengirTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 1, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();

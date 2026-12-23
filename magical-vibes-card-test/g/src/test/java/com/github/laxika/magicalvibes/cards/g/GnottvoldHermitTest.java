@@ -25,6 +25,7 @@ class GnottvoldHermitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(hermit.getCard().getName()).isEqualTo("Chrome Host Hulk");

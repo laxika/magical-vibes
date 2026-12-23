@@ -69,6 +69,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(first, second);
@@ -188,6 +189,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
+        harness.handleXValueChosen(player1, 1);
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);

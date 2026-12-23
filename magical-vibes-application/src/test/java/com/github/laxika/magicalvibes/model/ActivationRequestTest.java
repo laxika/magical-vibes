@@ -37,6 +37,7 @@ class ActivationRequestTest {
             assertThat(request.targetZone()).isNull();
             assertThat(request.targetIds()).isEmpty();
             assertThat(request.damageAssignments()).isNull();
+            assertThat(request.phyrexianLifeCount()).isNull();
             assertThat(request.opponentTargetChosen()).isFalse();
             assertThat(request.costPayments()).isEmpty();
             assertThat(request.chosenCounterTypes()).isEmpty();
@@ -68,7 +69,7 @@ class ActivationRequestTest {
         void sourceIsRequired() {
             assertThatThrownBy(() -> ActivationRequest.from(null)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> new ActivationRequest(null, 0, null, null, null, null, null, false, null,
-                    null, null, null)).isInstanceOf(NullPointerException.class);
+                    null, null, null, null)).isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -80,7 +81,7 @@ class ActivationRequestTest {
         @DisplayName("Null lists are empty and a missing damage division stays missing")
         void nullListsAreEmpty() {
             ActivationRequest request = new ActivationRequest(BATTLEFIELD, 0, null, null, null, null, null, false,
-                    null, null, null, null);
+                    null, null, null, null, null);
 
             assertThat(request.targetIds()).isEmpty();
             assertThat(request.costPayments()).isEmpty();

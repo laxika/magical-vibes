@@ -25,6 +25,7 @@ class ImmolatingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -39,6 +40,7 @@ class ImmolatingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, perm)).isEqualTo(1);
@@ -52,10 +54,13 @@ class ImmolatingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, perm)).isEqualTo(3);
@@ -69,8 +74,10 @@ class ImmolatingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, perm)).isEqualTo(2);
@@ -134,6 +141,7 @@ class ImmolatingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, perm)).isEqualTo(1);

@@ -26,6 +26,7 @@ class TarkirDuneshaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(duneshaper.isTransformed()).isTrue();
@@ -76,6 +77,7 @@ class TarkirDuneshaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 8);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(duneshaper.isTransformed()).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -109,6 +111,7 @@ class TarkirDuneshaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         duneshaper.setSummoningSick(false);
 

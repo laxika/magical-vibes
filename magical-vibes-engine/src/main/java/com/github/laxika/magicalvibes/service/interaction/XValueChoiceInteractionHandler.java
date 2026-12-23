@@ -83,7 +83,7 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
             return;
         }
         if (gameData.pendingActivation != null && player.getId().equals(gameData.pendingActivation.playerId())) {
-            abilityActivationService.handleCounterCostXChosen(gameData, player, chosenValue);
+            abilityActivationService.handleNumberChosen(gameData, player, chosenValue);
             return;
         }
         if (interaction.graveyardCastAbility() != null) {

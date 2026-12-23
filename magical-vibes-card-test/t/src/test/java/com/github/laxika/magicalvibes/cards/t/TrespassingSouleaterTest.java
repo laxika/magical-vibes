@@ -25,6 +25,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -40,6 +41,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -53,6 +55,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, souleater)).isTrue();
@@ -86,6 +89,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, souleater)).isTrue();
@@ -101,6 +105,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(souleater.isTapped()).isFalse();
     }
@@ -113,6 +118,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Trespassing Souleater");
@@ -125,6 +131,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Trespassing Souleater");
@@ -138,6 +145,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         gd.playerBattlefields.get(player1.getId()).clear();
         Permanent replacement = addSouleaterReady(player1);
@@ -186,6 +194,7 @@ class TrespassingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(harness.getBlockLegalityService().canBlockAttacker(

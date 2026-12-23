@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.b.BarrenMoor;
+import com.github.laxika.magicalvibes.cards.b.Bloodtracker;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.b.BeseechTheQueen;
@@ -265,5 +267,75 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
         assertThat(bat.isTransformed()).isTrue();
         harness.assertLife(player1, 1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("The black mana of an ability's cost may be paid with 2 life while black mana is available")
+    void choosesLifeForAnAbilityWhileBlackManaIsAvailable() {
+        addKrrik();
+        harness.addToBattlefield(player1, new ZofShade());
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.activateAbility(player1, 1, null, null);
+        harness.assertLife(player1, 20);
+        assertThat(gd.stack).isEmpty();
+        harness.handleXValueChosen(player1, 1);
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(BarrenMoor.class)
+    @DisplayName("Cycling for {B} asks between the mana and 2 life, and pays what is chosen")
+    void choosesLifeForCycling() {
+        addKrrik();
+        harness.setHand(player1, List.of(new BarrenMoor()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.assertInHand(player1, "Barren Moor");
+        harness.handleXValueChosen(player1, 1);
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+        harness.assertInGraveyard(player1, "Barren Moor");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(BarrenMoor.class)
+    @DisplayName("Cycling for {B} with no mana and 1 life can't be paid")
+    void cannotCycleWithoutManaOrLife() {
+        addKrrik();
+        harness.setHand(player1, List.of(new BarrenMoor()));
+        harness.setLife(player1, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertLife(player1, 1);
+        harness.assertInHand(player1, "Barren Moor");
+    }
+
+    @Test
+    @CardUsed(Bloodtracker.class)
+    @DisplayName("Life another cost takes can't also pay for the black mana")
+    void lifeOfAnotherCostIsNotPaidTwice() {
+        addKrrik();
+        Permanent tracker = harness.addToBattlefieldAndReturn(player1, new Bloodtracker());
+        harness.setLife(player1, 3);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertLife(player1, 3);
+
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 1);
+        assertThat(tracker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

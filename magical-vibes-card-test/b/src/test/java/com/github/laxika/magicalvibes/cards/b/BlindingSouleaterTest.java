@@ -28,6 +28,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -41,6 +42,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
 
         GameData gd = harness.getGameData();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
@@ -70,6 +72,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -109,6 +112,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, ownCreature.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(ownCreature.isTapped()).isTrue();
@@ -122,6 +126,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(souleater.isTapped()).isTrue();
     }
@@ -161,6 +166,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
 
         // Remove target before resolution
         harness.getGameData().playerBattlefields.get(player2.getId()).clear();
@@ -179,6 +185,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, souleater.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(souleater.isTapped()).isTrue();
@@ -195,6 +202,7 @@ class BlindingSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();

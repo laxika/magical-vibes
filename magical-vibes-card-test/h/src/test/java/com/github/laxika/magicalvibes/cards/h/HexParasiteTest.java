@@ -33,6 +33,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3); // X=2, {B/P}=1
 
         harness.activateAbility(player1, 0, 2, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
 
         GameData gd = harness.getGameData();
         assertThat(gd.stack).hasSize(1);
@@ -50,6 +51,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3); // X=2, {B/P}=1
 
         harness.activateAbility(player1, 0, 2, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
 
@@ -67,6 +69,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4); // X=3, {B/P}=1
 
         harness.activateAbility(player1, 0, 3, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "3");
 
@@ -84,6 +87,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6); // X=5, {B/P}=1
 
         harness.activateAbility(player1, 0, 5, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
 
@@ -104,6 +108,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5); // X=4, {B/P}=1
 
         harness.activateAbility(player1, 0, 4, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // Both kinds must remain available until the controller makes a choice.
@@ -122,6 +127,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3); // X=2, {B/P}=1
 
         harness.activateAbility(player1, 0, 2, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // No counters to remove, no boost
@@ -136,6 +142,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1); // X=0, {B/P}=1
 
         harness.activateAbility(player1, 0, 0, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // No counters removed with X=0
@@ -171,6 +178,7 @@ class HexParasiteTest extends BaseCardTest {
 
         // First activation: X=1
         harness.activateAbility(player1, 0, 1, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "1");
 
@@ -179,6 +187,7 @@ class HexParasiteTest extends BaseCardTest {
 
         // Second activation: X=1
         harness.activateAbility(player1, 0, 1, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "1");
 
@@ -194,6 +203,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 2, targetPerm.getId());
+        harness.handleXValueChosen(player1, 0);
 
         // Remove target before resolution
         harness.getGameData().playerBattlefields.get(player2.getId()).clear();
@@ -215,6 +225,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 2, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
@@ -234,6 +245,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 2, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
 
@@ -249,6 +261,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 2, target.getId());
+        harness.handleXValueChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).remove(source);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
@@ -264,6 +277,7 @@ class HexParasiteTest extends BaseCardTest {
         Permanent target = addCreatureWithPlusCounters(player2, 3);
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.activateAbility(player1, 0, 2, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
         assertThat(PermanentGrants.powerBoostOf(gd, source)).isEqualTo(2);
@@ -285,6 +299,7 @@ class HexParasiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 2, source.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "2");
 

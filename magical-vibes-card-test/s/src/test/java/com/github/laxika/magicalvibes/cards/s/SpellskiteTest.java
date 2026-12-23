@@ -52,6 +52,7 @@ class SpellskiteTest extends BaseCardTest {
         // Player1 activates Spellskite's ability targeting Boomerang, paying blue mana
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, boomerang.getId());
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         // Spellskite should be bounced, bears should remain
@@ -105,6 +106,7 @@ class SpellskiteTest extends BaseCardTest {
         // Activate Spellskite targeting Lava Axe
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, lavaAxe.getId());
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         harness.assertLife(player1, 15);
@@ -129,6 +131,7 @@ class SpellskiteTest extends BaseCardTest {
         // Activation is legal — targets the spell on the stack
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, counsel.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // Spellskite's ability resolves but does nothing (spell has no targets)
@@ -157,6 +160,7 @@ class SpellskiteTest extends BaseCardTest {
         // Activate Spellskite targeting Boomerang
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, boomerang.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // Resolve Boomerang — still targets Spellskite
@@ -180,6 +184,7 @@ class SpellskiteTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, cone.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // All three targets can legally be changed; the ability's controller must choose one.
@@ -201,6 +206,7 @@ class SpellskiteTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, abilityId);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(spellskite.getMarkedDamage()).isEqualTo(1);
@@ -221,6 +227,7 @@ class SpellskiteTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, original.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passPriority(player1);
         harness.castInstant(player2, 0, spellskite.getId());
         resolveAllTriggers();
@@ -309,6 +316,7 @@ class SpellskiteTest extends BaseCardTest {
         harness.passPriority(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, spellId);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
     }
 
@@ -352,6 +360,7 @@ class SpellskiteTest extends BaseCardTest {
         harness.passPriority(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, seeds.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(spellOnStack(seeds).targetSlots().stream().map(spellOnStack(seeds)::targetAt))

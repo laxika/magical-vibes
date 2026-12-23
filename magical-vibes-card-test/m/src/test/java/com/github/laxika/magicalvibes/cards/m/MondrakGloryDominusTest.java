@@ -111,6 +111,7 @@ class MondrakGloryDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -130,6 +131,7 @@ class MondrakGloryDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
+        harness.handleXValueChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);

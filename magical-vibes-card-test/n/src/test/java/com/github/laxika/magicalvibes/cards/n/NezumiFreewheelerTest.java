@@ -99,6 +99,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(freewheeler.isTransformed()).isTrue();

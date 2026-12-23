@@ -55,6 +55,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(heliod.isTransformed()).isTrue();
@@ -216,6 +217,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Divination()));
 

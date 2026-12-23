@@ -191,7 +191,7 @@ public class AbilityActivationPipeline {
             String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
             int costChange = totalCostChange(gameData, playerId, resolved, ability, manaCost, xValue);
             if (manaCost != null || costChange > 0) {
-                abilityActivationService.validateManaCostFor(gameData, playerId, activating(resolved.card()),
+                abilityActivationService.validateManaCostFor(gameData, playerId, activating(resolved.card()), ability,
                         manaCost != null ? manaCost : "{0}", xValue, costChange, pool != null ? pool : new ManaPool());
             }
             return true;
@@ -232,7 +232,7 @@ public class AbilityActivationPipeline {
         int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
         boolean paysMana = manaCost != null || costChange > 0;
         if (paysMana) {
-            abilityActivationService.validateManaCostFor(gameData, playerId, activating(source.card()),
+            abilityActivationService.validateManaCostFor(gameData, playerId, activating(source.card()), ability,
                     manaCost != null ? manaCost : "{0}", request.x(), costChange);
         }
         List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x());
@@ -241,13 +241,18 @@ public class AbilityActivationPipeline {
         }
         Permanent attacker = ability.isNinjutsuAbility()
                 ? ninjutsuAttacker(gameData, playerId, source, ability, request.payment(CostKey.ability(0))) : null;
+        if (manaCost != null && abilityActivationService.askPhyrexianLifeFor(gameData, playerId,
+                activating(source.card()), manaCost, request.x(), costChange, ability, source.card(), costs,
+                request)) {
+            return;
+        }
         if (activationCosts.askDeparturesFirst(costContext, costs, costObjects, request)) {
             return;
         }
 
         activationCosts.payWithMana(costContext, costs, request.x());
         payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
-                request.x(), costChange);
+                request.x(), costChange, request.phyrexianLifeCount());
         if (ability.isUnearthAbility()) {
             gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.add(playerId);
         }
@@ -303,12 +308,13 @@ public class AbilityActivationPipeline {
      * Pays {@code manaCost} and {@code costChange} more generic mana for an ability of {@code card} ({@code null}
      * when nothing is paid), recording whether mana from a Treasure was spent on it.
      */
-    private void payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue, int costChange) {
+    private void payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue, int costChange,
+                         Integer phyrexianLifeCount) {
         boolean treasureMana = false;
         if (manaCost != null) {
             ManaPayment spent = gameData.playerManaPools.get(playerId).recordSpending(() ->
                     abilityActivationService.payManaCostFor(gameData, playerId, activating(card), manaCost, xValue,
-                            costChange));
+                            costChange, phyrexianLifeCount));
             treasureMana = spent.count(ManaSourceTrait.TREASURE) > 0;
         }
         gameData.abilityActivationUsedTreasureMana.put(card.getId(), treasureMana);
@@ -407,7 +413,8 @@ public class AbilityActivationPipeline {
 
     /**
      * Completes the activation {@link GameData#pendingActivation} holds with what {@code answer} adds to its request
-     * (an X, a kind of counter, the side of an "[A] or [B]" cost), chosen by the answering player, and makes it again.
+     * (an X, the Phyrexian mana paid with life, a kind of counter, the side of an "[A] or [B]" cost), chosen by the
+     * answering player, and makes it again.
      */
     public void answer(GameData gameData, Player player, UnaryOperator<ActivationRequest.Builder> answer) {
         PendingActivation pending = pendingActivationOf(gameData, player);

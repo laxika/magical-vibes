@@ -128,6 +128,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -326,7 +327,7 @@ public class AbilityActivationService {
             // A mana ability can't be copied, so a copy rider doesn't fire for it.
             payManaCost(new ManaCost("{0}"), gameData, playerId, abilityContext(gameData, playerId,
                     ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED)).withFiringRiders(Set.of()),
-                    0, manaAbilityTax, null);
+                    0, manaAbilityTax, null, null);
         }
         payAdditionalTapAbilityCosts(gameData, playerId, permanent);
         permanent.tap();
@@ -1373,6 +1374,123 @@ public class AbilityActivationService {
     }
 
     /**
+     * How many Phyrexian symbols of a mana cost its payer could pay with 2 life each (CR 107.4f): at least
+     * {@code fewest}, as the mana can't pay more of them beside the rest of the cost, and at most {@code most}, as
+     * their life can't.
+     */
+    private record PhyrexianLife(int fewest, int most) {
+
+        /** The number {@code request} announced, or the fewest when it announced none, there being one way to pay. */
+        int symbolsPaid(ActivationRequest request) {
+            return request.phyrexianLifeCount() != null ? request.phyrexianLifeCount() : fewest;
+        }
+    }
+
+    /**
+     * The ways {@code playerId} could divide {@code cost}'s Phyrexian symbols between mana and life, or {@code null}
+     * when they can't pay it at all.
+     *
+     * @param lifeAllowed whether nothing stops players from paying life for this kind of cost; a player who can't lose
+     *                    life can't pay any either way (CR 119.8)
+     * @param otherLife   the life the other costs paid with it take
+     * @param payable     whether the mana available pays a cost whose Phyrexian symbols are settled
+     */
+    private PhyrexianLife phyrexianLife(GameData gameData, UUID playerId, ManaCost cost, boolean lifeAllowed,
+                                        int otherLife, Predicate<ManaCost> payable) {
+        int symbols = cost.getPhyrexianManaCount();
+        int most = symbols > 0 && lifeAllowed && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                ? Math.min(symbols, Math.max(0, gameData.getLife(playerId) - otherLife) / 2) : 0;
+        for (int fewest = 0; fewest <= most; fewest++) {
+            if (settledCost(cost, fewest, payable) != null) {
+                return new PhyrexianLife(fewest, most);
+            }
+        }
+        return null;
+    }
+
+    /** {@code cost} with {@code lifeSymbols} Phyrexian symbols paid with life, as {@code payable} pays it, or null. */
+    private static ManaCost settledCost(ManaCost cost, int lifeSymbols, Predicate<ManaCost> payable) {
+        return cost.withPhyrexianSymbolsSettled(lifeSymbols).stream().filter(payable).findFirst().orElse(null);
+    }
+
+    /**
+     * Asks {@code playerId} how many Phyrexian symbols they pay with 2 life each when there is a choice {@code request}
+     * hasn't announced (CR 601.2b via 602.2b); the answer makes the activation again with it.
+     *
+     * @return {@code true} when the activation stopped to ask
+     * @throws IllegalStateException when {@code phyrexianLife} is {@code null}, or the number announced can't be paid
+     */
+    private boolean askPhyrexianLife(GameData gameData, UUID playerId, PhyrexianLife phyrexianLife,
+                                     ActivationRequest request, GameText.ObjectRef source) {
+        if (phyrexianLife == null) {
+            throw new IllegalStateException("Not enough mana or life to activate ability");
+        }
+        Integer announced = request.phyrexianLifeCount();
+        if (announced != null) {
+            if (announced < phyrexianLife.fewest() || announced > phyrexianLife.most()) {
+                throw new IllegalStateException("Can't pay " + announced + " Phyrexian mana with life");
+            }
+            return false;
+        }
+        if (phyrexianLife.fewest() == phyrexianLife.most()) {
+            return false;
+        }
+        askForCost(gameData, playerId, request, null, new PendingInteraction.XValueChoice(
+                playerId, phyrexianLife.fewest(), phyrexianLife.most(),
+                GameText.builder()
+                        .text("Choose how many Phyrexian mana symbols to pay with 2 life each to activate ")
+                        .ref(source).text("'s ability.").build(),
+                GameText.of(source)));
+        return true;
+    }
+
+    /**
+     * {@link #askPhyrexianLife(GameData, UUID, PhyrexianLife, ActivationRequest, GameText.ObjectRef)} for
+     * {@code ability} of {@code card}, a card outside the battlefield, whose mana cost {@link #validateManaCostFor}
+     * accepted and whose other costs are {@code costs}.
+     */
+    boolean askPhyrexianLifeFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
+                                int effectiveXValue, int additionalCost, ActivatedAbility ability, Card card,
+                                List<CostEffect> costs, ActivationRequest request) {
+        ManaCost cost = costToPay(gameData, playerId, abilityCost);
+        if (!cost.hasPhyrexianMana()) {
+            return false;
+        }
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        ManaSpendContext context = abilityContext(gameData, playerId, paidFor);
+        int xValue = cost.hasX() ? effectiveXValue : 0;
+        PhyrexianLife phyrexianLife = phyrexianLife(gameData, playerId, cost, mayPayLife(gameData, paidFor, ability),
+                lifeOfCosts(activationCostContext(gameData, playerId, card, null), costs, effectiveXValue),
+                settled -> settled.canPay(pool, context, xValue, additionalCost));
+        return askPhyrexianLife(gameData, playerId, phyrexianLife, request,
+                FaceDownVisibility.ref(gameData, card));
+    }
+
+    /** The life the "pay N life" costs among {@code costs} take. */
+    private int lifeOfCosts(CostContext context, List<CostEffect> costs, int xValue) {
+        return costs.stream()
+                .filter(PayLifeCost.class::isInstance)
+                .mapToInt(cost -> lifeCostHandler().amount(context, (PayLifeCost) cost, xValue))
+                .sum();
+    }
+
+    /** Whether no "players can't pay life to activate abilities" effect applies to {@code ability}'s costs. */
+    private boolean mayPayLifeToActivate(GameData gameData, ActivatedAbility ability) {
+        return gameQueryService.canPayLifeForCosts(gameData, isManaAbility(ability));
+    }
+
+    /** As {@link #mayPayLifeToActivate}; a special action isn't an activated ability, so no such effect applies. */
+    private boolean mayPayLife(GameData gameData, ManaPaidFor paidFor, ActivatedAbility ability) {
+        return paidFor instanceof ManaPaidFor.SpecialAction || mayPayLifeToActivate(gameData, ability);
+    }
+
+    /** {@code abilityCost} as {@code playerId} may pay it: black mana as Phyrexian mana under K'rrik. */
+    private ManaCost costToPay(GameData gameData, UUID playerId, String abilityCost) {
+        ManaCost cost = new ManaCost(abilityCost);
+        return gameQueryService.canPayBlackManaWithLife(gameData, playerId) ? cost.withBlackManaAsPhyrexian() : cost;
+    }
+
+    /**
      * Whether paying {@code cost} would pay a Phyrexian symbol with life ({@link ManaCost#payPhyrexianManaAuto} on a
      * copy of the pool), a life payment the activation makes before its other costs' (CR 119.4).
      */
@@ -1480,10 +1598,21 @@ public class AbilityActivationService {
             // anything is paid, as for a special action with other costs.
             validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
                     specialActionPool, 0);
-            if (!cost.canPayForSpecialAction(specialActionPool, specialActionContext)) {
+            Predicate<ManaCost> payable =
+                    settled -> settled.canPayForSpecialAction(specialActionPool, specialActionContext);
+            PhyrexianLife phyrexianLife = phyrexianLife(gameData, playerId, cost, true, 0, payable);
+            if (phyrexianLife == null) {
                 throw new IllegalStateException("Not enough mana to pay for this special action");
             }
-            cost.payForSpecialAction(specialActionPool, specialActionContext);
+            if (askPhyrexianLife(gameData, playerId, phyrexianLife, request,
+                    FaceDownVisibility.ref(gameData, permanent))) {
+                return;
+            }
+            int lifeSymbols = phyrexianLife.symbolsPaid(request);
+            settledCost(cost, lifeSymbols, payable).payForSpecialAction(specialActionPool, specialActionContext);
+            if (lifeSymbols > 0) {
+                lifeSupport.applyLifePayment(gameData, playerId, 2 * lifeSymbols, "Phyrexian mana");
+            }
             recordAbilityActivationUse(gameData, permanent, effectiveIndex, ability, effectiveXValue);
             activatedAbilityExecutionService.performSpecialAction(gameData, player, permanent, ability);
             return;
@@ -1706,10 +1835,32 @@ public class AbilityActivationService {
 
         // A Phyrexian life payment is asked about only while the activation has changed nothing yet (a target chosen
         // at random is logged), so that making it again doesn't choose anew.
-        int phyrexianLifePayments = effectiveManaCost != null
-                && activationStart.equals(ActivationStartState.of(gameData, playerId))
-                && paysPhyrexianWithLife(gameData, playerId, abilityPaidFor(permanent, ability), effectiveManaCost,
-                effectiveXValue, additionalGenericCost - creatureManaPaymentIds.size()) ? 1 : 0;
+        boolean nothingChanged = activationStart.equals(ActivationStartState.of(gameData, playerId));
+        int genericChange = additionalGenericCost - creatureManaPaymentIds.size();
+        if (effectiveManaCost != null && effectiveManaCost.hasPhyrexianMana()
+                && ability.getXColorRestrictions() == null
+                && (nothingChanged || request.phyrexianLifeCount() != null)) {
+            ManaPool activatingPool = gameData.playerManaPools.get(playerId);
+            ManaSpendContext spendContext = activationContext(gameData, playerId, permanent, ability);
+            int paidX = effectiveManaCost.hasX() ? effectiveXValue : 0;
+            PhyrexianLife phyrexianLife = phyrexianLife(gameData, playerId, effectiveManaCost,
+                    mayPayLifeToActivate(gameData, ability),
+                    lifeOfCosts(costContext, costs.stream().map(ActivationCosts.KeyedCost::cost).toList(),
+                            effectiveXValue),
+                    settled -> settled.canPay(activatingPool, spendContext, paidX, genericChange));
+            if (askPhyrexianLife(gameData, playerId, phyrexianLife, request,
+                    FaceDownVisibility.ref(gameData, permanent))) {
+                return;
+            }
+        }
+        int phyrexianLifePayments;
+        if (request.phyrexianLifeCount() != null) {
+            phyrexianLifePayments = request.phyrexianLifeCount() > 0 ? 1 : 0;
+        } else {
+            phyrexianLifePayments = effectiveManaCost != null && nothingChanged
+                    && paysPhyrexianWithLife(gameData, playerId, abilityPaidFor(permanent, ability),
+                    effectiveManaCost, effectiveXValue, genericChange) ? 1 : 0;
+        }
         List<UUID> chosenSacrificeIds = new ArrayList<>();
         for (int part = 0; part < costs.size(); part++) {
             if (activationCosts.sacrifices(costs.get(part).cost(), costObjects.get(part))) {
@@ -1760,7 +1911,7 @@ public class AbilityActivationService {
             try {
                 payManaCost(effectiveManaCost, gameData, playerId, activationContext(gameData, playerId, permanent,
                         ability), effectiveXValue, additionalGenericCost - creatureManaPaymentCount,
-                        ability.getXColorRestrictions());
+                        ability.getXColorRestrictions(), request.phyrexianLifeCount());
             } finally {
                 unitsSpent = payingPool.endSpendLog();
             }
@@ -2173,9 +2324,10 @@ public class AbilityActivationService {
                 specialActionCost = specialActionCost.withBlackManaAsPhyrexian();
             }
             ManaPool specialActionPool = manaPool != null ? manaPool : new ManaPool();
-            if (specialActionCost != null && !specialActionCost.canPayForSpecialAction(specialActionPool,
-                    manaSpendRules.contextFor(gameData, playerId, specialActionPool,
-                            new ManaPaidFor.SpecialAction()))) {
+            ManaSpendContext specialActionContext = manaSpendRules.contextFor(gameData, playerId, specialActionPool,
+                    new ManaPaidFor.SpecialAction());
+            if (specialActionCost != null && phyrexianLife(gameData, playerId, specialActionCost, true, 0,
+                    settled -> settled.canPayForSpecialAction(specialActionPool, specialActionContext)) == null) {
                 throw new IllegalStateException("Not enough mana to pay for this special action");
             }
             activationCosts.requirePayable(activationCostContext(gameData, playerId, permanent.getCard(),
@@ -2235,16 +2387,15 @@ public class AbilityActivationService {
                     : activationContext(gameData, playerId, manaPool, permanent, ability);
             int effectiveAdditionalGenericCost = additionalGenericCost - creatureManaPaymentCount;
             if (preCheck.hasPhyrexianMana()) {
-                int restDemand = preCheck.hasX()
-                        ? xValue + effectiveAdditionalGenericCost : effectiveAdditionalGenericCost;
-                int lifeCost = preCheck.payPhyrexianManaAuto(copyManaPool(affordabilityPool), spendContext,
-                        restDemand);
-                if (lifeCost > 0 && (!gameQueryService.canPayLifeForCosts(gameData, manaAbility)
-                        || !gameQueryService.canPlayerLoseLife(gameData, playerId))) {
-                    throw new IllegalStateException("Players can't pay life to activate abilities");
-                }
-                if (gameData.getLife(playerId) < lifeCost) {
-                    throw new IllegalStateException("Not enough life to activate ability");
+                int paidX = preCheck.hasX() ? xValue : 0;
+                Predicate<ManaCost> payable = settled -> settled.canPay(affordabilityPool, spendContext, paidX,
+                        effectiveAdditionalGenericCost);
+                // The cost without its Phyrexian symbols is payable, so it is life that can't pay them.
+                if (phyrexianLife(gameData, playerId, preCheck, gameQueryService.canPayLifeForCosts(gameData,
+                        manaAbility), 0, payable) == null && payable.test(preCheck)) {
+                    throw new IllegalStateException(!gameQueryService.canPayLifeForCosts(gameData, manaAbility)
+                            || !gameQueryService.canPlayerLoseLife(gameData, playerId)
+                            ? "Players can't pay life to activate abilities" : "Not enough life to activate ability");
                 }
             }
             int checkedX = preCheck.hasX() ? xValue : 0;
@@ -2500,7 +2651,7 @@ public class AbilityActivationService {
         int remaining = cost.effectiveAmount(announcedXValue) - taps.size();
         if (remaining > 0) {
             payManaCost(waterbendMana(ability, remaining), gameData, playerId,
-                    activationContext(gameData, playerId, source, ability), 0, 0, null);
+                    activationContext(gameData, playerId, source, ability), 0, 0, null, null);
         }
         ActionEvents.bent(gameData, playerId, BendingType.WATERBEND);
         if (gameData.stack.size() > stackBeforeWaterbendTriggers) {
@@ -2564,44 +2715,38 @@ public class AbilityActivationService {
     /** Pays for an ability of {@code sourceCard}, a card outside the battlefield, as that card's ability. */
     void payManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor,
                                            String abilityCost, int effectiveXValue,
-                                           int additionalCost) {
+                                           int additionalCost, Integer phyrexianLifeCount) {
         payManaCost(new ManaCost(abilityCost), gameData, playerId, abilityContext(gameData, playerId, paidFor),
-                effectiveXValue, additionalCost, null);
+                effectiveXValue, additionalCost, null, phyrexianLifeCount);
     }
 
     /**
      * Refuses, before anything is paid, an ability or special action {@code paidFor} whose mana cost
      * {@code abilityCost}, with the X {@code effectiveXValue} and {@code additionalCost} more generic mana, the player
      * couldn't pay from their pool as it is now ({@link #payManaCostFor} pays it); Phyrexian mana counts as
-     * paid with life where the pool can't pay it.
+     * paid with life where the pool can't pay it and the player can pay that life.
      */
-    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
-                                       int effectiveXValue, int additionalCost) {
-        validateManaCostFor(gameData, playerId, paidFor, abilityCost, effectiveXValue, additionalCost,
+    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
+                             String abilityCost, int effectiveXValue, int additionalCost) {
+        validateManaCostFor(gameData, playerId, paidFor, ability, abilityCost, effectiveXValue, additionalCost,
                 gameData.playerManaPools.get(playerId));
     }
 
     /**
-     * As {@link #validateManaCostFor(GameData, UUID, ManaPaidFor, String, int, int)}, judged against a copy of
-     * {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
+     * As {@link #validateManaCostFor(GameData, UUID, ManaPaidFor, ActivatedAbility, String, int, int)}, judged
+     * against a copy of {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
      */
-    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, String abilityCost,
-                                       int effectiveXValue, int additionalCost, ManaPool manaPool) {
-        ManaCost cost = new ManaCost(abilityCost);
-        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
-        }
+    void validateManaCostFor(GameData gameData, UUID playerId, ManaPaidFor paidFor, ActivatedAbility ability,
+                             String abilityCost, int effectiveXValue, int additionalCost, ManaPool manaPool) {
+        ManaCost cost = costToPay(gameData, playerId, abilityCost);
         ManaPool pool = new ManaPool(manaPool);
         ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool, paidFor);
         if (cost.hasX() && effectiveXValue < 0) {
             throw new IllegalStateException("X value cannot be negative");
         }
         int xValue = cost.hasX() ? effectiveXValue : 0;
-        if (cost.hasPhyrexianMana()) {
-            cost.payPhyrexianManaAuto(pool, context, xValue + additionalCost);
-            cost = cost.withoutPhyrexianSymbols(cost.getPhyrexianManaCount());
-        }
-        if (!cost.canPay(pool, context, xValue, additionalCost)) {
+        if (phyrexianLife(gameData, playerId, cost, mayPayLife(gameData, paidFor, ability), 0,
+                settled -> settled.canPay(pool, context, xValue, additionalCost)) == null) {
             throw new IllegalStateException("Not enough mana to activate ability");
         }
     }
@@ -2629,8 +2774,13 @@ public class AbilityActivationService {
                 isManaAbility(ability, ability.getEffects())));
     }
 
+    /**
+     * Pays {@code cost}: {@code phyrexianLifeCount} of its Phyrexian symbols with 2 life each, or when {@code null}
+     * those the mana can't pay beside the rest.
+     */
     private void payManaCost(ManaCost cost, GameData gameData, UUID playerId, ManaSpendContext context,
-                             int effectiveXValue, int additionalCost, Set<ManaColor> xColorRestrictions) {
+                             int effectiveXValue, int additionalCost, Set<ManaColor> xColorRestrictions,
+                             Integer phyrexianLifeCount) {
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
         }
@@ -2644,6 +2794,15 @@ public class AbilityActivationService {
         }
 
         int phyrexianLifeCost = 0;
+        if (cost.hasPhyrexianMana() && phyrexianLifeCount != null) {
+            int announcedX = cost.hasX() ? effectiveXValue : 0;
+            cost = settledCost(cost, phyrexianLifeCount,
+                    settled -> settled.canPay(pool, context, announcedX, additionalCost));
+            if (cost == null) {
+                throw new IllegalStateException("Not enough mana to activate ability");
+            }
+            phyrexianLifeCost = 2 * phyrexianLifeCount;
+        }
         if (cost.hasPhyrexianMana()) {
             int restDemand = cost.hasX() ? effectiveXValue + additionalCost : additionalCost;
             phyrexianLifeCost = cost.payPhyrexianManaAuto(pool, context, restDemand);
@@ -2890,9 +3049,14 @@ public class AbilityActivationService {
         abilityActivationPipeline.answer(gameData, player, builder -> builder.pay(CostPayment.none(side)));
     }
 
-    /** Completes the activation waiting on the number of counters its remove-X-counters cost removes, its X. */
-    public void handleCounterCostXChosen(GameData gameData, Player player, int count) {
-        abilityActivationPipeline.answer(gameData, player, builder -> builder.xValue(count));
+    /**
+     * Completes the activation waiting on a number: how many Phyrexian mana symbols of its mana cost are paid with
+     * life, or how many counters its remove-X-counters cost removes, its X.
+     */
+    public void handleNumberChosen(GameData gameData, Player player, int number) {
+        boolean phyrexianLife = AbilityActivationPipeline.pendingActivationOf(gameData, player).asksPhyrexianLife();
+        abilityActivationPipeline.answer(gameData, player, builder -> phyrexianLife
+                ? builder.phyrexianLifeCount(number) : builder.xValue(number));
     }
 
     /** Completes the activation waiting on the kind of the next counter one of its costs removes. */
@@ -2949,8 +3113,9 @@ public class AbilityActivationService {
     }
 
     /**
-     * Holds {@code request} in {@link GameData#pendingActivation}, waiting on the objects of its cost {@code key}, and
-     * asks {@code playerId} for them with {@code interaction}; the answer makes the activation again with them.
+     * Holds {@code request} in {@link GameData#pendingActivation}, waiting on the objects of its cost {@code key}
+     * ({@code null} for its Phyrexian mana), and asks {@code playerId} for them with {@code interaction}; the
+     * answer makes the activation again with them.
      */
     private void askForCost(GameData gameData, UUID playerId, ActivationRequest request, CostKey key,
                             PendingInteraction interaction) {

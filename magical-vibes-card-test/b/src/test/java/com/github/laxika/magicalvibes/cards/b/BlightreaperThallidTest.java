@@ -25,6 +25,7 @@ class BlightreaperThallidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(thallid.isTransformed()).isTrue();
@@ -104,6 +105,7 @@ class BlightreaperThallidTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 4);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, thallid.getId());
         resolveAllTriggers();
@@ -124,6 +126,7 @@ class BlightreaperThallidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(thallid.isTransformed()).isTrue();
@@ -165,6 +168,7 @@ class BlightreaperThallidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
     }
 

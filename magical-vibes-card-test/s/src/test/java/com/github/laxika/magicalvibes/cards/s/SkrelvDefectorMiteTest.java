@@ -87,6 +87,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).remove(skrelv);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
@@ -114,6 +115,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
         harness.assertLife(player1, 20);
@@ -152,6 +154,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(skrelv.isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -167,6 +170,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).remove(target);
 
         harness.passBothPriorities();
@@ -181,6 +185,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
@@ -203,6 +208,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
         harness.setHand(player2, List.of(new HexgoldSlash()));
@@ -218,6 +224,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
         harness.setHand(player1, List.of(new HexgoldSlash()));
@@ -234,6 +241,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
@@ -254,6 +262,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())

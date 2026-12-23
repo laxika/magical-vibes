@@ -124,6 +124,7 @@ class SunBlessedGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(guardian.isTransformed()).isTrue();
@@ -168,6 +169,7 @@ class SunBlessedGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 10);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

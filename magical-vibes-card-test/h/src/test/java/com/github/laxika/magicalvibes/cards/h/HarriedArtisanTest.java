@@ -26,6 +26,7 @@ class HarriedArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(artisan.isTransformed()).isTrue();
@@ -78,6 +79,7 @@ class HarriedArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(artisan.isTransformed()).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -113,6 +115,7 @@ class HarriedArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(artisan.isTransformed()).isTrue();
@@ -139,6 +142,7 @@ class HarriedArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
@@ -155,6 +159,7 @@ class HarriedArtisanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));

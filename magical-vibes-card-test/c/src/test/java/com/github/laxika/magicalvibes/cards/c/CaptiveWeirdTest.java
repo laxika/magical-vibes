@@ -26,6 +26,7 @@ class CaptiveWeirdTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(captive.isTransformed()).isTrue();
@@ -73,6 +74,7 @@ class CaptiveWeirdTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -95,6 +97,7 @@ class CaptiveWeirdTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -111,6 +114,7 @@ class CaptiveWeirdTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.setLibrary(player1, List.of(new CaptiveWeird(), new CaptiveWeird()));

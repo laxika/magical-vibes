@@ -28,6 +28,7 @@ class BondedHerdbeastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(herdbeast.isTransformed()).isTrue();
@@ -83,6 +84,7 @@ class BondedHerdbeastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 8);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(herdbeast.isTransformed()).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

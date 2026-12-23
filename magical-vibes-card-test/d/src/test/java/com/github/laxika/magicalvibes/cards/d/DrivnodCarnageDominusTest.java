@@ -71,6 +71,7 @@ class DrivnodCarnageDominusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(drivnod.getCounterCount(CounterType.INDESTRUCTIBLE)).isZero();
@@ -87,6 +88,7 @@ class DrivnodCarnageDominusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);

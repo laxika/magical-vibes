@@ -26,6 +26,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -41,6 +42,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -54,6 +56,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, souleater, Keyword.TRAMPLE)).isTrue();
@@ -87,6 +90,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, souleater, Keyword.TRAMPLE)).isTrue();
@@ -101,6 +105,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(souleater.isTapped()).isFalse();
     }
@@ -113,6 +118,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getSourcePermanentId()).isEqualTo(souleater.getId());
@@ -125,6 +131,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getSourcePermanentId()).isEqualTo(souleater.getId());
@@ -137,6 +144,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         gd.playerBattlefields.get(player1.getId()).clear();
 
@@ -168,6 +176,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gqs.hasKeyword(gd, source, Keyword.TRAMPLE)).isFalse();
         harness.passBothPriorities();
@@ -183,6 +192,7 @@ class InsatiableSouleaterTest extends BaseCardTest {
         Permanent source = addSouleaterReady(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         gd.playerBattlefields.get(player1.getId()).remove(source);
         Permanent returned = harness.addToBattlefieldAndReturn(player1, source.getCard());

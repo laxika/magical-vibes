@@ -357,6 +357,18 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("An activation's Phyrexian mana is paid with as little life as its floating mana allows")
+    void phyrexianManaOfAnActivationIsPaidWithMana() throws Exception {
+        gameData.pendingActivation = new PendingActivation(aiPlayerId,
+                ActivationRequest.from(new ActivationSource.OnBattlefield(UUID.randomUUID())).build(), null);
+
+        new XValueChoiceAiStrategy().answer(new PendingInteraction.XValueChoice(
+                aiPlayerId, 1, 2, "How many?", "Test card", false, null), context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(1));
+    }
+
+    @Test
     void graveyardExileCostChoosesAnAffordableCardWhenTheAbilityPaysItsManaCost() throws Exception {
         UUID sourceId = UUID.randomUUID();
         Permanent source = mock(Permanent.class);

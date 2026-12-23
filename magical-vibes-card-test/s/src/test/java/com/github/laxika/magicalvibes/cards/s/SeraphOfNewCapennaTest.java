@@ -96,6 +96,7 @@ class SeraphOfNewCapennaTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(seraph.isTransformed()).isTrue();

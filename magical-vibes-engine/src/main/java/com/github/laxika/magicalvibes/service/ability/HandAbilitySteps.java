@@ -99,10 +99,14 @@ public class HandAbilitySteps {
         }
         if (ability.getManaCost() != null) {
             ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
-            abilityActivationService.validateManaCostFor(gameData, playerId, paidFor, ability.getManaCost(),
+            abilityActivationService.validateManaCostFor(gameData, playerId, paidFor, ability, ability.getManaCost(),
                     xValue, 0);
+            if (abilityActivationService.askPhyrexianLifeFor(gameData, playerId, paidFor, ability.getManaCost(),
+                    xValue, 0, ability, card, List.of(), request)) {
+                return;
+            }
             abilityActivationService.payManaCostFor(gameData, playerId, paidFor, ability.getManaCost(),
-                    xValue, 0);
+                    xValue, 0, request.phyrexianLifeCount());
         }
         gameData.playerHands.get(playerId).remove(card);
         if (ability.isSuspendsSourceFromHand()) {

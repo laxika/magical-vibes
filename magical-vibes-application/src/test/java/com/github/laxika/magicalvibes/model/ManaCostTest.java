@@ -445,6 +445,38 @@ class ManaCostTest {
     }
 
     @Nested
+    @DisplayName("withPhyrexianSymbolsSettled")
+    class WithPhyrexianSymbolsSettled {
+
+        @Test
+        @DisplayName("Offers each choice of the symbols paid with life, the others costing their color")
+        void offersEachChoice() {
+            assertThat(new ManaCost("{1}{W/P}{U/P}").withPhyrexianSymbolsSettled(1)).hasSize(2)
+                    .noneMatch(ManaCost::hasPhyrexianMana);
+            ManaPool white = new ManaPool();
+            white.add(ManaColor.WHITE, 2);
+            assertThat(new ManaCost("{1}{W/P}{U/P}").withPhyrexianSymbolsSettled(1))
+                    .filteredOn(cost -> cost.canPay(white, 0)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Symbols of one color are one choice, and a hybrid one still costs either color")
+        void sameSymbolsAreOneChoice() {
+            assertThat(new ManaCost("{B/P}{B/P}").withPhyrexianSymbolsSettled(1)).hasSize(1);
+            ManaPool red = new ManaPool();
+            red.add(ManaColor.RED, 1);
+            assertThat(new ManaCost("{R/W/P}").withPhyrexianSymbolsSettled(0)).singleElement()
+                    .matches(cost -> cost.canPay(red, 0)).matches(cost -> !cost.canPay(new ManaPool(), 0));
+        }
+
+        @Test
+        @DisplayName("No more symbols than the cost has can be paid with life")
+        void noMoreThanTheCostHas() {
+            assertThat(new ManaCost("{2}{G/P}").withPhyrexianSymbolsSettled(2)).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("payPhyrexianManaAuto")
     class PayPhyrexianManaAuto {
 

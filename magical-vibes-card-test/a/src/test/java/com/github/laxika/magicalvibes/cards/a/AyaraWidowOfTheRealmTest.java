@@ -74,6 +74,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(ayara), 1, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(ayara.isTransformed()).isTrue();
@@ -225,6 +226,7 @@ class AyaraWidowOfTheRealmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         assertThat(sacrifice.isTransformed()).isTrue();
         Permanent ayara = addCreatureReady(player1, new AyaraWidowOfTheRealm());

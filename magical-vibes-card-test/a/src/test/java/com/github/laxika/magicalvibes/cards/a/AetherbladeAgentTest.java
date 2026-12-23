@@ -30,8 +30,10 @@ class AetherbladeAgentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
+        harness.assertLife(player1, 20);
         assertThat(agent.isTransformed()).isTrue();
         assertThat(agent.getCard()).isInstanceOf(GitaxianMindstinger.class);
     }
@@ -70,6 +72,7 @@ class AetherbladeAgentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         agent.setSummoningSick(false);
@@ -91,6 +94,7 @@ class AetherbladeAgentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfInnistrad());

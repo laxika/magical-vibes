@@ -89,6 +89,7 @@ class KhenraSpellspearTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
 
         assertThat(spellspear.isTransformed()).isTrue();

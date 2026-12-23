@@ -73,6 +73,7 @@ class UnctusGrandMetatectTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(player1, "Grizzly Bears");
         harness.activateAbility(player1, 0, null, targetId);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player1, "Grizzly Bears");

@@ -604,6 +604,54 @@ public class ManaCost {
                 snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
     }
 
+    /**
+     * This cost with {@code lifeCount} of its Phyrexian symbols paid with life and each other one to be paid with mana
+     * of its colors (CR 107.4f), once for every different choice of the symbols paid with life. None of them has a
+     * Phyrexian symbol left.
+     */
+    public List<ManaCost> withPhyrexianSymbolsSettled(int lifeCount) {
+        List<ManaCost> settled = new ArrayList<>();
+        settlePhyrexianSymbols(List.copyOf(phyrexianCosts.keySet()), 0, lifeCount, new EnumMap<>(coloredCosts),
+                settled);
+        return settled;
+    }
+
+    private void settlePhyrexianSymbols(List<ManaColor> colors, int index, int lifeCount,
+                                        Map<ManaColor, Integer> colored, List<ManaCost> settled) {
+        if (index == colors.size()) {
+            settlePhyrexianHybrids(0, lifeCount, new ArrayList<>(), colored, settled);
+            return;
+        }
+        ManaColor color = colors.get(index);
+        int symbols = phyrexianCosts.get(color);
+        for (int byLife = Math.min(symbols, lifeCount); byLife >= 0; byLife--) {
+            Map<ManaColor, Integer> next = new EnumMap<>(ManaColor.class);
+            next.putAll(colored);
+            if (symbols > byLife) {
+                next.merge(color, symbols - byLife, Integer::sum);
+            }
+            settlePhyrexianSymbols(colors, index + 1, lifeCount - byLife, next, settled);
+        }
+    }
+
+    private void settlePhyrexianHybrids(int index, int lifeCount, List<HybridSymbol> hybrids,
+                                        Map<ManaColor, Integer> colored, List<ManaCost> settled) {
+        if (index == hybridCosts.size()) {
+            if (lifeCount == 0) {
+                settled.add(new ManaCost(netGeneric(), colored, Map.of(), hybrids, snowCost, legendarySourceCost,
+                        xSymbolCount, cumulativeUpkeepPayment));
+            }
+            return;
+        }
+        HybridSymbol hybrid = hybridCosts.get(index);
+        if (hybrid.phyrexianAlternative() && lifeCount > 0) {
+            settlePhyrexianHybrids(index + 1, lifeCount - 1, hybrids, colored, settled);
+        }
+        List<HybridSymbol> next = new ArrayList<>(hybrids);
+        next.add(new HybridSymbol(hybrid.colors(), hybrid.genericAlternative(), false));
+        settlePhyrexianHybrids(index + 1, lifeCount, next, colored, settled);
+    }
+
     public int getPhyrexianManaCount() {
         return phyrexianCosts.values().stream().mapToInt(Integer::intValue).sum()
                 + (int) hybridCosts.stream().filter(HybridSymbol::phyrexianAlternative).count();

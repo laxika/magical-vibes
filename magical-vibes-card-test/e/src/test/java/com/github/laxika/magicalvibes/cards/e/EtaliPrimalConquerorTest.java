@@ -191,6 +191,7 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(etali.isTransformed()).isFalse();
         harness.passBothPriorities();
@@ -236,6 +237,7 @@ class EtaliPrimalConquerorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 9);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
         PermanentGrants.setPowerBoost(gd, etali, -6);
         etali.setAttacking(true);

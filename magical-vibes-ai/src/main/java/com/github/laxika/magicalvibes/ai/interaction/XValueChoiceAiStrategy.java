@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -44,8 +45,10 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(share));
             return;
         }
+        PendingActivation activation = ctx.gameData().pendingActivation;
         if (interaction.castStep() != null
-                && interaction.castStep().step() == com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN) {
+                && interaction.castStep().step() == com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN
+                || activation != null && activation.asksPhyrexianLife()) {
             // Phyrexian mana is paid with mana unless the decision engine chose life (AiDecisionEngine).
             log.info("AI: Paying no Phyrexian mana of {} with life in game {}", interaction.cardName(), ctx.gameId());
             ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(interaction.minValue()));

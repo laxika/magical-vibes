@@ -41,6 +41,7 @@ class BirthingPodTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GoldMyr()));
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         // Elves should be sacrificed
         harness.assertInGraveyard(player1, "Llanowar Elves");
@@ -74,6 +75,7 @@ class BirthingPodTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new HillGiant(), new GoldMyr()));
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -105,6 +107,7 @@ class BirthingPodTest extends BaseCardTest {
         ));
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         // No MV 2 creature in library, search should fail
@@ -205,6 +208,7 @@ class BirthingPodTest extends BaseCardTest {
 
         assertThat(pod.isTapped()).isFalse();
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         assertThat(pod.isTapped()).isTrue();
     }
 
@@ -219,6 +223,7 @@ class BirthingPodTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GoldMyr()));
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.assertInGraveyard(player1, "Memnite");
         harness.passBothPriorities();
 
@@ -252,6 +257,7 @@ class BirthingPodTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, knight.getId());
+        harness.handleXValueChosen(player1, 0);
         harness.assertInGraveyard(player1, "Benalish Knight");
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         harness.passBothPriorities();
@@ -275,6 +281,7 @@ class BirthingPodTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GoldMyr()));
 
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
 
@@ -292,6 +299,7 @@ class BirthingPodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         pod.untap();
         addCreature(player1, new LlanowarElves());

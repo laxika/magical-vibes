@@ -234,6 +234,9 @@ class LashwritheTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, blackMana);
 
         harness.activateAbility(player1, 1, null, bears.getId());
+        if (blackMana > 0) {
+            harness.handleXValueChosen(player1, 2 - blackMana);
+        }
 
         harness.assertLife(player1, expectedLife);
         assertThat(equipment.getAttachedTo()).isNull();

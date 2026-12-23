@@ -39,6 +39,8 @@ import java.util.UUID;
  * {@code closedCosts} are the costs paid with any number of permanents chosen one at a time beyond what they need
  * whose payer chose to add no more: crew's or saddle's "tap any number of other untapped creatures you control with
  * total power N or greater" (CR 702.122a, 702.171a), once the creatures named have that power.
+ * {@code phyrexianLifeCount} is how many Phyrexian mana symbols of its mana cost are paid with 2 life each, announced
+ * before anything is paid (CR 107.4f, 601.2b); {@code null} hasn't announced it, and asks when both ways are possible.
  * {@code paymentIntent} is what a mana ability is activated to pay for ({@link ManaPaymentIntent}), advisory only and
  * {@code null} when unknown.
  */
@@ -46,7 +48,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
                                 Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                                 boolean opponentTargetChosen, List<CostPayment> costPayments,
                                 List<CounterType> chosenCounterTypes, List<CostKey> closedCosts,
-                                ManaPaymentIntent paymentIntent) {
+                                Integer phyrexianLifeCount, ManaPaymentIntent paymentIntent) {
 
     public ActivationRequest {
         Objects.requireNonNull(source, "source");
@@ -113,6 +115,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         private List<CostPayment> costPayments = List.of();
         private List<CounterType> chosenCounterTypes = List.of();
         private List<CostKey> closedCosts = List.of();
+        private Integer phyrexianLifeCount;
         private ManaPaymentIntent paymentIntent;
 
         private Builder(ActivationSource source) {
@@ -131,6 +134,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             costPayments = request.costPayments;
             chosenCounterTypes = request.chosenCounterTypes;
             closedCosts = request.closedCosts;
+            phyrexianLifeCount = request.phyrexianLifeCount;
             paymentIntent = request.paymentIntent;
         }
 
@@ -212,6 +216,12 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             return this;
         }
 
+        /** How many Phyrexian symbols of the mana cost are paid with 2 life each; {@code null} hasn't announced it. */
+        public Builder phyrexianLifeCount(Integer phyrexianLifeCount) {
+            this.phyrexianLifeCount = phyrexianLifeCount;
+            return this;
+        }
+
         public Builder paymentIntent(ManaPaymentIntent paymentIntent) {
             this.paymentIntent = paymentIntent;
             return this;
@@ -220,7 +230,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         public ActivationRequest build() {
             return new ActivationRequest(source, abilityIndex, xValue, targetId, targetZone, targetIds,
                     damageAssignments, opponentTargetChosen, costPayments, chosenCounterTypes, closedCosts,
-                    paymentIntent);
+                    phyrexianLifeCount, paymentIntent);
         }
     }
 }

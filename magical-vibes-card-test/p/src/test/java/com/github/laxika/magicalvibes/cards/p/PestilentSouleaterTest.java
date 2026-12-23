@@ -28,6 +28,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         StackEntry entry = gd.stack.getFirst();
@@ -42,6 +43,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -55,6 +57,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, souleater, Keyword.INFECT)).isTrue();
@@ -87,6 +90,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, souleater, Keyword.INFECT)).isTrue();
@@ -101,6 +105,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(souleater.isTapped()).isFalse();
     }
@@ -113,6 +118,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -125,6 +131,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -137,6 +144,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         gd.playerBattlefields.get(player1.getId()).clear();
 
@@ -152,8 +160,10 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
@@ -170,6 +180,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -198,6 +209,7 @@ class PestilentSouleaterTest extends BaseCardTest {
         Permanent original = addCreatureReady(player1, new PestilentSouleater());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleXValueChosen(player1, 0);
 
         gd.playerBattlefields.get(player1.getId()).remove(original);
         Permanent returned = harness.addToBattlefieldAndReturn(player1, original.getCard());
