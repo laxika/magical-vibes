@@ -76,6 +76,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is removed as a cost, before hexproof is gained")
     void counterIsPaidBeforeHexproofResolves() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -94,6 +95,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability cannot be activated without mana, and the counter stays")
     void cannotActivateWithoutMana() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -107,6 +109,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A counter of another kind cannot pay the cost")
     void cannotPayWithAnotherCounterType() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.CHARGE, 1);
@@ -120,6 +123,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability can be activated while the Troll is tapped and summoning sick")
     void canActivateWhileTappedAndSummoningSick() {
         Permanent troll = addTrollReady(player1);
         troll.tap();
@@ -136,6 +140,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gaining hexproof in response makes the Troll an illegal target for an opponent's spell")
     void hexproofInResponseMakesOpponentsSpellTargetIllegal() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -159,6 +164,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Troll's controller can still target it while it has hexproof")
     void hexproofDoesNotPreventControllerFromTargetingTroll() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -176,6 +182,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent cannot target the Troll once it has hexproof")
     void opponentCannotTargetAfterHexproofResolves() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -193,6 +200,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent can kill the Troll in response, before it gains hexproof")
     void opponentCanKillTrollBeforeHexproofResolves() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -214,6 +222,7 @@ class BarkhideTrollTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Hexproof lasts through the end step and is gone by the next upkeep")
     void hexproofLastsThroughEndStepAndExpiresBeforeNextUpkeep() {
         Permanent troll = addTrollReady(player1);
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -228,6 +237,26 @@ class BarkhideTrollTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gqs.hasKeyword(gd, troll, Keyword.HEXPROOF)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Removing the counter makes damage already marked on the Troll lethal")
+    void removingCounterMakesMarkedDamageLethal() {
+        Permanent troll = addTrollReady(player1);
+        troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player2, 0, troll.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(troll);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(troll);
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(c -> c.getName()).containsExactly("Barkhide Troll");
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent addTrollReady(Player player) {
