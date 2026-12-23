@@ -502,56 +502,6 @@ or more" ability once (CR 603.2c)".
 
 ---
 
-## 51. "Blocking or blocked by it" still counts a creature that was removed from combat before the source died
-
-**Found:** 2026-12-22, card review of CHR 1 (Abu Ja'far).
-
-Abu Ja'far says "When this creature dies, destroy all creatures blocking or blocked by it." A creature that is removed
-from combat, for example because it regenerates, stops being an attacking, blocking, blocked or unblocked creature (CR
-506.4). If it left combat before Abu Ja'far died, it was no longer blocking or blocked by Abu Ja'far as Abu Ja'far last
-existed, so the ability must not destroy it.
-
-The engine destroys it. In PredicateEvaluationService, the PermanentInCombatWithSourcePredicate case checks only that
-the source is still attacking or blocking, never that the other creature is still in combat. When Abu Ja'far was
-attacking, the last fallback reads GameData.combatBlockOpponentIdsThisCombat, which
-CombatBlockService.recordCombatOpponent fills as blocks are declared and which nothing updates when a creature leaves
-combat, so a blocker that regenerated still matches. When Abu Ja'far was blocking, its snapshot's blocking target ids
-still hold the id of the attacker that regenerated, because GraveyardService.performRegeneration and
-CombatRemovalSupport.removeFromCombat don't remove an attacker's id from the creatures blocking it.
-
-The likely fix is to record which creatures were blocking or blocked by the source as it left the battlefield and have
-the predicate read that record for a source that is gone. A smaller fix is to require the other creature to still be
-attacking for the "blocked by it" half and still be blocking for the "blocking it" half and the fallback. The fallback
-itself has to stay, because combat damage cleanup removes a dead attacker's id from its surviving blockers.
-
-The failing tests are in AbuJafarTest: "Does not destroy a blocker that regenerated out of combat before it died" and
-"Does not destroy an attacker it blocked that regenerated out of combat before it died".
-
----
-
-## 52. A "blocking or blocked by it" death trigger does nothing if the source returned to the battlefield before the trigger resolved
-
-**Found:** 2026-12-22, card review of CHR 1 (Abu Ja'far).
-
-Abu Ja'far says "When this creature dies, destroy all creatures blocking or blocked by it." The ability needs
-information about the Abu Ja'far that died, so it uses that object's last known information (CR 608.2h). A card that
-returns to the battlefield is a new object with no relation to its previous existence (CR 400.7), so returning Abu
-Ja'far with Shallow Grave in response to the trigger must not change which creatures are destroyed.
-
-The engine destroys nothing in that case. In PredicateEvaluationService, the PermanentInCombatWithSourcePredicate case
-first looks for the source with findPermanentByOriginalCardId, which compares card ids only, and uses the filter
-context's source snapshot only if that search finds nothing. The returned card keeps its card id, so the search finds
-the new permanent. That permanent is neither attacking nor blocking, and the predicate returns false for every creature.
-
-The likely fix is to identify the source by permanent id. When the filter context has a source permanent id, look up the
-permanent with that id, and use the source snapshot if it is no longer on the battlefield. The card id lookup should
-remain only for callers that give no source permanent id.
-
-The failing test is in AbuJafarTest: "Still destroys its blocker if it is returned to the battlefield in response to the
-trigger".
-
----
-
 ## 53. A permanent returned from a graveyard "with" a granted keyword gets the keyword only after it has entered, and never gets it if it makes a card name or card type choice as it enters
 
 **Found:** 2026-12-22, card review of LCI 1 (Abuelo's Awakening).
@@ -2143,32 +2093,6 @@ party".
 
 ---
 
-## 225. A static "creatures blocking or blocked by this creature" grant keeps applying after the attacker in that pair is removed from combat.
-
-**Found:** 2026-12-22, card review of GTC 141 (Alms Beast).
-
-Alms Beast says "Creatures blocking or blocked by this creature have lifelink." A creature removed from combat stops
-being an attacking, blocking, blocked or unblocked creature (CR 506.4), and a static ability's continuous effect applies
-at any given moment to whatever its text indicates (CR 611.3a). So when the attacking Alms Beast is removed from combat,
-the creature that blocked it is no longer blocking it and must lose lifelink. Likewise, an attacker blocked by Alms
-Beast must lose lifelink when that attacker is removed from combat.
-
-The engine keeps the lifelink in both cases until combat ends. CombatRemovalSupport.removeFromCombat clears the removed
-attacker's attacking flag and attack target, but leaves its id in the blockingTargetIds of the creatures blocking it.
-PredicateEvaluationService.inCombatWithSourceStatic, which evaluates PermanentInCombatWithSourcePredicate for static
-effects, checks only that the blocker is still blocking and that its blockingTargetIds contain the other creature. It
-never checks that the blocked creature is still attacking. The non-static evaluation of the same predicate does reject a
-source that is neither attacking nor blocking, but the static path has no such check. Entry 51 is related but concerns a
-death trigger's last known combat information in the non-static path.
-
-The likely fix is for inCombatWithSourceStatic to require the source to be attacking when the other creature is blocking
-it, and the other creature to be attacking when the source is blocking it.
-
-The failing tests are in AlmsBeastTest: "A blocker loses lifelink when the attacking Alms Beast is removed from combat"
-and "An attacker blocked by Alms Beast loses lifelink when it is removed from combat". They have not been run yet.
-
----
-
 ## 231. A changeling whose creature types were replaced or removed still shares a creature type with every creature
 
 **Found:** 2026-12-22, card review of SCG 110 (Alpha Status).
@@ -3305,36 +3229,6 @@ token owner it also derives from puttingPlayerId should keep its present meaning
 The failing tests are ArboriaTest, "A player who returned an opponent's creature to the battlefield under its owner's
 control can be attacked" and "A player whose creature an opponent returned to the battlefield during their last turn
 can't be attacked". They were added in the card review and have not been run there.
-
----
-
-## 379. "Target creature that's blocking it" still accepts the former blocker after the attacking source is removed from combat
-
-**Found:** 2026-12-22, card review of SNC 233 (Arc Spitter).
-
-Arc Spitter grants "{1}: This creature deals 1 damage to target creature that's blocking it." A creature that's removed
-from combat stops being an attacking, blocking, blocked or unblocked creature (CR 506.4). So once the equipped attacker
-is removed from combat, for example by Reconnaissance, no creature is blocking it any more, even though its former
-blocker remains a blocking creature. The ability can't be activated targeting that creature, and an ability already on
-the stack has an illegal target and doesn't resolve (CR 608.2b).
-
-The engine still treats the former blocker as a legal target in both cases. CombatRemovalSupport.removeFromCombat clears
-the removed attacker's attacking flag and attack target but leaves its id in the blockingTargetIds of the creatures
-blocking it. The PermanentBlockingSourcePredicate case in PredicateEvaluationService checks only that the candidate is
-blocking and that its blockingTargetIds contain the source or, for an attachment, the attached creature. It never checks
-that this creature is still attacking. Other cards using the predicate, such as Plasma Caster, Godo's Irregulars and
-Master of Arms, share the check. Entries 51 and 225 describe similar gaps in the separate
-PermanentInCombatWithSourcePredicate, for a death trigger and for static effects; fixing those checks would not fix this
-predicate.
-
-The likely fix is for the PermanentBlockingSourcePredicate case to also require the blocked creature to be attacking
-while it is on the battlefield. The last known information path for a source that has left the battlefield must stay,
-because a blocker of an attacker that died in response is still a legal target (CR 608.2b). The variant of the predicate
-that names the triggering permanent has the same missing check. Removing the attacker's id from its blockers in
-CombatRemovalSupport.removeFromCombat and the other places that take an attacker out of combat would be an alternative.
-
-The failing tests are in ArcSpitterTest: "Cannot target the former blocker after the equipped attacker is removed from
-combat" and "Deals no damage if the equipped attacker is removed from combat in response". They have not been run yet.
 
 ---
 
@@ -5969,35 +5863,6 @@ permanent as the ability resolves. Braid of Fire's added mana is the cost itself
 
 The failing test is BalduvianFallenTest, "Paying cumulative upkeep after Balduvian Fallen lost all abilities doesn't
 trigger the boost". It was not run locally.
-
----
-
-## 622. "For each creature blocking it" amounts, including rampage, still count the former blockers after the attacker is removed from combat
-
-**Found:** 2026-12-23, card review of ALL 66a (Balduvian War-Makers).
-
-Balduvian War-Makers (ALL 66a) has rampage 1: "Whenever this creature becomes blocked, it gets +1/+1 until end of turn
-for each creature blocking it beyond the first." The bonus is calculated when the triggered ability resolves (CR
-702.23b). A creature that's removed from combat stops being an attacking, blocking, blocked or unblocked creature (CR
-506.4). So if the attacker is removed from combat in response to the trigger, for example by Reconnaissance, no creature
-is blocking it as the ability resolves and it must get no bonus.
-
-The engine still counts the former blockers, so the War-Makers blocked by two creatures get +1/+1.
-CombatRemovalSupport.removeFromCombat clears the removed attacker's attacking flag and attack target but leaves its id
-in the blockingTargetIds of the creatures blocking it. AmountEvaluationService.countCreaturesBlockingSource, which
-evaluates the CreaturesBlockingSource amount used by RampageEffectHandler, checks only that a permanent is blocking and
-that its blockingTargetIds contain the watched creature. It never checks that this creature is still attacking. Other
-cards using the amount, such as Rabid Elephant, Gang of Elk, Elvish Berserker and Johtull Wurm, share the check. Entries
-51, 225 and 379 describe similar gaps in the predicates PermanentInCombatWithSourcePredicate and
-PermanentBlockingSourcePredicate; fixing those checks would not fix this amount.
-
-The likely fix is for countCreaturesBlockingSource to return 0 when the watched creature is on the battlefield and is
-not attacking, keeping the present count for a source that has left the battlefield. Removing the attacker's id from its
-blockers in CombatRemovalSupport.removeFromCombat and the other places that take an attacker out of combat would be an
-alternative that also covers the related entries.
-
-The failing test is in BalduvianWarMakersTest: "Rampage gives no bonus if the attacker is removed from combat before it
-resolves". It has not been run yet.
 
 ---
 

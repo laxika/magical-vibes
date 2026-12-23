@@ -756,6 +756,11 @@ public class DepartureService {
             }
         });
         hooks.beforePerform().run();
+        // A creature that regenerates leaves combat in the same event, so who was in combat with a leaving one is read
+        // before that.
+        Map<UUID, Set<UUID>> combatOpponents = new HashMap<>();
+        locate(gameData, batch, intent -> true).forEach(leaving -> combatOpponents.put(leaving.permanent().getId(),
+                LastKnownInformation.combatOpponents(gameData, leaving.permanent())));
         DepartureBatch saving = batch;
         for (Departing survivor : locate(gameData, saving,
                 intent -> saving.survivorIds().contains(intent.permanentId()))) {
@@ -774,7 +779,7 @@ public class DepartureService {
                 if (isUnaffected(gameData, leaving)) {
                     continue;
                 }
-                taken.add(snapshot(gameData, leaving));
+                taken.add(snapshot(gameData, leaving, combatOpponents.get(leaving.permanent().getId())));
                 Permanent permanent = leaving.permanent();
                 List<UUID> ids = new ArrayList<>(2);
                 if (permanent.getOriginalCard() != null) {
@@ -839,12 +844,13 @@ public class DepartureService {
         return batch.withStage(DepartureStage.REPORT);
     }
 
-    private DepartureSnapshot snapshot(GameData gameData, Departing departing) {
+    private DepartureSnapshot snapshot(GameData gameData, Departing departing, Set<UUID> combatOpponentIds) {
         Permanent permanent = departing.permanent();
         Permanent lastKnown = new Permanent(permanent);
         lastKnown.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
         LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, lastKnown, permanent);
         LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, lastKnown, permanent);
+        lastKnown.setLastKnownCombatOpponentIds(combatOpponentIds);
         permanentRemovalService.recordLastKnownAttachmentCounts(gameData, lastKnown);
         for (StackEntry stackEntry : gameData.stack) {
             Permanent stackSource = stackEntry.getSourcePermanentSnapshot();

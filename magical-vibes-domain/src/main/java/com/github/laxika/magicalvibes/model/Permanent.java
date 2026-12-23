@@ -398,6 +398,9 @@ public class Permanent {
     /** Whether this permanent was a token as it left the battlefield, a continuous effect's token status (Intangible
      *  Vibes) included, recorded on its departure snapshot: its card alone says only whether it was created as one. */
     @Setter private boolean lastKnownToken;
+    /** The creatures that were blocking or blocked by this permanent as it left the battlefield, for "destroy all
+     *  creatures blocking or blocked by it" (CR 608.2h). {@code null} when nothing was recorded. */
+    @Setter private Set<UUID> lastKnownCombatOpponentIds;
     /** Whether this permanent was kicked when cast (tracked for "if wasn't kicked" triggers). */
     @Setter private boolean kicked;
     /** Whether this permanent was cast for its evoke cost (gates the evoke sacrifice ETB trigger). */
@@ -728,6 +731,8 @@ public class Permanent {
         this.lastKnownKeywords = source.lastKnownKeywords == null ? null : Set.copyOf(source.lastKnownKeywords);
         this.lastKnownLostPrintedAbilities = source.lastKnownLostPrintedAbilities;
         this.lastKnownToken = source.lastKnownToken;
+        this.lastKnownCombatOpponentIds = source.lastKnownCombatOpponentIds == null
+                ? null : Set.copyOf(source.lastKnownCombatOpponentIds);
         this.kicked = source.kicked;
         this.evoked = source.evoked;
         this.escaped = source.escaped;
@@ -1195,6 +1200,21 @@ public class Permanent {
         this.blockingTargetIds.add(permanentId);
         if (!blockedAttackerIdsThisCombat.contains(permanentId)) {
             blockedAttackerIdsThisCombat.add(permanentId);
+        }
+    }
+
+    /** This creature no longer blocks the attacker {@code attackerId}. It stays a blocking creature (CR 509.1g). */
+    public void removeBlockingTarget(UUID attackerId) {
+        for (int i = blockingTargetIds.size() - 1; i >= 0; i--) {
+            if (blockingTargetIds.get(i).equals(attackerId)) {
+                blockingTargetIds.remove(i);
+                if (i < blockingTargets.size()) {
+                    blockingTargets.remove(i);
+                }
+            }
+        }
+        if (blockingTargetIds.isEmpty()) {
+            blockingTargets.clear();
         }
     }
 

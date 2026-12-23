@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AscendEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreparedSupport;
@@ -409,7 +410,7 @@ public class PhasingService {
         if (gameData.currentStep != null && gameData.currentStep.isCombatPhase()) {
             permanent.rollOverCombatAttackRecord();
         }
-        permanent.clearCombatState();
+        CombatRemoval.removeFromCombat(gameData, permanent);
         preparedSupport.releasePreparedCopyOnPhaseOut(gameData, permanent);
         gameData.playerBattlefields.get(controllerId).remove(permanent);
         phasedOutList(gameData, controllerId).add(permanent);

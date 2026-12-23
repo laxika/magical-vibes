@@ -307,6 +307,7 @@ public class PermanentRemovalService {
                 snapshot.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
                 LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, snapshot, permanent);
                 LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, snapshot, permanent);
+                LastKnownInformation.recordCombatOpponents(gameData, snapshot, permanent);
                 recordLastKnownAttachmentCounts(gameData, snapshot);
                 snapshot.setCard(snapshotEffectivePermanentCard(gameData, permanent));
                 snapshotEffectiveSubtypes(gameData, snapshot);
@@ -2313,6 +2314,11 @@ public class PermanentRemovalService {
                     target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
                 } else {
                     LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, target, target);
+                }
+                if (removalSnapshot != null && removalSnapshot.getLastKnownCombatOpponentIds() != null) {
+                    target.setLastKnownCombatOpponentIds(removalSnapshot.getLastKnownCombatOpponentIds());
+                } else {
+                    LastKnownInformation.recordCombatOpponents(gameData, target, target);
                 }
                 Card lastKnownCard = removalSnapshot != null ? removalSnapshot.getCard()
                         : snapshotEffectivePermanentCard(gameData, target);

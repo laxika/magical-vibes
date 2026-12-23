@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -1301,9 +1302,8 @@ public class GraveyardService {
         if (!wasTapped) {
             gameData.rulesEvents.occur(new TapEvent.BecameTapped(perm, null, true));
         }
-        perm.setAttacking(false);
-        perm.setBlocking(false);
-        perm.getBlockingTargets().clear();
+        // CR 701.19a: an attacking or blocking creature is removed from combat.
+        CombatRemoval.removeFromCombat(gameData, perm);
         // CR 701.19a: regeneration removes all damage marked on the permanent
         perm.setMarkedDamage(0);
         perm.setDamagedByDeathtouch(false);

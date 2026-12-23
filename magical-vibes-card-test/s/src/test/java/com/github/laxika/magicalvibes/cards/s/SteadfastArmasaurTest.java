@@ -168,8 +168,8 @@ class SteadfastArmasaurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, null, blocker.getId());
 
-        // Remove Armasaur before ability resolves
-        gd.playerBattlefields.get(player1.getId()).clear();
+        // Armasaur dies before the ability resolves
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, armasaur));
 
         harness.passBothPriorities();
 

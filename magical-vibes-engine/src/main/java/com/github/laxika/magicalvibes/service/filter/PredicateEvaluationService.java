@@ -3245,10 +3245,7 @@ public class PredicateEvaluationService {
                 }
                 // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
                 // ability's cost), its last known information answers "creature it's blocking".
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
                 yield sourcePermanent != null
                         && sourcePermanent.isBlocking()
                         && sourcePermanent.getBlockingTargetIds().contains(permanent.getId());
@@ -3289,10 +3286,7 @@ public class PredicateEvaluationService {
                 }
                 // CR 608.2b: once the source has left the battlefield (e.g. sacrificed to pay the
                 // ability's cost), its last known information answers "creature blocking it".
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
                 if (sourcePermanent == null) {
                     yield false;
                 }
@@ -3329,39 +3323,21 @@ public class PredicateEvaluationService {
                 if (gameData == null || sourceCardId == null) {
                     yield false;
                 }
-                Permanent sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
-                boolean sourceLeftBattlefield = sourcePermanent == null;
-                if (sourceLeftBattlefield && filterContext != null && filterContext.activatedAbilitySource()
-                        && !combatWithSource.lastKnownCombatForActivatedAbility()) {
-                    yield false;
-                }
-                if (sourcePermanent == null && filterContext != null) {
-                    sourcePermanent = filterContext.sourcePermanentSnapshot();
-                }
+                Permanent sourcePermanent = combatSource(gameData, sourceCardId, filterContext);
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                // A source removed from combat (e.g. regenerated, CR 506.4) is no longer attacking or
-                // blocking, so stale block references left on other creatures no longer count.
-                if (!sourcePermanent.isAttacking() && !sourcePermanent.isBlocking()) {
+                if (gameQueryService.findPermanentById(gameData, sourcePermanent.getId()) != null) {
+                    yield areBlockingOrBlocked(permanent, sourcePermanent);
+                }
+                if (filterContext.activatedAbilitySource() && !combatWithSource.lastKnownCombatForActivatedAbility()) {
                     yield false;
                 }
-                // Target is blocking source
-                if (permanent.isBlocking() && permanent.getBlockingTargetIds().contains(sourcePermanent.getId())) {
-                    yield true;
-                }
-                // Source is blocking target
-                if (sourcePermanent.isBlocking() && sourcePermanent.getBlockingTargetIds().contains(permanent.getId())) {
-                    yield true;
-                }
-                // A death trigger may resolve after combat cleanup removed the dead attacker's ID
-                // from surviving blockers. The current-combat block record preserves that relationship.
-                yield sourceLeftBattlefield
-                        && filterContext != null
-                        && filterContext.sourcePermanentSnapshot() != null
-                        && gameData.combatBlockOpponentIdsThisCombat
-                                .getOrDefault(permanent.getId(), java.util.Set.of())
-                                .contains(sourcePermanent.getId());
+                // The creatures it was blocking or blocked by as it last existed (CR 608.2h), a target among them only
+                // while it's still in combat (CR 506.4, 608.2b).
+                yield sourcePermanent.getLastKnownCombatOpponentIds() != null
+                        && sourcePermanent.getLastKnownCombatOpponentIds().contains(permanent.getId())
+                        && (!filterContext.activatedAbilitySource() || permanent.isAttacking() || permanent.isBlocking());
             }
             case PermanentSharesNameWithImprintedCardPredicate ignored ->
                     sharesNameWithImprintedCard(gameData, permanent, sourceCardId, filterContext);
@@ -4914,10 +4890,13 @@ public class PredicateEvaluationService {
     private boolean inCombatWithSourceStatic(Permanent permanent, FilterContext context) {
         Permanent source = context == null ? null : context.sourcePermanentSnapshot();
         if (source == null) return false;
-        if (permanent.isBlocking() && permanent.getBlockingTargetIds().contains(source.getId())) {
-            return true;
-        }
-        return source.isBlocking() && source.getBlockingTargetIds().contains(permanent.getId());
+        return areBlockingOrBlocked(permanent, source);
+    }
+
+    /** Whether one of the two creatures is blocking the other. */
+    private static boolean areBlockingOrBlocked(Permanent first, Permanent second) {
+        return first.isBlocking() && first.getBlockingTargetIds().contains(second.getId())
+                || second.isBlocking() && second.getBlockingTargetIds().contains(first.getId());
     }
 
     /**
@@ -5599,6 +5578,23 @@ public class PredicateEvaluationService {
         return attackTarget != null
                 && sourceControllerId.equals(gameData.findControllerOf(attackTarget))
                 && gameQueryService.isPlaneswalker(gameData, attackTarget);
+    }
+
+    /**
+     * The source whose blocks a combat predicate asks about: the permanent {@code filterContext} names, on the
+     * battlefield or as it last existed there (CR 608.2h). A source that returned to the battlefield is a new object
+     * (CR 400.7), so its card finds it only for a context that names no permanent.
+     */
+    private Permanent combatSource(GameData gameData, UUID sourceCardId, FilterContext filterContext) {
+        UUID sourcePermanentId = filterContext == null ? null : filterContext.sourcePermanentId();
+        Permanent snapshot = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
+        if (sourcePermanentId == null && snapshot != null) {
+            sourcePermanentId = snapshot.getId();
+        }
+        Permanent source = sourcePermanentId != null
+                ? gameQueryService.findPermanentById(gameData, sourcePermanentId)
+                : findPermanentByOriginalCardId(gameData, sourceCardId);
+        return source != null ? source : snapshot;
     }
 
     private Permanent findPermanentByOriginalCardId(GameData gameData, UUID cardId) {

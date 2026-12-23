@@ -1819,10 +1819,7 @@ public class CombatDamageService {
         if (deadIds.isEmpty()) return;
         for (Permanent p : battlefield) {
             if (!p.isBlocking()) continue;
-            p.getBlockingTargetIds().removeAll(deadIds);
-            if (p.getBlockingTargetIds().isEmpty()) {
-                p.getBlockingTargets().clear();
-            }
+            deadIds.forEach(p::removeBlockingTarget);
         }
     }
 

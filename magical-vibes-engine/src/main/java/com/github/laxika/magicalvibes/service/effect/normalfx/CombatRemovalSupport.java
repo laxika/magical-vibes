@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,21 +25,7 @@ public class CombatRemovalSupport {
     private final GameLogService gameLogService;
 
     public void removeFromCombat(GameData gameData, StackEntry entry, Permanent permanent) {
-        if (permanent.isAttacking()) {
-            permanent.setAttacking(false);
-            permanent.setAttackTarget(null);
-        }
-        if (permanent.isBlocking()) {
-            for (UUID attackerId : permanent.getBlockingTargetIds()) {
-                Permanent attacker = gameQueryService.findPermanentById(gameData, attackerId);
-                if (attacker != null && attacker.isAttacking() && !hasOtherBlocker(gameData, attackerId, permanent.getId())) {
-                    attacker.setBlockedWithoutBlockers(true);
-                }
-            }
-            permanent.setBlocking(false);
-            permanent.getBlockingTargets().clear();
-            permanent.getBlockingTargetIds().clear();
-        }
+        CombatRemoval.removeFromCombat(gameData, permanent);
 
         gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " removes ", permanent.getCard(), " from combat."));
         log.info("Game {} - {} removes {} from combat", gameData.id, entry.getCard().getName(), permanent.getCard().getName());

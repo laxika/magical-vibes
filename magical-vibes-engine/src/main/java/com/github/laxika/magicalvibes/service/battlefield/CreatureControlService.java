@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CombatAttackRequirementEffect;
@@ -295,7 +296,7 @@ public class CreatureControlService {
         queueSelfControlLossTriggers(gameData, permanent, current);
         boolean revertedToDefault = gameData.newestControlEffectFor(permanent.getId()) == null;
 
-        removeFromCombat(gameData, permanent);
+        CombatRemoval.removeFromCombat(gameData, permanent);
         gameData.playerBattlefields.get(current).remove(permanent);
         gameData.playerBattlefields.get(derived).add(permanent);
         permanent.recordControlChange();
@@ -381,19 +382,6 @@ public class CreatureControlService {
     private void queueSelfControlLossTriggers(GameData gameData, Permanent permanent,
                                               UUID controllerId) {
         gameData.rulesEvents.occur(new ControlChangeEvent.Lost(permanent, controllerId));
-    }
-
-    private void removeFromCombat(GameData gameData, Permanent permanent) {
-        List<UUID> blockedAttackerIds = new ArrayList<>(permanent.getBlockingTargetIds());
-        permanent.clearCombatState();
-
-        for (UUID attackerId : blockedAttackerIds) {
-            Permanent attacker = gameQueryService.findPermanentById(gameData, attackerId);
-            if (attacker != null && attacker.isAttacking()
-                    && !gameQueryService.isBlockedByAnyCreature(gameData, attacker)) {
-                attacker.setBlockedWithoutBlockers(true);
-            }
-        }
     }
 
     /**

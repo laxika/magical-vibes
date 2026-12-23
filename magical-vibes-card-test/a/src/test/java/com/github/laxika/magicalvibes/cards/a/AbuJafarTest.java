@@ -186,6 +186,43 @@ class AbuJafarTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
+    @Test
+    @DisplayName("Destroys a blocker that regenerates as Abu Ja'far dies")
+    void destroysBlockerThatRegeneratesAtTheSameTime() {
+        Permanent abu = addCreatureReady(player1, new AbuJafar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        gd.addRegenerationShields(blocker.getId(), 1);
+        declareBlock(abu, blocker);
+
+        abu.setMarkedDamage(1);
+        blocker.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
+        assertThat(blocker.isBlocking()).isFalse();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Destroys a blocker that regenerated out of combat with the trigger on the stack")
+    void destroysBlockerThatLeavesCombatInResponse() {
+        Permanent abu = addCreatureReady(player1, new AbuJafar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        gd.addRegenerationShields(blocker.getId(), 1);
+        declareBlock(abu, blocker);
+
+        abu.setMarkedDamage(1);
+        harness.runStateBasedActions();
+        assertThat(gd.stack).hasSize(1);
+        blocker.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        assertThat(blocker.isBlocking()).isFalse();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
     private void declareBlock(Permanent attacker, Permanent blocker) {
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         declareAttackersAndPrepareBlockers(player1, List.of(attackerIndex));

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.state;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.combat.CombatRemoval;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -395,37 +396,11 @@ public class StateBasedActionService {
             }
         });
         for (Permanent permanent : toRemove) {
-            if (permanent.isAttacking()) {
-                permanent.setAttacking(false);
-                permanent.setAttackTarget(null);
-            }
-            if (permanent.isBlocking()) {
-                List<UUID> blockedAttackerIds = List.copyOf(permanent.getBlockingTargetIds());
-                permanent.setBlocking(false);
-                permanent.getBlockingTargets().clear();
-                permanent.getBlockingTargetIds().clear();
-                for (UUID attackerId : blockedAttackerIds) {
-                    Permanent attacker = gameQueryService.findPermanentById(gameData, attackerId);
-                    if (attacker != null && attacker.isAttacking()
-                            && !hasBlocker(gameData, attackerId)) {
-                        attacker.setBlockedWithoutBlockers(true);
-                    }
-                }
-            }
+            CombatRemoval.removeFromCombat(gameData, permanent);
             log.info("Game {} - {} stops being a creature and is removed from combat",
                     gameData.id, permanent.getCard().getName());
         }
         return !toRemove.isEmpty();
-    }
-
-    private boolean hasBlocker(GameData gameData, UUID attackerId) {
-        boolean[] found = {false};
-        gameData.forEachPermanent((controllerId, permanent) -> {
-            if (permanent.isBlocking() && permanent.getBlockingTargetIds().contains(attackerId)) {
-                found[0] = true;
-            }
-        });
-        return found[0];
     }
 
     /**

@@ -3892,7 +3892,7 @@ class PredicateEvaluationServiceTest {
             blocker.getBlockingTargetIds().add(attacker.getId());
 
             Permanent sourceSnapshot = new Permanent(attacker);
-            gd.combatBlockOpponentIdsThisCombat.put(blocker.getId(), Set.of(attacker.getId()));
+            sourceSnapshot.setLastKnownCombatOpponentIds(Set.of(blocker.getId()));
             blocker.setBlocking(false);
             blocker.getBlockingTargetIds().clear();
             gd.playerBattlefields.get(player1Id).remove(attacker);

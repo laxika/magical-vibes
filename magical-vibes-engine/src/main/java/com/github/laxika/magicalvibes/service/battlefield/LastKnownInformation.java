@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /** Records what a permanent is like right now on it or on a copy of it, for effects that look at it after it left. */
 public final class LastKnownInformation {
@@ -41,5 +43,31 @@ public final class LastKnownInformation {
             }
         }
         lastKnown.setLastKnownKeywords(Set.copyOf(keywords));
+    }
+
+    /**
+     * Records on {@code lastKnown}, {@code permanent} itself or a copy of it, its {@link #combatOpponents}.
+     */
+    public static void recordCombatOpponents(GameData gameData, Permanent lastKnown, Permanent permanent) {
+        lastKnown.setLastKnownCombatOpponentIds(combatOpponents(gameData, permanent));
+    }
+
+    /**
+     * The creatures blocking or blocked by {@code permanent} right now (CR 608.2h): none unless it is attacking or
+     * blocking.
+     */
+    public static Set<UUID> combatOpponents(GameData gameData, Permanent permanent) {
+        Set<UUID> opponentIds = new HashSet<>();
+        if (permanent.isBlocking()) {
+            opponentIds.addAll(permanent.getBlockingTargetIds());
+        }
+        if (permanent.isAttacking()) {
+            gameData.forEachPermanent((controllerId, blocker) -> {
+                if (blocker.isBlocking() && blocker.getBlockingTargetIds().contains(permanent.getId())) {
+                    opponentIds.add(blocker.getId());
+                }
+            });
+        }
+        return Set.copyOf(opponentIds);
     }
 }
