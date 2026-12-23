@@ -244,7 +244,6 @@ public class AuraAttachmentService {
             Permanent p = it.next();
             boolean isAura = gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.AURA)
                     && !p.getCard().isEnchantZone();
-            boolean isFortification = gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.FORTIFICATION);
             if (isAura && !p.isAttached() && isAwaitingDayNightAttachment(gameData, p.getId())) {
                 continue;
             }
@@ -255,7 +254,8 @@ public class AuraAttachmentService {
             if (p.isBestow()) {
                 return new AttachmentFinding(p, AttachmentAction.BECOME_CREATURE, attachmentIsMissing, null);
             }
-            if (gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT) || isFortification) {
+            // An Aura goes to the graveyard even if it is also an Equipment (CR 704.5m); anything else only comes off.
+            if (!gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.AURA)) {
                 return new AttachmentFinding(p, AttachmentAction.UNATTACH, attachmentIsMissing, null);
             }
             if (!leftForDepartureBatch.test(p)) {
@@ -292,8 +292,6 @@ public class AuraAttachmentService {
             if (battlefield == null) continue;
             for (Permanent p : battlefield) {
                 if (p.isBestow()
-                        || gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT)
-                        || gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.FORTIFICATION)
                         || !gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.AURA)) {
                     continue;
                 }
@@ -482,7 +480,8 @@ public class AuraAttachmentService {
             }
             GameText reason = illegalAttachmentReason(gameData, p, controllerId, isAura, isFortification);
             if (reason == null) continue;
-            if (isEquipment || isFortification) {
+            // An Aura goes to the graveyard even if it is also an Equipment (CR 704.5m).
+            if (!isAura) {
                 return new AttachmentFinding(p, AttachmentAction.UNATTACH, false, reason);
             }
             if (p.isBestow()) {

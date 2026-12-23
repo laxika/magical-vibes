@@ -352,6 +352,19 @@ class AuraAttachmentServiceTest {
         }
 
         @Test
+        @DisplayName("An Aura that is also an Equipment goes to the graveyard when its creature is gone (CR 704.5m)")
+        void auraThatIsAlsoAnEquipmentGoesToGraveyard() {
+            Permanent aura = createAuraThatIsAnEquipment("Holy Strength");
+            aura.setAttachedTo(UUID.randomUUID());
+            gd.playerBattlefields.get(player1Id).add(aura);
+
+            assertThat(service.aurasPutIntoGraveyardByAttachmentSweeps(gd)).containsExactly(aura);
+            service.removeOrphanedAuras(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
+        }
+
+        @Test
         @DisplayName("Aura and equipment on same creature: aura goes to graveyard, equipment unattaches")
         void auraAndEquipmentOnSameCreature() {
             UUID deadCreatureId = UUID.randomUUID();
@@ -469,6 +482,21 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("An illegally attached Aura that is also an Equipment goes to the graveyard (CR 704.5m)")
+        void illegallyAttachedAuraThatIsAlsoAnEquipmentGoesToGraveyard() {
+            Permanent aura = createAuraThatIsAnEquipment("Holy Strength");
+            Permanent host = createAura("Pacifism");
+            aura.setAttachedTo(host.getId());
+            gd.playerBattlefields.get(player1Id).add(aura);
+            when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.hasLostAllAbilities(gd, aura)).thenReturn(true);
+
+            service.enforceAttachmentLegality(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
         }
 
         @Test
@@ -794,6 +822,13 @@ class AuraAttachmentServiceTest {
         Card card = createCard(name);
         card.setType(CardType.ENCHANTMENT);
         card.setSubtypes(List.of(CardSubtype.AURA));
+        return new Permanent(card);
+    }
+
+    private Permanent createAuraThatIsAnEquipment(String name) {
+        Card card = createCard(name);
+        card.setType(CardType.ENCHANTMENT);
+        card.setSubtypes(List.of(CardSubtype.AURA, CardSubtype.EQUIPMENT));
         return new Permanent(card);
     }
 

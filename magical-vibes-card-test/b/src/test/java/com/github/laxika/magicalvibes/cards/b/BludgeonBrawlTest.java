@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
+import com.github.laxika.magicalvibes.cards.l.LiquimetalCoating;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.w.WeldingJar;
 import com.github.laxika.magicalvibes.cards.s.SilentSubmersible;
@@ -31,7 +34,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BludgeonBrawl.class, BrassSquire.class, DarksteelRelic.class, GrizzlyBears.class, IronMyr.class,
         LeoninScimitar.class, MycosynthWellspring.class, PorcelainLegionnaire.class, TamiyosCompleation.class,
-        TitanForge.class, SmugglersCopter.class, SilentSubmersible.class, WeldingJar.class, MindStone.class})
+        TitanForge.class, SmugglersCopter.class, SilentSubmersible.class, WeldingJar.class, MindStone.class,
+        LiquimetalCoating.class, HolyStrength.class, Shock.class})
 class BludgeonBrawlTest extends BaseCardTest {
 
     @Test
@@ -314,5 +318,27 @@ class BludgeonBrawlTest extends BaseCardTest {
 
         assertThat(gd.regenerationShieldCount(stone.getId())).isEqualTo(1);
         assertThat(gd.regenerationShieldCount(bears.getId())).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact Aura that is also an Equipment goes to the graveyard when the enchanted creature leaves")
+    void auraThatIsAlsoAnEquipmentGoesToTheGraveyardWithItsCreature() {
+        harness.addToBattlefield(player1, new BludgeonBrawl());
+        Permanent coating = harness.addToBattlefieldAndReturn(player1, new LiquimetalCoating());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent holyStrength = harness.addToBattlefieldAndReturn(player1, new HolyStrength());
+        holyStrength.setAttachedTo(bears.getId());
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(coating), null,
+                holyStrength.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.hasEffectiveSubtype(gd, holyStrength, CardSubtype.EQUIPMENT)).isTrue();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        bears.setMarkedDamage(2);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Holy Strength");
     }
 }
