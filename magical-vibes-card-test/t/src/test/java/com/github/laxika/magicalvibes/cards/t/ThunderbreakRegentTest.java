@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.SarkhanTheDragonspeaker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -157,6 +159,21 @@ class ThunderbreakRegentTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, sarkhan.getId());
         harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed({ThunderbreakRegent.class, FirdochCore.class, Naturalize.class})
+    @DisplayName("Triggers when a noncreature Dragon you control becomes the target of an opponent's spell")
+    void triggersForNoncreatureDragon() {
+        harness.addToBattlefield(player1, new ThunderbreakRegent());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new Naturalize()));
+        harness.addMana(player2, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player2, 0, core.getId());
 
         harness.assertLife(player2, 17);
     }

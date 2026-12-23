@@ -1587,6 +1587,12 @@ public final class Triggers {
                 ObjectRelation.YOU_CONTROL, CREATURE);
     }
 
+    /** "Whenever a permanent you control becomes the target of an instant or sorcery spell" */
+    public static TargetTrigger permanentYouControlBecomesTargetOfInstantOrSorcerySpell() {
+        return new TargetTrigger(TargetTrigger.TargetEvent.BECOMES_TARGET_OF_INSTANT_OR_SORCERY_SPELL,
+                ObjectRelation.YOU_CONTROL);
+    }
+
     /** "Whenever a creature you control becomes the target of an instant or sorcery spell" */
     public static TargetTrigger creatureYouControlBecomesTargetOfInstantOrSorcerySpell() {
         return new TargetTrigger(TargetTrigger.TargetEvent.BECOMES_TARGET_OF_INSTANT_OR_SORCERY_SPELL,

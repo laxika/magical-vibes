@@ -15,7 +15,7 @@ import java.util.Set;
 public class SilverfurPartisan extends Card {
 
     public SilverfurPartisan() {
-        addTrigger(Triggers.creatureYouControlBecomesTargetOfInstantOrSorcerySpell()
+        addTrigger(Triggers.permanentYouControlBecomesTargetOfInstantOrSorcerySpell()
                         .withFilter(new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.WOLF, CardSubtype.WEREWOLF))),
                 new CreateTokenEffect("Wolf", 2, 2, CardColor.GREEN,
                         List.of(CardSubtype.WOLF), Set.of(), Set.of()));

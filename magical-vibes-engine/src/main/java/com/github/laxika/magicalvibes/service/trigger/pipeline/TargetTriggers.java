@@ -224,7 +224,7 @@ public class TargetTriggers {
                             gameData, targetPermanent, controllerId, spellEntry);
             collectAllyCreatureBecomesTargetOfSpellTriggers(
                             gameData, targetPermanent, controllerId, spellEntry);
-            collectAllyCreatureBecomesTargetOfInstantOrSorceryTriggers(
+            collectAllyPermanentBecomesTargetOfInstantOrSorceryTriggers(
                             gameData, targetPermanent, controllerId, spellEntry);
             // Check the targeted permanent itself for "when this becomes the target" triggers.
             // Attached permanents (auras/equipment) use the loop below instead — their triggers
@@ -583,10 +583,16 @@ public class TargetTriggers {
 
         for (Permanent source : List.copyOf(battlefield)) {
             Trigger watch = Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility();
-            for (TriggeredAbility ability : targetAbilities(gameData, source, watch)) {
-                putTargetAbility(gameData, ability, source, targetControllerId, "'s triggered ability",
-                        triggeringEntry, targetPermanent, targetControllerId,
-                        entry -> entry.setSourcePermanentSnapshot(new Permanent(source)));
+            for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+                requireWatchedEvent(read, watch);
+                requireNoLimit(read, watch);
+                // "Whenever a Dragon you control becomes the target ..." (Thunderbreak Regent, Scalelord Reckoner).
+                if (!targetFilterMatches(gameData, source, targetControllerId, targetPermanent, read)) continue;
+                putTargetAbility(gameData, read.ability(), source, targetControllerId, "'s triggered ability",
+                        triggeringEntry, targetPermanent, targetControllerId, entry -> {
+                            entry.setTriggeringPermanentId(targetPermanent.getId());
+                            entry.setSourcePermanentSnapshot(new Permanent(source));
+                        });
             }
         }
     }
@@ -929,8 +935,7 @@ public class TargetTriggers {
      * {@code Triggers.creatureYouControlBecomesTargetOfOpponentSpellOrAbility()}. Only fires when the
      * targeted permanent is a creature and the spell/ability is controlled by an opponent of the creature's
      * controller. The record names the targeted creature as the triggering permanent ("other than that creature",
-     * Pawpatch Recruit) and the spell or ability's controller as the triggering player ("that player", Scalelord
-     * Reckoner).
+     * Pawpatch Recruit) and the spell or ability's controller as the triggering player ("that player").
      */
     private void collectAllyCreatureBecomesTargetOfOpponentTriggers(
             GameData gameData, Permanent targetPermanent, UUID creatureControllerId, StackEntry triggeringEntry) {
@@ -947,7 +952,7 @@ public class TargetTriggers {
             for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
                 requireWatchedEvent(read, watch);
                 requireNoLimit(read, watch);
-                // "Whenever a Dragon you control becomes the target ..." (Thunderbreak Regent, Diffusion Sliver).
+                // "Whenever a Sliver creature you control becomes the target ..." (Diffusion Sliver).
                 if (!targetFilterMatches(gameData, source, creatureControllerId, targetPermanent, read)) continue;
                 putTargetAbility(gameData, read.ability(), source, creatureControllerId, "'s triggered ability",
                         triggeringEntry, targetPermanent, creatureControllerId, entry -> {
@@ -994,26 +999,30 @@ public class TargetTriggers {
      * judged on the targeted creature while the trigger event is collected. Used by Wild Defiance and Silverfur
      * Partisan.
      */
-    private void collectAllyCreatureBecomesTargetOfInstantOrSorceryTriggers(
-            GameData gameData, Permanent targetPermanent, UUID creatureControllerId, StackEntry spellEntry) {
-        if (!gameQueryService.isCreature(gameData, targetPermanent)) return;
+    private void collectAllyPermanentBecomesTargetOfInstantOrSorceryTriggers(
+            GameData gameData, Permanent targetPermanent, UUID targetControllerId, StackEntry spellEntry) {
         if (!spellEntry.getCard().hasType(CardType.INSTANT) && !spellEntry.getCard().hasType(CardType.SORCERY)) return;
 
-        List<Permanent> battlefield = gameData.playerBattlefields.get(creatureControllerId);
+        List<Permanent> battlefield = gameData.playerBattlefields.get(targetControllerId);
         if (battlefield == null) return;
 
+        List<Trigger> watches = gameQueryService.isCreature(gameData, targetPermanent)
+                ? List.of(Triggers.permanentYouControlBecomesTargetOfInstantOrSorcerySpell(),
+                        Triggers.creatureYouControlBecomesTargetOfInstantOrSorcerySpell())
+                : List.of(Triggers.permanentYouControlBecomesTargetOfInstantOrSorcerySpell());
         for (Permanent source : List.copyOf(battlefield)) {
-            Trigger watch = Triggers.creatureYouControlBecomesTargetOfInstantOrSorcerySpell();
-            for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
-                requireWatchedEvent(read, watch);
-                requireNoLimit(read, watch);
-                // "Whenever a Wolf or Werewolf you control becomes the target" (Silverfur Partisan).
-                if (!targetFilterMatches(gameData, source, creatureControllerId, targetPermanent, read)) continue;
-                putTargetAbility(gameData, read.ability(), source, creatureControllerId, "'s triggered ability",
-                        spellEntry, targetPermanent, creatureControllerId, entry -> {
-                            entry.setTargetId(targetPermanent.getId());
-                            entry.setTriggeringPermanentId(targetPermanent.getId());
-                        });
+            for (Trigger watch : watches) {
+                for (TargetEffect read : targetReads(abilities(gameData, source, watch), watch)) {
+                    requireWatchedEvent(read, watch);
+                    requireNoLimit(read, watch);
+                    // "Whenever a Wolf or Werewolf you control becomes the target" (Silverfur Partisan).
+                    if (!targetFilterMatches(gameData, source, targetControllerId, targetPermanent, read)) continue;
+                    putTargetAbility(gameData, read.ability(), source, targetControllerId, "'s triggered ability",
+                            spellEntry, targetPermanent, targetControllerId, entry -> {
+                                entry.setTargetId(targetPermanent.getId());
+                                entry.setTriggeringPermanentId(targetPermanent.getId());
+                            });
+                }
             }
         }
     }

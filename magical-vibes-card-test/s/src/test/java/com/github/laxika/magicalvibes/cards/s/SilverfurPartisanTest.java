@@ -1,13 +1,16 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AimHigh;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GreaterWerewolf;
 import com.github.laxika.magicalvibes.cards.h.HowlpackWolf;
+import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.r.RabidBite;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -120,6 +123,21 @@ class SilverfurPartisanTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Wolf")).isEqualTo(1);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Howlpack Wolf"));
+
+        assertThat(countPermanents(player1, "Wolf")).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({SilverfurPartisan.class, FirdochCore.class, Naturalize.class})
+    @DisplayName("Creates a Wolf token when a noncreature Wolf becomes the target of an instant")
+    void createsTokenForNoncreatureWolf() {
+        harness.addToBattlefield(player1, new SilverfurPartisan());
+        Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
+        harness.setHand(player1, List.of(new Naturalize()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveInstant(player1, 0, core.getId());
+        resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Wolf")).isEqualTo(1);
     }

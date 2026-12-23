@@ -23,7 +23,7 @@ public class ScalelordReckoner extends Card {
         target(new PermanentPredicateTargetFilter(new PermanentAllOfPredicate(List.of(
                 new PermanentNotPredicate(new PermanentIsLandPredicate()),
                 new PermanentControlledByTriggeringPlayerPredicate())),
-                "Target must be a nonland permanent that player controls")).addTrigger(Triggers.creatureYouControlBecomesTargetOfOpponentSpellOrAbility()
+                "Target must be a nonland permanent that player controls")).addTrigger(Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
                 new DestroyTargetPermanentEffect());
     }

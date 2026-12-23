@@ -1268,7 +1268,7 @@ triggered ability the spell has: `addTrigger(Triggers.youCastSpell()….grantedT
 | `Triggers.creatureYouControlBecomesTargetOfOpponentSpellOrAbility()` | Global monitor: a creature you control becomes target of opponent's spell/ability. Used by Shapers' Sanctuary |
 | `Triggers.anotherCreatureYouControlBecomesTargetOfSpellOrAbility()` | Global monitor: another creature you control becomes target of any spell/ability. The targeted creature is stored as non-targeting `targetId`; the watcher itself is excluded. Used by Monk Gyatso |
 | `Triggers.creatureYouControlBecomesTargetOfOpponentSpell()` | Global monitor: a creature you control becomes target of an opponent's spell; abilities do not trigger it. Used by Swarm Shambler |
-| `Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility()` | Global monitor: a permanent you control becomes target of opponent's spell/ability. Player targets do not count. Used by Battle Mammoth |
+| `Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility()` | Global monitor: a permanent you control becomes target of opponent's spell/ability. Player targets do not count. `.withFilter(subtype)` is "a Dragon you control", noncreature ones included. Used by Battle Mammoth, Thunderbreak Regent |
 | `Triggers.creatureOrCreatureSpellYouControlBecomesTargetOfOpponentSpellOrAbility()` | Global monitor: a creature or creature spell you control becomes target of opponent's spell/ability. Used by Surrak, Elusive Hunter |
 | `Triggers.creatureDies(EQUIPPED)` | Equipped creature dies |
 | `Triggers.transforms(null, ObjectRelation.EQUIPPED)` | Equipped creature transforms (either direction) |

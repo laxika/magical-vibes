@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class ThunderbreakRegent extends Card {
 
     public ThunderbreakRegent() {
-        addTrigger(Triggers.creatureYouControlBecomesTargetOfOpponentSpellOrAbility()
+        addTrigger(Triggers.permanentYouControlBecomesTargetOfOpponentSpellOrAbility()
                         .withFilter(new PermanentHasSubtypePredicate(CardSubtype.DRAGON)),
                 DealDamageEffect.to(Subjects.controllerOf(Subjects.triggeringSpell()), 3));
     }
