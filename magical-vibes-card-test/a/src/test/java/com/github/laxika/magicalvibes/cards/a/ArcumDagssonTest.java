@@ -126,7 +126,7 @@ class ArcumDagssonTest extends BaseCardTest {
         PhyrexianIronfoot stolen = new PhyrexianIronfoot();
         stolen.setOwnerId(player1.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player2, stolen);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setLibrary(player2, List.of(new MishrasBauble()));
 
         harness.activateAbility(player1, 0, null, target.getId());

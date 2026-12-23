@@ -150,7 +150,7 @@ class ArekFalseGoldwardenTest extends BaseCardTest {
         ArekFalseGoldwarden stolenCard = new ArekFalseGoldwarden();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolenArek = addCreatureReady(player1, stolenCard);
-        gd.stolenCreatures.put(stolenArek.getId(), player2.getId());
+        setOwnerAndController(stolenArek, player2, player1);
         ArekFalseGoldwarden controllersCopy = new ArekFalseGoldwarden();
         ArekFalseGoldwarden ownersCopy = new ArekFalseGoldwarden();
         harness.setGraveyard(player1, List.of(controllersCopy));

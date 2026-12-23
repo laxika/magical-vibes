@@ -214,8 +214,9 @@ class BallLightningTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ballLightning);
 
-        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ballLightning);
         harness.assertNotInGraveyard(player2, "Ball Lightning");
     }

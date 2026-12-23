@@ -278,7 +278,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                     ? null
                     : gameData.playerIds.contains(targetId)
                     ? targetId
-                    : gameQueryService.findPermanentController(gameData, targetId);
+                    : targetPermanentController(gameData, entry, targetId);
             case TRIGGERING_SPELL_CONTROLLER -> targetId;
             case SOURCE_OWNER -> sourceOwnerId(entry);
         };
