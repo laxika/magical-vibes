@@ -3517,8 +3517,9 @@ public class AmountEvaluationService {
     /**
      * "That many" for the triggering spell's targets (Voracious Bibliophile), or for those of its targets a filter
      * admits (Arcee, Acrobatic Coupe), counted as the ability resolves: the spell's targets while it is on the stack,
-     * else the targets it had as it last existed there (the entry's triggering spell, CR 608.2h). A filtered target
-     * that has left the battlefield is judged as it last existed on it.
+     * else the targets it had as it last existed there (the entry's triggering spell, CR 608.2h). A filtered
+     * count is of the objects targeted, each once however often the spell targets it (CR 115.3); one that has left the
+     * battlefield is judged as it last existed on it.
      */
     private int triggeringSpellTargetCount(GameData gameData, AmountContext ctx,
                                            TriggeringSpellTargetCount amount) {
@@ -3549,7 +3550,7 @@ public class AmountEvaluationService {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceControllerId(ctx.controllerId());
         int count = 0;
-        for (UUID targetId : targetIds) {
+        for (UUID targetId : new LinkedHashSet<>(targetIds)) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
             FilterContext targetContext = filterContext;
             if (permanent == null) {
