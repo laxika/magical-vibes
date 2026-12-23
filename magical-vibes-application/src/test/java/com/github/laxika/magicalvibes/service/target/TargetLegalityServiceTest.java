@@ -217,6 +217,7 @@ class TargetLegalityServiceTest {
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
+        lenient().when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
         gd.playerHands.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerHands.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
@@ -350,6 +351,34 @@ class TargetLegalityServiceTest {
                 gd, player1Id, List.of(effect), List.of(firstOpponentCard.getId(), secondOpponentCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("All targets must be in a single opponent's graveyard");
+    }
+
+    @Test
+    @DisplayName("rejects listed graveyard cards, but not an empty list, while cards in graveyards can't be targeted")
+    void rejectsGraveyardTargetsWhileTheyCannotBeTargeted() {
+        when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(false);
+        Card card = createCreature("Own card", CardColor.GREEN);
+        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
+
+        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(card.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Cards in graveyards can't be the targets of spells or abilities");
+        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
+    }
+
+    @Test
+    @DisplayName("rejects a listed land card an opponent's effect keeps from being targeted")
+    void rejectsRestrictedLandCardInGraveyard() {
+        Card land = createCreature("Land card", CardColor.GREEN);
+        when(gameQueryService.findCardInGraveyardById(gd, land.getId())).thenReturn(land);
+        when(gameQueryService.isLandCardTargetRestricted(gd, land, player1Id)).thenReturn(true);
+        ExileCardsFromGraveyardEffect effect = new ExileCardsFromGraveyardEffect(3, 0, true);
+
+        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
+                gd, player1Id, List.of(effect), List.of(land.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Land cards in graveyards");
     }
 
     @Test

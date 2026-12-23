@@ -485,6 +485,9 @@ public class TargetLegalityService {
         if (targetCardIds == null) {
             throw new IllegalStateException("Must select graveyard targets");
         }
+        for (UUID targetCardId : targetCardIds) {
+            validateGraveyardCardTargetable(gameData, targetCardId, playerId);
+        }
         for (CardEffect effect : effects) {
             if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
                     && returnEffect.hasTotalManaValueCap()) {
@@ -874,13 +877,27 @@ public class TargetLegalityService {
         }
     }
 
+    /**
+     * Refuses {@code cardId}, a card in a graveyard, as a target of a spell or ability {@code controllerId} controls
+     * while an effect says it can't be one: "Cards in graveyards can't be the targets of spells or abilities"
+     * (Ground Seal), or an opponent's protection of the land cards in graveyards. An ID of no card in a graveyard is
+     * left to the caller.
+     */
+    private void validateGraveyardCardTargetable(GameData gameData, UUID cardId, UUID controllerId) {
+        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+            throw new IllegalStateException("Cards in graveyards can't be the targets of spells or abilities");
+        }
+        if (gameQueryService.isLandCardTargetRestricted(gameData,
+                gameQueryService.findCardInGraveyardById(gameData, cardId), controllerId)) {
+            throw new IllegalStateException(
+                    "Land cards in graveyards can't be the targets of spells or abilities opponents control");
+        }
+    }
+
     private void validateTotalManaValueGraveyardTargets(
             GameData gameData, UUID playerId,
             ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
             List<UUID> targetCardIds, UUID sourceCardId, Integer xValue, String gainLink) {
-        if (!targetCardIds.isEmpty() && !gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            throw new IllegalStateException("Cards in graveyards can't be the targets of spells or abilities");
-        }
         if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
             throw new IllegalStateException("Cannot target the same card twice");
         }
@@ -898,10 +915,6 @@ public class TargetLegalityService {
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
             if (card == null) {
                 throw new IllegalStateException("Target card not found in any graveyard");
-            }
-            if (gameQueryService.isLandCardTargetRestricted(gameData, card, playerId)) {
-                throw new IllegalStateException(
-                        "Land cards in graveyards can't be the targets of spells or abilities opponents control");
             }
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
             if (effect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
@@ -3425,6 +3438,7 @@ public class TargetLegalityService {
         if (graveyardOwnerId == null) {
             throw new IllegalStateException("Target card not found in any graveyard");
         }
+        validateGraveyardCardTargetable(gameData, targetId, controllerId);
         switch (filter.scope()) {
             case CONTROLLERS_GRAVEYARD -> {
                 if (!graveyardOwnerId.equals(controllerId)) {
@@ -4304,11 +4318,13 @@ public class TargetLegalityService {
                     legal = false;
                 } else if (targetFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
                     // A graveyard target group's positions live in a graveyard, not on the battlefield
-                    // (Spelltwine). It stays legal as long as the card is still in a graveyard.
+                    // (Spelltwine). It stays legal as long as the card is still in a graveyard and can be targeted.
                     Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
                     UUID graveyardOwnerId = graveyardCard == null
                             ? null : gameQueryService.findGraveyardOwnerById(gameData, targetId);
-                    legal = graveyardCard != null && switch (graveyardFilter.scope()) {
+                    legal = graveyardCard != null && gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                            && !gameQueryService.isLandCardTargetRestricted(
+                            gameData, graveyardCard, entry.getControllerId()) && switch (graveyardFilter.scope()) {
                         case CONTROLLERS_GRAVEYARD -> entry.getControllerId().equals(graveyardOwnerId);
                         case OPPONENT_GRAVEYARD -> !entry.getControllerId().equals(graveyardOwnerId);
                         case ALL_GRAVEYARDS -> true;
@@ -4830,7 +4846,8 @@ public class TargetLegalityService {
                                       List<CardEffect> effects) {
         Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
         if (card != null) {
-            if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+            if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                    || gameQueryService.isLandCardTargetRestricted(gameData, card, entry.getControllerId())) {
                 return false;
             }
             if (position >= 0) {

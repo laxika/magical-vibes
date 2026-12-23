@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.g.GrimDiscovery;
 import com.github.laxika.magicalvibes.cards.c.Craterize;
 import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TomikDistinguishedAdvokist.class, Craterize.class, CrucibleOfWorlds.class,
-        Forest.class, Groundskeeper.class, Ixidron.class})
+        Forest.class, Groundskeeper.class, Ixidron.class, GrimDiscovery.class})
 class TomikDistinguishedAdvokistTest extends BaseCardTest {
 
     @Test
@@ -212,5 +213,36 @@ class TomikDistinguishedAdvokistTest extends BaseCardTest {
         harness.playGraveyardLand(player2, 0);
 
         harness.assertOnBattlefield(player2, "Forest");
+    }
+
+    @Test
+    @DisplayName("Opponents can't choose a mode whose only targets are land cards in graveyards")
+    void opponentsCannotChooseModeTargetingLandCards() {
+        harness.addToBattlefield(player1, new TomikDistinguishedAdvokist());
+        harness.setGraveyard(player2, List.of(new Forest()));
+        harness.setHand(player2, List.of(new GrimDiscovery()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.forceActivePlayer(player2);
+
+        assertThatThrownBy(() -> harness.castSorcery(player2, 0, 1)).isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player2, "Grim Discovery");
+    }
+
+    @Test
+    @DisplayName("A land card an opponent targeted in a graveyard is an illegal target once it can't be targeted")
+    void targetedLandCardBecomesIllegal() {
+        Card forest = new Forest();
+        harness.setGraveyard(player2, List.of(forest));
+        harness.setHand(player2, List.of(new GrimDiscovery()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.forceActivePlayer(player2);
+        harness.castSorcery(player2, 0, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(forest.getId()));
+
+        harness.addToBattlefield(player1, new TomikDistinguishedAdvokist());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertNotInHand(player2, "Forest");
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.b.BedlamReveler;
 import com.github.laxika.magicalvibes.cards.c.ContingencyPlan;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBombardment;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ShredsOfSanity.class, GalvanicBombardment.class, ContingencyPlan.class, BedlamReveler.class})
+@CardUsed({ShredsOfSanity.class, GalvanicBombardment.class, ContingencyPlan.class, BedlamReveler.class, GroundSeal.class})
 class ShredsOfSanityTest extends BaseCardTest {
 
     @Test
@@ -189,5 +190,36 @@ class ShredsOfSanityTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Contingency Plan");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Shreds of Sanity"));
+    }
+
+    @Test
+    @DisplayName("Can't target cards while cards in graveyards can't be targeted")
+    void cannotTargetCardsUnderGroundSeal() {
+        harness.addToBattlefield(player2, new GroundSeal());
+        Card instant = new GalvanicBombardment();
+        harness.setGraveyard(player1, List.of(instant));
+        harness.setHand(player1, List.of(new ShredsOfSanity()));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(instant.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Shreds of Sanity");
+    }
+
+    @Test
+    @DisplayName("Doesn't resolve if cards in graveyards can't be targeted anymore")
+    void doesNotResolveOnceGraveyardCardsCannotBeTargeted() {
+        Card instant = new GalvanicBombardment();
+        harness.setGraveyard(player1, List.of(instant));
+        harness.setHand(player1, List.of(new ShredsOfSanity()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, List.of(instant.getId()));
+
+        harness.addToBattlefield(player2, new GroundSeal());
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Galvanic Bombardment");
+        harness.assertInGraveyard(player1, "Shreds of Sanity");
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }
