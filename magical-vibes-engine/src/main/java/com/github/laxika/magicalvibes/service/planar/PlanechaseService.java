@@ -290,6 +290,7 @@ public class PlanechaseService {
     public void finishPlaneswalk(GameData game, List<PlanarObject> departing) {
         PlanechaseState state = game.planechase;
         if (phasingService != null) phasingService.phaseInUntilPlaneswalk(game);
+        departing.forEach(game::recordPlanarObjectLeft);
         state.faceUp.clear();
         if (departing.stream().anyMatch(object -> object.getCard().hasType(CardType.PLANE))) {
             state.blankRollChaosSources.clear();
@@ -322,6 +323,7 @@ public class PlanechaseService {
         if (phasingService != null) phasingService.phaseInUntilPlaneswalk(game);
         if (departing) {
             List<PlanarObject> departingObjects = List.copyOf(state.faceUp);
+            departingObjects.forEach(game::recordPlanarObjectLeft);
             state.faceUp.clear();
             if (departingObjects.stream().anyMatch(object -> object.getCard().hasType(CardType.PLANE))) {
                 state.blankRollChaosSources.clear();

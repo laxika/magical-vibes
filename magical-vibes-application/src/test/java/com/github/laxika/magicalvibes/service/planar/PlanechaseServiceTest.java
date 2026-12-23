@@ -523,6 +523,23 @@ class PlanechaseServiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A pending ability of a plane planeswalked away from remembers the counters the plane last had")
+    void planeswalkToRecordsTheDepartingPlaneAsItLastExisted() {
+        gd.planechase.deck.clear();
+        PlanarObject old = faceUp(fixture("Old plane", CardType.PLANE));
+        Card arriving = fixture("Arriving plane", CardType.PLANE);
+        gd.planechase.deck.add(arriving);
+        StackEntry ability = TestStackDoor.triggered(old.getCard(), player1.getId(), "Its ability", List.of());
+        ability.setSourcePlanarObject(old.copy());
+        gd.stack.add(ability);
+        old.getCounters().put(CounterType.CHARGE, 3);
+
+        harness.inMutationScope(() -> planar.planeswalkTo(gd, List.of(arriving), true, player1.getId()));
+
+        assertThat(ability.getSourcePlanarObject().getCounters()).containsEntry(CounterType.CHARGE, 3);
+    }
+
+    @Test
     @DisplayName("Planeswalking to a card without departing keeps every face-up card")
     void planeswalkToWithoutDepartingKeepsTheFaceUpCards() {
         gd.planechase.deck.clear();

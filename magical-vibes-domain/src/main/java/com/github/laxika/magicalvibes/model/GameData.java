@@ -63,6 +63,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveAllMireCountersFromChos
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import java.util.ArrayDeque;
@@ -6011,18 +6012,40 @@ public class GameData {
                 endSpellChanges(cardId);
             }
         }
-        List<StackEntry> readers = new ArrayList<>(stackEntriesAndTriggerRecords());
-        readers.add(resolvingEntry);
-        readers.add(pendingEffectResolutionEntry);
+        for (StackEntry reader : everyPendingEntry()) {
+            spells.forEach(reader::refreshTriggeringSpell);
+        }
+    }
+
+    /**
+     * {@link #stackEntriesAndTriggerRecords()} with the entry resolving, the one paused mid-resolution and every
+     * triggered ability held for a cost, a mana ability or copies: everything that may still read an object that leaves
+     * now as it last existed (CR 608.2h).
+     */
+    private List<StackEntry> everyPendingEntry() {
+        List<StackEntry> entries = new ArrayList<>(stackEntriesAndTriggerRecords());
+        entries.add(resolvingEntry);
+        entries.add(pendingEffectResolutionEntry);
         for (List<StackEntry> held : List.of(pendingManaAbilityTriggers, pendingSpellCastCostTriggers,
                 pendingActivatedAbilityCostTriggers, heldActivationTriggers, triggersHeldForCopies)) {
             synchronized (held) {
-                readers.addAll(held);
+                entries.addAll(held);
             }
         }
-        for (StackEntry reader : readers) {
-            if (reader != null) {
-                spells.forEach(reader::refreshTriggeringSpell);
+        entries.removeIf(Objects::isNull);
+        return entries;
+    }
+
+    /**
+     * Records {@code departing}, a face-up planar card about to be turned face down, as it is now on every pending
+     * ability of it: turned face down it is a new object (CR 311.6), so "the number of scroll counters on it" reads its
+     * last known information (CR 608.2h).
+     */
+    public void recordPlanarObjectLeft(PlanarObject departing) {
+        for (StackEntry entry : everyPendingEntry()) {
+            if (entry.getSourcePlanarObject() != null
+                    && departing.getId().equals(entry.getSourcePlanarObject().getId())) {
+                entry.setSourcePlanarObject(departing.copy());
             }
         }
     }
