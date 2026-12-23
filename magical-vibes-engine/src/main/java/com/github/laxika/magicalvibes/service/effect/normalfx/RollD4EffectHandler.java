@@ -20,7 +20,7 @@ import java.util.List;
 public class RollD4EffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final D4RollService d4RollService;
+    private final DiceRollService diceRollService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -30,7 +30,7 @@ public class RollD4EffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         RollD4Effect rollEffect = (RollD4Effect) effect;
-        int result = d4RollService.roll(gameData, entry.getControllerId());
+        int result = diceRollService.rollDice(gameData, entry.getControllerId(), 4, 1).getFirst();
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
                 + " rolls a d4 for " + entry.getCard().getName() + ": " + result + "."));
         entry.setEventValue(result);

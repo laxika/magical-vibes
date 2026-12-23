@@ -211,7 +211,9 @@ class NeverwinterHydraTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the entering roll and the lowest result is ignored")
     void pixieGuideAddsADieAndTheLowestIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(handler, "diceRollService", new FixedDiceRollService(1, 4, 6));
+        FixedDiceRollService dice = new FixedDiceRollService(1, 4, 6);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(handler, "diceRollService", dice);
         harness.setHand(player1, List.of(new NeverwinterHydra()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);

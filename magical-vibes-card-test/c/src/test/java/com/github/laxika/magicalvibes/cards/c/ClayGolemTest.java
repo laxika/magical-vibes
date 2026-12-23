@@ -169,7 +169,9 @@ class ClayGolemTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the d8 roll and the lower result is ignored")
     void pixieGuideAddsADieAndTheLowerIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new SequencedDiceRollService(2, 5));
+        SequencedDiceRollService dice = new SequencedDiceRollService(2, 5);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         Permanent golem = harness.addToBattlefieldAndReturn(player1, new ClayGolem());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 

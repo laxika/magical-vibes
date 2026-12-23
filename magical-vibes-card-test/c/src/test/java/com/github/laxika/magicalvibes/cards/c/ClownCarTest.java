@@ -146,7 +146,9 @@ class ClownCarTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the roll and the lowest result is ignored")
     void pixieGuideAddsADieAndTheLowestIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", new FixedDiceRollService(1, 2, 4));
+        FixedDiceRollService dice = new FixedDiceRollService(1, 2, 4);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(rollD6EffectHandler, "diceRollService", dice);
         harness.setHand(player1, List.of(new ClownCar()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castArtifact(player1, 0, 2);

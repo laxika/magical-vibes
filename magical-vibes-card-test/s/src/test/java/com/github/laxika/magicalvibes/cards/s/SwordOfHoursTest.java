@@ -269,7 +269,9 @@ class SwordOfHoursTest extends BaseCardTest {
     void pixieGuideAddsADieAndTheLowerIsIgnored() {
         harness.addToBattlefield(player1, new PixieGuide());
         Permanent creature = prepareCombat(1);
-        ReflectionTestUtils.setField(rollHandler, "diceRollService", new SequencedDiceRollService(2, 5));
+        SequencedDiceRollService dice = new SequencedDiceRollService(2, 5);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(rollHandler, "diceRollService", dice);
 
         resolveCombat();
         harness.passBothPriorities();

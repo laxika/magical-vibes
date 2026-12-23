@@ -109,7 +109,9 @@ class RecklessEndeavorTest extends BaseCardTest {
     @DisplayName("Barbarian class adds one die to the whole roll and ignores only the lowest")
     void barbarianClassAddsOneDieToTheWholeRollAndIgnoresOnlyTheLowest() {
         harness.addToBattlefield(player1, new BarbarianClass());
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(12, 8, 1, 1));
+        FixedDiceRollService dice = new FixedDiceRollService(12, 8, 1, 1);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.castFromHand(player1, new RecklessEndeavor(), "{5}{R}{R}");
         harness.passBothPriorities();
 

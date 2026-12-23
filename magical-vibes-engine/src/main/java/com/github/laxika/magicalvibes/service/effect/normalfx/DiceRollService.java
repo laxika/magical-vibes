@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,20 +45,10 @@ public class DiceRollService {
     }
 
     private int countAdvantageEffects(GameData gameData, UUID rollingPlayerId) {
-        int advantageCount = 0;
-        List<Permanent> battlefield = gameData == null || rollingPlayerId == null
-                ? null : gameData.playerBattlefields.get(rollingPlayerId);
-        if (battlefield != null) {
-            for (Permanent permanent : battlefield) {
-                if (permanent.isFaceDown()) continue;
-                if (gameQueryService != null && gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof RollWithAdvantageEffect) {
-                        advantageCount++;
-                    }
-                }
-            }
+        if (gameData == null || rollingPlayerId == null || gameQueryService == null) {
+            return 0;
         }
-        return advantageCount;
+        return gameQueryService.countPlayerControlledStaticEffects(
+                gameData, rollingPlayerId, RollWithAdvantageEffect.class);
     }
 }

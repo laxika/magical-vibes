@@ -160,7 +160,9 @@ class GraveEndeavorTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the two-die roll and the lowest of the three is ignored")
     void pixieGuideAddsOneDieToTheWholeRoll() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(5, 2, 9));
+        FixedDiceRollService dice = new FixedDiceRollService(5, 2, 9);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.castFromHand(player1, new GraveEndeavor(), "{5}{B}{B}");
         harness.passBothPriorities();
 

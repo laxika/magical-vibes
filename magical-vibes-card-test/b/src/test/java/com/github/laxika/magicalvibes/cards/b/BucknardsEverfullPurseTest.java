@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.c.ChaosWarp;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D4RollService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD4EffectHandler;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,18 +25,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BucknardsEverfullPurseTest extends BaseCardTest {
 
     private RollD4EffectHandler rollD4EffectHandler;
-    private D4RollService originalD4RollService;
+    private DiceRollService originalDiceRollService;
 
     @BeforeEach
-    void captureD4RollService() {
+    void captureDiceRollService() {
         rollD4EffectHandler = GameTestEngineContext.get().getBean(RollD4EffectHandler.class);
-        originalD4RollService = (D4RollService) ReflectionTestUtils.getField(
-                rollD4EffectHandler, "d4RollService");
+        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
+                rollD4EffectHandler, "diceRollService");
     }
 
     @AfterEach
-    void restoreD4RollService() {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "d4RollService", originalD4RollService);
+    void restoreDiceRollService() {
+        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", originalDiceRollService);
     }
 
     @Test
@@ -143,19 +143,19 @@ class BucknardsEverfullPurseTest extends BaseCardTest {
     }
 
     private void setRoll(int result) {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "d4RollService", new FixedD4RollService(result));
+        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", new FixedDiceRollService(result));
     }
 
-    private static final class FixedD4RollService extends D4RollService {
+    private static final class FixedDiceRollService extends DiceRollService {
 
         private final int result;
 
-        private FixedD4RollService(int result) {
+        private FixedDiceRollService(int result) {
             this.result = result;
         }
 
         @Override
-        public int roll() {
+        public int roll(int sides) {
             return result;
         }
     }

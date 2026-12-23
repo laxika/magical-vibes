@@ -126,7 +126,9 @@ class ValiantEndeavorTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Knight")).isEqualTo(1);
     }
     private void castWithRolls(int... rolls) {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(rolls));
+        FixedDiceRollService dice = new FixedDiceRollService(rolls);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.addToBattlefield(player2, new AirElemental());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.castFromHand(player1, new ValiantEndeavor(), "{4}{W}{W}");

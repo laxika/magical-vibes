@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ContactOtherPlane;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.effect.normalfx.D20RollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.D4RollService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD20EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RollD4EffectHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -25,22 +25,22 @@ class NetheresePuzzleWardTest extends BaseCardTest {
 
     private RollD4EffectHandler rollD4EffectHandler;
     private RollD20EffectHandler rollD20EffectHandler;
-    private D4RollService originalD4RollService;
+    private DiceRollService originalDiceRollService;
     private D20RollService originalD20RollService;
 
     @BeforeEach
     void captureRollServices() {
         rollD4EffectHandler = GameTestEngineContext.get().getBean(RollD4EffectHandler.class);
         rollD20EffectHandler = GameTestEngineContext.get().getBean(RollD20EffectHandler.class);
-        originalD4RollService = (D4RollService) ReflectionTestUtils.getField(
-                rollD4EffectHandler, "d4RollService");
+        originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(
+                rollD4EffectHandler, "diceRollService");
         originalD20RollService = (D20RollService) ReflectionTestUtils.getField(
                 rollD20EffectHandler, "d20RollService");
     }
 
     @AfterEach
     void restoreRollServices() {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "d4RollService", originalD4RollService);
+        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", originalDiceRollService);
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", originalD20RollService);
     }
 
@@ -163,23 +163,23 @@ class NetheresePuzzleWardTest extends BaseCardTest {
     }
 
     private void setD4Roll(int result) {
-        ReflectionTestUtils.setField(rollD4EffectHandler, "d4RollService", new FixedD4RollService(result));
+        ReflectionTestUtils.setField(rollD4EffectHandler, "diceRollService", new FixedDiceRollService(result));
     }
 
     private void setD20Roll(int result) {
         ReflectionTestUtils.setField(rollD20EffectHandler, "d20RollService", new FixedD20RollService(result));
     }
 
-    private static final class FixedD4RollService extends D4RollService {
+    private static final class FixedDiceRollService extends DiceRollService {
 
         private final int result;
 
-        private FixedD4RollService(int result) {
+        private FixedDiceRollService(int result) {
             this.result = result;
         }
 
         @Override
-        public int roll() {
+        public int roll(int sides) {
             return result;
         }
     }

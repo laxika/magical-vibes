@@ -132,7 +132,9 @@ class BagOfTricksTest extends BaseCardTest {
     @Test
     @DisplayName("With Pixie Guide, the creature card is found with the higher of two rolls")
     void usesTheRollThatWasNotIgnored() {
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(2, 4));
+        FixedDiceRollService dice = new FixedDiceRollService(2, 4);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.addToBattlefield(player1, new BagOfTricks());
         harness.addToBattlefield(player1, new PixieGuide());
         GrizzlyBears lowerRollCreature = new GrizzlyBears();

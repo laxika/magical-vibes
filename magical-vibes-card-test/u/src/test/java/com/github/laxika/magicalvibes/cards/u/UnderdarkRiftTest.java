@@ -200,7 +200,9 @@ class UnderdarkRiftTest extends BaseCardTest {
         RollD10EffectHandler rollHandler = GameTestEngineContext.get().getBean(RollD10EffectHandler.class);
         Object original = ReflectionTestUtils.getField(rollHandler, "diceRollService");
         try {
-            ReflectionTestUtils.setField(rollHandler, "diceRollService", new SequencedDiceRollService(1, 10));
+            SequencedDiceRollService dice = new SequencedDiceRollService(1, 10);
+            ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+            ReflectionTestUtils.setField(rollHandler, "diceRollService", dice);
             harness.addToBattlefield(player1, new PixieGuide());
             harness.addToBattlefield(player1, new UnderdarkRift());
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

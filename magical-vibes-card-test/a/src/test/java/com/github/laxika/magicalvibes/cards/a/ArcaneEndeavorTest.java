@@ -184,7 +184,9 @@ class ArcaneEndeavorTest extends BaseCardTest {
     @DisplayName("Pixie Guide adds one die to the two-die roll and the lowest of the three is ignored")
     void pixieGuideAddsOneDieToTheWholeRoll() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(3, 1, 6));
+        FixedDiceRollService dice = new FixedDiceRollService(3, 1, 6);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.castFromHand(player1, new ArcaneEndeavor(), "{5}{U}{U}");
         harness.passBothPriorities();

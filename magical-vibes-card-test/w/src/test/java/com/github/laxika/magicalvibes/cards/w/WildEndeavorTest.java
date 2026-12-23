@@ -198,7 +198,9 @@ class WildEndeavorTest extends BaseCardTest {
     @DisplayName("Pixie Guide makes one roll of three d4 ignoring the lowest, not an extra die per d4")
     void pixieGuideAddsOneDieToTheWholeRoll() {
         harness.addToBattlefield(player1, new PixieGuide());
-        ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(1, 2, 3, 4));
+        FixedDiceRollService dice = new FixedDiceRollService(1, 2, 3, 4);
+        ReflectionTestUtils.setField(dice, "gameQueryService", gqs);
+        ReflectionTestUtils.setField(effectHandler, "diceRollService", dice);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         castWildEndeavor();
 
