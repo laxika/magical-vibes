@@ -2983,30 +2983,6 @@ artifact back face can be cast for life equal to that face's mana value".
 
 ---
 
-## 331. A spell with mana value 0 can't be cast by paying life equal to its mana value while its caster can't pay life
-
-**Found:** 2026-12-22, card review of 40K 28 (Anrakyr the Traveller).
-
-CR 119.4b says that players can always pay 0 life, even if an effect says players can't pay life. Platinum Emperion's
-reminder text says the same: "You can't pay any amount of life except 0." An artifact with mana value 0, such as an
-unkicked Everflowing Chalice, can therefore be cast with Anrakyr the Traveller's ability while its controller has
-Platinum Emperion, or while Yasharn, Implacable Earth stops players from paying life to cast spells.
-
-The engine refuses it. MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffectHandler.canPayLife requires
-canPlayerLoseLife and canPayLifeForCosts whatever the amount, so the card isn't offered.
-MayCastHandlerService.canPayManaValueLife and CastingCostService.canPayLifeEqualToManaValue, which the cast itself goes
-through, have the same unconditional checks. The graveyard permission branch in CastLegality that pays life equal to
-mana value is written the same way, and so are the life checks for library-top and graveyard casts in
-SpellCastingService, so other cards with this alternative cost, such as Bolas's Citadel, are likely affected too.
-
-The likely fix is one shared check that returns true when the amount is 0 and otherwise requires enough life and no
-prohibition, used by all of these places.
-
-The failing test, added from reading the code and not run, is AnrakyrTheTravellerTest, "An artifact with mana value 0
-can be cast by a player who can't pay life".
-
----
-
 ## 336. Antique Collector's death ability shuffles away and investigates for a creature in an opponent's graveyard, though it must be in your graveyard
 
 **Found:** 2026-12-22, card review of YMID 46 (Antique Collector).

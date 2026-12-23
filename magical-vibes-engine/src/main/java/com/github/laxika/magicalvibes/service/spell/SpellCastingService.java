@@ -11040,9 +11040,8 @@ public class SpellCastingService {
                 gameData, playerId, face)) {
             throw new IllegalStateException("Top card is not castable from library");
         }
-        if (payingLife && (gameData.getLife(playerId) < gameData.manaValueOf(face)
-                || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                || !gameQueryService.canPayLifeForCosts(gameData))) {
+        if (payingLife
+                && !gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(face))) {
             throw new IllegalStateException("Not enough life to cast the top card from the library");
         }
         if (!payingLife && !freePlay && !castingPermissionService.canCastFromTopOfLibraryNormally(
@@ -11594,9 +11593,8 @@ public class SpellCastingService {
         if (payingLife && hasX && xValue != 0) {
             throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
         }
-        if (payingLife && (gameData.getLife(playerId) < gameData.manaValueOf(face)
-                || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                || !gameQueryService.canPayLifeForCosts(gameData))) {
+        if (payingLife
+                && !gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(face))) {
             throw new IllegalStateException("Cannot pay life alternative cost");
         }
         if (hasX && xValue > 0) {

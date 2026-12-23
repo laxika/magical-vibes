@@ -1385,9 +1385,7 @@ public class CastLegality {
         ManaSpendContext graveyardContext = spellContext(gameData, playerId, paymentPool,
                 new ManaPaidFor.Spell(castHalf).withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, castMethod)));
         boolean canPayMana = alternativePayable || (paysLifeEqualToManaValue
-                ? gameData.getLife(playerId) >= gameData.manaValueOf(card)
-                && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeForCosts(gameData)
+                ? gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(card))
                 && affordableWithoutOwnMana(gameData, playerId, card, Zone.GRAVEYARD, paymentPool,
                 castingPermissionService.flashSurcharge(gameData, playerId, card))
                 : card.isRequiresNoMana()
@@ -1777,9 +1775,7 @@ public class CastLegality {
                 scan.snowManaAsAnyColor().contains(cardId) ? ManaSpendPermissions.snowManaAsAnyColor()
                         : ManaSpendPermissions.NONE);
         int manaValue = gameData.manaValueOf(face);
-        boolean lifePayable = gameData.getLife(playerId) >= manaValue
-                && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeForCosts(gameData);
+        boolean lifePayable = gameQueryService.canPayLifeForCosts(gameData, playerId, manaValue);
         boolean manaCostUnpaid = !foretold && (lifePayable && castingPermissionService
                 .hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId, face)
                 || castingPermissionService.exileCastIsFree(gameData, playerId, cardId, face)
@@ -1973,9 +1969,7 @@ public class CastLegality {
         int surcharge = flashGrant || face.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, face);
         boolean manaCostUnpaid = freePlay || lifePermission
-                && gameData.getLife(playerId) >= gameData.manaValueOf(face)
-                && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeForCosts(gameData)
+                && gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(face))
                 || costPermission && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, face, Zone.LIBRARY);
         if (manaCostUnpaid

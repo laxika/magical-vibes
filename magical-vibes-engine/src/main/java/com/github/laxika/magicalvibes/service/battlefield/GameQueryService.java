@@ -2581,6 +2581,15 @@ public class GameQueryService {
         return canPayLifeForCosts(gameData) && canPlayerLoseLife(gameData, payerId);
     }
 
+    /**
+     * Whether {@code payerId} can pay {@code amount} life as a cost of a spell: always for 0 life, whatever stops
+     * players from paying life (CR 119.4b); else when nothing stops them ({@link #canPayLifeForCosts(GameData, UUID)})
+     * and they have that much life (CR 119.4).
+     */
+    public boolean canPayLifeForCosts(GameData gameData, UUID payerId, int amount) {
+        return amount <= 0 || canPayLifeForCosts(gameData, payerId) && gameData.getLife(payerId) >= amount;
+    }
+
     public boolean canPayLifeForCosts(GameData gameData, boolean manaAbility) {
         return !gameData.hasFloatingEffectOnPlayer(null, PlayersCantLoseLifeThisTurnEffect.class)
                 && costProhibitions(gameData).stream()

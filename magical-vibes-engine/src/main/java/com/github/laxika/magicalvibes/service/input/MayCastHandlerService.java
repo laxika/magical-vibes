@@ -1568,9 +1568,7 @@ public class MayCastHandlerService {
     }
 
     private boolean canPayManaValueLife(GameData gameData, Player player, Card card) {
-        return gameData.getLife(player.getId()) >= gameData.manaValueOf(card)
-                && gameQueryService.canPlayerLoseLife(gameData, player.getId())
-                && gameQueryService.canPayLifeForCosts(gameData);
+        return gameQueryService.canPayLifeForCosts(gameData, player.getId(), gameData.manaValueOf(card));
     }
 
     private void handleMayCastFromHandWithoutPaying(GameData gameData, Player player, boolean accepted,

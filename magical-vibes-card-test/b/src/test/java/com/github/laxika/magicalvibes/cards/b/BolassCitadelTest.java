@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GodPharaohsStatue;
+import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
 import com.github.laxika.magicalvibes.cards.s.SparkReaper;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AncestralVision.class, BolassCitadel.class, Forest.class, GrizzlyBears.class, GodPharaohsStatue.class,
-        SparkHarvest.class, SparkReaper.class})
+        SparkHarvest.class, SparkReaper.class, PlatinumEmperion.class})
 class BolassCitadelTest extends BaseCardTest {
 
     @Test
@@ -278,5 +279,27 @@ class BolassCitadelTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 20);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("a top card with mana value 0 is offered and cast for 0 life by a player who can't pay life")
+    void castsForZeroLifeThoughLifeCantBePaid() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.addToBattlefield(player1, new PlatinumEmperion());
+        harness.setLibrary(player1, List.of(new AncestralVision(), new Forest(), new Forest(), new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.clearMessages();
+
+        harness.publishState();
+
+        assertThat(harness.getConn1().getSentMessages())
+                .anyMatch(message -> message.contains("\"playableLibraryTopCards\":[{")
+                        && message.contains("Ancestral Vision"));
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        harness.castAndResolveFromLibraryTop(player1, player1.getId());
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 3);
     }
 }

@@ -1126,9 +1126,7 @@ public class GameViewProjectionFactory {
         boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
         boolean canPayLifeAlternative = !castFaceDown && castingPermissionService
                 .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)
-                && gameData.getLife(playerId) >= gameData.manaValueOf(face)
-                && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeForCosts(gameData);
+                && gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(face));
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, face, Zone.LIBRARY);
         CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, viewCard, view);
