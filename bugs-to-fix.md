@@ -5340,35 +5340,6 @@ party".
 
 ---
 
-## 223. Changing the text of a permanent that says certain spells can't be countered, such as Allosaurus Shepherd, doesn't change which spells it protects
-
-**Found:** 2026-12-22, card review of 2X2 132 (Allosaurus Shepherd).
-
-Allosaurus Shepherd (2X2 132) says "Green spells you control can't be countered." Sleight of Mind says "Change the text
-of target spell or permanent by replacing all instances of one color word with another." A text-changing effect can
-apply to the words of an object's rules text (CR 612.1), and it changes a color word used as a color word (CR 612.2). A
-static ability's continuous effect applies at any given moment to whatever its text indicates (CR 611.3a). If green
-becomes red on the Shepherd, its controller's red spells can't be countered and their green spells can be.
-
-The engine keeps protecting green spells only. GameQueryService.spellsCantBeCounteredProtects collects each
-ControllerSpellsCantBeCounteredEffect through activeStaticEffects. That method ends in staticEffectsIncludingTemporary
-and collectActiveStaticEffects, which return the declared effects without applying the permanent's text replacements or
-a global color-word change such as Swirl the Mists. Transforming the effect there would not be enough either, because
-the private TextChangeTransformer.apply(CardEffect, Substitution) has no case for ControllerSpellsCantBeCounteredEffect
-and returns it unchanged from the default branch. Other cards that pass this effect a predicate naming a color or a
-creature type, such as Root Sliver, have the same defect.
-
-The likely fix has two parts. Add a ControllerSpellsCantBeCounteredEffect case to TextChangeTransformer.apply that
-rewrites its predicate with the existing apply(CardPredicate, Substitution) and keeps the other components. Then have
-spellsCantBeCounteredProtects read each effect through GameQueryService.asTextChanged with the source permanent. This is
-related to the entry about Aether Shockwave, but that entry concerns resolving effects that act on a set of permanents,
-whose text changes are already passed to the transformer. Here the static ability is never passed to it.
-
-The failing test is in AllosaurusShepherdTest: "Changing green to red in the Shepherd's text makes it protect red spells
-instead of green ones". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 224. A creature that chooses a color as it enters still makes the choice when an effect such as Humility has removed its abilities
 
 **Found:** 2026-12-22, card review of INV 297 (Alloy Golem).
@@ -6479,41 +6450,6 @@ with it.
 
 The failing test is AmonkhetRacewayTest, "Speed that already increased this turn does not increase again when an
 opponent loses life in the cleanup step". It has not been run yet; the expected failure comes from reading the code.
-
----
-
-## 269. Changing the text of a creature that can be blocked only by creatures of a named color, such as Amrou Seekers, doesn't change which creatures can block it
-
-**Found:** 2026-12-22, card review of TSP 2 (Amrou Seekers).
-
-Amrou Seekers (TSP 2) says "This creature can't be blocked except by artifact creatures and/or white creatures." Alter
-Reality (TOR 22) says "Change the text of target spell or permanent by replacing all instances of one color word with
-another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a color
-word used as a color word (CR 612.2). A static ability's continuous effect applies at any given moment to whatever its
-text indicates (CR 611.3a), and an evasion ability restricts what can be declared as a blocker (CR 509.1b). If white
-becomes green on Amrou Seekers, green creatures can block it and nonartifact white creatures can't.
-
-The engine keeps the printed restriction. BlockLegalityService.buildAttackerFacts collects the attacker's
-BlockabilityRestrictionEffects from GameQueryService.getActiveStaticEffects, which ends in
-staticEffectsIncludingTemporary and collectActiveStaticEffects. Those return the declared effects without applying the
-permanent's text replacements or a global color-word change such as Swirl the Mists. findPairRestrictionDenial then
-tests the blocker against the unchanged predicate. Transforming the effect there would not be enough either, because the
-private TextChangeTransformer.apply(CardEffect, Substitution) has no case for CanBeBlockedOnlyByFilterEffect and returns
-it unchanged from the default branch. CantBeBlockedByCreaturesMatchingPredicateEffect has no case there either, so
-"can't be blocked by [color or creature type] creatures" has the same defect, as do restrictions of these kinds read
-from an attached Aura or Equipment, which buildAttackerFacts takes directly from the attachment's card.
-
-The likely fix has two parts. Add cases for CanBeBlockedOnlyByFilterEffect and
-CantBeBlockedByCreaturesMatchingPredicateEffect to TextChangeTransformer.apply that rewrite their predicates with the
-existing apply(PermanentPredicate, Substitution), which already handles PermanentAnyOfPredicate and
-PermanentColorInPredicate. Then have buildAttackerFacts apply the text changes of the permanent that has the ability,
-and the global ones, to each restriction it collects. This is related to the entry about Allosaurus Shepherd, which
-describes the same kind of gap for ControllerSpellsCantBeCounteredEffect, but the effect classes and the code that reads
-them are different.
-
-The failing tests are in AmrouSeekersTest: "Changing white to green in Amrou Seekers's text lets a green creature block
-it" and "Changing white to green in Amrou Seekers's text stops a white creature from blocking it". They were not run
-during the review; the defect was confirmed by reading the code.
 
 ---
 

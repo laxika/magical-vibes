@@ -1376,9 +1376,18 @@ public class GameQueryService {
      * changing Celestial Dawn's "white" changes the color of the cards in its controller's hand too.
      */
     private CardEffect asTextChanged(GameData gameData, Permanent source, CardEffect effect) {
+        return asTextChanged(gameData, source, List.of(effect)).getFirst();
+    }
+
+    /** {@link #asTextChanged(GameData, Permanent, CardEffect)} for each of {@code effects}, abilities of {@code source}. */
+    public List<CardEffect> asTextChanged(GameData gameData, Permanent source, List<CardEffect> effects) {
+        if (effects.isEmpty()) {
+            return effects;
+        }
         List<TextReplacement> own = gameData.textReplacements(source.getId());
         List<TextReplacement> global = TextChangeTransformer.globalColorWordReplacements(gameData);
-        return own.isEmpty() && global.isEmpty() ? effect : TextChangeTransformer.transform(effect, own, global);
+        return own.isEmpty() && global.isEmpty() ? effects
+                : effects.stream().map(effect -> TextChangeTransformer.transform(effect, own, global)).toList();
     }
 
     /** The effect a {@link ConditionalEffect} applies while its condition holds, or {@code effect} itself. */
@@ -6160,19 +6169,21 @@ public class GameQueryService {
         if (permanent.isFaceDown()) {
             return List.of();
         }
-        List<CardEffect> declaredEffects = new ArrayList<>(
-                LayerSystemService.currentCard(gameData, permanent).getStaticEffects());
+        List<CardEffect> declaredEffects = LayerSystemService.currentCard(gameData, permanent).getStaticEffects();
         if (declaredEffects.isEmpty() || hasLostPrintedAbilities(gameData, permanent)) {
             return List.of();
         }
         List<CardEffect> activeEffects = new ArrayList<>();
-        for (CardEffect effect : declaredEffects) {
+        for (CardEffect effect : asTextChanged(gameData, permanent, declaredEffects)) {
             collectActiveStaticEffects(gameData, permanent, controllerId, effect, activeEffects);
         }
         return activeEffects;
     }
 
-    /** Returns the active printed and temporary static effects carried by a battlefield permanent. */
+    /**
+     * Returns the active printed and temporary static effects carried by a battlefield permanent, as its text now reads
+     * (CR 612.1): text changes are applied here, so a caller doesn't apply them again.
+     */
     public List<CardEffect> getActiveStaticEffects(GameData gameData, Permanent permanent) {
         return staticEffectsIncludingTemporary(gameData, permanent,
                 findPermanentController(gameData, permanent.getId()));
@@ -14179,7 +14190,7 @@ public class GameQueryService {
         if (controllerId == null || source.isFaceDown() || gameData.removesOwnStaticAbility(source.getId(), effectType)
                 || LayerSystemService.currentCard(gameData, source).getStaticEffects().isEmpty()
                 || hasLostPrintedAbilities(gameData, source)) return Stream.empty();
-        return source.getCard().getStaticEffects().stream()
+        return asTextChanged(gameData, source, source.getCard().getStaticEffects()).stream()
                 .filter(effect -> !gameData.removesOwnStaticAbility(source.getId(), effect.getClass()))
                 .map(effect -> staticEffectConditionResolver.resolve(gameData, source, controllerId, effect))
                 .filter(effect -> effect != null && !gameData.removesOwnStaticAbility(source.getId(), effect.getClass()))

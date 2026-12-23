@@ -34,7 +34,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -118,15 +117,15 @@ public class BlockLegalityService {
             }
             if (!source.isFaceDown() && !gameData.losesAllAbilitiesByEffect(source)
                         && !gameQueryService.computeStaticBonus(gameData, source).losesAllAbilities()) {
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, source, source.getCard().getStaticEffects())) {
                     if (effect instanceof BlockingRestrictionEffect restriction) {
                         addGlobalBlockRestriction(globalBlockRestrictions, restriction,
                                 FilterContext.of(gameData)
                                         .withSourceControllerId(playerId)
                                         .withSourceCardId(source.getOriginalCard().getId()));
                     }
-                    if (TextChangeTransformer.transform(effect, gameData.textReplacements(source.getId()))
-                            instanceof LandwalkIgnoredForBlockingEffect landwalkEffect) {
+                    if (effect instanceof LandwalkIgnoredForBlockingEffect landwalkEffect) {
                         if (landwalkEffect.ignoresAllLandwalk()) {
                             allLandwalkIgnored[0] = true;
                         } else {
@@ -548,7 +547,8 @@ public class BlockLegalityService {
         }
         UUID controllerId = null;
         if (!creature.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, creature)) {
-            List<CardEffect> staticEffects = new ArrayList<>(creature.getCard().getStaticEffects());
+            List<CardEffect> staticEffects = new ArrayList<>(gameQueryService.asTextChanged(
+                    gameData, creature, creature.getCard().getStaticEffects()));
             staticEffects.addAll(gameQueryService.getGrantedEffects(gameData, creature));
             for (CardEffect effect : staticEffects) {
                 Condition unless = effect instanceof BlockingRestrictionEffect restriction
@@ -601,7 +601,8 @@ public class BlockLegalityService {
         }
         for (Permanent source : context.attachedTo(attacker)) {
             if (!source.isFaceDown()) {
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, source, source.getCard().getStaticEffects())) {
                     if (effect instanceof BlockabilityRestrictionEffect restriction
                             && (restriction.unblockableIfDefenderControls() != null
                             || restriction.unblockableWhileDefendingPlayer() != null
@@ -710,7 +711,8 @@ public class BlockLegalityService {
         if (!bonus.losesAllAbilities() && !gameData.losesAllAbilitiesByEffect(blocker)) {
             UUID blockerControllerId = gameQueryService.findPermanentController(gameData, blocker.getId());
             if (!blocker.isFaceDown()) {
-                for (CardEffect effect : blocker.getCard().getStaticEffects()) {
+                for (CardEffect effect : gameQueryService.asTextChanged(
+                        gameData, blocker, blocker.getCard().getStaticEffects())) {
                     effect = staticEffectConditionResolver.resolve(gameData, blocker, blockerControllerId, effect);
                     if (effect == null) {
                         continue;
