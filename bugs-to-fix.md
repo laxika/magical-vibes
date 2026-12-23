@@ -29,31 +29,6 @@ The failing test is in AbsorbIdentityTest: "A noncreature Shapeshifter you contr
 
 ---
 
-## 46. Absorbing Man and Titania doesn't double damage dealt by a creature source that isn't a permanent, such as a cycled creature card
-
-**Found:** 2026-12-22, card review of MSC 510 (Absorbing Man and Titania).
-
-Absorbing Man and Titania says "Double all damage that creature sources you control would deal." It names creature
-sources, not creatures, so it isn't limited to permanents. The source of damage is the object that dealt it (CR 120.7),
-and when something asks for the controller of a card that is neither a permanent nor a spell, its owner is used instead
-(CR 108.4a). When you cycle Jund Sojourners and have it deal 1 damage to any target, the source is a creature card you
-own in your graveyard, so it should deal 2 damage.
-
-The engine deals the undoubled 1 damage. The AbsorbingManAndTitania constructor adds the no-argument
-DoubleDamageFromCreaturesEffect, whose sources are Subjects.creaturesYouControl() and whose spellSourceFilter is null.
-That form is right for Gratuitous Violence's "a creature you control", but not for "creature sources". The cycling
-trigger has no source permanent, so GameQueryService.controllerDamageMultipliers relies on matchesSpellDamageSource,
-which returns false when the spell filter is null.
-
-The likely fix is to build the effect with DoubleDamageFromCreaturesEffect.fromSourcesYouControl(new
-PermanentIsCreaturePredicate(), new CardTypePredicate(CardType.CREATURE)), the form Calamity Bearer uses for "a Giant
-source you control". Creature spells and creature cards that deal damage would then be doubled along with creature
-permanents.
-
-Failing test: AbsorbingManAndTitaniaTest, "Doubles damage dealt by a creature card you cycled".
-
----
-
 ## 47. A perpetual change to what a card costs to cast also changes its plot cost
 
 **Found:** 2026-12-22, card review of YMID 12 (Absorb Energy).
