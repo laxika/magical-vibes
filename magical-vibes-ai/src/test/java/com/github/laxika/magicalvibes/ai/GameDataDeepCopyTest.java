@@ -2492,6 +2492,17 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps how far the turn's combat got and whether it had a declare blockers step")
+    void deepCopyKeepsCombatStepProgress() {
+        gd.reachCombatStep(TurnStep.DECLARE_BLOCKERS);
+        gd.declareBlockersStepThisCombat = true;
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.furthestCombatStepThisTurn).isEqualTo(TurnStep.DECLARE_BLOCKERS);
+        assertThat(copy.declareBlockersStepThisCombat).isTrue();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps that players get priority in the current cleanup step")
     void deepCopyKeepsThatTheCleanupStepGivesPriority() {
         gd.cleanupStepGivesPriority = true;

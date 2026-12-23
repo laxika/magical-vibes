@@ -181,6 +181,7 @@ class ChaoticStrikeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChaoticStrike()));
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.RED, 2);
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.ensurePriority(player1);
 

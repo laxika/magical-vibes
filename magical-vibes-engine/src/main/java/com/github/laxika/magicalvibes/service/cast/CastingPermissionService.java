@@ -1327,10 +1327,8 @@ public class CastingPermissionService {
             case DECLARE_ATTACKERS -> gameData.currentStep == TurnStep.DECLARE_ATTACKERS;
             case YOUR_DECLARE_ATTACKERS -> gameData.currentStep == TurnStep.DECLARE_ATTACKERS
                     && playerId.equals(gameData.activePlayerId);
-            case BEFORE_ATTACKERS_DECLARED -> gameData.currentStep.isBeforeAttackersDeclared()
-                    && gameData.combatPhasesThisTurn <= 1;
-            case BEFORE_BLOCKERS_DECLARED -> gameData.currentStep.isBeforeBlockersDeclared()
-                    && gameData.combatPhasesThisTurn <= 1;
+            case BEFORE_ATTACKERS_DECLARED -> gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS);
+            case BEFORE_BLOCKERS_DECLARED -> gameData.isBeforeFirstCombats(TurnStep.DECLARE_BLOCKERS);
             case DECLARE_ATTACKERS_IF_ATTACKED ->
                     gameData.currentStep == TurnStep.DECLARE_ATTACKERS
                             && (gameData.playersAttackedThisCombat.contains(playerId)
@@ -1348,9 +1346,7 @@ public class CastingPermissionService {
                     playerId.equals(gameData.activePlayerId)
                             && gameData.currentStep.isCombatPhase()
                             && gameData.currentStep.ordinal() < TurnStep.DECLARE_BLOCKERS.ordinal();
-            case COMBAT_AFTER_BLOCKERS ->
-                    gameData.currentStep.isCombatPhase()
-                            && gameData.currentStep.ordinal() >= TurnStep.DECLARE_BLOCKERS.ordinal();
+            case COMBAT_AFTER_BLOCKERS -> gameData.isCombatAfterBlockersDeclared();
             case ONLY_DURING_COMBAT -> gameData.currentStep.isCombatPhase();
             case DECLARE_BLOCKERS ->
                     gameData.currentStep == TurnStep.DECLARE_BLOCKERS;
@@ -1359,8 +1355,7 @@ public class CastingPermissionService {
                             && gameData.currentStep == TurnStep.DECLARE_BLOCKERS;
             case OPPONENTS_TURN_BEFORE_ATTACKERS ->
                     !playerId.equals(gameData.activePlayerId)
-                            && gameData.currentStep.isBeforeAttackersDeclared()
-                            && gameData.combatPhasesThisTurn <= 1;
+                            && gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS);
             case OPPONENTS_TURN -> !playerId.equals(gameData.activePlayerId);
             case OPPONENTS_COMBAT -> !playerId.equals(gameData.activePlayerId)
                     && gameData.currentStep.isCombatPhase();
@@ -1370,9 +1365,7 @@ public class CastingPermissionService {
             case OPPONENTS_UPKEEP ->
                     gameData.currentStep == TurnStep.UPKEEP
                             && !playerId.equals(gameData.activePlayerId);
-            case BEFORE_COMBAT_DAMAGE -> gameData.currentStep.isBeforeCombatDamage()
-                    && !gameData.firstCombatDamageTimingClosed
-                    && gameData.combatPhasesThisTurn <= 1;
+            case BEFORE_COMBAT_DAMAGE -> gameData.isBeforeFirstCombats(TurnStep.COMBAT_DAMAGE);
             case AFTER_COMBAT ->
                     gameData.currentStep.ordinal() > TurnStep.END_OF_COMBAT.ordinal();
         };

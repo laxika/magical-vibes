@@ -7,16 +7,14 @@ public enum ActivationTimingRestriction {
     METALCRAFT,
     MORBID,
     /**
-     * Activate only before attackers are declared (any player's turn). Steps before
-     * {@code DECLARE_ATTACKERS}, and only before the first combat phase's declare-attackers step
-     * when a turn has multiple combats ({@code combatPhasesThisTurn <= 1}). Norritt.
+     * Activate only before attackers are declared (any player's turn), in the turn's first combat phase
+     * ({@link GameData#isBeforeFirstCombats}). Norritt.
      */
     BEFORE_ATTACKERS_DECLARED,
     ONLY_BEFORE_ATTACKERS_DECLARED,
     /**
-     * Activate only before blockers are declared (any player's turn). Steps before
-     * {@code DECLARE_BLOCKERS}, and only before the first combat phase's declare-blockers step when
-     * a turn has multiple combats ({@code combatPhasesThisTurn <= 1}). Acidic Dagger.
+     * Activate only before blockers are declared (any player's turn), in the turn's first combat phase
+     * ({@link GameData#isBeforeFirstCombats}). Acidic Dagger.
      */
     BEFORE_BLOCKERS_DECLARED,
     /** Activate only before the combat damage step. */
@@ -24,7 +22,7 @@ public enum ActivationTimingRestriction {
     ONLY_DURING_DECLARE_ATTACKERS_IF_ATTACKED,
     /** Activate only during the declare blockers step (any player). General Jarkeld. */
     ONLY_DURING_DECLARE_BLOCKERS,
-    /** Activate during combat, after blockers have been declared. Trap Runner. */
+    /** Activate during combat, after blockers have been declared ({@link GameData#isCombatAfterBlockersDeclared}). Trap Runner. */
     ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED,
     /**
      * Activate only during the declare blockers step and only if at least one creature is blocking

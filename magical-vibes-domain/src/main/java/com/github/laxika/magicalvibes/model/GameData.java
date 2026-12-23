@@ -1259,8 +1259,39 @@ public class GameData {
     /** How many combat phases have begun this turn (1 during the first combat phase). Reset at the
      *  start of each turn and incremented on entering BEGINNING_OF_COMBAT; read by FirstCombatPhase. */
     public int combatPhasesThisTurn;
-    /** Whether the first combat's window for spells restricted to before combat damage has closed. */
-    public boolean firstCombatDamageTimingClosed;
+    /**
+     * The furthest step of a combat phase this turn has reached, a skipped one counting as passed; {@code null} before
+     * the first combat phase. Read by {@link #isBeforeFirstCombats}.
+     */
+    public TurnStep furthestCombatStepThisTurn;
+    /** Whether the current combat phase has had a declare blockers step, which is skipped when nothing attacks (CR 508.8). */
+    public boolean declareBlockersStepThisCombat;
+
+    /** Records that the turn has reached combat step {@code step} or, when that combat phase is skipped, passed it. */
+    public void reachCombatStep(TurnStep step) {
+        if (furthestCombatStepThisTurn == null || furthestCombatStepThisTurn.ordinal() < step.ordinal()) {
+            furthestCombatStepThisTurn = step;
+        }
+    }
+
+    /**
+     * Whether the turn is before {@code step} of its first combat phase, as "only before attackers are declared",
+     * "only before blockers are declared" and "only before the combat damage step" need. It no longer is once that step
+     * or the combat phase was skipped, nor in a step that comes later in the turn, whatever its kind (CR 506.8e).
+     */
+    public boolean isBeforeFirstCombats(TurnStep step) {
+        return currentStep.ordinal() < step.ordinal() && combatPhasesThisTurn <= 1
+                && (furthestCombatStepThisTurn == null || furthestCombatStepThisTurn.ordinal() < step.ordinal());
+    }
+
+    /**
+     * Whether it is "during combat after blockers are declared": never in a combat phase whose declare blockers step
+     * was skipped (CR 506.8f, 506.8g).
+     */
+    public boolean isCombatAfterBlockersDeclared() {
+        return currentStep == TurnStep.DECLARE_BLOCKERS || currentStep == TurnStep.COMBAT_DAMAGE
+                || currentStep == TurnStep.END_OF_COMBAT && declareBlockersStepThisCombat;
+    }
     public UUID draftId;
     public final Deque<LibraryBottomReorderRequest> pendingLibraryBottomReorders = new ArrayDeque<>();
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
@@ -7735,7 +7766,8 @@ public class GameData {
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
         combatPhasesThisTurn = 0;
-        firstCombatDamageTimingClosed = false;
+        furthestCombatStepThisTurn = null;
+        declareBlockersStepThisCombat = false;
         endStepsThisTurn = 0;
         additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
@@ -10380,7 +10412,8 @@ public class GameData {
         copy.upcomingPhases.copyFrom(this.upcomingPhases);
         copy.additionalCombatReturnActivePlayerId = this.additionalCombatReturnActivePlayerId;
         copy.combatPhasesThisTurn = this.combatPhasesThisTurn;
-        copy.firstCombatDamageTimingClosed = this.firstCombatDamageTimingClosed;
+        copy.furthestCombatStepThisTurn = this.furthestCombatStepThisTurn;
+        copy.declareBlockersStepThisCombat = this.declareBlockersStepThisCombat;
         copy.draftId = this.draftId;
         copy.cleanupDiscardPending = this.cleanupDiscardPending;
         copy.cleanupStepGivesPriority = this.cleanupStepGivesPriority;

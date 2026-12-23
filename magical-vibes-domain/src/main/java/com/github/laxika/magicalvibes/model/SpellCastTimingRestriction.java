@@ -61,8 +61,9 @@ public enum SpellCastTimingRestriction {
     YOUR_COMBAT_BEFORE_BLOCKERS,
 
     /**
-     * "Cast this spell only during combat after blockers are declared." Aleatory. Legal during the
-     * declare-blockers, combat-damage and end-of-combat steps of any player's combat.
+     * "Cast this spell only during combat after blockers are declared." Aleatory. Legal from the
+     * declare-blockers step of any player's combat to its end, unless that step was skipped
+     * ({@link GameData#isCombatAfterBlockersDeclared}).
      */
     COMBAT_AFTER_BLOCKERS,
 
@@ -82,8 +83,8 @@ public enum SpellCastTimingRestriction {
 
     /**
      * "Cast this spell only during an opponent's turn, before attackers are declared." Siren's Call.
-     * Legal only when the caster is not the active player and the current step precedes the declare
-     * attackers step (any step of the beginning, precombat main, or beginning-of-combat).
+     * Legal only when the caster is not the active player and the turn is before the declare attackers
+     * step of its first combat phase ({@link GameData#isBeforeFirstCombats}).
      */
     OPPONENTS_TURN_BEFORE_ATTACKERS,
 

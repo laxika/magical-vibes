@@ -2154,35 +2154,6 @@ library". It was not run during the review; the defect was confirmed by reading 
 
 ---
 
-## 182. Abilities and spells limited to "before attackers are declared" become usable again in an additional upkeep or draw step after the turn's first combat
-
-**Found:** 2026-12-22, card review of P02 5 (Alaborn Veteran).
-
-Alaborn Veteran says "Activate only during your turn, before attackers are declared." Its official ruling (2013-09-20)
-says that if a turn has multiple combat phases, the ability can only be activated before the beginning of the declare
-attackers step of the first combat phase in that turn. Once that step has begun, the window is closed for the rest of
-the turn. Effects can add phases later in the turn (CR 500.8): Sphinx of the Second Sun and Temple of Atropos add a
-beginning phase after the postcombat main phase, and Cyclonus, Cybertronian Fighter adds one after combat.
-
-ActivationLegality tests ONLY_BEFORE_ATTACKERS_DECLARED and BEFORE_ATTACKERS_DECLARED with
-step.isBeforeAttackersDeclared() && gameData.combatPhasesThisTurn <= 1. TurnStep.isBeforeAttackersDeclared only compares
-step ordinals, and combatPhasesThisTurn is still 1 after the first combat. When TurnProgressionService.advanceStep
-inserts an additional beginning phase after that combat, currentStep is UPKEEP or DRAW again, both tests pass, and the
-ability can be activated although the first declare attackers step is over. Every card using these restrictions is
-affected, for example Apprentice Sorcerer, Stern Marshal and King's Assassin.
-CastingPermissionService.canCastWithSpellTimingRestriction has the same check for BEFORE_ATTACKERS_DECLARED and
-OPPONENTS_TURN_BEFORE_ATTACKERS, and the BEFORE_BLOCKERS_DECLARED checks in both classes, and the BEFORE_COMBAT_DAMAGE
-check in ActivationLegality, share the pattern.
-
-The likely fix is to record in GameData that the turn's first declare attackers step has begun (and likewise the later
-combat steps), reset it with the other per-turn state and copy it with the game data, and have both services read it
-instead of inferring it from the step ordinal and the combat count. GameData.firstCombatDamageTimingClosed already does
-this for spells limited to before combat damage.
-
-The failing test is AlabornVeteranTest, "Cannot activate during an additional upkeep after combat".
-
----
-
 ## 187. Alandra, Sky Dreamer doesn't get her own boost when an opponent gains control of her before the ability resolves
 
 **Found:** 2026-12-22, card review of MKC 94 (Alandra, Sky Dreamer).
@@ -2267,33 +2238,6 @@ then rejects an empty answer and leaves the prompt open.
 
 The failing test is AlberixTheTradePlanetTest, "After discarding, the controller can't decline to put resources into
 their owner's hand". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 192. Spells and abilities limited to "during combat after blockers are declared" can be used at end of combat when the declare blockers step was skipped
-
-**Found:** 2026-12-22, card review of MIR 155 (Aleatory).
-
-Aleatory says "Cast this spell only during combat after blockers are declared." When no creatures are declared as
-attackers or put onto the battlefield attacking, the declare blockers and combat damage steps are skipped (CR 508.8),
-and CR 506.8f says such a spell may not be cast during that combat phase. CR 506.8g applies the same rule to activated
-abilities with this restriction.
-
-The engine skips the steps correctly: TurnProgressionService moves from declare attackers straight to end of combat when
-nothing is attacking. But CastingPermissionService.canCastWithSpellTimingRestriction accepts COMBAT_AFTER_BLOCKERS
-whenever the current step is a combat step at or after DECLARE_BLOCKERS, which includes END_OF_COMBAT, without checking
-that a declare blockers step took place. Aleatory, Chaotic Strike, Curtain of Light and Flash Foliage use this
-restriction. ActivationLegality has the same check for ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED, used by Trap Runner,
-and AutoPassService repeats it when deciding whether to stop for such an ability.
-
-The likely fix is to record in GameData that the current combat phase had a declare blockers step, set as that step
-begins and cleared for each new combat phase, and to require it in all three places. Checking for attackers that are
-still in combat would be wrong, because they may have left combat after blockers were declared. Existing tests that
-force the end of combat step without a real combat, such as the one in ChaoticStrikeTest, will need to go through a
-declare blockers step.
-
-The failing test is AleatoryTest, "Cannot be cast at end of combat when no creature attacked and the declare blockers
-step was skipped".
 
 ---
 

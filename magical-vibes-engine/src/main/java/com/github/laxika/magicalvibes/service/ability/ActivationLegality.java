@@ -465,17 +465,17 @@ public class ActivationLegality {
             case ONLY_BEFORE_ATTACKERS_DECLARED -> {
                 require(yourTurn,
                         "This ability can only be activated during your turn, before attackers are declared");
-                require(step.isBeforeAttackersDeclared() && gameData.combatPhasesThisTurn <= 1,
+                require(gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS),
                         "This ability can only be activated before attackers are declared");
             }
             case BEFORE_ATTACKERS_DECLARED -> require(
-                    step.isBeforeAttackersDeclared() && gameData.combatPhasesThisTurn <= 1,
+                    gameData.isBeforeFirstCombats(TurnStep.DECLARE_ATTACKERS),
                     "This ability can only be activated before attackers are declared");
             case BEFORE_BLOCKERS_DECLARED -> require(
-                    step.isBeforeBlockersDeclared() && gameData.combatPhasesThisTurn <= 1,
+                    gameData.isBeforeFirstCombats(TurnStep.DECLARE_BLOCKERS),
                     "This ability can only be activated before blockers are declared");
             case BEFORE_COMBAT_DAMAGE -> require(
-                    step.isBeforeCombatDamage() && gameData.combatPhasesThisTurn <= 1,
+                    gameData.isBeforeFirstCombats(TurnStep.COMBAT_DAMAGE),
                     "This ability can only be activated before the combat damage step");
             case ONLY_DURING_COMBAT -> require(step.isCombatPhase(),
                     "This ability can only be activated during combat");
@@ -490,8 +490,8 @@ public class ActivationLegality {
                                 || gameData.playersAttackedThisCombat.contains(playerId),
                         "This ability can only be activated if you've been attacked this step");
             }
-            case ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED -> require(step == TurnStep.DECLARE_BLOCKERS
-                            || step == TurnStep.COMBAT_DAMAGE || step == TurnStep.END_OF_COMBAT,
+            case ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED -> require(
+                    gameData.isCombatAfterBlockersDeclared(),
                     "This ability can only be activated during combat after declare blockers");
             case ONLY_DURING_DECLARE_BLOCKERS -> require(step == TurnStep.DECLARE_BLOCKERS,
                     "This ability can only be activated during the declare blockers step");

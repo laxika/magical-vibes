@@ -103,6 +103,9 @@ public class TurnProgressionService {
         // still be reverted by the cancel-casting UI.
         gameData.revertableManaActivations.clear();
 
+        if (gameData.currentStep != null && gameData.currentStep.isCombatPhase()) {
+            gameData.reachCombatStep(gameData.currentStep);
+        }
         if (gameData.currentStep == TurnStep.END_OF_COMBAT) {
             combatService.clearCombatState(gameData);
             gameData.playerManaPools.values().forEach(manaPool -> manaPool.clearCombatMana());
@@ -198,8 +201,11 @@ public class TurnProgressionService {
         turnCleanupService.drainManaPools(gameData);
 
         if (next != null) {
-            if (next == TurnStep.COMBAT_DAMAGE || next == TurnStep.END_OF_COMBAT) {
-                gameData.firstCombatDamageTimingClosed = true;
+            if (next.isCombatPhase()) {
+                gameData.reachCombatStep(next);
+            }
+            if (next == TurnStep.DECLARE_BLOCKERS) {
+                gameData.declareBlockersStepThisCombat = true;
             }
             gameData.currentStep = next;
             gameData.currentUpkeepIsAdditional = next == TurnStep.UPKEEP
@@ -235,19 +241,7 @@ public class TurnProgressionService {
             } else if (next == TurnStep.DRAW) {
                 stepTriggerService.handleDrawStep(gameData);
             } else if (next == TurnStep.BEGINNING_OF_COMBAT) {
-                gameData.playersAttackedThisCombat.clear();
-                gameData.combatPhasesThisTurn++;
-                gameData.cardsPutIntoGraveyardThisCombat.clear();
-                gameData.declaredAttackerIdsThisCombat.clear();
-                gameData.creaturesThatEnlistedThisCombat.clear();
-                gameData.forEachPermanent((playerId, p) -> {
-                    p.setAttackedThisCombat(false);
-                    p.setBlockedThisCombat(false);
-                });
-                gameData.combatBlockOpponentIdsThisCombat.clear();
-                gameData.combatDamageToPlayersThisCombat.clear();
-                stepTriggerService.handleBeginningOfCombatTriggers(gameData);
-                logPlayerControlBegun(gameData, Duration.Start.AFFECTED_CONTROLLERS_NEXT_COMBAT);
+                beginCombatPhase(gameData);
             } else if (next == TurnStep.DECLARE_ATTACKERS) {
                 stepTriggerService.handleDeclareAttackersTriggers(gameData);
                 combatService.handleDeclareAttackersStep(gameData);
@@ -364,7 +358,7 @@ public class TurnProgressionService {
         if (step == TurnStep.PRECOMBAT_MAIN) {
             stepTriggerService.handlePrecombatMainTriggers(gameData);
         } else if (step == TurnStep.BEGINNING_OF_COMBAT) {
-            beginSequentialCombatPhase(gameData);
+            beginCombatPhase(gameData);
         } else if (step == TurnStep.POSTCOMBAT_MAIN) {
             stepTriggerService.handlePostcombatMainTriggers(gameData);
         } else if (step == TurnStep.END_STEP) {
@@ -411,9 +405,10 @@ public class TurnProgressionService {
         }
     }
 
-    private void beginSequentialCombatPhase(GameData gameData) {
+    private void beginCombatPhase(GameData gameData) {
         gameData.playersAttackedThisCombat.clear();
         gameData.combatPhasesThisTurn++;
+        gameData.declareBlockersStepThisCombat = false;
         gameData.cardsPutIntoGraveyardThisCombat.clear();
         gameData.declaredAttackerIdsThisCombat.clear();
         gameData.creaturesThatEnlistedThisCombat.clear();
@@ -507,7 +502,7 @@ public class TurnProgressionService {
             } else if (next == TurnStep.BEGINNING_OF_COMBAT && consumeQueuedCombatPhaseSkip(gameData)
                     || (next == TurnStep.BEGINNING_OF_COMBAT || next == TurnStep.END_OF_COMBAT)
                     && skips(gameData, SkipStepOrPhaseKind.COMBAT_PHASE)) {
-                gameData.firstCombatDamageTimingClosed = true;
+                gameData.reachCombatStep(TurnStep.END_OF_COMBAT);
                 logSkippedPhase(gameData, "combat phase");
                 next = gameData.upcomingPhases.enterNext(TurnStep.END_OF_COMBAT);
             } else if ((next == TurnStep.PRECOMBAT_MAIN || next == TurnStep.POSTCOMBAT_MAIN)
