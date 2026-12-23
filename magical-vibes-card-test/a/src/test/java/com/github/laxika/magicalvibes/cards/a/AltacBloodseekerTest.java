@@ -133,7 +133,7 @@ class AltacBloodseekerTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(2);
-        harness.passUntil(TurnStep.END_STEP);
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
         Permanent bloodseeker = findBloodseeker();
         assertThat(PermanentGrants.powerBoostOf(gd, bloodseeker)).isEqualTo(4);

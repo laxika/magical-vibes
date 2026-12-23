@@ -1256,6 +1256,21 @@ public class CombatDamageService {
             });
         }
 
+        if (phase == DamagePhase.FIRST_STRIKE) {
+            // CR 510.4, 702.7c: who assigned damage in this step is fixed as it begins. A creature that gains first
+            // strike later still assigns damage in the regular step, and one that loses it doesn't assign it again.
+            snap.attackerStats().forEach((idx, stats) -> {
+                if (stats.participatesInDamagePhase(phase)) {
+                    gameData.creaturesInFirstStrikeDamageStepThisCombat.add(atkBf.get(idx).getId());
+                }
+            });
+            snap.defenderStats().forEach((idx, stats) -> {
+                if (stats.participatesInDamagePhase(phase)) {
+                    gameData.creaturesInFirstStrikeDamageStepThisCombat.add(defBf.get(idx).getId());
+                }
+            });
+        }
+
         Map<Integer, Integer> blockerDamage = precomputeBlockerDamage(
                 snap, blockerMap, state.deadDefenderIndices, phase);
 
@@ -1416,6 +1431,7 @@ public class CombatDamageService {
                                   boolean firstestStrike,
                                   boolean tookPartInFirstestStrikeStep,
                                   boolean firstStrike,
+                                  boolean tookPartInFirstStrikeStep,
                                   boolean doubleStrike, boolean deathtouch, boolean trample,
                                   boolean infect, boolean assignsNoCombatDamage,
                                   CardColor color) {
@@ -1425,7 +1441,7 @@ public class CombatDamageService {
                 case FIRSTEST_STRIKE -> firstestStrike;
                 case FIRST_STRIKE -> firstStrike || doubleStrike;
                 case REGULAR -> doubleStrike
-                        || (!firstStrike && (!firstestStrike || !tookPartInFirstestStrikeStep));
+                        || (!tookPartInFirstStrikeStep && (!firstestStrike || !tookPartInFirstestStrikeStep));
             };
         }
     }
@@ -1467,6 +1483,7 @@ public class CombatDamageService {
                 gameQueryService.hasActiveStaticEffect(gameData, creature, FirstestStrikeEffect.class),
                 gameData.creaturesInFirstestStrikeDamageStepThisCombat.contains(creature.getId()),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.FIRST_STRIKE),
+                gameData.creaturesInFirstStrikeDamageStepThisCombat.contains(creature.getId()),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DOUBLE_STRIKE),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.DEATHTOUCH),
                 gameQueryService.hasKeyword(gameData, creature, Keyword.TRAMPLE),
@@ -2905,6 +2922,12 @@ public class CombatDamageService {
                 && gameData.creaturesInFirstestStrikeDamageStepThisCombat.contains(creature.getId());
     }
 
+    /** Whether the creature took part in no earlier damage step of this combat (CR 510.4, 702.7c). */
+    private boolean assignsInRegularStepWithoutDoubleStrike(GameData gameData, Permanent creature) {
+        return !gameData.creaturesInFirstStrikeDamageStepThisCombat.contains(creature.getId())
+                && !tookPartInFirstestStrikeStep(gameData, creature);
+    }
+
     private boolean hasFirstestStrike(GameData gameData, Permanent creature) {
         return gameQueryService.hasActiveStaticEffect(gameData, creature, FirstestStrikeEffect.class);
     }
@@ -3041,7 +3064,7 @@ public class CombatDamageService {
                 } else {
                     participates = phase == DamagePhase.FIRST_STRIKE
                             ? (atkFirstStrike || atkDoubleStrike)
-                            : (!atkFirstStrike && !tookPartInFirstestStrikeStep(gameData, bAtk) || atkDoubleStrike);
+                            : (assignsInRegularStepWithoutDoubleStrike(gameData, bAtk) || atkDoubleStrike);
                 }
                 if (!participates) continue;
                 if (gameData.assignsNoCombatDamage(bAtk.getId())) continue;
@@ -3074,7 +3097,7 @@ public class CombatDamageService {
                         ? hasFirstestStrike(gameData, blk)
                         : phase == DamagePhase.FIRST_STRIKE
                         ? (blkFirstStrike || blkDoubleStrike)
-                        : (!blkFirstStrike && !tookPartInFirstestStrikeStep(gameData, blk) || blkDoubleStrike);
+                        : (assignsInRegularStepWithoutDoubleStrike(gameData, blk) || blkDoubleStrike);
                 if (!participates) continue;
                 if (gameData.assignsNoCombatDamage(blk.getId())) continue;
                 if (gameQueryService.getEffectiveCombatDamage(gameData, blk) <= 0) continue;

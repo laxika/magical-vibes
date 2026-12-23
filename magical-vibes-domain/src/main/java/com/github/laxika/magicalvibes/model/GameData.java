@@ -3019,6 +3019,9 @@ public class GameData {
     /** Creatures that had firstest strike as this combat's firstest-strike damage step began; they do not
      *  deal damage again in the regular step, while a creature that gains it later does. */
     public final Set<UUID> creaturesInFirstestStrikeDamageStepThisCombat = ConcurrentHashMap.newKeySet();
+    /** Creatures that had first strike or double strike as this combat's first-strike damage step began; in the regular
+     *  step only the other creatures and those that currently have double strike assign damage (CR 510.4). */
+    public final Set<UUID> creaturesInFirstStrikeDamageStepThisCombat = ConcurrentHashMap.newKeySet();
     public boolean combatDamageFirstStrikeStepComplete = false;
     public boolean combatDamagePhase1Complete = false;
     public CombatDamagePhase1State combatDamagePhase1State;
@@ -10274,6 +10277,7 @@ public class GameData {
         copy.combatDamageFirstStrikeStepComplete = this.combatDamageFirstStrikeStepComplete;
         copy.combatDamageFirstestStrikeStepComplete = this.combatDamageFirstestStrikeStepComplete;
         copy.creaturesInFirstestStrikeDamageStepThisCombat.addAll(this.creaturesInFirstestStrikeDamageStepThisCombat);
+        copy.creaturesInFirstStrikeDamageStepThisCombat.addAll(this.creaturesInFirstStrikeDamageStepThisCombat);
         copy.combatDamagePhase1Complete = this.combatDamagePhase1Complete;
         copy.combatDamageFirstStrikeAssignmentPhase = this.combatDamageFirstStrikeAssignmentPhase;
         copy.combatDamageFirstestStrikeAssignmentPhase = this.combatDamageFirstestStrikeAssignmentPhase;

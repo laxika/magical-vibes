@@ -155,6 +155,7 @@ public class CombatService {
         gameData.combatDamageFirstestStrikeAssignmentPhase = false;
         gameData.combatDamageFirstestStrikeStepComplete = false;
         gameData.creaturesInFirstestStrikeDamageStepThisCombat.clear();
+        gameData.creaturesInFirstStrikeDamageStepThisCombat.clear();
         gameData.combatDamageFirstStrikeStepComplete = false;
         gameData.combatDamagePhase1Complete = false;
         gameData.combatDamagePhase1State = null;

@@ -2459,4 +2459,17 @@ class GameDataDeepCopyTest {
         assertThat(copied.getGrantedSunburst()).isEqualTo(1);
         assertThat(copy.cloneOperation.manaSpentOnCast).isEqualTo(spent);
     }
+
+    @Test
+    @DisplayName("Deep copy keeps which creatures took part in the first-strike damage step independently")
+    void deepCopyKeepsFirstStrikeStepCreaturesIndependently() {
+        UUID creatureId = UUID.randomUUID();
+        gd.creaturesInFirstStrikeDamageStepThisCombat.add(creatureId);
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.creaturesInFirstStrikeDamageStepThisCombat).containsExactly(creatureId);
+        copy.creaturesInFirstStrikeDamageStepThisCombat.clear();
+
+        assertThat(gd.creaturesInFirstStrikeDamageStepThisCombat).containsExactly(creatureId);
+    }
 }

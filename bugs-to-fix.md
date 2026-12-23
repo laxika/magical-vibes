@@ -4012,35 +4012,6 @@ without a creature type choice".
 
 ---
 
-## 237. A creature that gains first strike during the first combat damage step deals no combat damage in the second one
-
-**Found:** 2026-12-22, card review of M15 128 (Altac Bloodseeker).
-
-CR 510.4 says the creatures that assign combat damage in the second combat damage step are the remaining attackers and
-blockers that had neither first strike nor double strike as the first combat damage step began, plus those that
-currently have double strike. CR 702.7c adds that giving first strike to a creature after the first step's damage
-doesn't preclude it from assigning combat damage in the second step, and that removing first strike from a creature that
-already dealt damage doesn't let it assign damage again. Altac Bloodseeker's ruling of 2014-07-18 describes this case:
-if it gains first strike during the first combat damage step, it assigns its combat damage in the second.
-
-The engine looks only at current keywords. In CombatDamageService, CombatantStats.participatesInDamagePhase answers the
-REGULAR phase with double strike or no first strike, from a snapshot taken by snapshotCombatant as the second step's
-damage is resolved. When an opposing creature dies to first-strike damage and Altac Bloodseeker's trigger resolves, the
-attacking Bloodseeker has first strike in that snapshot and is skipped, so it deals no combat damage in that combat. By
-the same check, a creature that dealt first-strike damage and then lost first strike would assign damage a second time.
-The method collectManualAssignments repeats the same keyword test for attackers and for blockers.
-
-The likely fix is to record which attackers and blockers had first strike or double strike as the first-strike step
-began, in the way creaturesInFirstestStrikeDamageStepThisCombat already does for firstest strike. In the regular step, a
-creature should then take part if it has double strike now or isn't in that recorded set. Both participatesInDamagePhase
-and collectManualAssignments need the change, and the set must be copied with GameData and cleared with the rest of the
-combat state.
-
-The failing test is AltacBloodseekerTest, "Gaining first strike during the first combat damage step still lets it deal
-damage in the second".
-
----
-
 ## 238. A becomes-the-target ability triggers twice when one activated or triggered ability targets the same permanent twice
 
 **Found:** 2026-12-22, card review of DSK 166 (Altanak, the Thrice-Called).
