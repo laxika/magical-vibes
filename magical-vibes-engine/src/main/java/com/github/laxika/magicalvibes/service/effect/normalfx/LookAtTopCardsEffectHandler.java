@@ -1008,10 +1008,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 controllerId, topCards, cardIds, true, true, false, false, false, 0, null, toHandCount,
                 actionVerb + " the top " + count + " cards of your library. Put " + handWord
                         + " into your hand. The rest are put into your graveyard.",
-                e.exactChooseCount()
-                        ? Math.min(toHandCount, eligibleCards.size())
-                        : (e.gainLifeEqualToChosenCardManaValue()
-                                || e.gainLifeEqualToGreatestPowerOfCardsPutIntoGraveyard()) ? 1 : 0,
+                mandatoryToHandCount(e, toHandCount, eligibleCards.size()),
                 e.gainLifeEqualToChosenCardManaValue())
                 .recordingChoice());
 
@@ -1020,6 +1017,15 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         }
         log.info("Game {} - {} resolving {} with {} cards, {} eligible",
                 gameData.id, playerName, cardName, count, eligibleCards.size());
+    }
+
+    /**
+     * The fewest of the {@code eligible} cards the player must put into their hand: "put one of them into your hand and
+     * the rest into your graveyard" is no option to put none there (CR 608.2c), nor is an exact number of several; "up
+     * to two of them" is.
+     */
+    private static int mandatoryToHandCount(LookAtTopCardsEffect effect, int toHandCount, int eligible) {
+        return effect.exactChooseCount() || toHandCount == 1 ? Math.min(toHandCount, eligible) : 0;
     }
 
     private void resolveWithoutPredicate(GameData gameData, StackEntry entry, UUID controllerId,
@@ -1048,9 +1054,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 controllerId, topCards, cardIds, true, true, false, false, false, 0, null, toHandCount,
                 "Look at the top " + count + " cards of your library. Put " + handWord
                         + " into your hand. The rest are put into your graveyard.",
-                effect.exactChooseCount()
-                        ? Math.min(toHandCount, topCards.size())
-                        : effect.gainLifeEqualToChosenCardManaValue() ? 1 : 0,
+                mandatoryToHandCount(effect, toHandCount, topCards.size()),
                 effect.gainLifeEqualToChosenCardManaValue())
                 .withRevealSelected(effect.reveal())
                 .recordingChoice());

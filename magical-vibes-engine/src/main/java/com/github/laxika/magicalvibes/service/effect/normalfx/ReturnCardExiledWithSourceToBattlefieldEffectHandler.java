@@ -139,7 +139,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
                 controllerId, new ArrayList<>(matching), validIds,
                 false, true, false, false, false, 0, null, 1,
-                "Choose a card exiled with " + sourceName + " to return to the battlefield."));
+                "Choose a card exiled with " + sourceName + " to return to the battlefield.", 1, false));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",

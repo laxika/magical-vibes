@@ -86,7 +86,7 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
                 controllerId, new ArrayList<>(matching), validIds,
                 false, true, false, false, false, 0, null, 1,
-                "Choose a card exiled with " + sourceName + " to put into your hand."));
+                "Choose a card exiled with " + sourceName + " to put into your hand.", 1, false));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
 
         log.info("Game {} - {} chooses from {} cards exiled with {}",

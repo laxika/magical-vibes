@@ -357,6 +357,7 @@ class LookAtTopCardsEffectHandlerTest {
             PendingInteraction.LibraryRevealChoice choice =
                     gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
             assertThat(choice.remainingToGraveyard()).isTrue();
+            assertThat(choice.minCount()).as("one of them must be put into the hand").isEqualTo(1);
             verifyNoInteractions(sessionManager);
         }
 
