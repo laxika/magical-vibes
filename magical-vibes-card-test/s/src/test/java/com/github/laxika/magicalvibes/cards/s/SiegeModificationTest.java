@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.c.ChiefOfTheFoundry;
 import com.github.laxika.magicalvibes.cards.a.AethersphereHarvester;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -102,5 +103,19 @@ class SiegeModificationTest extends BaseCardTest {
     private void addSiegeModificationMana() {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @CardUsed({SiegeModification.class, SleekSchooner.class, ChiefOfTheFoundry.class})
+    @DisplayName("An enchanted uncrewed Vehicle gets the bonus of another effect that boosts artifact creatures you control")
+    void animatedVehicleGetsBoostForArtifactCreatures() {
+        harness.addToBattlefield(player1, new ChiefOfTheFoundry());
+        Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new SleekSchooner());
+
+        castSiegeModification(vehicle);
+
+        assertThat(gqs.isCreature(gd, vehicle)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(8);
+        assertThat(gqs.getEffectiveToughness(gd, vehicle)).isEqualTo(4);
     }
 }

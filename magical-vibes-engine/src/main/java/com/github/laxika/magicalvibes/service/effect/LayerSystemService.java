@@ -1622,14 +1622,18 @@ public class LayerSystemService {
      *     its condition fresh on every query.</li>
      * </ol>
      *
-     * <p>{@code EnchantedPermanentConditionalEffect} is admitted only in layer 6, and only when one
-     * of its branches is a "loses all abilities" effect; no current branch is type-changing, and its
-     * predicate is not a {@code Condition}.
+     * <p>{@code EnchantedPermanentConditionalEffect}, whose predicate is not a {@code Condition}, is
+     * admitted in layer 4 when its branches are purely type-changing (Aerial Modification's "as long
+     * as enchanted permanent is a Vehicle, it's a creature"), and in layer 6 when one of them is a
+     * "loses all abilities" effect.
      *
      * <p>agent-docs/STATIC_EVALUATION_MIGRATION.md stage C0 records the tradeoff this resolves.
      */
     private static boolean admitsConditionalWrapper(CardEffect effect, Layer layer) {
         if (effect instanceof EnchantedPermanentConditionalEffect enchantedConditional) {
+            if (layer == Layer.L4_TYPE) {
+                return changesOnlyTypes(enchantedConditional);
+            }
             // An Aura's "as long as enchanted creature is red, it loses all abilities" (Ray of
             // Frost) must be ordered against the other layer 6 effects by timestamp (CR 613.7), or an
             // ability granted before it would survive the removal. Its filter is evaluated when the
@@ -1663,6 +1667,15 @@ public class LayerSystemService {
         }
         return layer == Layer.L4_TYPE
                 && ConditionBoardStability.readsOnlyFingerprintedState(conditional.condition());
+    }
+
+    /**
+     * Whether every branch of the wrapper applies in layer 4 and in no other layer. The pass then applies the whole
+     * ability, which the static-bonus assembly replays instead of evaluating the wrapper again.
+     */
+    private static boolean changesOnlyTypes(EnchantedPermanentConditionalEffect conditional) {
+        LayerClassifier.LayerClassification classification = classifyOrNull(conditional);
+        return classification != null && classification.layers().equals(Set.of(Layer.L4_TYPE));
     }
 
     /**
@@ -2520,6 +2533,21 @@ public class LayerSystemService {
                         ConditionContext.forStaticEffect(conditionSource.permanent(),
                                 conditionSource.controllerId()))) {
                     applyL4Effect(gameData, instance, conditional.wrapped(), slots, slotsById, board);
+                }
+            }
+            case EnchantedPermanentConditionalEffect conditional -> {
+                // Admitted only when both branches change nothing but types. The enchanted permanent is
+                // judged as of the layer-4 instances applied so far, as for a ConditionalEffect.
+                manage(board, instance);
+                PermanentSlot source = instance.source();
+                PermanentSlot enchanted = source == null || !source.permanent().isAttached()
+                        ? null : slotsById.get(source.permanent().getAttachedTo());
+                if (enchanted == null) return;
+                CardEffect active = matchesL4Filter(enchanted, conditional.filter(), board, gameData,
+                        source.permanent(), source.controllerId())
+                        ? conditional.ifMatch() : conditional.ifNotMatch();
+                if (active != null) {
+                    applyL4Effect(gameData, instance, active, slots, slotsById, board);
                 }
             }
             case AnimatePermanentsEffect animate -> {

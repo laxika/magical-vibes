@@ -234,8 +234,11 @@ Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` a
 admitted animation), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
 fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types and
 subtypes, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
-with a volatile condition, and `EnchantedPermanentConditionalEffect` entirely — stays
-legacy-additive as before. A granted ability such an unmanaged grant adds keeps its source's timestamp
+with a volatile condition — stays legacy-additive as before. An `EnchantedPermanentConditionalEffect` carries a
+permanent predicate, not a condition: it is admitted to layer 4 when all its branches change nothing but types
+(Aerial Modification's "as long as enchanted permanent is a Vehicle, it's a creature"), so that other effects see the
+type (CR 613.1d), and to layer 6 when a branch is a "loses all abilities" effect; any other one stays
+legacy-additive. A granted ability such an unmanaged grant adds keeps its source's timestamp
 (`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
 lost its abilities after it (Caduceus attached after Turn to Frog keeps its quoted prevention).
 `GameQueryService.hasKeyword` answers from `bonus.keywords()`;
@@ -891,8 +894,8 @@ where the code stands. Open limitations:
   are not dependency-ordered; the assembly's `sourceAbilitiesGone` skip can over-remove a
   hypothetical conditional-wrapper contribution of a stripped source.
 - **Unmanaged L5/L6 sources** (conditional wrappers, emblems) still apply additively,
-  outside timestamp order. Conditional wrappers are admitted to layer 4 only, and only for
-  fingerprint-stable conditions (`admitsConditionalWrapper`); layers 5-7 are untouched.
+  outside timestamp order. `admitsConditionalWrapper` names the conditional wrappers that the
+  pass does apply (§5).
 - **L1 gaps**: tokens copying permanents (face-down ones: `PermanentCopierService.faceDownCopiableCard`), enters-as-copy replacement
   timing, and the unfrozen runtime copy card
   (`Card.freeze` hardening gap — also the board cache's one blind spot).
