@@ -513,6 +513,8 @@ public class GraveyardChoiceHandlerService {
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " puts " , card, " from a graveyard onto the battlefield."));
                     log.info("Game {} - {} puts {} from graveyard onto battlefield", gameData.id, player.getUsername(), card.getName());
 
+                    battlefieldEntryService.processEntry(gameData, perm);
+
                     if (attachToSourcePermanentId != null) {
                         Permanent sourcePerm = gameQueryService.findPermanentById(gameData, attachToSourcePermanentId);
                         // An Equipment that can't be attached to it leaves nothing to choose (CR 608.2d).
@@ -529,15 +531,12 @@ public class GraveyardChoiceHandlerService {
                                             .text("?")
                                             .build()
                             ));
-                            playerInputService.processNextMayAbility(gameData);
+                            if (!gameData.interaction.isAwaitingInput()) {
+                                playerInputService.processNextMayAbility(gameData);
+                            }
                         }
                     }
 
-                    if (card.hasType(CardType.CREATURE)
-                            || attachToSourcePermanentId == null && (card.hasType(CardType.LAND)
-                            || card.hasType(CardType.ARTIFACT) || card.hasType(CardType.ENCHANTMENT))) {
-                        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, battlefieldControllerId, card, null, false);
-                    }
                     if (!gameData.interaction.isAwaitingInput()) {
                         legendRuleService.checkLegendRule(gameData, battlefieldControllerId);
                     }

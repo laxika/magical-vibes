@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.f.FurnaceSkullbomb;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -153,5 +154,24 @@ class MagneticSnufflerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(snuffler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(RecklessFireweaver.class)
+    @DisplayName("The returned Equipment triggers abilities that see an artifact enter (CR 603.6a)")
+    void returnedEquipmentTriggersEntersAbilities() {
+        DarksteelAxe axe = new DarksteelAxe();
+        harness.setGraveyard(player1, List.of(axe));
+        harness.enterBattlefieldAndReturn(player1, new RecklessFireweaver());
+        harness.setHand(player1, List.of(new MagneticSnuffler()));
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(axe.getId()));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Darksteel Axe");
+        // One damage for the Snuffler, itself an artifact, and one for the Axe.
+        harness.assertLife(player2, 18);
     }
 }

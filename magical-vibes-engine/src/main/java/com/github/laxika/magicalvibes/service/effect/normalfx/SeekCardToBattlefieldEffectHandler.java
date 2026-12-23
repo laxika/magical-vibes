@@ -60,14 +60,10 @@ public class SeekCardToBattlefieldEffectHandler implements NormalEffectHandlerBe
         }
 
         Permanent permanent = new Permanent(chosen, Zone.LIBRARY);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent);
         if (seek.enterTapped()) {
             permanent.tap();
         }
-        if (chosen.hasType(com.github.laxika.magicalvibes.model.CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId,
-                    chosen, null, false);
-        }
+        battlefieldEntryService.enterBattlefield(gameData, controllerId, permanent);
         gameLogService.append(gameData,
                 GameLog.entersBattlefieldUnder(chosen, gameData.playerIdToName.get(controllerId)));
     }

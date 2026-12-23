@@ -90,5 +90,6 @@ public class ReturnSourceFromGraveyardAttachedToEnteringCreatureEffectHandler im
                     " returns to the battlefield unattached."));
             log.info("Game {} - {} returns to the battlefield unattached", gameData.id, sourceCard.getName());
         }
+        battlefieldEntryService.processEntry(gameData, attachment);
     }
 }

@@ -175,13 +175,13 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                     gameData.addEffectOnPermanent(entry, new GrantSubtypeEffect(seek.grantSubtype(), Subjects.target()),
                             permanent.getId(), Duration.PERMANENT);
                 }
+                if (seek.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED) {
+                    permanent.tap();
+                }
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, permanent,
                         battlefieldEntryService.snapshotEnterTappedTypes(gameData), simultaneouslyEntered);
                 simultaneouslyEntered.add(permanent);
-                if (seek.destination() == LibrarySearchDestination.BATTLEFIELD_TAPPED) {
-                    permanent.tap();
-                }
                 if (seek.battlefieldCloaked()) {
                     battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, controllerId, chosen);
                 } else if (chosen.hasType(CardType.LAND)) {

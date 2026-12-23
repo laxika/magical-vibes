@@ -517,7 +517,7 @@ public class CardChoiceHandlerService {
                 } else {
                     boolean entered;
                     if (returnSourceToHandId != null && targetId == null) {
-                        battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, new Permanent(card));
+                        battlefieldEntryService.enterBattlefield(gameData, playerId, new Permanent(card));
                         entered = true;
                     } else {
                         entered = resolveTargetedCardChoice(gameData, player, playerId, card, targetId);
@@ -2173,7 +2173,7 @@ public class CardChoiceHandlerService {
         if (target != null) {
             Permanent auraPerm = new Permanent(card);
             auraPerm.setAttachedTo(target.getId());
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, auraPerm);
+            battlefieldEntryService.enterBattlefield(gameData, playerId, auraPerm);
 
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " puts ")

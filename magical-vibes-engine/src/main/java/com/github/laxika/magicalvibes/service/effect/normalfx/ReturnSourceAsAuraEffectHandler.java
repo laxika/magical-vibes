@@ -127,7 +127,7 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
         Permanent auraPermanent = new Permanent(sourceCard);
         auraPermanent.setCard(auraCard);
         auraPermanent.setAttachedTo(targetId);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, auraPermanent);
+        battlefieldEntryService.enterBattlefield(gameData, controllerId, auraPermanent);
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(auraCard)

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.AttachAurasToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -47,6 +48,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
     private final PlayerInputService playerInputService;
     private final AuraAttachmentService auraAttachmentService;
     private final BattlefieldEntryService battlefieldEntryService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final CreatureControlService creatureControlService;
     private final GraveyardService graveyardService;
     private final EquipSupport equipSupport;
@@ -116,14 +118,15 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         for (UUID cardId : battlefieldChoices) {
             movedAny |= attachFromBattlefield(gameData, host, cardId, true);
         }
+        List<Permanent> entered = new ArrayList<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (UUID cardId : interaction.validCardIds()) {
                 if (!chosen.contains(cardId) || findAttachmentPermanent(gameData, cardId) != null) {
                     continue;
                 }
-                movedAny |= attachFromGraveyard(gameData, host, controllerId, cardId)
-                        || attachFromHand(gameData, host, controllerId, cardId);
+                movedAny |= attachFromGraveyard(gameData, host, controllerId, cardId, entered)
+                        || attachFromHand(gameData, host, controllerId, cardId, entered);
             }
         } finally {
             graveyardService.endGraveyardLeaveBatch(gameData);
@@ -133,6 +136,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             // A control Aura (e.g. Control Magic) that moved grants control of the host to its controller.
             creatureControlService.recomputeControl(gameData, host);
         }
+        battlefieldEntryBatchSupport.processEntries(gameData, entered);
     }
 
     /** Card ids that could attach to the host, in battlefield, graveyard and hand order. */
@@ -194,7 +198,8 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         return true;
     }
 
-    private boolean attachFromGraveyard(GameData gameData, Permanent host, UUID controllerId, UUID cardId) {
+    private boolean attachFromGraveyard(GameData gameData, Permanent host, UUID controllerId, UUID cardId,
+                                        List<Permanent> entered) {
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         Card card = findCard(graveyard, cardId);
         if (card == null || (host == null && !isEquipment(card)) || (card.isAura()
@@ -205,14 +210,15 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         try {
             graveyard.remove(card);
             graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
-            putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "graveyard", Zone.GRAVEYARD);
+            putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "graveyard", Zone.GRAVEYARD, entered);
         } finally {
             graveyardService.endGraveyardLeaveBatch(gameData);
         }
         return true;
     }
 
-    private boolean attachFromHand(GameData gameData, Permanent host, UUID controllerId, UUID cardId) {
+    private boolean attachFromHand(GameData gameData, Permanent host, UUID controllerId, UUID cardId,
+                                   List<Permanent> entered) {
         List<Card> hand = gameData.playerHands.get(controllerId);
         Card card = findCard(hand, cardId);
         if (card == null || (host == null && !isEquipment(card)) || (card.isAura()
@@ -220,18 +226,19 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
             return false;
         }
         hand.remove(card);
-        putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "hand", Zone.HAND);
+        putAttachmentOntoBattlefieldAttached(gameData, host, controllerId, card, "hand", Zone.HAND, entered);
         return true;
     }
 
     private void putAttachmentOntoBattlefieldAttached(GameData gameData, Permanent host, UUID controllerId,
-            Card card, String zoneName, Zone origin) {
+            Card card, String zoneName, Zone origin, List<Permanent> entered) {
         Permanent attachment = new Permanent(card, origin);
         attachment.setAttachedTo(host == null ? null : host.getId());
         if (origin == Zone.GRAVEYARD) {
             attachment.setEnteredFromGraveyardOwnerId(controllerId);
         }
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, attachment);
+        entered.add(attachment);
         if (host != null && isEquipment(card) && gameQueryService.findPermanentById(gameData, attachment.getId()) != null) {
             equipSupport.notifyEquipmentAttached(gameData, attachment, null);
         }

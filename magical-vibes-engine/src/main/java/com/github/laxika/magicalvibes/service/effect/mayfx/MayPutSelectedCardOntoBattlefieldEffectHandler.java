@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.mayfx;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -55,14 +54,10 @@ public class MayPutSelectedCardOntoBattlefieldEffectHandler implements MayEffect
                 if (effect.grantHaste()) {
                     gameData.addEffectOnPermanent(ability.sourceCard().getName(), null, player.getId(), new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.UNTIL_END_OF_TURN);
                 }
-                battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
                 if (effect.tapped()) {
                     permanent.tap();
                 }
-                if (selectedCard.hasType(CardType.CREATURE)) {
-                    battlefieldEntryService.handleCreatureEnteredBattlefield(
-                            gameData, player.getId(), selectedCard, null, false);
-                }
+                battlefieldEntryService.enterBattlefield(gameData, player.getId(), permanent);
                 GameLog.Builder log = GameLog.builder()
                         .text(player.getUsername() + " puts ").card(selectedCard)
                         .text(" onto the battlefield");

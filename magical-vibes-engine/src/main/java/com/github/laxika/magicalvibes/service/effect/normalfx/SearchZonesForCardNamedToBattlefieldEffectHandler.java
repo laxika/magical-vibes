@@ -186,6 +186,7 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
                     attached.setAttachedTo(host.getId());
                     battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, attached);
                     equipSupport.notifyEquipmentAttached(gameData, attached, null);
+                    battlefieldEntryService.processEntry(gameData, attached);
                     gameLogService.append(gameData, GameLog.builder()
                             .card(found)
                             .text(" enters the battlefield attached to ")

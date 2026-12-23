@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.D20BasicLandPlacementEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public class D20BasicLandPlacementEffectHandler implements NormalEffectHandlerBean {
 
     private final BattlefieldEntryService battlefieldEntryService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
@@ -74,13 +76,15 @@ public class D20BasicLandPlacementEffectHandler implements NormalEffectHandlerBe
                 continue;
             }
             Permanent permanent = new Permanent(card, Zone.LIBRARY);
+            permanent.tap();
             battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, controllerId, permanent, enterTappedTypes, batch);
-            permanent.tap();
             batch.add(permanent);
             gameLogService.append(gameData,
                     GameLog.entersBattlefieldTappedUnder(card, playerName));
         }
+        // Every land is on the battlefield before any enters ability looks at them (CR 603.6a).
+        battlefieldEntryBatchSupport.processEntries(gameData, batch);
         LibraryShuffleHelper.shuffleLibrary(gameData, controllerId);
     }
 

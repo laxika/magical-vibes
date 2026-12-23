@@ -510,6 +510,24 @@ public class BattlefieldEntryBatchSupport {
     }
 
     /**
+     * Runs the entry of permanents their caller placed together, the as-enters choices and enter abilities of every
+     * member ({@link #askAsEntersChoicesInTurn}), whatever its card types are.
+     * Members that aren't on the battlefield are left out.
+     */
+    public void processEntries(GameData gameData, List<Permanent> placed) {
+        List<Permanent> entered = placed.stream()
+                .filter(permanent -> gameQueryService.findPermanentById(gameData, permanent.getId()) != null).toList();
+        if (entered.isEmpty()) {
+            return;
+        }
+        boolean alreadyCollectingEntries = gameData.collectingSimultaneousCreatureEntryTriggers;
+        if (!alreadyCollectingEntries) {
+            gameData.simultaneousCreatureEntryTriggers.clear();
+        }
+        askAsEntersChoicesInTurn(gameData, entered, alreadyCollectingEntries);
+    }
+
+    /**
      * Asks the as-enters choices of permanents that entered the battlefield as one event, one after the other
      * ({@link #continueAsEntersChoices}), the event's "one or more enter" window held open until all are made. A caller
      * that placed them itself (a mass graveyard return) passes whether a window was already open before its own, and

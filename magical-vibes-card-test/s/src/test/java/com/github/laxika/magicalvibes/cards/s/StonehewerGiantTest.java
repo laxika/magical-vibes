@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.cards.c.CloakAndDagger;
 import com.github.laxika.magicalvibes.cards.o.ObsidianBattleAxe;
 import com.github.laxika.magicalvibes.cards.y.YavimayaScion;
@@ -262,5 +263,23 @@ class StonehewerGiantTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertNotOnBattlefield(player1, "Obsidian Battle-Axe");
+    }
+
+    @Test
+    @CardUsed(RecklessFireweaver.class)
+    @DisplayName("The Equipment put onto the battlefield triggers abilities that see an artifact enter (CR 603.6a)")
+    void foundEquipmentTriggersEntersAbilities() {
+        addCreatureReady(player1, new StonehewerGiant());
+        Permanent creature = addCreatureReady(player1, new RecklessFireweaver());
+        harness.setLibrary(player1, List.of(new ObsidianBattleAxe()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, creature.getId());
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
     }
 }

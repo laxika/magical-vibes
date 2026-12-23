@@ -41,7 +41,6 @@ public class ExileAndReturnTransformedService {
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final SagaChapterService sagaChapterService;
     private final CreatureControlService creatureControlService;
     private final PlayerInputService playerInputService;
 
@@ -139,14 +138,7 @@ public class ExileAndReturnTransformedService {
                     Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, originalCard).renderPublic());
         }
 
-        if (gameQueryService.isCreature(gameData, newPerm)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, returnControllerId, returningCard, null, false);
-        }
-
-        if (returningCard.isSaga()) {
-            sagaChapterService.initializeSaga(gameData, newPerm, returningCard, returnControllerId);
-        }
+        battlefieldEntryService.processEntry(gameData, newPerm);
 
         gameLogService.append(gameData, GameLog.cardTextCard(originalCard,
                 " is exiled and returns transformed as ", returningCard, "."));
@@ -189,14 +181,7 @@ public class ExileAndReturnTransformedService {
             return true;
         }
 
-        if (gameQueryService.isCreature(gameData, newPerm)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, ownerId, transformedFace, null, false);
-        }
-
-        if (transformedFace.isSaga()) {
-            sagaChapterService.initializeSaga(gameData, newPerm, transformedFace, ownerId);
-        }
+        battlefieldEntryService.processEntry(gameData, newPerm);
 
         gameLogService.append(gameData, GameLog.cardTextCard(originalCard,
                 " is exiled and returns transformed as ", transformedFace,
@@ -251,9 +236,7 @@ public class ExileAndReturnTransformedService {
         if (gameQueryService.findPermanentById(gameData, newPerm.getId()) == null) {
             return;
         }
-        battlefieldEntryService.handleCreatureEnteredBattlefield(
-                gameData, controllerId, newPerm.getCard(), null, false);
-        initializeReturnedSaga(gameData, controllerId, newPerm);
+        battlefieldEntryService.processEntry(gameData, newPerm);
         Card originalCard = newPerm.getOriginalCard();
         Card backFace = newPerm.getCard();
         gameLogService.append(gameData, GameLog.cardTextCard(originalCard,
@@ -283,14 +266,5 @@ public class ExileAndReturnTransformedService {
                     return false;
                 })
                 .toList();
-    }
-
-    private void initializeReturnedSaga(GameData gameData, UUID controllerId, Permanent saga) {
-        Card card = saga.getCard();
-        if (!card.isSaga()) {
-            return;
-        }
-
-        sagaChapterService.initializeSaga(gameData, saga, card, controllerId);
     }
 }

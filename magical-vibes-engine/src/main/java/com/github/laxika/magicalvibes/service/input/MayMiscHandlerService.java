@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -546,13 +545,10 @@ public class MayMiscHandlerService {
         Card topCard = deck.removeFirst();
         if (accepted) {
             Permanent perm = new Permanent(topCard, Zone.LIBRARY);
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
             if (tapped) {
                 perm.tap();
             }
-            if (topCard.hasType(CardType.CREATURE)) {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, topCard, null, false);
-            }
+            battlefieldEntryService.enterBattlefield(gameData, controllerId, perm);
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " puts ", topCard, " onto the battlefield."));
             log.info("Game {} - {} puts {} onto the battlefield from library top",

@@ -78,6 +78,10 @@ public class EtbTriggerService {
     private TriggeredAbilityStackService triggeredAbilityStackService;
 
     @Autowired
+    @Lazy
+    private SagaChapterService sagaChapterService;
+
+    @Autowired
     void setLegendRuleService(@Lazy LegendRuleService legendRuleService) {
         this.legendRuleService = legendRuleService;
     }
@@ -318,6 +322,11 @@ public class EtbTriggerService {
                 && spellbookDraft.beginDraft(gameData, controllerId, enteringPermanent.getId(), card.getName(),
                 asEntersDraft, PendingInteraction.SpellbookDraftToExileChoice.AsEnters.PERMANENT)) {
             return;
+        }
+
+        if (enteringPermanent != null && sagaChapterService != null && !enteringPermanent.isFaceDown()
+                && enteringPermanent.getCard().isSaga()) {
+            sagaChapterService.initializeSaga(gameData, enteringPermanent, enteringPermanent.getCard(), controllerId);
         }
 
         if (gameQueryService.areArtifactOrCreatureETBTriggersSuppressed(gameData, card)) {

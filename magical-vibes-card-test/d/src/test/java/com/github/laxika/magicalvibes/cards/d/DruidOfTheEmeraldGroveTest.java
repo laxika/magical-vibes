@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.p.PlatedGeopede;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -174,5 +175,17 @@ class DruidOfTheEmeraldGroveTest extends BaseCardTest {
         public int roll() {
             return result;
         }
+    }
+
+    @Test
+    @CardUsed(PlatedGeopede.class)
+    @DisplayName("Each land put onto the battlefield triggers landfall abilities (CR 603.6a)")
+    void bothLandsTriggerLandfall() {
+        harness.addToBattlefield(player1, new PlatedGeopede());
+        resolveDruidTrigger(20);
+        chooseBothLands();
+
+        assertThat(gd.stack).hasSize(2)
+                .allMatch(entry -> entry.getCard().getName().equals("Plated Geopede"));
     }
 }

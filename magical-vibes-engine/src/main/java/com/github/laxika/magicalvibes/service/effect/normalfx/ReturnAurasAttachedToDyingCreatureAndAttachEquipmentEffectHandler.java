@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -39,6 +40,7 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
     private final GameQueryService gameQueryService;
     private final AuraAttachmentService auraAttachmentService;
     private final BattlefieldEntryService battlefieldEntryService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final CreatureControlService creatureControlService;
     private final GraveyardService graveyardService;
     private final EquipSupport equipSupport;
@@ -83,12 +85,14 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
         }
 
         Set<UUID> selected = new LinkedHashSet<>(selectedIds);
+        List<Permanent> entered = new ArrayList<>();
         for (UUID auraCardId : context.auraCardIds()) {
             if (selected.contains(auraCardId)) {
-                returnAura(gameData, controllerId, auraCardId, target);
+                returnAura(gameData, controllerId, auraCardId, target, entered);
             }
         }
         creatureControlService.recomputeControl(gameData, target);
+        battlefieldEntryBatchSupport.processEntries(gameData, entered);
         if (!context.auraCardIds().isEmpty()) {
             List<UUID> legalEquipmentIds = legalEquipmentIds(gameData, target, context.equipmentPermanentIds());
             if (!legalEquipmentIds.isEmpty()) {
@@ -134,7 +138,8 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
         return ids;
     }
 
-    private void returnAura(GameData gameData, UUID controllerId, UUID auraCardId, Permanent target) {
+    private void returnAura(GameData gameData, UUID controllerId, UUID auraCardId, Permanent target,
+                            List<Permanent> entered) {
         Card aura = findCard(gameData, controllerId, auraCardId);
         if (aura == null || !auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
             return;
@@ -148,6 +153,7 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
             enteringAura.setAttachedTo(target.getId());
             enteringAura.setEnteredFromGraveyardOwnerId(controllerId);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, enteringAura);
+            entered.add(enteringAura);
         } finally {
             graveyardService.endGraveyardLeaveBatch(gameData);
         }

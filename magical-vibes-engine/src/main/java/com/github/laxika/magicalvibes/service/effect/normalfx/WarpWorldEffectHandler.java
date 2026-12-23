@@ -127,13 +127,11 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
             }
         }
 
-        // The creature group is its own event, so its enters-the-battlefield triggers are collected
-        // now, before the enchantment group arrives (CR 603.6a).
+        // This group is its own event, so the enters abilities that see its artifacts, creatures and lands are
+        // collected now, before the enchantment group arrives (CR 603.6a).
         for (UUID playerId : gameData.orderedPlayerIds) {
             for (Card card : putOntoBattlefieldByPlayer.get(playerId)) {
-                if (card.hasType(CardType.CREATURE)) {
-                    battlefieldEntryService.processCreatureETBEffects(gameData, playerId, card, null, false);
-                }
+                battlefieldEntryService.processCreatureETBEffects(gameData, playerId, card, null, false);
             }
         }
 

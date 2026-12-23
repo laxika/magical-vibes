@@ -107,7 +107,7 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
 
         Permanent auraPermanent = new Permanent(auraCard);
         auraPermanent.setAttachedTo(targetId);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPermanent);
+        battlefieldEntryService.enterBattlefield(gameData, auraControllerId, auraPermanent);
         gameLogService.append(gameData, GameLog.builder().card(auraCard)
                 .text(" returns to the battlefield attached to ").card(target.getCard())
                 .text(" under " + gameData.playerIdToName.get(auraControllerId) + "'s control.").build());
@@ -131,7 +131,7 @@ public class ReturnSourceAuraToCreatureOrNonAuraOnDeathEffectHandler implements 
                 TriggerOptions.DEFAULT.withEventCondition(new TargetPlayerIs(damagedPlayerId)),
                 DealDamageEffect.to(Subjects.triggeringPlayer(), 1)), enchantment.getId(),
                 Duration.PERMANENT);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, enchantment);
+        battlefieldEntryService.enterBattlefield(gameData, auraControllerId, enchantment);
 
         gameLogService.append(gameData, GameLog.cardThen(copy,
                 " returns to the battlefield as a non-Aura enchantment under "

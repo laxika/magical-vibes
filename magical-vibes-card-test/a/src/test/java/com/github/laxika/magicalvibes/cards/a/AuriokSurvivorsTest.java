@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.r.RecklessFireweaver;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.s.SwordOfWarAndPeace;
@@ -274,5 +275,19 @@ class AuriokSurvivorsTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, sword)).isTrue();
         assertThat(sword.getAttachedTo()).isNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(RecklessFireweaver.class)
+    @DisplayName("The returned Equipment triggers abilities that see an artifact enter (CR 603.6a)")
+    void returnedEquipmentTriggersEntersAbilities() {
+        harness.addToBattlefield(player1, new RecklessFireweaver());
+        harness.setGraveyard(player1, List.of(new SwordOfWarAndPeace()));
+
+        castAndAcceptMay();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertLife(player2, 19);
     }
 }

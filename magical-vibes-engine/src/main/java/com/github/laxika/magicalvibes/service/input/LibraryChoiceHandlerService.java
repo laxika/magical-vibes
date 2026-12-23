@@ -677,9 +677,7 @@ public class LibraryChoiceHandlerService
                     if (!perm.getCard().isAura()) {
                         attachmentTriggers.equipmentBecameAttached(gameData, perm, null);
                     }
-                    if (chosenCard.hasType(CardType.CREATURE)) {
-                        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, battlefieldControllerId, chosenCard, null, false);
-                    }
+                    battlefieldEntryService.processEntry(gameData, perm);
                     if (chosenCard.hasType(CardType.PLANESWALKER) && chosenCard.getLoyalty() != null) {
                         perm.setSummoningSick(false);
                     }
@@ -1360,11 +1358,9 @@ public class LibraryChoiceHandlerService
                         " can't enter the battlefield from a library; it stays in the library."));
             } else {
                 Permanent perm = new Permanent(chosenCard, Zone.LIBRARY);
-                    battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, perm,
-                            battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
-                if (chosenCard.hasType(CardType.CREATURE)) {
-                    battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, playerId, chosenCard, null, false);
-                }
+                battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, perm,
+                        battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
+                battlefieldEntryService.processEntry(gameData, perm);
                 if (!gameData.interaction.isAwaitingInput()) {
                     legendRuleService.checkLegendRule(gameData, playerId);
                 }
@@ -1721,6 +1717,7 @@ public class LibraryChoiceHandlerService
             Permanent equipment = new Permanent(chosenCard, Zone.LIBRARY);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, equipment,
                     battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
+            battlefieldEntryService.processEntry(gameData, equipment);
             performStateBasedActionsIfResolutionComplete(gameData);
 
             List<UUID> creatureIds = new ArrayList<>();
@@ -1805,15 +1802,14 @@ public class LibraryChoiceHandlerService
             }
         } else if (destination == LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PLAYER) {
             Permanent perm = new Permanent(chosenCard, Zone.LIBRARY);
+            perm.setAttachedTo(librarySearch.attachToPlayerId());
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, perm,
                     battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
             placeBattlefieldCounter(gameData, perm, battlefieldCounter);
-            if (librarySearch.attachToPlayerId() != null) {
-                perm.setAttachedTo(librarySearch.attachToPlayerId());
-            }
             if (!perm.getCard().isAura()) {
                 attachmentTriggers.equipmentBecameAttached(gameData, perm, null);
             }
+            battlefieldEntryService.processEntry(gameData, perm);
         } else if (destination == LibrarySearchDestination.BATTLEFIELD && (selectedFromGraveyard || selectedFromHand)) {
             Permanent perm = new Permanent(chosenCard, selectedFromGraveyard ? Zone.GRAVEYARD : Zone.HAND);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, perm,
@@ -3663,6 +3659,9 @@ public class LibraryChoiceHandlerService
                 if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
                     perm.setFaceDownAsCloaked();
                 }
+                if (libraryRevealChoice.selectedToBattlefieldTapped()) {
+                    perm.tap();
+                }
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, perm, enterTappedTypesSnapshot, simultaneouslyEntered,
                         libraryRevealChoice.battlefieldEntryReplacement());
@@ -3670,9 +3669,6 @@ public class LibraryChoiceHandlerService
                 selectedPermanentIds.add(perm.getId());
                 if (selectedCards.size() == 1 && gameData.pendingEffectResolutionEntry != null) {
                     gameData.pendingEffectResolutionEntry.setChosenPermanentId(perm.getId());
-                }
-                if (libraryRevealChoice.selectedToBattlefieldTapped()) {
-                    perm.tap();
                 }
 
                 if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
@@ -3682,19 +3678,14 @@ public class LibraryChoiceHandlerService
                     gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, playerName));
                 }
 
-                if (libraryRevealChoice.selectedToBattlefieldCloaked()) {
-                    battlefieldEntryService.processFaceDownCreatureETBTriggers(gameData, controllerId, card);
-                } else if (card.hasType(CardType.CREATURE) || card.hasType(CardType.ARTIFACT)) {
-                    // Artifacts such as vehicles (uncrewed, non-creature) still have enter-the-battlefield abilities.
-                    battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
-                }
                 if (!libraryRevealChoice.selectedToBattlefieldCloaked()
                         && card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
                     perm.setSummoningSick(false);
                 }
-                if (!gameData.interaction.isAwaitingInput()) {
-                    legendRuleService.checkLegendRule(gameData, controllerId);
-                }
+            }
+            battlefieldEntryBatchSupport.processEntries(gameData, simultaneouslyEntered);
+            if (!gameData.interaction.isAwaitingInput()) {
+                legendRuleService.checkLegendRule(gameData, controllerId);
             }
         }
 

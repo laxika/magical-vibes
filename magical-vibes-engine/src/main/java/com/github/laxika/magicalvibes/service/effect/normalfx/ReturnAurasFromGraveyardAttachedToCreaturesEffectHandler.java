@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnAurasFromGraveyardAttac
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -38,6 +39,7 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
     private final GameQueryService gameQueryService;
     private final AuraAttachmentService auraAttachmentService;
     private final BattlefieldEntryService battlefieldEntryService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final CreatureControlService creatureControlService;
     private final PermanentRemovalService permanentRemovalService;
     private final GameLogService gameLogService;
@@ -126,17 +128,19 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
                     "Choose a creature you control to attach " + auraCard.getName() + " to.");
             return;
         }
+        List<Permanent> entered = new ArrayList<>();
         for (int i = 0; i < placedAuras.size(); i++) {
             Card auraCard = findGraveyardCard(gameData, controllerId, placedAuras.get(i));
             Permanent target = gameQueryService.findPermanentById(gameData, placedCreatures.get(i));
             if (auraCard != null) {
-                returnAuraAttachedTo(gameData, controllerId, auraCard, target);
+                returnAuraAttachedTo(gameData, controllerId, auraCard, target, entered);
             }
         }
+        battlefieldEntryBatchSupport.processEntries(gameData, entered);
     }
 
     private void returnAuraAttachedTo(GameData gameData, UUID controllerId, Card auraCard,
-                                      Permanent target) {
+                                      Permanent target, List<Permanent> entered) {
         if (target == null) {
             return;
         }
@@ -150,6 +154,7 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
         if (gameQueryService.findPermanentById(gameData, aura.getId()) == null) {
             return;
         }
+        entered.add(aura);
         // One delayed trigger of the returning ability exiles all of its Auras at its controller's next end step.
         StackEntry resolvingEntry = gameData.pendingEffectResolutionEntry;
         Card delayedTriggerSource = resolvingEntry != null && resolvingEntry.getCard() != null

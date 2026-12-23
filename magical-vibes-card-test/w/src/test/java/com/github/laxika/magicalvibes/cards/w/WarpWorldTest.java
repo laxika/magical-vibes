@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.i.IchorWellspring;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.Dehydration;
@@ -557,5 +558,20 @@ class WarpWorldTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player, auraCard);
         aura.setAttachedTo(token.getId());
     }
-}
 
+    @Test
+    @CardUsed(IchorWellspring.class)
+    @DisplayName("A noncreature permanent it puts onto the battlefield triggers its enters ability (CR 603.6a)")
+    void noncreaturePermanentTriggersItsEntersAbility() {
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new IchorWellspring());
+
+        harness.castFromHand(player1, new WarpWorld(), "{5}{R}{R}{R}");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Ichor Wellspring");
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ichor Wellspring"));
+    }
+}

@@ -87,6 +87,8 @@ public class Permanent {
     private final Set<Class<? extends CardEffect>> answeredEntryChoices = new HashSet<>();
     /** Whether this entry's "enter as a copy" replacement choice has already been offered and answered. */
     @Setter private boolean copyEntryResolved;
+    /** Whether this Saga has been given the lore counter it enters with, or asked for its read ahead number. */
+    @Setter private boolean sagaEntryBegun;
     /** Counter placements on this entering permanent whose replacement order its controller must choose (CR 616.1). */
     private final List<ChoiceContext.EntryCounterPlacement> pendingEntryCounterPlacements = new ArrayList<>();
     /** Counters this permanent is instructed to enter with by what puts it onto the battlefield, not yet put on it
@@ -598,6 +600,7 @@ public class Permanent {
         this.asEntersDiscardResolved = source.asEntersDiscardResolved;
         this.answeredEntryChoices.addAll(source.answeredEntryChoices);
         this.copyEntryResolved = source.copyEntryResolved;
+        this.sagaEntryBegun = source.sagaEntryBegun;
         this.pendingEntryCounterPlacements.addAll(source.pendingEntryCounterPlacements);
         this.instructedEntryCounters.putAll(source.instructedEntryCounters);
         source.entryCountersPutByOtherPlayers.forEach((playerId, counters) ->

@@ -262,7 +262,7 @@ public class GraveyardReturnSupport {
             permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
             Permanent attachedPermanent = new Permanent(targetCard);
             attachedPermanent.setAttachedTo(sourcePermanent.getId());
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, attachedPermanent);
+            battlefieldEntryService.enterBattlefield(gameData, controllerId, attachedPermanent);
             gameLogService.append(gameData, GameLog.builder().card(targetCard)
                     .text(" enters the battlefield attached to ").card(sourcePermanent.getCard()).text(".").build());
             log.info("Game {} - {} enters the battlefield attached to {}", gameData.id,
@@ -3241,9 +3241,9 @@ public class GraveyardReturnSupport {
                 }
 
                 Permanent permanent = new Permanent(card, Zone.LIBRARY);
+                permanent.tap();
                 battlefieldEntryService.putPermanentOntoBattlefield(
                         gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered);
-                permanent.tap();
                 simultaneouslyEntered.add(permanent);
                 enteredPermanents.add(permanent);
                 gameLogService.append(gameData, GameLog.entersBattlefieldTappedUnder(card, controllerName));

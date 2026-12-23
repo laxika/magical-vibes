@@ -57,10 +57,16 @@ public class SagaChapterService {
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
     }
 
+    /**
+     * Has an entering Saga enter with its first lore counter (CR 715.3a), or its controller choose its read ahead
+     * number, once per entry. Its enter processing calls this for every Saga however it enters
+     * ({@code EtbTriggerService.processCreatureETBEffects}); a path that needs it earlier may call it before that.
+     */
     public void initializeSaga(GameData gameData, Permanent sagaPermanent, Card card, UUID controllerId) {
-        if (card.isBedtimeStory()) {
+        if (card.isBedtimeStory() || sagaPermanent.isSagaEntryBegun()) {
             return;
         }
+        sagaPermanent.setSagaEntryBegun(true);
         int maximumChapter = card.getSagaFinalChapter();
         if (maximumChapter > 0 && hasReadAhead(gameData, controllerId, sagaPermanent)) {
             playerInputService.beginNumberChoice(gameData, controllerId, sagaPermanent.getId(), 1, maximumChapter);

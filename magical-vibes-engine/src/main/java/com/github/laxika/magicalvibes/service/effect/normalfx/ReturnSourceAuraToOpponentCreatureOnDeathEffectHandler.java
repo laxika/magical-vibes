@@ -77,7 +77,7 @@ public class ReturnSourceAuraToOpponentCreatureOnDeathEffectHandler implements N
 
         Permanent auraPerm = new Permanent(auraCard);
         auraPerm.setAttachedTo(target.getId());
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm);
+        battlefieldEntryService.enterBattlefield(gameData, auraControllerId, auraPerm);
 
         String controllerName = gameData.playerIdToName.get(auraControllerId);
         gameLogService.append(gameData, GameLog.builder().card(auraCard).text(" returns to the battlefield attached to ").card(target.getCard()).text(" under " + controllerName + "'s control.").build());

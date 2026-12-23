@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.e.EidolonOfBlossoms;
 import com.github.laxika.magicalvibes.cards.a.AbundantGrowth;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.f.FlickerOfFate;
@@ -226,5 +227,23 @@ class StormHeraldTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed(EidolonOfBlossoms.class)
+    @DisplayName("Each returned Aura triggers abilities that see an enchantment enter (CR 603.6a)")
+    void returnedAurasTriggerEntersAbilities() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new EidolonOfBlossoms());
+        HolyStrength holyStrength = new HolyStrength();
+        Pacifism pacifism = new Pacifism();
+        castStormHerald(List.of(holyStrength, pacifism));
+
+        harness.handleMultipleCardsChosen(player1, List.of(holyStrength.getId(), pacifism.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).hasSize(2)
+                .allMatch(entry -> entry.getCard().getName().equals("Eidolon of Blossoms"));
     }
 }

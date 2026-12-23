@@ -1276,35 +1276,6 @@ their spells aren't taxed". It was not run during the review; the defect was con
 
 ---
 
-## 60. An Aura put onto the battlefield from hand attached to a specified creature never triggers enters abilities, neither its own nor those of other permanents.
-
-**Found:** 2026-12-22, card review of 10E 63 (Academy Researchers).
-
-Academy Researchers (10E 63) says "When this creature enters, you may put an Aura card from your hand onto the
-battlefield attached to this creature." CR 603.6a says that each time an event puts one or more permanents onto the
-battlefield, all permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield triggers
-that match the event. If the Aura is Claustrophobia, its "When this Aura enters, tap enchanted creature" must therefore
-trigger and tap Academy Researchers.
-
-The engine puts the Aura onto the battlefield attached to the creature, but no enters ability triggers.
-PutAuraFromHandOntoSelfEffectHandler.resolve begins a TargetedHandCardChoice, and
-CardChoiceHandlerService.resolveTargetedCardChoice answers it by calling only
-BattlefieldEntryService.putPermanentOntoBattlefield. That places the permanent but does not collect enters triggers.
-They are collected in EtbTriggerService.processCreatureETBEffects (putOwnEntryAbilities and collectEntersTriggers),
-which is reached through BattlefieldEntryService.handleCreatureEnteredBattlefield. The untargeted path,
-resolveUntargetedCardChoice, and PendingAuraPlacementContinuation.apply both make that call after placing the permanent.
-The same targeted choice is used by Holy Avenger, Evershrike and the Aura swap and Equipment swap handlers, so they
-share this path.
-
-The likely fix is for resolveTargetedCardChoice to call handleCreatureEnteredBattlefield for the entered card after
-placing it, as the other two paths do. The branch of the same service that places a swapped card with no target needs
-the same call. The as-enters choices made in that processing should be checked on this path as well.
-
-The failing test is AcademyResearchersTest, "An Aura put onto the battlefield triggers its own enters ability (CR
-603.6a)".
-
----
-
 ## 61. A Clone that dies as a copy of Academy Rector can't be exiled, so its death trigger never offers the search
 
 **Found:** 2026-12-22, card review of UDS 1 (Academy Rector).
@@ -1435,35 +1406,6 @@ The likely fix is to use new DestroyTargetPermanentEffect(Subjects.triggering())
 in agent-docs/ORACLE_TEXT_EFFECT_MAP.md shows the same wrong argument and should be corrected too.
 
 The failing test is in AcidicDaggerTest: "A non-Wall creature the Dagger's ability would destroy can be regenerated".
-
----
-
-## 69. A noncreature permanent put onto the battlefield from an opponent's library by Acquire never triggers enters abilities, neither its own nor those of other permanents
-
-**Found:** 2026-12-22, card review of 5DN 21 (Acquire).
-
-Acquire (5DN 21) says "Search target opponent's library for an artifact card and put that card onto the battlefield
-under your control. Then that player shuffles." CR 603.6a says that each time an event puts one or more permanents onto
-the battlefield, all permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield
-triggers that match the event. If the card found is Ichor Wellspring, its "When this artifact enters" ability must
-therefore trigger under the control of Acquire's caster, and Battered Golem or Grinding Station must see the artifact
-enter.
-
-The engine puts the artifact onto the battlefield, but no enters ability triggers. In
-LibraryChoiceHandlerService.handleLibraryCardChosen, the BATTLEFIELD_UNDER_SEARCHER branch calls
-BattlefieldEntryService.putPermanentOntoBattlefield, which does not collect enters triggers, and then calls
-BattlefieldEntryService.handleCreatureEnteredBattlefield only when the chosen card has the creature type. Despite its
-name, that second call is what reaches EtbTriggerService.processCreatureETBEffects, where the enters triggers of every
-kind of permanent are collected. Eternal Dominion and Mimeofacture use the same destination and can also find
-noncreature permanents. The ordinary search path, placeCardsOnBattlefieldSimultaneously, makes the call for every card
-it places.
-
-The likely fix is to remove the creature check in that branch and call handleCreatureEnteredBattlefield for every card
-placed. The branch of the same method that puts a card chosen from a set of source cards onto the battlefield has the
-same creature check and should be corrected with it.
-
-The failing test is AcquireTest, "A noncreature artifact's enters ability triggers under your control (CR 603.6a)". It
-has not been run.
 
 ---
 
@@ -5974,36 +5916,6 @@ the source, so no engine change should be needed.
 
 The failing test is AmuletOfSafekeepingTest, "A token copy of the Amulet gives itself -1/-0 while it is a creature". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 273. A noncreature card put onto the battlefield from the top of the library by Risen Reef, or a land put there by Druid of the Emerald Grove, never triggers enters abilities, neither its own nor those of other permanents
-
-**Found:** 2026-12-22, card review of WWK 121 (Amulet of Vigor).
-
-Risen Reef (M20 217) says "look at the top card of your library. If it's a land card, you may put it onto the
-battlefield tapped." CR 603.6a says that each time an event puts one or more permanents onto the battlefield, all
-permanents on the battlefield, including the newcomers, are checked for enters-the-battlefield triggers that match the
-event. Amulet of Vigor (WWK 121) must therefore trigger and untap that land, and landfall abilities must trigger as
-well.
-
-The engine puts the land onto the battlefield tapped, but no enters ability triggers.
-MayMiscHandlerService.handleLookAtTopCardMayPutMatchingElseToHandChoice calls
-BattlefieldEntryService.putPermanentOntoBattlefield, which does not collect enters triggers, and then calls
-handleCreatureEnteredBattlefield only when the card has the creature type. The same method serves Skyclave Invader,
-Wickerfolk Thresher, Parcelbeast and N'Yami-Class Mother Ship. It also taps the permanent only after placing it, instead
-of having it enter tapped. D20BasicLandPlacementEffectHandler.putAllOntoBattlefield, used by Druid of the Emerald Grove,
-places its lands, taps them afterwards and never collects enters triggers at all. The sibling method
-handleLookAtTopCardPutLandOrCreatureChoice taps first and makes the call for every card.
-
-The likely fix is to tap the permanent before it is placed and to call handleCreatureEnteredBattlefield for every card
-placed, without the creature check. In the Druid's handler the calls should follow once all of its lands are on the
-battlefield. SeekCardToBattlefieldEffectHandler and MayPutSelectedCardOntoBattlefieldEffectHandler have the same
-creature check and should be corrected with them. This resembles the Acquire entry about noncreature permanents from an
-opponent's library, but it is in different methods that a fix there would not reach.
-
-The failing test is AmuletOfVigorTest, "Untaps a land that Risen Reef puts onto the battlefield tapped (CR 603.6a)". It
-has not been run; the defect was confirmed by reading the code.
 
 ---
 
@@ -12390,34 +12302,6 @@ corrected to Incubator Token, because the name predicate would then match nothin
 
 The failing test is in AttentiveSkywardenTest, with the display name "An Incubator token that lost its artifact types to
 Oko is not a legal target". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 529. A Saga land that Audacious Swap puts onto the battlefield enters without a lore counter and its first chapter doesn't trigger
-
-**Found:** 2026-12-22, card review of NCC 44 (Audacious Swap).
-
-Audacious Swap (NCC 44) has the owner of the target permanent exile the top card of their library and says "If it's a
-land card, they put it onto the battlefield." Urza's Saga (MH2 259) is an enchantment land, so it is put onto the
-battlefield this way. CR 715.3a gives each Saga without read ahead the intrinsic ability "This Saga enters with a lore
-counter on it", however it comes to enter, and CR 715.2b makes chapter I trigger when that counter is put on it.
-
-The engine puts the Saga onto the battlefield with no lore counter and no chapter ability.
-ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffectHandler.resolve calls
-BattlefieldEntryService.putPermanentOntoBattlefield and then processLandETBEffects. Neither of them, nor
-BattlefieldPlacementService.place, sets up a Saga. That is left to the callers:
-BattlefieldEntryService.putLandOntoBattlefield does it for a land that is played, and
-BattlefieldEntryBatchSupport.placeCards does it for cards put onto the battlefield in a batch, both through
-SagaChapterService.initializeSaga. This handler does not. The Saga then gets its first counter only in its controller's
-next precombat main phase, one chapter late. Audacious Swap is the only card that uses this effect.
-
-The likely fix is to have the handler put the land onto the battlefield from exile through BattlefieldEntryBatchSupport,
-which also initializes Sagas, or to call SagaChapterService.initializeSaga once the land is on the battlefield. Other
-handlers that call putPermanentOntoBattlefield directly for a card that can be a Saga should be checked for the same
-omission.
-
-The failing test is AudaciousSwapTest, "An exiled Saga land enters with a lore counter and triggers its first chapter
-(CR 715.3a)". It has not been run; the defect was confirmed by reading the code.
 
 ---
 

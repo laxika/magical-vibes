@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,6 +60,49 @@ public class BattlefieldEntryService {
     public void putPermanentOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent) {
         place(gameData, controllerId, permanent, placementService.snapshotEnterTappedTypes(gameData),
                 List.of(), 0, false, List.of());
+    }
+
+    /**
+     * Puts {@code permanent}, entering alone, onto the battlefield and runs its entry ({@link #processEntry}). This is
+     * the way to put one permanent there: {@code putPermanentOntoBattlefield} only places it, and its caller then owes
+     * the rest. What the instruction gives it (tapped, attached, counters) is set before the call. Permanents entering
+     * together are all placed first, then given to {@link BattlefieldEntryBatchSupport#processEntries}.
+     */
+    public void enterBattlefield(GameData gameData, UUID controllerId, Permanent permanent) {
+        putPermanentOntoBattlefield(gameData, controllerId, permanent);
+        processEntry(gameData, permanent);
+    }
+
+    /**
+     * Runs the entry of a permanent just placed: its as-enters choices, a Saga's first lore counter, then the enter
+     * abilities of every permanent that sees it (CR 603.6a), whatever its card types are and under the player who
+     * controls it now. Does nothing for one that isn't on the battlefield: its entry was replaced, or waits for a
+     * choice whose answer runs it.
+     */
+    public void processEntry(GameData gameData, Permanent permanent) {
+        UUID controllerId = controllerOnBattlefield(gameData, permanent);
+        if (controllerId == null) {
+            return;
+        }
+        Card card = permanent.getCard();
+        if (permanent.isFaceDown()) {
+            triggerService.processFaceDownCreatureETBTriggers(gameData, controllerId, card);
+            return;
+        }
+        if (card.hasType(CardType.LAND) && !card.hasType(CardType.CREATURE)) {
+            triggerService.processLandETBEffects(gameData, controllerId, card);
+        } else {
+            interactionService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
+        }
+    }
+
+    private static UUID controllerOnBattlefield(GameData gameData, Permanent permanent) {
+        for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
+            if (battlefield.getValue().stream().anyMatch(other -> other.getId().equals(permanent.getId()))) {
+                return battlefield.getKey();
+            }
+        }
+        return null;
     }
 
     public void putLandOntoBattlefield(GameData gameData, UUID controllerId, Permanent permanent,

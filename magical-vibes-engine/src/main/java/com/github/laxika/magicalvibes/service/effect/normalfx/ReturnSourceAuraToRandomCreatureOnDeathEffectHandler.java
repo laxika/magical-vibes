@@ -89,6 +89,7 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
         if (!returningControllerId.equals(auraOwnerId)) {
             graveyardReturnSupport.trackStolenCreature(gameData, auraPermanent.getId(), returningControllerId, auraOwnerId);
         }
+        battlefieldEntryService.processEntry(gameData, auraPermanent);
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(auraCard)

@@ -278,9 +278,8 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
             deck.addAll(revealedCards);
         }
 
-        if (permanent != null && foundCard.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, controllerId, foundCard, null, false);
+        if (permanent != null) {
+            battlefieldEntryService.processEntry(gameData, permanent);
         }
         if (permanent != null && !gameData.interaction.isAwaitingInput()) {
             legendRuleService.checkLegendRule(gameData, controllerId);
@@ -333,10 +332,7 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
                 && context.foundCard().getLoyalty() != null) {
             permanent.setSummoningSick(false);
         }
-        if (context.foundCard().hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, context.controllerId(), context.foundCard(), null, false);
-        }
+        battlefieldEntryService.processEntry(gameData, permanent);
         if (!gameData.interaction.isAwaitingInput()) {
             legendRuleService.checkLegendRule(gameData, context.controllerId());
         }

@@ -59,9 +59,7 @@ public class ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffectHandler
             gameData.removeFromExile(topCard.getId());
             Permanent permanent = new Permanent(topCard);
             permanent.setEnteredFromExile(true);
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                    gameData, controllerId, permanent);
-            battlefieldEntryService.processLandETBEffects(gameData, controllerId, topCard);
+            battlefieldEntryService.enterBattlefield(gameData, controllerId, permanent);
             return;
         }
 

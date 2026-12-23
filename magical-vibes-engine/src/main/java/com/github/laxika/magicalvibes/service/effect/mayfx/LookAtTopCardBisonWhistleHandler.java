@@ -73,12 +73,7 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
     private void putTopCardOntoBattlefield(GameData gameData, Player player, Card topCard) {
         UUID controllerId = player.getId();
         gameData.playerDecks.get(controllerId).removeFirst();
-        battlefieldEntryService.putPermanentOntoBattlefield(
-                gameData, controllerId, new Permanent(topCard, Zone.LIBRARY));
-        if (topCard.hasType(CardType.CREATURE)) {
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, controllerId, topCard, null, false);
-        }
+        battlefieldEntryService.enterBattlefield(gameData, controllerId, new Permanent(topCard, Zone.LIBRARY));
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " puts ", topCard, " onto the battlefield."));
         log.info("Game {} - {} puts {} onto the battlefield from library top (Bison Whistle)",
