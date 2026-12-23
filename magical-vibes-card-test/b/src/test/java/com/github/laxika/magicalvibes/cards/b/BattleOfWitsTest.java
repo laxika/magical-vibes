@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(BattleOfWits.class)
+@CardUsed({BattleOfWits.class, PlatinumAngel.class})
 class BattleOfWitsTest extends BaseCardTest {
 
     @Test
@@ -148,6 +149,36 @@ class BattleOfWitsTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Does not trigger if the library reaches 200 cards only after the upkeep has begun")
+    void doesNotTriggerWhenLibraryReachesThresholdDuringUpkeep() {
+        harness.addToBattlefield(player1, new BattleOfWits());
+        setLibrarySize(player1, 199);
+
+        advanceToUpkeep(player1);
+        setLibrarySize(player1, 200);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
+    }
+
+    @Test
+    @CardUsed(PlatinumAngel.class)
+    @DisplayName("Does not win while an opponent controls Platinum Angel")
+    void doesNotWinAgainstPlatinumAngel() {
+        harness.addToBattlefield(player1, new BattleOfWits());
+        harness.addToBattlefield(player2, new PlatinumAngel());
+        setLibrarySize(player1, 200);
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
     }
 
     private void setLibrarySize(Player player, int count) {
