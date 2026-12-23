@@ -103,31 +103,6 @@ casting".
 
 ---
 
-## 58. Outlast abilities other than Herald of Anafenza's own are not marked as outlast, so Herald does not trigger when it activates one it gained
-
-**Found:** 2026-12-22, card review of KTK 2 (Abzan Falconer).
-
-Herald of Anafenza says "Whenever you activate this creature's outlast ability, create a 1/1 white Warrior creature
-token." Outlast is a keyword that means an activated ability (CR 702.107a), so an outlast ability Herald gained from
-another card is also this creature's outlast ability. With Agatha's Soul Cauldron on the battlefield, Abzan Falconer
-exiled with it and a +1/+1 counter on Herald, activating the gained "Outlast {W}" must trigger Herald.
-
-The engine puts only the outlast ability on the stack and creates no Warrior. AbilityTrigger.AbilityKind.OUTLAST matches
-on ActivatedAbility.isOutlastAbility(), which is set only by ActivatedAbility.withOutlast(), and HeraldOfAnafenza is the
-only card class that calls it. The AbzanFalconer constructor builds its outlast ability as a plain sorcery-speed ability
-without the flag, so the copy handed out by GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler is not
-recognized as outlast. AbzanBattlePriest, AinokBondKin, ArcusAcolyte, DisownedAncestor, EnduringSliver, LongshotSquad,
-MerEkNightblade, SaltRoadPatrol and TuskguardCaptain have the same omission, including the outlast abilities that
-ArcusAcolyte and EnduringSliver grant to other creatures.
-
-The likely fix is to add withOutlast() to the outlast ability in each of those card classes, or to build all of them
-through one shared outlast factory that sets the flag, the cost, the timing and the counter effect.
-
-The failing test is AbzanFalconerTest, "Falconer's outlast ability gained by Herald of Anafenza triggers Herald when
-activated".
-
----
-
 ## 66. Acidic Dagger stops the creature it destroys from being regenerated, though its Oracle text doesn't say so
 
 **Found:** 2026-12-22, card review of MIR 291 (Acidic Dagger).

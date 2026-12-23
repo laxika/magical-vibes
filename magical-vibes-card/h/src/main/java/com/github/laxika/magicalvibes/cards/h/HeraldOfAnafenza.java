@@ -2,13 +2,10 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,13 +17,7 @@ import java.util.Set;
 public class HeraldOfAnafenza extends Card {
 
     public HeraldOfAnafenza() {
-        addActivatedAbility(new ActivatedAbility(
-                true,
-                "{2}{W}",
-                List.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
-                "Outlast {2}{W} ({2}{W}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)",
-                ActivationTimingRestriction.SORCERY_SPEED
-        ).withOutlast());
+        addActivatedAbility(ActivatedAbility.outlast("{2}{W}"));
 
         addTrigger(Triggers.youActivateAbility()
                         .withKind(AbilityTrigger.AbilityKind.OUTLAST)

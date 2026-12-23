@@ -2,28 +2,18 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
-
-import java.util.List;
 
 @CardRegistration(set = "KTK", collectorNumber = "140")
 public class LongshotSquad extends Card {
 
     public LongshotSquad() {
-        addActivatedAbility(new ActivatedAbility(
-                true,
-                "{1}{G}",
-                List.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
-                "Outlast {1}{G} ({1}{G}, {T}: Put a +1/+1 counter on this creature. Outlast only as a sorcery.)",
-                ActivationTimingRestriction.SORCERY_SPEED
-        ));
+        addActivatedAbility(ActivatedAbility.outlast("{1}{G}"));
 
         addStaticEffect(new GrantKeywordEffect(
                 Keyword.REACH,

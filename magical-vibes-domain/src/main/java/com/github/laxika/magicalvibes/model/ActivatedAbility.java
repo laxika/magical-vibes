@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
@@ -302,6 +303,21 @@ public non-sealed class ActivatedAbility implements Ability {
         return new ActivatedAbility(false, null, effects, description, targetFilter, 0, null, null, List.of(), 1, 1, true, null, null, 0);
     }
 
+    /**
+     * "Outlast [manaCost]": "[manaCost], {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery"
+     * (CR 702.107a). Every outlast ability is made here, a card's own or one it grants, so it is known as outlast
+     * whichever creature has it.
+     */
+    public static ActivatedAbility outlast(String manaCost) {
+        ActivatedAbility ability = new ActivatedAbility(true, manaCost,
+                List.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)),
+                "Outlast " + manaCost + " (" + manaCost
+                        + ", {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery.)",
+                ActivationTimingRestriction.SORCERY_SPEED);
+        ability.outlastAbility = true;
+        return ability;
+    }
+
     // Multi-target ability constructor (e.g. Brass Squire: target Equipment + target creature)
     public ActivatedAbility(boolean requiresTap, String manaCost, List<CardEffect> effects, String description,
                             List<TargetFilter> multiTargetFilters, int minTargets, int maxTargets) {
@@ -584,12 +600,6 @@ public non-sealed class ActivatedAbility implements Ability {
      */
     public ActivatedAbility withMaxActivationsPerGame(int maxActivations) {
         this.maxActivationsPerGame = maxActivations;
-        return this;
-    }
-
-    /** Marks this ability as an Outlast ability. */
-    public ActivatedAbility withOutlast() {
-        this.outlastAbility = true;
         return this;
     }
 
