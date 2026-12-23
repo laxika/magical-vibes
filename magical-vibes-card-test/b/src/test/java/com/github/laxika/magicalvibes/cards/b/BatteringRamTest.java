@@ -19,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BatteringRam.class, GiantSpider.class, WallOfWood.class})
+@CardUsed({BatteringRam.class, GiantSpider.class, WallOfWood.class, BalduvianWarlord.class})
 class BatteringRamTest extends BaseCardTest {
 
     @Test
@@ -215,6 +215,68 @@ class BatteringRamTest extends BaseCardTest {
                     .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
                     .containsExactlyInAnyOrder(firstWall.getId(), secondWall.getId());
         });
+    }
+
+    @Test
+    @DisplayName("A Wall that blocks another member of Battering Ram's band is scheduled for destruction")
+    void wallBlockingBandmateTriggersDestruction() {
+        Permanent ram = addCreatureReady(player1, new BatteringRam());
+        Permanent bandmate = addCreatureReady(player1, new GiantSpider());
+        Permanent wall = addCreatureReady(player2, new WallOfWood());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            attackWithRamBandedWithSecondCreature(List.of(0, 1));
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
+
+            assertThat(wall.getBlockingTargetIds()).containsExactlyInAnyOrder(ram.getId(), bandmate.getId());
+            resolveAllTriggers();
+
+            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+                    .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
+                    .containsExactly(wall.getId());
+        });
+    }
+
+    @Test
+    @DisplayName("An effect that makes a Wall block another member of Battering Ram's band also makes it block the Ram")
+    void effectMakingWallBlockBandmateTriggersDestruction() {
+        Permanent ram = addCreatureReady(player1, new BatteringRam());
+        Permanent bandmate = addCreatureReady(player1, new GiantSpider());
+        addCreatureReady(player1, new GiantSpider());
+        Permanent wall = addCreatureReady(player2, new WallOfWood());
+        addCreatureReady(player2, new BalduvianWarlord());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            attackWithRamBandedWithSecondCreature(List.of(0, 1, 2));
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 2)));
+            harness.clearPriorityPassed();
+
+            harness.activateAbility(player2, 1, null, wall.getId());
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player2, bandmate.getId());
+
+            // CR 702.22h: the rest of the band becomes blocked by the same creature.
+            assertThat(wall.getBlockingTargetIds()).containsExactlyInAnyOrder(ram.getId(), bandmate.getId());
+            resolveAllTriggers();
+
+            assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_OF_COMBAT))
+                    .extracting(TemporaryGlobalTriggeredAbility::watchedPermanentId)
+                    .containsExactly(wall.getId());
+        });
+    }
+
+    /** Lets the Ram at index 0 gain banding, then attacks with it and the creature at index 1 in one band. */
+    private void attackWithRamBandedWithSecondCreature(List<Integer> attackerIndices) {
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.passBothPriorities();
+
+        gd.interaction.clearAwaitingInput();
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        harness.inMutationScope(() -> harness.getCombatAttackService()
+                .declareAttackers(gd, player1, attackerIndices, null, List.of(List.of(0, 1))));
+        prepareDeclareBlockers();
     }
 
 }
