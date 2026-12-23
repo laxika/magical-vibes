@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInExileWithCounter;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect;
@@ -41,7 +43,8 @@ public class AllHallowsEve extends Card {
                                 new CardAllOfPredicate(List.of(new CardIsSelfPredicate(), scream))), CounterType.SCREAM),
                         new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.exiledCards(Subjects.you(),
                                 new CardAllOfPredicate(List.of(new CardIsSelfPredicate(), new CardNotPredicate(scream))))),
-                        new ConditionalEffect(new HappenedThisWay(StepKind.PUT_INTO_GRAVEYARD),
+                        new ConditionalEffect(new AllOf(List.of(new HappenedThisWay(StepKind.REMOVE_COUNTERS),
+                                new NotCondition(new SourceCardInExileWithCounter(CounterType.SCREAM)))),
                                 new EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect(
                                         Integer.MAX_VALUE, new CardTypePredicate(CardType.CREATURE)))));
     }

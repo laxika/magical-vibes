@@ -403,36 +403,6 @@ their owner's hand". It was not run during the review; the defect was confirmed 
 
 ---
 
-## 214. All Hallow's Eve returns no creatures when a replacement effect keeps it from being put into its owner's graveyard
-
-**Found:** 2026-12-22, card review of LEG 88 (All Hallow's Eve).
-
-All Hallow's Eve (LEG 88) says "If there are no more scream counters on it, put it into your graveyard and each player
-returns all creature cards from their graveyard to the battlefield." The only condition is that no scream counters are
-left. The return isn't worded "if you do", so it doesn't depend on the card reaching the graveyard. The controller
-follows the instructions in the order written, and replacement effects may modify those actions (CR 608.2c). If an
-opponent controls Leyline of the Void, the card is exiled instead of being put into the graveyard, and each player must
-still return their creature cards.
-
-By reading the code, the engine returns nothing in that case. The AllHallowsEve constructor wraps
-EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect in a ConditionalEffect on
-HappenedThisWay(StepKind.PUT_INTO_GRAVEYARD). PutExiledCardsIntoOwnersGraveyardEffectHandler.resolve adds the card to
-that step only when GraveyardService.addCardToGraveyard returns true, and that method returns false whenever a
-replacement sends the card elsewhere. The step then has an amount of zero, ConditionEvaluationService.isMet finds the
-condition false, and the return is skipped. The same happens with Rest in Peace, Wheel of Sun and Moon and any other
-graveyard replacement.
-
-The handler is right to record only cards that really reached the graveyard, so the likely fix is in the card. The
-return should be conditional on this resolution having removed a scream counter (HappenedThisWay on
-StepKind.REMOVE_COUNTERS) and on the card no longer being in exile with a scream counter (the negation of
-SourceCardInExileWithCounter). An ability that finds no counter to remove would still do nothing.
-
-The failing test is in AllHallowsEveTest: "Creatures still return when a replacement effect exiles the spell card
-instead of putting it into the graveyard". It was not run during the review; the defect was confirmed by reading the
-code.
-
----
-
 ## 219. The caster of All Suns' Dawn can't choose which color a multicolored card is targeted as
 
 **Found:** 2026-12-22, card review of 5DN 81 (All Suns' Dawn).
