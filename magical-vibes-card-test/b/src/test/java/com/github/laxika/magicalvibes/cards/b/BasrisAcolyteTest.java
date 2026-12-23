@@ -84,6 +84,69 @@ class BasrisAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target the same creature twice")
+    void cannotTargetSameCreatureTwice() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BasrisAcolyte()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0, List.of(bears.getId(), bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cannot target more than two creatures")
+    void cannotTargetThreeCreatures() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent third = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.setHand(player1, List.of(new BasrisAcolyte()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0,
+                List.of(first.getId(), second.getId(), third.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A target that an opponent controls on resolution gets no counter while the other target does")
+    void targetThatChangedControllerGetsNoCounter() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.setHand(player1, List.of(new BasrisAcolyte()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castCreature(player1, 0, List.of(bears.getId(), elves.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        setOwnerAndController(bears, player1, player2);
+        resolveAllTriggers();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(elves.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Both targets still get counters when Basri's Acolyte leaves before its ability resolves")
+    void countersArePlacedAfterSourceLeaves() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.setHand(player1, List.of(new BasrisAcolyte()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        harness.castCreature(player1, 0, List.of(bears.getId(), elves.getId()));
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+        harness.sacrifice(findPermanent(player1, "Basri's Acolyte"));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Basri's Acolyte");
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(elves.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Can choose zero targets even when other creatures are available")
     void canChooseZeroTargetsEvenWhenOtherCreaturesAreAvailable() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new BasrisAcolyte()));
@@ -99,6 +162,7 @@ class BasrisAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target another Basri's Acolyte without putting a counter on itself")
     void canTargetAnotherAcolyteButDoesNotPutACounterOnItself() {
         harness.addToBattlefield(player1, new BasrisAcolyte());
         Permanent other = findPermanent(player1, "Basri's Acolyte");
@@ -117,6 +181,7 @@ class BasrisAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The remaining target still gets a counter when the other target leaves before resolution")
     void stillCountersRemainingTargetWhenOneTargetLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new LlanowarElves());
@@ -127,8 +192,7 @@ class BasrisAcolyteTest extends BaseCardTest {
 
         harness.castCreature(player1, 0, List.of(bears.getId(), elves.getId()));
         harness.passBothPriorities();
-        gd.playerBattlefields.get(player1.getId()).remove(bears);
-        gd.playerGraveyards.get(player1.getId()).add(bears.getCard());
+        harness.sacrifice(bears);
         resolveAllTriggers();
 
         assertThat(elves.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -136,6 +200,7 @@ class BasrisAcolyteTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage it deals makes its controller gain that much life")
     void combatDamageGainsLifeForItsController() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
