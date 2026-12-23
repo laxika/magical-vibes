@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.ArashiTheSkyAsunder;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SacredFoundry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrelDownSokenzan.class, ArashiTheSkyAsunder.class, Mountain.class})
+@CardUsed({BarrelDownSokenzan.class, ArashiTheSkyAsunder.class, Mountain.class, Plains.class, SacredFoundry.class})
 class BarrelDownSokenzanTest extends BaseCardTest {
 
     @Test
@@ -164,6 +166,31 @@ class BarrelDownSokenzanTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Barrel Down Sokenzan");
     }
+
+    @Test
+    @CardUsed({BarrelDownSokenzan.class, ArashiTheSkyAsunder.class, Mountain.class, Plains.class, SacredFoundry.class})
+    @DisplayName("A nonbasic Mountain can be returned and counted, a Plains can't, and your own creature can be the target")
+    void nonbasicMountainCountsWhileOtherLandsAreNotOffered() {
+        Permanent target = addCreatureReady(player1, new ArashiTheSkyAsunder());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent foundry = harness.addToBattlefieldAndReturn(player1, new SacredFoundry());
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+
+        castAndResolveBarrelDownSokenzan(target);
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(mountain.getId(), foundry.getId());
+
+        harness.handleMultiplePermanentsChosen(player1, List.of(foundry.getId()));
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .contains(target, mountain, plains)
+                .doesNotContain(foundry);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(foundry.getCard());
+        assertThat(target.getMarkedDamage()).isEqualTo(2);
+    }
+
     private void castAndResolveBarrelDownSokenzan(Permanent target) {
         harness.setHand(player1, List.of(new BarrelDownSokenzan()));
         harness.addMana(player1, ManaColor.RED, 1);
