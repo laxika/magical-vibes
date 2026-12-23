@@ -236,6 +236,14 @@ public class LibraryChoiceHandlerService
     private PermanentChoiceHandlerService permanentChoiceHandlerService;
 
     public void handleLibraryCardChosen(GameData gameData, Player player, int cardIndex) {
+        handleLibraryCardChosen(gameData, player, cardIndex, true);
+    }
+
+    /**
+     * Answers the search with the card at {@code cardIndex}, taken as a plain search result unless
+     * {@code offersActions} and casting it or activating its library ninjutsu is on offer.
+     */
+    private void handleLibraryCardChosen(GameData gameData, Player player, int cardIndex, boolean offersActions) {
         if (gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) == null) {
             throw new IllegalStateException("Not awaiting library search");
         }
@@ -315,7 +323,7 @@ public class LibraryChoiceHandlerService
             throw new IllegalStateException("Invalid card index: " + cardIndex);
         }
 
-        if (cardIndex >= 0
+        if (offersActions && cardIndex >= 0
                 && librarySearch.allowCastFromLibraryWhileSearching()
                 && (targetPlayerId == null || targetPlayerId.equals(playerId))
                 && sourceCards == null
@@ -2438,12 +2446,14 @@ public class LibraryChoiceHandlerService
             throw new IllegalStateException("Library ninjutsu requires an unblocked attacker you control");
         }
 
-        playerInputService.beginPermanentChoice(
+        playerInputService.beginRuleAnyTargetChoice(
                 gameData,
                 playerId,
                 attackers,
+                List.of(playerId),
                 new PermanentChoiceContext.LibraryNinjutsu(activeSearch, card, libraryNinjutsu.manaCost()),
-                "Choose an unblocked attacker to shuffle into your library for library ninjutsu.");
+                "Choose an unblocked attacker to shuffle into your library for library ninjutsu, or choose yourself "
+                        + "to find the card without activating it.");
     }
 
     private List<UUID> unblockedAttackerIds(GameData gameData, UUID playerId) {
@@ -2455,9 +2465,18 @@ public class LibraryChoiceHandlerService
                 .toList();
     }
 
-    /** Completes the attacker choice made after a library-ninjutsu card was selected. */
+    /**
+     * Completes the attacker choice made after a library-ninjutsu card was selected. The player's own id finds the
+     * card without activating it. A refused activation (its mana can't be paid) returns to the moment before it began
+     * (CR 602.2), the search's choice of a card.
+     */
     public void completeLibraryNinjutsuChoice(GameData gameData, Player player, UUID attackerId,
                                               PermanentChoiceContext.LibraryNinjutsu choice) {
+        if (player.getId().equals(attackerId)) {
+            beginLibrarySearch(gameData, choice.search());
+            handleLibraryCardChosen(gameData, player, indexOf(choice.search().params().cards(), choice.card()), false);
+            return;
+        }
         Card shuffledAttacker = gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
                 .filter(permanent -> permanent.getId().equals(attackerId))
                 .map(Permanent::getOriginalCard)
@@ -2469,22 +2488,16 @@ public class LibraryChoiceHandlerService
                             .pay(CostPayment.permanent(CostKey.ability(0), attackerId))
                             .build());
         } catch (IllegalStateException exception) {
-            List<UUID> attackers = gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
-                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, new PermanentIsUnblockedAttackingPredicate()))
-                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                    .map(Permanent::getId)
-                    .toList();
-            if (!attackers.isEmpty()) {
-                playerInputService.beginPermanentChoice(
-                        gameData, player.getId(), attackers, choice,
-                        "Choose an unblocked attacker to shuffle into your library for library ninjutsu.");
-            }
+            beginLibrarySearch(gameData, choice.search());
             throw exception;
         }
 
         continueLibrarySearchAfterLibraryAction(gameData, player.getId(),
                 withShuffledAttacker(gameData, player, choice.search(), shuffledAttacker), choice.card().getId());
+    }
+
+    private static int indexOf(List<Card> cards, Card wanted) {
+        return cards.stream().map(Card::getId).toList().indexOf(wanted.getId());
     }
 
     /**

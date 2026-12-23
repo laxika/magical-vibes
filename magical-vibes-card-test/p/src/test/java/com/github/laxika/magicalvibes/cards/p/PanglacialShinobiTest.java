@@ -11,11 +11,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PanglacialShinobi.class, Entomb.class, Forest.class, GrizzlyBears.class})
 class PanglacialShinobiTest extends BaseCardTest {
@@ -99,6 +101,54 @@ class PanglacialShinobiTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(attacker.getCard());
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, harness::passBothPriorities);
         assertThat(findPermanent(player1, "Panglacial Shinobi").isAttacking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A player who can't pay library ninjutsu's mana goes back to the search and may take the card")
+    void refusedLibraryNinjutsuReturnsToTheSearch() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        PanglacialShinobi shinobi = searchWithoutNinjutsuMana();
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        PendingInteraction.LibrarySearch search =
+                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), shinobi));
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shinobi);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("After a refused library ninjutsu the player may find another card")
+    void refusedLibraryNinjutsuMayFindAnotherCard() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        PanglacialShinobi shinobi = searchWithoutNinjutsuMana();
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(Forest.class::isInstance);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(shinobi);
+    }
+
+    private PanglacialShinobi searchWithoutNinjutsuMana() {
+        addCreatureReady(player2, new GrizzlyBears());
+        declareAttackers(List.of(0));
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        PanglacialShinobi shinobi = new PanglacialShinobi();
+        harness.setHand(player1, List.of(new Entomb()));
+        harness.setLibrary(player1, List.of(shinobi, new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.castAndResolveInstant(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        return shinobi;
     }
 
     @Test

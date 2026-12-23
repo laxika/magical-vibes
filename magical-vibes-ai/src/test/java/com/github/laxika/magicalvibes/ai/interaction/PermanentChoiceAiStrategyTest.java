@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -69,6 +70,18 @@ class PermanentChoiceAiStrategyTest {
         gameData.orderedPlayerIds.add(opponentId);
         gameData.playerBattlefields.put(aiPlayerId, Collections.synchronizedList(new ArrayList<>()));
         gameData.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
+    }
+
+    @Test
+    @DisplayName("Library ninjutsu is declined, finding the card instead")
+    void declinesLibraryNinjutsu() throws Exception {
+        UUID attackerId = UUID.randomUUID();
+
+        strategy.answer(new PendingInteraction.PermanentChoice(aiPlayerId, List.of(attackerId), List.of(aiPlayerId),
+                new PermanentChoiceContext.LibraryNinjutsu(null, new Card(), "{1}{U}"), GameText.plain("Choose")),
+                new AiInteractionContext(gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        verify(gameActions).answerInteraction(new InteractionAnswer.PermanentChosen(aiPlayerId));
     }
 
     @Test

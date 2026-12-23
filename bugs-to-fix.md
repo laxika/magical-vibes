@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 6. Library ninjutsu that can't be paid traps its player in the attacker choice
-
-**Found:** 2026-12-20, refactors entry 75 (activation pipeline); reasoned from the code, no failing test yet.
-
-Selecting Panglacial Shinobi during a library search offers library ninjutsu whenever an unblocked attacker exists
-and nothing prohibits the ability (`LibraryChoiceHandlerService`, `AbilityActivationPipeline.isProhibited`); its mana
-isn't asked. When the activation is then refused (its mana or an activation tax can't be paid),
-`completeLibraryNinjutsuChoice` catches the refusal, opens the same attacker choice again and rethrows, and that
-choice has no way to decline, so every answer is refused again. CR 602.2 returns an illegal activation to the moment
-before it began: the search's card choice, where the player may take the card as a plain search result. The fix
-returns to the search choice on a refusal (or offers declining the attacker choice), with a test that a player who
-can't pay library ninjutsu's mana still finds the card.
-
----
-
 ## 20. Aang, Airbending Master gives an experience counter for each creature that leaves the battlefield without dying instead of one for the whole event
 
 **Found:** 2026-12-22, card review of TLE 74 (Aang, Airbending Master).

@@ -48,6 +48,13 @@ class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteract
         List<Permanent> opponentField = gameData.getOpponentBattlefield(ctx.aiPlayerId());
         List<Permanent> ownField = gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of());
 
+        if (interaction.context() instanceof PermanentChoiceContext.LibraryNinjutsu
+                && validIds.contains(ctx.aiPlayerId())) {
+            log.info("AI: Declining library ninjutsu in game {}", ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentChosen(ctx.aiPlayerId()));
+            return;
+        }
+
         if (isPowerBasedTapCostAlreadyPaid(interaction, ctx.aiPlayerId())) {
             log.info("AI: Finishing paying a power-based tap cost in game {}", ctx.gameId());
             ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentChosen(ctx.aiPlayerId()));
