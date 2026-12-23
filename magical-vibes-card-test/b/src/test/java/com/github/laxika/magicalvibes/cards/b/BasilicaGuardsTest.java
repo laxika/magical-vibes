@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -38,8 +39,87 @@ class BasilicaGuardsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining Extort does not change life totals")
+    @DisplayName("Declining an affordable Extort payment keeps the mana and does not change life totals")
     void decliningExtortDoesNothing() {
+        harness.addToBattlefield(player1, new BasilicaGuards());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.passBothPriorities();
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
+                () -> harness.handleMayAbilityChosen(player1, false));
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Each Basilica Guards triggers separately and offers its own payment")
+    void multipleGuardsTriggerSeparately() {
+        harness.addToBattlefield(player1, new BasilicaGuards());
+        harness.addToBattlefield(player1, new BasilicaGuards());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        assertThat(gd.stack).hasSize(3);
+
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+            harness.assertLife(player1, 21);
+            harness.assertLife(player2, 19);
+
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+        });
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Extort still resolves after Basilica Guards leaves the battlefield")
+    void extortResolvesAfterSourceLeaves() {
+        harness.addToBattlefield(player1, new BasilicaGuards());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        gd.playerBattlefields.get(player1.getId()).clear();
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 21);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @CardUsed({PlatinumEmperion.class})
+    @DisplayName("Extort gains no life when the opponent's life total can't change")
+    void gainsNothingWhenOpponentLosesNoLife() {
+        harness.addToBattlefield(player1, new BasilicaGuards());
+        harness.addToBattlefield(player2, new PlatinumEmperion());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Extort offers no payment when its controller cannot produce the mana")
+    void unaffordableExtortDoesNothing() {
         harness.addToBattlefield(player1, new BasilicaGuards());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
