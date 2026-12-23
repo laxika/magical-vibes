@@ -9,7 +9,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * @param chosenColor  the colour chosen on resolution; {@code null} on the effect a card carries
  */
 public record PreventAllDamageToTargetFromChosenColorEffect(boolean creatureOnly,
-                                                            com.github.laxika.magicalvibes.model.CardColor chosenColor)
+                                                            @NotRulesText com.github.laxika.magicalvibes.model.CardColor chosenColor)
         implements CardEffect {
 
     public PreventAllDamageToTargetFromChosenColorEffect(boolean creatureOnly) {

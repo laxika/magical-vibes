@@ -2695,33 +2695,6 @@ Constrictor".
 
 ---
 
-## 115. Changing the text of a spell that taps a set of permanents, such as Aether Shockwave, doesn't change which permanents it taps
-
-**Found:** 2026-12-22, card review of SOK 1 (Aether Shockwave).
-
-Aether Shockwave (SOK 1) says "Choose one — Tap all Spirits; or tap all non-Spirit creatures." Artificial Evolution says
-"Change the text of target spell or permanent by replacing all instances of one creature type with another." A
-text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word
-used as a creature type (CR 612.2). If Artificial Evolution changes Spirit to Samurai on an Aether Shockwave whose first
-mode was chosen, the spell must tap all Samurai and leave Spirits that aren't Samurai untapped.
-
-The mode is unwrapped as the spell is cast, so the stack entry's effect is a TapPermanentsEffect with a
-Subjects.controlledBy subject filtered by PermanentHasSubtypePredicate(SPIRIT). TextChangeContinuation.changeText
-rewrites the spell's effects with TextChangeTransformer.transform. The private TextChangeTransformer.apply(CardEffect,
-Substitution) has cases for destroy, exile, boost and other effects, but none for TapPermanentsEffect, so it reaches the
-default branch and is returned unchanged. The spell still taps Spirits. The second mode has the same defect, and so does
-any other tap effect whose set names a creature type, a basic land type or a color.
-
-The likely fix is a TapPermanentsEffect case in TextChangeTransformer.apply that rewrites the subject with the existing
-apply(PermanentSubject, Substitution) and keeps the other components, as the DestroyTargetPermanentEffect case does for
-sets. Other effects that act on a filtered set and also reach the default branch should be checked for the same
-omission.
-
-The failing test is in AetherShockwaveTest: "Changing Spirit to Samurai in the spell's text makes the first mode tap
-Samurai instead of Spirits". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 116. "If you discard a [quality] card this way" still reads the characteristics of a card Library of Leng put into the library unrevealed
 
 **Found:** 2026-12-22, card review of INV 227 (Aether Rift).
@@ -3917,33 +3890,6 @@ still can't be played from exile.
 
 The failing test is AirbendingLessonTest, "The owner of an airbent face-down land card with an Adventure may cast the
 Adventure for {2} (CR 716.3a)". It has not been run yet.
-
----
-
-## 162. Changing the text of a spell that draws cards for each permanent of a type, such as Airborne Aid, doesn't change which permanents it counts
-
-**Found:** 2026-12-22, card review of ONS 62 (Airborne Aid).
-
-Airborne Aid (ONS 62) says "Draw a card for each Bird on the battlefield." Artificial Evolution (ONS 67) says "Change
-the text of target spell or permanent by replacing all instances of one creature type with another." A text-changing
-effect can apply to the words of an object's rules text (CR 612.1), and it changes a creature type word used as a
-creature type (CR 612.2). If Artificial Evolution changes Bird to Elf on an Airborne Aid on the stack, the spell must
-draw a card for each Elf on the battlefield and must not count Birds.
-
-The spell's effect is a DrawCardEffect whose amount is a PermanentCount filtered by PermanentHasSubtypePredicate(BIRD).
-TextChangeContinuation.changeText rewrites the spell's effects with TextChangeTransformer.transform. The private
-TextChangeTransformer.apply(CardEffect, Substitution) has no case for DrawCardEffect, so the effect reaches the default
-branch and is returned unchanged. The spell still counts Birds. The overload for DynamicAmount already rewrites a
-PermanentCount filter, but among these effects only BoostEffect passes its amounts to it. Other draw effects whose
-amount names a creature type, a basic land type or a color have the same defect, such as Ribbons of the Reikai.
-
-The likely fix is a DrawCardEffect case in TextChangeTransformer.apply that rewrites amount and castTimeXValue with the
-existing apply(DynamicAmount, Substitution) and keeps the other components, as the BoostEffect case does. Other effects
-that carry a DynamicAmount and reach the default branch should be checked for the same omission. This is related to the
-entry about Aether Shockwave, which concerns the missing TapPermanentsEffect case and the set it acts on, not an amount.
-
-The failing test is in AirborneAidTest: "Changing Bird to Elf in the spell's text makes it count Elves instead of
-Birds". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -6642,64 +6588,6 @@ the source, so no engine change should be needed.
 
 The failing test is AmuletOfSafekeepingTest, "A token copy of the Amulet gives itself -1/-0 while it is a creature". It
 was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 271. Changing the text of a spell whose amount is a sum, such as An-Havva Inn, doesn't change which permanents the sum counts
-
-**Found:** 2026-12-22, card review of HML 82 (An-Havva Inn).
-
-An-Havva Inn (HML 82) says "You gain X plus 1 life, where X is the number of green creatures on the battlefield."
-Sleight of Mind (ICE 99) says "Change the text of target spell or permanent by replacing all instances of one color word
-with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it changes a
-color word used as a color word (CR 612.2). If Sleight of Mind changes green to red on An-Havva Inn on the stack, the
-spell must count red creatures and not green ones.
-
-The spell's effect is a GainLifeEffect whose amount is a Sum of Fixed(1) and a PermanentCount filtered by
-PermanentColorInPredicate(GREEN). The private TextChangeTransformer.apply(DynamicAmount, Substitution) goes into Scaled,
-Divided, HalvedRoundedUp, DeterminedOnce and other wrapping amounts, but it has no case for Sum. A Sum reaches the
-default branch and is returned unchanged, so a PermanentCount inside it keeps its old color, land type or creature type.
-This applies to every effect whose amount is a Sum, even one whose amounts are already passed to that method, such as
-BoostEffect.
-
-The likely fix is a Sum case in TextChangeTransformer.apply(DynamicAmount, Substitution) that rewrites each term and
-returns the original Sum when no term changed. The other composite amounts should be checked for the same omission.
-An-Havva Inn also needs a GainLifeEffect case in TextChangeTransformer.apply(CardEffect, Substitution), because that
-effect reaches the default branch before its amount is read. That part is the cause described in the entry about
-Airborne Aid, and fixing it alone would not correct this card.
-
-The failing test is in AnHavvaInnTest: "Changing green to red in the spell's text makes it count red creatures instead
-of green ones". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 272. Changing the text of a creature whose power or toughness is defined by a count, such as An-Havva Constable, doesn't change what it counts
-
-**Found:** 2026-12-22, card review of 5ED 277 (An-Havva Constable).
-
-An-Havva Constable (5ED 277) says "An-Havva Constable's toughness is equal to 1 plus the number of green creatures on
-the battlefield." Sleight of Mind says "Change the text of target spell or permanent by replacing all instances of one
-color word with another." A text-changing effect can apply to the words of an object's rules text (CR 612.1), and it
-changes a color word used as a color word (CR 612.2). If green becomes black on the Constable, its toughness must be 1
-plus the number of black creatures on the battlefield.
-
-The engine keeps counting green creatures. When GameQueryService assembles a permanent's static bonuses, it passes each
-of the permanent's own static effects through TextChangeTransformer.transform with the permanent's text replacements and
-any global color-word change. The private TextChangeTransformer.apply(CardEffect, Substitution) has no case for
-SetPowerToughnessToAmountEffect, so the effect reaches the default branch and is returned unchanged. A case for that
-effect alone would not be enough for this card, because its toughness is a Sum of 1 and a PermanentCount, and the
-private apply(DynamicAmount, Substitution) has no case for Sum and returns it unchanged as well. Other creatures that
-pass SetPowerToughnessToAmountEffect a count naming a color, a basic land type or a creature type have the same defect,
-for example Nightmare after Magical Hack.
-
-The likely fix is a SetPowerToughnessToAmountEffect case in TextChangeTransformer.apply that rewrites both power and
-toughness with the existing apply(DynamicAmount, Substitution), together with a Sum case in that method that rewrites
-each of its parts. Both should return the same instance when nothing changes. This is related to the entries about
-Aether Shockwave, Airborne Aid and Allosaurus Shepherd, but each of those concerns a different effect that the
-transformer doesn't handle.
-
-The failing test is in AnHavvaConstableTest: "Changing green to black in its text makes it count black creatures instead
-of green ones". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

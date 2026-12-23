@@ -59,7 +59,7 @@ public record PreventDamageFromChosenSourceEffect(
         boolean gainLifeForBlackOrRedSource,
         boolean controllerOnly,
         PermanentPredicate sourceFilter,
-        String sourceLabel,
+        @RulesTextLabel String sourceLabel,
         boolean sourceChosenColor,
         boolean sourceSharesColorWithImprintedCard,
         boolean sourceActivationManaColor,

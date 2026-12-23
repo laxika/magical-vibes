@@ -21,7 +21,7 @@ import java.util.Objects;
  * @param color the color the permanent specializes into
  * @param faces the card's specialized faces
  */
-public record SpecializeEffect(CardColor color, Faces faces) implements CardEffect {
+public record SpecializeEffect(@NotRulesText CardColor color, Faces faces) implements CardEffect {
 
     public SpecializeEffect {
         Objects.requireNonNull(color, "color");

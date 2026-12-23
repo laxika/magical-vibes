@@ -46,21 +46,27 @@ import java.util.Objects;
  * <p>A target subject ({@code target()}, or one holding it) declares a benign permanent target with the optional
  * target filter; a {@code controlledBy} / {@code ownedBy} set of target player's permanents declares a benign player
  * target; any other subject declares nothing.
+ *
+ * @param subject                         which permanents return; {@code null} only for {@link #selfSpell()}
+ * @param targetFilter                    what the permanent target must match, or {@code null} for any permanent
+ * @param orSuspendedCard                 whether the target may also be a suspended card in exile
+ *                                        ({@link #targetNonlandPermanentOrSuspendedCard()})
+ * @param ofChosenCreatureType            whether only the targets of the creature type chosen while casting return
+ * @param lifeLoss                        life the controller loses
+ * @param drawCount                       cards the controller draws
+ * @param castTimeXValue                  the amount X is set to while casting, or {@code null}
+ * @param thenEffect                      performed when enough permanents returned, or {@code null}
+ * @param minimumControlledNontokenCount  how many nontoken permanents you controlled must return for {@code thenEffect}
+ * @param spellFilter                     which spells the target may also be ({@link #targetSpellOrPermanent}), or
+ *                                        {@code null} when only a permanent (or a suspended card) can be targeted
  */
-public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect, CastTimeXValueEffect, CastTimeCreatureTypeChoiceEffect {
+public record ReturnToHandEffect(PermanentSubject subject, PermanentPredicate targetFilter, boolean orSuspendedCard,
+                                 boolean ofChosenCreatureType, int lifeLoss, int drawCount,
+                                 DynamicAmount castTimeXValue, CardEffect thenEffect,
+                                 int minimumControlledNontokenCount, StackEntryPredicate spellFilter)
+        implements RemovalEffect, BoardWipeEffect, CastTimeXValueEffect, CastTimeCreatureTypeChoiceEffect {
 
     private static final PermanentPredicate AURA = new PermanentHasSubtypePredicate(CardSubtype.AURA);
-
-    private final PermanentSubject subject;
-    private final PermanentPredicate filter;
-    private final boolean orSuspendedCard;
-    private final boolean ofChosenCreatureType;
-    private final int lifeLoss;
-    private final int drawCount;
-    private final DynamicAmount castTimeXValue;
-    private final CardEffect thenEffect;
-    private final int minimumControlledNontokenCount;
-    private final StackEntryPredicate spellFilter;
 
     /** Returns the permanents {@code subject} names to their owners' hands. */
     public ReturnToHandEffect(PermanentSubject subject) {
@@ -76,11 +82,8 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
                 minimumControlledNontokenCount, null);
     }
 
-    private ReturnToHandEffect(PermanentSubject subject, PermanentPredicate filter, boolean orSuspendedCard,
-                               boolean ofChosenCreatureType, int lifeLoss, int drawCount,
-                               DynamicAmount castTimeXValue, CardEffect thenEffect,
-                               int minimumControlledNontokenCount, StackEntryPredicate spellFilter) {
-        if (filter != null && (subject == null || !subject.declaresTarget())) {
+    public ReturnToHandEffect {
+        if (targetFilter != null && (subject == null || !subject.declaresTarget())) {
             throw new IllegalArgumentException("A target filter needs a target subject: " + subject);
         }
         if ((lifeLoss > 0 || drawCount > 0 || orSuspendedCard || ofChosenCreatureType || spellFilter != null)
@@ -88,16 +91,6 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
             throw new IllegalArgumentException("Only a target bounce has a controller rider or a target mode: "
                     + subject);
         }
-        this.subject = subject;
-        this.filter = filter;
-        this.orSuspendedCard = orSuspendedCard;
-        this.ofChosenCreatureType = ofChosenCreatureType;
-        this.lifeLoss = lifeLoss;
-        this.drawCount = drawCount;
-        this.castTimeXValue = castTimeXValue;
-        this.thenEffect = thenEffect;
-        this.minimumControlledNontokenCount = minimumControlledNontokenCount;
-        this.spellFilter = spellFilter;
     }
 
     private static ReturnToHandEffect of(PermanentSubject subject) {
@@ -240,37 +233,14 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
         return of(Subjects.granter());
     }
 
-    /** Which permanents return; {@code null} only for {@link #selfSpell()}. */
-    public PermanentSubject subject() {
-        return subject;
-    }
-
     /** Whether the resolving spell returns itself to its owner's hand ({@link #selfSpell()}). */
     public boolean returnsResolvingSpell() {
         return subject == null;
     }
 
-    /** Whether the target may also be a suspended card in exile ({@link #targetNonlandPermanentOrSuspendedCard()}). */
-    public boolean orSuspendedCard() {
-        return orSuspendedCard;
-    }
-
-    /**
-     * Which spells the target may also be ({@link #targetSpellOrPermanent}); {@code null} when only a permanent (or a
-     * suspended card) can be targeted.
-     */
-    public StackEntryPredicate spellFilter() {
-        return spellFilter;
-    }
-
-    /** Whether only the targets of the creature type chosen while casting return. */
-    public boolean ofChosenCreatureType() {
-        return ofChosenCreatureType;
-    }
-
     /** This bounce with its subject replaced and every other parameter kept (an activation binding its granter). */
     public ReturnToHandEffect withSubject(PermanentSubject updatedSubject) {
-        return new ReturnToHandEffect(updatedSubject, filter, orSuspendedCard, ofChosenCreatureType, lifeLoss,
+        return new ReturnToHandEffect(updatedSubject, targetFilter, orSuspendedCard, ofChosenCreatureType, lifeLoss,
                 drawCount, castTimeXValue, thenEffect, minimumControlledNontokenCount, spellFilter);
     }
 
@@ -282,7 +252,7 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
         return switch (subject) {
             case PermanentSubject.ControlledBy controlledBy -> controlledBy.filter();
             case PermanentSubject.OwnedBy ownedBy -> ownedBy.filter();
-            case null, default -> filter;
+            case null, default -> targetFilter;
         };
     }
 
@@ -297,27 +267,6 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
                     ofChosenCreatureType, lifeLoss, drawCount, castTimeXValue, thenEffect,
                     minimumControlledNontokenCount, spellFilter);
         };
-    }
-
-    public int lifeLoss() {
-        return lifeLoss;
-    }
-
-    public int drawCount() {
-        return drawCount;
-    }
-
-    public CardEffect thenEffect() {
-        return thenEffect;
-    }
-
-    public int minimumControlledNontokenCount() {
-        return minimumControlledNontokenCount;
-    }
-
-    @Override
-    public DynamicAmount castTimeXValue() {
-        return castTimeXValue;
     }
 
     /** Whether the set is every matching permanent some players control (the board-sweep shape). */
@@ -358,12 +307,12 @@ public final class ReturnToHandEffect implements RemovalEffect, BoardWipeEffect,
         }
         if (spellFilter != null) {
             return TargetSpec.benign(TargetPredicates.anyOf(
-                    TargetPredicates.permanents(orAny(filter)), TargetPredicates.spells(spellFilter)));
+                    TargetPredicates.permanents(orAny(targetFilter)), TargetPredicates.spells(spellFilter)));
         }
         if (readsPermanentTarget()) {
-            return filter == null
+            return targetFilter == null
                     ? TargetSpec.benign(TargetPredicates.permanent())
-                    : TargetSpec.benign(TargetPredicates.permanent(), filter);
+                    : TargetSpec.benign(TargetPredicates.permanent(), targetFilter);
         }
         if (readsTargetPlayersPermanents()) {
             return TargetSpec.benign(TargetPredicates.player());

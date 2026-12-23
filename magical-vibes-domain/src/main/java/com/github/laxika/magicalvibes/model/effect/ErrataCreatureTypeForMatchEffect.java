@@ -12,5 +12,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  * @param from the creature type that no longer exists
  * @param to   the creature type that replaces it
  */
-public record ErrataCreatureTypeForMatchEffect(CardSubtype from, CardSubtype to) implements CardEffect {
+public record ErrataCreatureTypeForMatchEffect(@NotRulesText CardSubtype from,
+                                               @NotRulesText CardSubtype to) implements CardEffect {
 }

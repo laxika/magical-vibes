@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.RollDiceEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.StateTriggerEffect;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
@@ -1416,6 +1417,9 @@ public class Card {
 
     private List<Integer> targetIndicesForEffect(CardEffect effect) {
         List<Integer> targetIndices = effectTargetIndexMap.get(effect);
+        if (targetIndices == null) {
+            targetIndices = effectTargetIndexMap.get(TextChangedEffects.printed(effect));
+        }
         if (targetIndices != null) {
             return targetIndices;
         }
@@ -1991,7 +1995,8 @@ public class Card {
     }
 
     /** Whether {@code effect} is registered as happening at the same time as the effect before it. */
-    public boolean isSimultaneousWithPrevious(CardEffect effect) {
+    public boolean isSimultaneousWithPrevious(CardEffect resolvingEffect) {
+        CardEffect effect = TextChangedEffects.printed(resolvingEffect);
         for (EffectRegistration reg : getSpellEffectRegistrations()) {
             if (reg.effect() == effect) {
                 return reg.simultaneousWithPrevious();

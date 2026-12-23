@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
+import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -237,6 +239,21 @@ public class EffectResolutionService {
         }
     }
 
+    /**
+     * {@code effect} of the resolving spell {@code entry} read through a global color-word change (Swirl the Mists,
+     * CR 612.1). A change made to the spell itself is in the effect already; both are applied to the printed effect
+     * again, so that the newer one comes last (CR 613.7).
+     */
+    private static CardEffect readThroughGlobalWordChange(GameData gameData, StackEntry entry, CardEffect effect) {
+        List<TextReplacement> global = TextChangeTransformer.globalColorWordReplacements(gameData);
+        if (global.isEmpty()) {
+            return effect;
+        }
+        List<TextReplacement> own = gameData.spellTextReplacements.getOrDefault(entry.getCard().getId(), List.of());
+        return own.isEmpty() ? TextChangeTransformer.transform(effect, global)
+                : TextChangeTransformer.transform(TextChangedEffects.printed(effect), own, global);
+    }
+
     private void resolveEffectsLoop(GameData gameData, StackEntry entry, int startIndex) {
         SimultaneousEventBatch simultaneousEvent = new SimultaneousEventBatch(gameData);
         try {
@@ -274,19 +291,16 @@ public class EffectResolutionService {
             CardEffect effectToResolve = effect;
             int effectOccurrence = 0;
             for (int previous = 0; previous < i; previous++) {
-                if (effects.get(previous) == effect) {
+                if (TextChangedEffects.printed(effects.get(previous)) == TextChangedEffects.printed(effect)) {
                     effectOccurrence++;
                 }
             }
             int resolvingTargetGroup = (entry.getCard() == null ? -1 : entry.getCard().getEffectTargetIndex(effect, effectOccurrence));
             entry.setResolvingEffectTargetGroup(resolvingTargetGroup >= 0 ? resolvingTargetGroup : null);
-            // A spell's untargeted effects read through a global color-word change (Swirl the Mists, CR 612.1).
-            // Targeted effects keep their identity so their target groups still resolve.
-            if (resolvingTargetGroup < 0 && entry.getCard() != null
+            if (entry.getCard() != null
                     && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                     && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
-                effect = TextChangeTransformer.transform(effect,
-                        TextChangeTransformer.globalColorWordReplacements(gameData));
+                effect = readThroughGlobalWordChange(gameData, entry, effect);
                 effectToResolve = effect;
             }
 

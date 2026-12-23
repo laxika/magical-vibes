@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import java.util.ArrayList;
@@ -2647,6 +2648,9 @@ public class StackEntry {
 
     public List<UUID> getTargetCardIdsForEffect(CardEffect effect) {
         List<UUID> effectTargetCardIds = targetCardIdsByEffect.get(effect);
+        if (effectTargetCardIds == null) {
+            effectTargetCardIds = targetCardIdsByEffect.get(TextChangedEffects.printed(effect));
+        }
         if (effectTargetCardIds != null) {
             return effectTargetCardIds;
         }

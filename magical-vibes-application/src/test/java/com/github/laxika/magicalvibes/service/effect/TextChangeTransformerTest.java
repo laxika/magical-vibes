@@ -1,5 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
+import com.github.laxika.magicalvibes.model.effect.SpecializeEffect;
+import com.github.laxika.magicalvibes.model.effect.CanBeBlockedOnlyByFilterEffect;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.amount.Sum;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -348,5 +357,103 @@ class TextChangeTransformerTest {
 
         assertThat(result).isEqualTo(ExileTargetPermanentEffect.all(
                 new PermanentHasSubtypePredicate(CardSubtype.ISLAND)).withSource());
+    }
+
+    @Test
+    @DisplayName("A color word replacement reaches the permanents an effect taps and a sum inside its amount")
+    void colorReplacementReachesSubjectsAndNestedAmounts() {
+        CardEffect tap = new TapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),
+                new PermanentColorInPredicate(Set.of(CardColor.BLACK))));
+        CardEffect gainLife = new GainLifeEffect(new Sum(new Fixed(1),
+                new PermanentCount(new PermanentColorInPredicate(Set.of(CardColor.BLACK)), CountScope.ANY_PLAYER)));
+
+        assertThat(TextChangeTransformer.transform(tap, List.of(BLACK_TO_BLUE))).isEqualTo(new TapPermanentsEffect(
+                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentColorInPredicate(Set.of(CardColor.BLUE)))));
+        assertThat(TextChangeTransformer.transform(gainLife, List.of(BLACK_TO_BLUE))).isEqualTo(new GainLifeEffect(
+                new Sum(new Fixed(1), new PermanentCount(
+                        new PermanentColorInPredicate(Set.of(CardColor.BLUE)), CountScope.ANY_PLAYER))));
+    }
+
+    @Test
+    @DisplayName("A color word replacement rewrites the restriction on a target spell")
+    void colorReplacementRewritesTargetSpellRestriction() {
+        StackEntryPredicateTargetFilter filter = new StackEntryPredicateTargetFilter(
+                new StackEntryColorInPredicate(Set.of(CardColor.BLACK)), "Target must be a black spell");
+
+        TargetFilter result = TextChangeTransformer.transformTargetFilter(filter, List.of(BLACK_TO_BLUE));
+
+        assertThat(((StackEntryPredicateTargetFilter) result).predicate())
+                .isEqualTo(new StackEntryColorInPredicate(Set.of(CardColor.BLUE)));
+    }
+
+    @Test
+    @DisplayName("Every color together is no color word, so a replacement leaves it alone")
+    void everyColorIsNotAColorWord() {
+        ProtectionFromColorsEffect protection = new ProtectionFromColorsEffect(Set.of(CardColor.values()));
+
+        assertThat(TextChangeTransformer.transform(protection, List.of(BLACK_TO_BLUE))).isSameAs(protection);
+    }
+
+    @Test
+    @DisplayName("Four colors read as a color other than the missing one, which is the word replaced")
+    void fourColorsAreAColorOtherThanTheMissingOne() {
+        ProtectionFromColorsEffect otherThanBlack = new ProtectionFromColorsEffect(
+                Set.of(CardColor.WHITE, CardColor.BLUE, CardColor.RED, CardColor.GREEN));
+        ProtectionFromColorsEffect otherThanWhite = new ProtectionFromColorsEffect(
+                Set.of(CardColor.BLACK, CardColor.BLUE, CardColor.RED, CardColor.GREEN));
+
+        CardEffect result = TextChangeTransformer.transform(otherThanBlack, List.of(BLACK_TO_BLUE));
+
+        assertThat(((ProtectionFromColorsEffect) result).colors())
+                .containsExactlyInAnyOrder(CardColor.WHITE, CardColor.BLACK, CardColor.RED, CardColor.GREEN);
+        assertThat(TextChangeTransformer.transform(otherThanWhite, List.of(BLACK_TO_BLUE))).isSameAs(otherThanWhite);
+    }
+
+    @Test
+    @DisplayName("A description that quotes the rules text is reworded with the filter it describes")
+    void quotedRulesTextIsReworded() {
+        CanBeBlockedOnlyByFilterEffect effect = new CanBeBlockedOnlyByFilterEffect(
+                new PermanentColorInPredicate(Set.of(CardColor.BLACK)), "artifact creatures and/or black creatures");
+
+        assertThat(TextChangeTransformer.transform(effect, List.of(BLACK_TO_BLUE)))
+                .isEqualTo(new CanBeBlockedOnlyByFilterEffect(
+                        new PermanentColorInPredicate(Set.of(CardColor.BLUE)), "artifact creatures and/or blue creatures"));
+    }
+
+    @Test
+    @DisplayName("A color that is no word of the rules text is not replaced")
+    void colorThatIsNoWordIsKept() {
+        SpecializeEffect specialize = new SpecializeEffect(CardColor.BLACK, (color, face) -> List.of());
+
+        assertThat(TextChangeTransformer.transform(specialize, List.of(BLACK_TO_BLUE))).isSameAs(specialize);
+    }
+
+    @Test
+    @DisplayName("A rewritten effect is traced to its printed one, through several changes and inside a wrapper")
+    void rewrittenEffectIsTracedToThePrintedOne() {
+        CardEffect inner = new ProtectionFromColorsEffect(Set.of(CardColor.BLACK));
+        CardEffect wrapper = new GrantEffectEffect(inner, Subjects.otherCreaturesYouControl());
+
+        CardEffect once = TextChangeTransformer.transform(wrapper, List.of(BLACK_TO_BLUE));
+        CardEffect twice = TextChangeTransformer.transform(once, List.of(new TextReplacement("blue", "red")));
+
+        assertThat(TextChangedEffects.printed(twice)).isSameAs(wrapper);
+        assertThat(TextChangedEffects.printed(((GrantEffectEffect) twice).effect())).isSameAs(inner);
+        assertThat(TextChangedEffects.printed(wrapper)).isSameAs(wrapper);
+    }
+
+    @Test
+    @DisplayName("A rewritten effect keeps the target group its printed one is bound to")
+    void rewrittenEffectKeepsItsTargetGroup() {
+        CardEffect boundFirst = new GainLifeEffect(1);
+        CardEffect boundSecond = new GrantColorEffect(CardColor.BLACK, Subjects.attachedCreature(), true);
+        Card card = new Card();
+        card.target(null).addSpellEffect(boundFirst);
+        card.target(null).addSpellEffect(boundSecond);
+
+        CardEffect rewritten = TextChangeTransformer.transform(boundSecond, List.of(BLACK_TO_BLUE));
+
+        assertThat(rewritten).isNotSameAs(boundSecond);
+        assertThat(card.getEffectTargetIndex(rewritten)).isEqualTo(1);
     }
 }

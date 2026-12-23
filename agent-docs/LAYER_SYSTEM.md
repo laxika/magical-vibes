@@ -337,20 +337,16 @@ permanent, made by Mind Bend's resolution (`ChoiceHandlerService`) with the stat
 turn, or none: CR 611.2a, ending as the permanent leaves), read in timestamp order through
 `GameData.textReplacements(permanentId)`, and NOT copiable (Clone copies the `Card`, never the target's
 text changes — CR 707.2). Application lives in `TextChangeTransformer` (engine `service/effect/`, static
-identity-preserving visitor): given a `CardEffect` and the source's replacement list (applied in
-order — they compose, replacement N applies to the output of N�?�1), it rewrites color parameters
-(`ProtectionFromColorsEffect` colors, `GrantColorEffect` color), the permanent filters of `GrantCardTypeEffect`/
-`GrantSupertypeEffect` and the card filter of each characteristic grant's reach past the battlefield (`cards`), basic-land-type parameters
-(`EnchantedPermanentBecomesTypeEffect`/`NonbasicLandsBecomeTypeEffect`/`GrantSubtypeEffect`
-subtypes, `AllLandsAreCreaturesEffect` required land type and colour — its two printed-effect scans
-`matchesAnimateLand` in `GameQueryService`/`StaticEffectSupport` apply the source's own replacements too), landwalk keywords inside `StaticBoostEffect`/`GrantKeywordEffect` keyword sets
-(via the reverse of `Keyword.LANDWALK_MAP`), land-type and color predicates inside filters
-(`PermanentHasSubtypePredicate`, `PermanentHasAnySubtypePredicate`, `PermanentColorInPredicate`,
-recursing through AllOf/AnyOf/Not), every `BoostEffect` form's amounts (`PermanentCount` filters, through
-`Scaled`/`Divided`/`HalvedRoundedUp`/`DeterminedOnce`/`DuringControllerTurn`/`OfTargetGroup`/`IfSourceAttacking`), target filter, set
-subject (`ControlledBy`/`OwnedBy`/`Except` filters) and landwalk keywords, stack-entry color predicates inside target-spell conditions,
-and the wrappers `GrantEffectEffect`/`ConditionalEffect`/
-`EnchantedPermanentConditionalEffect` (recursing into what they wrap). An unchanged effect
+identity-preserving walk): effects, amounts, conditions, filters, subjects and target filters are records, so given
+a `CardEffect` (or a `TargetFilter`, `SpellFilter`, `TriggeredAbility`) and the source's replacement list (applied in
+order — they compose, replacement N applies to the output of N-1), it reads every record component, however deeply
+wrapped, and rewrites each `CardColor`, `CardSubtype` and landwalk keyword (via the reverse of `Keyword.LANDWALK_MAP`)
+that is the replaced word. A new effect type needs nothing. What isn't a word (CR 612.2) stays: a component marked
+`@NotRulesText` (a choice bound in while resolving, a value a keyword's rules define), a collection of all five colors,
+all five basic land types, the outlaws or a long list of choosable types; four of the five colors mean "other than" the
+missing one, which is the word replaced. A string component marked `@RulesTextLabel` ("artifact creatures or white
+creatures") has its words replaced too; other strings, `Card`s and `ActivatedAbility`s aren't entered.
+An unchanged effect
 comes back as the SAME instance — the pass's managed/filter-verdict maps are identity-keyed.
 Wiring: (a) `LayerSystemService.collectInstances` transforms every static-ability effect with its
 source's replacements before any layer applies it; `EffectInstance` carries the transformed
@@ -371,32 +367,27 @@ global replacements before matching, and `dispatchSpellWatch` a cast trigger's `
 (`TextChangeTransformer.transformSpellFilter`, on `Triggers.youCastSpell().withFilter(...)`'s
 `CardColorPredicate`/`CardSubtypePredicate`, recursing through card AllOf/AnyOf/Not), so it
 follows the rewritten words (Glamerdye on Riverfall Mimic); (f)
-`TargetLegalityService`'s resolution-time target checks read a spell's target restriction
-through its own `GameData.spellTextReplacements` (then the global change), so a text change
+`TargetLegalityService`'s resolution-time target checks read a spell's target restrictions (on permanents, spells and
+cards) through its own `GameData.spellTextReplacements` (then the global change), so a text change
 made to a spell on the stack can make its target illegal (Glamerdye on Soul Reap). Those
-replacements are dropped when the spell is cast or leaves the stack, and carried onto the
-permanent a permanent spell becomes (CR 400.7a).
+replacements, and `spellColorOverrides`, end when the spell is cast or leaves the stack without resolving
+(`GameData.endSpellChanges`, CR 400.7), and are carried onto the permanent a permanent spell becomes (CR 400.7a). A copy
+of the spell doesn't have them (`CopySupport`, CR 707.2). An activated ability keeps the text it was activated with
+(CR 602.2a, 113.7a): `ActivatedAbilityExecutionService` reads the source's changes before the costs are paid, and its
+stack entry stores the rewritten effects and target filters.
 (g) `GameQueryService`'s card readers (`cardHasType`, `cardHasSupertype`, `cardHasSubtype`/`getCardSubtypes`,
 `getEffectiveCardColors`, `computeGrantedSubtypesForOwnedCreatureCard`) read a grant with a `cards` reach through its
 source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour.
-Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gaps**
-(effect types with color/basic-land-type words that are continuously read but NOT yet rewritten;
-extend the transformer's visitor when a card needs them): `PreventDamageEffect.fromColors(...)`,
-`TargetingRestrictionEffect` (also inside a floating `GrantNonAbilityEffectEffect`),
-`GrantControllerSpellsCantBeCounteredByColorsEffect`, `GrantLifelinkToControllerSpellsByColorEffect`,
-`BoostControllerDamageThisTurnEffect`'s `color`, a life-gain trigger's `causedBySpell` filter,
-`AwardAnyColorManaEffect`'s `subtype`, color/land-type words inside trigger conditions other than a cast trigger's spell
-filter and a state trigger's permanent filters, intervening "if"s other than `ControlsPermanentCount`,
-`ActivePlayerControlsPermanent` and the `Condition` combinators (`TextChangeTransformer.transformTriggeredAbility`, read by
-`TriggerIndex.textChangedPermanentAbilities` for step, attack, block and state triggers), the abilities activation-watching
-abilities list (`SpellTriggers.activated` reads `permanentAbilities`; no implemented watcher has a word the visitor rewrites),
-and activated-ability target restrictions. The remaining `CardColor`/`CardSubtype`-carrying
-effect types (token creators, one-shot damage/draw/return effects, costs) consume their
-parameters at resolution and are never re-read from a permanent's text. Text changes applied to
-a spell on the stack instead rewrite that stack entry's frozen resolving effects immediately.
-A rewritten targeted effect is a new instance the card binds to no target group: the target fallbacks (a lone group,
-one bound effect of its class, the entry's own targets) find its target, which holds while every ability with two
-target groups keeps an unchanged effect bound to each (true of every implemented card).
+(h) `GameQueryService.getActiveStaticEffects` returns the active statics already rewritten, and a reader of a card's raw
+static effects (`BlockLegalityService`) passes them through `GameQueryService.asTextChanged`.
+Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gaps**: readers
+of `getCard().getStaticEffects()` that don't ask `asTextChanged` (`AttackLegalityService`), color/land-type words inside
+trigger conditions other than a cast trigger's spell filter and a state trigger's permanent filters
+(`TextChangeTransformer.transformTriggeredAbility`), the abilities an activation-watching
+abilities list reads (`SpellTriggers.activated` reads `permanentAbilities`), and an activated ability's costs.
+Text changes applied to a spell on the stack rewrite that stack entry's resolving effects immediately.
+A rewritten effect is a new instance; `TextChangedEffects` links it to the printed one, through which the card's target
+groups, its simultaneous steps and the entry's per-effect targets find it.
 A text-changed filter that is shared across an ability's parts (CR 613.6 memo) gets
 its layer-4 verdict recorded under the TRANSFORMED filter instance; the legacy funnel asks with
 the original, misses, and re-evaluates — acceptable drift, no current card hits it.
@@ -903,8 +894,8 @@ where the code stands. Open limitations:
   timing, and the unfrozen runtime copy card
   (`Card.freeze` hardening gap — also the board cache's one blind spot).
 - **L2**: equipment auto-unattach on control revert happens only for reverts to the default controller.
-- **L3 transformer coverage**: the effect types listed in the layer-3 status note (§5) are not
-  yet rewritten; a text-changed filter shared across an ability's parts misses the CR 613.6
+- **L3 transformer coverage**: the readers listed under "Known gaps" in the layer-3 status note (§5) don't see
+  rewritten text yet; a text-changed filter shared across an ability's parts misses the CR 613.6
   verdict memo in the legacy funnel (acceptable drift, no current card hits it).
 - **Ad-hoc characteristic reads outside the layered funnel**: `BoostBySharedCreatureTypeEffectHandler`
   (Coat of Arms) compares the permanents' own subtypes and intrinsic changeling, so it never sees statically or

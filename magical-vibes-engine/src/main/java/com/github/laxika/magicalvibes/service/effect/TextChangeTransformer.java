@@ -8,92 +8,34 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.DeterminedOnce;
-import com.github.laxika.magicalvibes.model.amount.Divided;
-import com.github.laxika.magicalvibes.model.amount.DuringControllerTurn;
-import com.github.laxika.magicalvibes.model.amount.OfTargetGroup;
-import com.github.laxika.magicalvibes.model.amount.HalvedRoundedUp;
-import com.github.laxika.magicalvibes.model.amount.IfSourceAttacking;
-import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.condition.ActivePlayerControlsPermanent;
-import com.github.laxika.magicalvibes.model.condition.AllOf;
-import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.Condition;
-import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
-import com.github.laxika.magicalvibes.model.condition.TargetSpellMatches;
 import com.github.laxika.magicalvibes.model.effect.AllColorWordsBecomeChosenColorEffect;
-import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.CardSubject;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
-import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredByColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTargetUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
-import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.effect.NotRulesText;
+import com.github.laxika.magicalvibes.model.effect.RulesTextLabel;
+import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.SpellFilter;
 import com.github.laxika.magicalvibes.model.trigger.StateTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostControlledSubtypeCountPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
-import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Layer 3 (CR 613.1c / 612): text-changing effects rewrite the WORDS of an object's abilities,
@@ -108,13 +50,11 @@ import java.util.UUID;
  * A transform that changes nothing returns the SAME instance — the layered pass keys its
  * managed-effect and filter-verdict maps by identity, so untouched effects must stay {@code ==}.
  *
- * <p>The visitor covers the closed set of effect record types with color/basic-land-type
- * parameters that have registered static handlers (plus the wrappers that can carry them);
- * one-shot spell effects are rewritten on the stack when a text-changing spell resolves.
- * Chosen-as-enters colors are stored on
- * the {@code Permanent} and updated directly by the text-change resolution
- * ({@code ChoiceHandlerService}), not rewritten per query. The effect types deliberately NOT
- * handled are listed in {@code agent-docs/LAYER_SYSTEM.md} §7.
+ * <p>Effects, amounts, conditions, filters and subjects are all records, so one walk over a record's components
+ * reaches every word of every effect, whatever wraps it: a new effect type needs nothing here. A component whose color
+ * or subtype is not a word of the text is marked {@link NotRulesText}, and a string that repeats the text to players
+ * {@link RulesTextLabel}. An effect that was rewritten is linked to its printed one ({@link TextChangedEffects}), so
+ * the card's target groups still find it.
  */
 public final class TextChangeTransformer {
 
@@ -147,14 +87,27 @@ public final class TextChangeTransformer {
             CardSubtype.SWAMP, Keyword.SWAMPWALK,
             CardSubtype.PLAINS, Keyword.PLAINSWALK);
 
+    /** "Outlaw" (CR 700.12). */
+    private static final Set<CardSubtype> OUTLAWS = Set.of(CardSubtype.ASSASSIN, CardSubtype.MERCENARY,
+            CardSubtype.PIRATE, CardSubtype.ROGUE, CardSubtype.WARLOCK);
+
+    /** More subtypes than any text names one by one: a longer list is the types a player may choose from. */
+    private static final int MOST_SUBTYPES_NAMED = 20;
+
+    private static final ClassValue<WordedRecord> WORDED_RECORDS = new ClassValue<>() {
+        @Override
+        protected WordedRecord computeValue(Class<?> type) {
+            return WordedRecord.of(type);
+        }
+    };
+
     private TextChangeTransformer() {
     }
 
-    /** One replacement resolved to the domain values whose word it substitutes; exactly one of
-     *  the color pair / land-type pair is non-null (a text change never mixes the two classes). */
-    private record Substitution(CardColor fromColor, CardColor toColor,
-                                CardSubtype fromLandType, CardSubtype toLandType,
-                                CardSubtype fromCreatureType, CardSubtype toCreatureType) {
+    /** One replacement resolved to the domain values whose word it substitutes; exactly one of the color pair and the
+     *  subtype pair is non-null (a text change never mixes the two classes). */
+    private record Substitution(String fromWord, String toWord, CardColor fromColor, CardColor toColor,
+                                CardSubtype fromSubtype, CardSubtype toSubtype) {
     }
 
     /**
@@ -213,16 +166,7 @@ public final class TextChangeTransformer {
      */
     public static SpellFilter transformSpellFilter(SpellFilter filter, List<TextReplacement> own,
                                                    List<TextReplacement> global) {
-        if (filter.spell() == null) {
-            return filter;
-        }
-        CardPredicate spell = filter.spell();
-        for (TextReplacement replacement : inOrder(own, global)) {
-            Substitution substitution = resolve(replacement);
-            if (substitution != null) {
-                spell = apply(spell, substitution);
-            }
-        }
+        CardPredicate spell = applyAll(filter.spell(), inOrder(own, global));
         return spell == filter.spell() ? filter : filter.withSpell(spell);
     }
 
@@ -246,14 +190,14 @@ public final class TextChangeTransformer {
             effects.add(new EffectRegistration(effect, registration.simultaneousWithPrevious()));
         }
         TriggerOptions options = ability.options();
-        Condition interveningIf = transformCondition(options.interveningIf(), replacements);
-        Condition eventCondition = transformCondition(options.eventCondition(), replacements);
+        Condition interveningIf = applyAll(options.interveningIf(), replacements);
+        Condition eventCondition = applyAll(options.eventCondition(), replacements);
         boolean optionsChanged = interveningIf != options.interveningIf() || eventCondition != options.eventCondition();
         List<TriggerCondition> conditions = new ArrayList<>(ability.conditions().size());
         boolean conditionsChanged = false;
         for (TriggerCondition condition : ability.conditions()) {
             TriggerCondition transformed = condition.trigger() instanceof StateTrigger state
-                    ? transformStateTrigger(condition, state, replacements) : condition;
+                    ? withTrigger(condition, applyAll(state, replacements)) : condition;
             conditionsChanged |= transformed != condition;
             conditions.add(transformed);
         }
@@ -267,36 +211,8 @@ public final class TextChangeTransformer {
                 ability.grantingPermanentId(), ability.targetFilter(), ability.gainLink());
     }
 
-    private static Condition transformCondition(Condition condition, List<TextReplacement> replacements) {
-        Condition result = condition;
-        for (TextReplacement replacement : replacements) {
-            Substitution substitution = resolve(replacement);
-            if (result != null && substitution != null) {
-                result = apply(result, substitution);
-            }
-        }
-        return result;
-    }
-
-    private static TriggerCondition transformStateTrigger(TriggerCondition condition, StateTrigger state,
-                                                          List<TextReplacement> replacements) {
-        PermanentPredicate source = state.sourcePredicate();
-        PermanentPredicate battlefield = state.battlefieldPredicate();
-        PermanentPredicate referenced = state.referencedPermanentPredicate();
-        for (TextReplacement replacement : replacements) {
-            Substitution substitution = resolve(replacement);
-            if (substitution != null) {
-                source = apply(source, substitution);
-                battlefield = apply(battlefield, substitution);
-                referenced = apply(referenced, substitution);
-            }
-        }
-        if (source == state.sourcePredicate() && battlefield == state.battlefieldPredicate()
-                && referenced == state.referencedPermanentPredicate()) {
-            return condition;
-        }
-        return new TriggerCondition(new StateTrigger(state.predicate(), source, battlefield,
-                state.maximumBattlefieldMatches(), state.minimumBattlefieldMatches(), referenced), condition.zones());
+    private static TriggerCondition withTrigger(TriggerCondition condition, StateTrigger state) {
+        return state == condition.trigger() ? condition : new TriggerCondition(state, condition.zones());
     }
 
     /**
@@ -304,7 +220,7 @@ public final class TextChangeTransformer {
      * only if it was made later, so then the two lists are applied together in timestamp order (CR 613.7). The sort is
      * stable, so untimed own replacements stay ahead of the global ones.
      */
-    private static List<TextReplacement> inOrder(List<TextReplacement> own, List<TextReplacement> global) {
+    public static List<TextReplacement> inOrder(List<TextReplacement> own, List<TextReplacement> global) {
         if (global.isEmpty()) {
             return own;
         }
@@ -321,7 +237,11 @@ public final class TextChangeTransformer {
      * effect — or the same instance when no replacement changes it.
      */
     public static CardEffect transform(CardEffect effect, List<TextReplacement> replacements) {
-        CardEffect result = effect;
+        return applyAll(effect, replacements);
+    }
+
+    private static <T> T applyAll(T value, List<TextReplacement> replacements) {
+        T result = value;
         for (TextReplacement replacement : replacements) {
             Substitution substitution = resolve(replacement);
             if (substitution != null) {
@@ -331,31 +251,13 @@ public final class TextChangeTransformer {
         return result;
     }
 
-    /** Rewrites color words in a spell's permanent target restriction. */
+    /** The target restriction {@code filter} with its words changed, whatever it restricts (a permanent, a spell, a card). */
     public static TargetFilter transformTargetFilter(TargetFilter filter, List<TextReplacement> replacements) {
-        if (!(filter instanceof PermanentPredicateTargetFilter permanentFilter)) {
-            return filter;
-        }
-        PermanentPredicate predicate = permanentFilter.predicate();
-        for (TextReplacement replacement : replacements) {
-            Substitution substitution = resolve(replacement);
-            if (substitution != null) {
-                predicate = apply(predicate, substitution);
-            }
-        }
-        return predicate == permanentFilter.predicate() ? filter
-                : new PermanentPredicateTargetFilter(predicate, permanentFilter.errorMessage());
+        return applyAll(filter, replacements);
     }
 
     public static Set<Keyword> transformKeywords(Set<Keyword> keywords, List<TextReplacement> replacements) {
-        Set<Keyword> result = keywords;
-        for (TextReplacement replacement : replacements) {
-            Substitution substitution = resolve(replacement);
-            if (substitution != null) {
-                result = replaceLandwalk(result, substitution);
-            }
-        }
-        return result;
+        return applyAll(keywords, replacements);
     }
 
     /** The basic land type a text-change word denotes, or {@code null} for color words. */
@@ -369,546 +271,209 @@ public final class TextChangeTransformer {
     }
 
     private static Substitution resolve(TextReplacement replacement) {
-        CardColor fromColor = COLOR_WORDS.get(replacement.fromWord());
-        CardColor toColor = COLOR_WORDS.get(replacement.toWord());
-        if (fromColor != null && toColor != null) {
-            return new Substitution(fromColor, toColor, null, null, null, null);
+        String from = replacement.fromWord();
+        String to = replacement.toWord();
+        if (COLOR_WORDS.containsKey(from) && COLOR_WORDS.containsKey(to)) {
+            return new Substitution(from, to, COLOR_WORDS.get(from), COLOR_WORDS.get(to), null, null);
         }
-        CardSubtype fromLandType = BASIC_LAND_WORDS.get(replacement.fromWord());
-        CardSubtype toLandType = BASIC_LAND_WORDS.get(replacement.toWord());
-        if (fromLandType != null && toLandType != null) {
-            return new Substitution(null, null, fromLandType, toLandType, null, null);
-        }
-        CardSubtype fromCreatureType = CREATURE_TYPE_WORDS.get(replacement.fromWord());
-        CardSubtype toCreatureType = CREATURE_TYPE_WORDS.get(replacement.toWord());
-        if (fromCreatureType != null && toCreatureType != null) {
-            return new Substitution(null, null, null, null, fromCreatureType, toCreatureType);
+        for (Map<String, CardSubtype> words : List.of(BASIC_LAND_WORDS, CREATURE_TYPE_WORDS)) {
+            if (words.containsKey(from) && words.containsKey(to)) {
+                return new Substitution(from, to, null, null, words.get(from), words.get(to));
+            }
         }
         return null;
     }
 
-    private static CardEffect apply(CardEffect effect, Substitution substitution) {
-        if (effect == null) {
-            // Single-branch conditional wrappers carry a null inactive branch.
-            return null;
+    /**
+     * {@code value} with the words of {@code substitution} changed wherever it holds them: an effect, and every amount,
+     * condition, filter, subject and wrapped effect inside it, is a record, so its color, subtype and landwalk keyword
+     * components are read through the change and the record made again when one differs. Collections are read element by
+     * element. Any other object (a card, a function, an activated ability) is returned as it is.
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T apply(T value, Substitution substitution) {
+        return (T) switch (value) {
+            case null -> null;
+            case CardColor color -> color == substitution.fromColor() ? substitution.toColor() : color;
+            case CardSubtype subtype -> subtype == substitution.fromSubtype() ? substitution.toSubtype() : subtype;
+            case Keyword keyword -> replaceLandwalk(keyword, substitution);
+            case List<?> list -> applyToElements(list, substitution);
+            case Set<?> set -> applyToElements(set, substitution);
+            case Map<?, ?> map -> applyToEntries(map, substitution);
+            case Record record -> applyToComponents(record, substitution);
+            default -> value;
+        };
+    }
+
+    private static Record applyToComponents(Record record, Substitution substitution) {
+        WordedRecord type = WORDED_RECORDS.get(record.getClass());
+        Object[] values = null;
+        for (WordedRecord.Component component : type.worded()) {
+            Object before = component.read(record);
+            Object after = component.label() ? replaceWords((String) before, substitution) : apply(before, substitution);
+            if (after != before) {
+                values = values != null ? values : type.values(record);
+                values[component.index()] = after;
+            }
         }
-        return switch (effect) {
-            // "Destroy all Islands", "exile all Swamps": the set's words.
-            case DestroyTargetPermanentEffect destroy when destroy.subject().isSet() -> {
-                PermanentSubject subject = apply(destroy.subject(), substitution);
-                yield subject == destroy.subject() ? destroy
-                        : new DestroyTargetPermanentEffect(destroy.cannotBeRegenerated(), destroy.tokenForController(),
-                        destroy.targetGroup(), destroy.targetFilter(), destroy.tokenOnlyForSourceController(),
-                        destroy.tokenCount(), destroy.targetChosenByActivePlayer(), subject,
-                        destroy.referencedTarget());
-            }
-            case ExileTargetPermanentEffect exile when exile.subject().isSet() -> {
-                PermanentSubject subject = apply(exile.subject(), substitution);
-                yield subject == exile.subject() ? exile
-                        : new ExileTargetPermanentEffect(exile.tokenForController(), exile.targetFilter(), subject,
-                        exile.outsideGame(), exile.sourceLink(), exile.exiledFaceDown());
-            }
-            case ChangeColorTextEffect change -> {
-                CardSubtype excluded = replaceSubtype(change.excludedReplacementCreatureType(), substitution);
-                yield excluded == change.excludedReplacementCreatureType() ? change
-                        : new ChangeColorTextEffect(change.colorWordsAllowed(), change.landTypesAllowed(),
-                        change.canTargetSpell(), change.untilEndOfTurn(), change.creatureTypesAllowed(), excluded,
-                        change.fixedReplacementCreatureType());
-            }
-            case ReturnToHandEffect bounce -> {
-                PermanentPredicate filter = apply(bounce.filter(), substitution);
-                yield filter == bounce.filter() ? bounce : bounce.withFilter(filter);
-            }
-            // Every word of a boost (CR 612.2): its amounts ("for each Forest you control"), its target filter ("target
-            // Pirate"), the set it boosts ("white creatures get") and the landwalk it grants.
-            case BoostEffect boost -> {
-                DynamicAmount power = apply(boost.powerBoost(), substitution);
-                DynamicAmount toughness = apply(boost.toughnessBoost(), substitution);
-                PermanentPredicate filter = apply(boost.filter(), substitution);
-                DynamicAmount castTimeXValue = apply(boost.castTimeXValue(), substitution);
-                PermanentSubject subject = apply(boost.subject(), substitution);
-                Set<Keyword> keywords = replaceLandwalk(boost.keywords(), substitution);
-                yield power == boost.powerBoost() && toughness == boost.toughnessBoost()
-                        && filter == boost.filter() && castTimeXValue == boost.castTimeXValue()
-                        && subject == boost.subject() && keywords == boost.keywords() ? boost
-                        : new BoostEffect(power, toughness, subject, boost.amountsRead(), boost.duration(), keywords,
-                        filter, boost.targetsPermanent(), boost.targetGroup(), castTimeXValue);
-            }
-            case com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect protection -> {
-                CardColor color = protection.color() == substitution.fromColor()
-                        ? substitution.toColor() : protection.color();
-                PermanentPredicate predicate = apply(protection.predicate(), substitution);
-                yield color == protection.color() && predicate == protection.predicate() ? protection
-                        : new com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect(
-                                color, predicate, protection.subject(), protection.declaredTarget());
-            }
-            case ProtectionFromColorsEffect protection -> {
-                Set<CardColor> colors = replaceColor(protection.colors(), substitution);
-                yield colors == protection.colors() ? protection : protection.withColors(colors);
-            }
-            case PreventDamageFromChosenSourceEffect prevention -> {
-                PermanentPredicate filter = apply(prevention.sourceFilter(), substitution);
-                String label = replaceColorWord(prevention.sourceLabel(), substitution);
-                yield filter == prevention.sourceFilter() && label == prevention.sourceLabel() ? prevention
-                        : new PreventDamageFromChosenSourceEffect(
-                                prevention.scope(), prevention.gainLife(),
-                                prevention.gainLifeForBlackOrRedSource(), prevention.controllerOnly(),
-                                filter, label, prevention.sourceChosenColor(),
-                                prevention.sourceSharesColorWithImprintedCard(),
-                                prevention.sourceActivationManaColor(), prevention.exileFromLibrary(),
-                                prevention.damageRedSourceController(), prevention.damageSourceController(),
-                                prevention.preventHalfDamage(), prevention.drawCards());
-            }
-            case GrantColorEffect grant -> {
-                CardColor color = substitution.fromColor() != null && grant.color() == substitution.fromColor()
-                        ? substitution.toColor() : grant.color();
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                CardSubject cards = applyReach(grant.cards(), substitution);
-                yield color == grant.color() && filter == grant.filter() && cards == grant.cards() ? grant
-                        : new GrantColorEffect(color, grant.subject(), grant.overriding(), filter, grant.ofChosenColor(),
-                        cards);
-            }
-            case EnchantedPermanentBecomesTypeEffect becomes -> {
-                if (substitution.fromLandType() == null) {
-                    yield becomes;
-                }
-                List<CardSubtype> updated = becomes.subtypes().stream()
-                        .map(s -> s == substitution.fromLandType() ? substitution.toLandType() : s)
-                        .toList();
-                yield updated.equals(becomes.subtypes()) ? becomes
-                        : new EnchantedPermanentBecomesTypeEffect(updated);
-            }
-            // "All Forests are 1/1 creatures" (Living Lands), "All Swamps are 1/1 black creatures" (Kormus Bell).
-            case AllLandsAreCreaturesEffect animate -> {
-                CardSubtype subtype = replaceSubtype(animate.requiredSubtype(), substitution);
-                CardColor color = substitution.fromColor() != null && animate.color() == substitution.fromColor()
-                        ? substitution.toColor() : animate.color();
-                yield subtype == animate.requiredSubtype() && color == animate.color() ? animate
-                        : new AllLandsAreCreaturesEffect(animate.power(), animate.toughness(), subtype, color,
-                        animate.subject());
-            }
-            case NonbasicLandsBecomeTypeEffect becomes ->
-                    substitution.fromLandType() != null && becomes.subtype() == substitution.fromLandType()
-                            ? new NonbasicLandsBecomeTypeEffect(substitution.toLandType())
-                            : becomes;
-            case GrantSubtypeEffect grant -> {
-                CardSubtype subtype = replaceSubtype(grant.subtype(), substitution);
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                CardSubject cards = applyReach(grant.cards(), substitution);
-                yield subtype == grant.subtype() && filter == grant.filter() && cards == grant.cards() ? grant
-                        : new GrantSubtypeEffect(subtype, grant.subject(), grant.overriding(), filter, grant.chosen(),
-                        cards);
-            }
-            case GrantCardTypeEffect grant -> {
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                CardSubject cards = applyReach(grant.cards(), substitution);
-                yield filter == grant.filter() && cards == grant.cards() ? grant
-                        : new GrantCardTypeEffect(grant.cardType(), grant.subject(), filter, cards);
-            }
-            case GrantSupertypeEffect grant -> {
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                CardSubject cards = applyReach(grant.cards(), substitution);
-                yield filter == grant.filter() && cards == grant.cards() ? grant
-                        : new GrantSupertypeEffect(grant.supertype(), grant.subject(), filter, cards);
-            }
-            case StaticBoostEffect boost -> {
-                Set<Keyword> keywords = replaceLandwalk(boost.grantedKeywords(), substitution);
-                PermanentPredicate filter = apply(boost.filter(), substitution);
-                yield keywords == boost.grantedKeywords() && filter == boost.filter() ? boost
-                        : new StaticBoostEffect(boost.powerBoost(), boost.toughnessBoost(),
-                        keywords, boost.subject(), filter, boost.scalingCounter(), boost.scalingCounterOnTarget());
-            }
-            case DynamicStaticBoostEffect boost -> {
-                PermanentPredicate filter = apply(boost.filter(), substitution);
-                yield filter == boost.filter() ? boost
-                        : new DynamicStaticBoostEffect(boost.powerBoost(), boost.toughnessBoost(),
-                        boost.subject(), filter, boost.amountsFromTarget());
-            }
-            case GrantKeywordEffect grant -> {
-                Set<Keyword> keywords = replaceLandwalk(grant.keywords(), substitution);
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                PermanentPredicate condition = apply(grant.grantCondition(), substitution);
-                yield keywords == grant.keywords() && filter == grant.filter() && condition == grant.grantCondition()
-                        ? grant
-                        : new GrantKeywordEffect(keywords, grant.subject(), filter, grant.duration(), condition);
-            }
-            case GrantNonAbilityEffectEffect grant -> {
-                CardEffect wrapped = apply(grant.effect(), substitution);
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                yield wrapped == grant.effect() && filter == grant.filter() ? grant
-                        : new GrantNonAbilityEffectEffect(wrapped, grant.subject(), filter);
-            }
-            case GrantEffectEffect grant -> {
-                CardEffect wrapped = apply(grant.effect(), substitution);
-                PermanentPredicate filter = apply(grant.filter(), substitution);
-                yield wrapped == grant.effect() && filter == grant.filter() ? grant
-                        : new GrantEffectEffect(wrapped, grant.subject(), filter);
-            }
-            case ConditionalEffect conditional -> {
-                Condition condition = apply(conditional.condition(), substitution);
-                CardEffect wrapped = apply(conditional.wrapped(), substitution);
-                yield condition == conditional.condition() && wrapped == conditional.wrapped() ? conditional
-                        : new ConditionalEffect(condition, wrapped);
-            }
-            // "Can't be countered by blue or black spells" (Autumn's Veil).
-            case GrantControllerSpellsCantBeCounteredByColorsEffect cantBeCountered -> {
-                Set<CardColor> colors = replaceColor(cantBeCountered.colors(), substitution);
-                yield colors == cantBeCountered.colors() ? cantBeCountered
-                        : new GrantControllerSpellsCantBeCounteredByColorsEffect(colors);
-            }
-            // "Can't be the targets of blue or black spells this turn" (Autumn's Veil).
-            case GrantTargetingRestrictionToTargetUntilEndOfTurnEffect grant -> {
-                TargetingRestrictionEffect restriction = grant.restriction();
-                Set<CardColor> colors = restriction.colors() == null ? null
-                        : replaceColor(restriction.colors(), substitution);
-                yield colors == restriction.colors() ? grant
-                        : new GrantTargetingRestrictionToTargetUntilEndOfTurnEffect(new TargetingRestrictionEffect(
-                        restriction.kind(), restriction.opponentOnly(), colors, restriction.mode(),
-                        restriction.hexproofLike(), restriction.sourceCardTypes(), restriction.opponentsOf()),
-                        grant.subject());
-            }
-            // Several steps: the words of each step.
-            case SequenceEffect sequence -> {
-                List<CardEffect> steps = new ArrayList<>(sequence.steps().size());
-                boolean changed = false;
-                for (CardEffect step : sequence.steps()) {
-                    CardEffect rewritten = apply(step, substitution);
-                    changed |= rewritten != step;
-                    steps.add(rewritten);
-                }
-                yield changed ? sequence.withSteps(steps) : sequence;
-            }
-            // A "you may": the words of the effect it wraps.
-            case MayEffect may -> {
-                CardEffect wrapped = apply(may.wrapped(), substitution);
-                yield wrapped == may.wrapped() ? may
-                        : new MayEffect(wrapped, may.prompt(), may.elseEffect(), may.choicePlayer(), may.choicePlayerId(),
-                            may.targetOfTheirChoice());
-            }
-            case EnchantedPermanentConditionalEffect conditional -> {
-                PermanentPredicate filter = apply(conditional.filter(), substitution);
-                CardEffect ifMatch = apply(conditional.ifMatch(), substitution);
-                CardEffect ifNotMatch = apply(conditional.ifNotMatch(), substitution);
-                yield filter == conditional.filter() && ifMatch == conditional.ifMatch()
-                        && ifNotMatch == conditional.ifNotMatch() ? conditional
-                        : new EnchantedPermanentConditionalEffect(filter, ifMatch, ifNotMatch);
-            }
-            case LandwalkIgnoredForBlockingEffect ignored -> {
-                if (substitution.fromLandType() == null || ignored.landwalkKeyword() == null) {
-                    yield ignored;
-                }
-                Keyword fromWalk = LANDWALK_BY_LAND_TYPE.get(substitution.fromLandType());
-                Keyword toWalk = LANDWALK_BY_LAND_TYPE.get(substitution.toLandType());
-                yield fromWalk == null || toWalk == null || ignored.landwalkKeyword() != fromWalk
-                        ? ignored
-                        : new LandwalkIgnoredForBlockingEffect(toWalk);
-            }
-            default -> effect;
-        };
+        if (values == null) {
+            return record;
+        }
+        Record rewritten = type.create(values);
+        if (record instanceof CardEffect original) {
+            TextChangedEffects.record((CardEffect) rewritten, original);
+        }
+        return rewritten;
     }
 
-    /** A count's permanent filter with its words changed, through the amounts that scale or gate one. */
-    private static DynamicAmount apply(DynamicAmount amount, Substitution substitution) {
-        return switch (amount) {
-            case PermanentCount count -> {
-                PermanentPredicate filter = apply(count.filter(), substitution);
-                yield filter == count.filter() ? count : new PermanentCount(filter, count.scope(),
-                        count.excludeSource(), count.declaredAttackersOnly());
-            }
-            case Scaled scaled -> {
-                DynamicAmount inner = apply(scaled.amount(), substitution);
-                yield inner == scaled.amount() ? scaled : new Scaled(inner, scaled.factor());
-            }
-            case Divided divided -> {
-                DynamicAmount inner = apply(divided.amount(), substitution);
-                yield inner == divided.amount() ? divided : new Divided(inner, divided.divisor());
-            }
-            case HalvedRoundedUp halved -> {
-                DynamicAmount inner = apply(halved.amount(), substitution);
-                yield inner == halved.amount() ? halved : new HalvedRoundedUp(inner);
-            }
-            case DeterminedOnce once -> {
-                DynamicAmount inner = apply(once.amount(), substitution);
-                yield inner == once.amount() ? once : new DeterminedOnce(inner);
-            }
-            case DuringControllerTurn duringTurn -> {
-                DynamicAmount inner = apply(duringTurn.amount(), substitution);
-                yield inner == duringTurn.amount() ? duringTurn : new DuringControllerTurn(inner);
-            }
-            case OfTargetGroup ofGroup -> {
-                DynamicAmount inner = apply(ofGroup.amount(), substitution);
-                yield inner == ofGroup.amount() ? ofGroup : new OfTargetGroup(ofGroup.group(), inner);
-            }
-            case IfSourceAttacking ifAttacking -> {
-                DynamicAmount whileAttacking = apply(ifAttacking.whileAttacking(), substitution);
-                DynamicAmount otherwise = apply(ifAttacking.otherwise(), substitution);
-                yield whileAttacking == ifAttacking.whileAttacking() && otherwise == ifAttacking.otherwise()
-                        ? ifAttacking : new IfSourceAttacking(whileAttacking, otherwise);
-            }
-            case null, default -> amount;
-        };
-    }
-
-    private static Condition apply(Condition condition, Substitution substitution) {
-        return switch (condition) {
-            case TargetPermanentMatches matches -> {
-                PermanentPredicate filter = apply(matches.filter(), substitution);
-                yield filter == matches.filter() ? matches : new TargetPermanentMatches(filter);
-            }
-            case TargetSpellMatches matches -> {
-                StackEntryPredicate filter = apply(matches.filter(), substitution);
-                yield filter == matches.filter() ? matches : new TargetSpellMatches(filter);
-            }
-            case AllOf allOf -> {
-                List<Condition> conditions = applyConditions(allOf.conditions(), substitution);
-                yield conditions == allOf.conditions() ? allOf : new AllOf(conditions);
-            }
-            case AnyOf anyOf -> {
-                List<Condition> conditions = applyConditions(anyOf.conditions(), substitution);
-                yield conditions == anyOf.conditions() ? anyOf : new AnyOf(conditions);
-            }
-            case NotCondition not -> {
-                Condition inner = apply(not.inner(), substitution);
-                yield inner == not.inner() ? not : new NotCondition(inner);
-            }
-            // "If you control two or more Islands" (Noggle Hedge-Mage), "if that player controls a nonblack, nonland
-            // permanent" (Urborg Stalker): the words of the counted permanents.
-            case ControlsPermanentCount count -> {
-                PermanentPredicate filter = apply(count.filter(), substitution);
-                yield filter == count.filter() ? count : new ControlsPermanentCount(count.minCount(), filter);
-            }
-            case ActivePlayerControlsPermanent controls -> {
-                PermanentPredicate filter = apply(controls.filter(), substitution);
-                yield filter == controls.filter() ? controls : new ActivePlayerControlsPermanent(filter);
-            }
-            // "If you sacrifice an Island this way": the words of the permanent and card filters.
-            case HappenedThisWay happened -> {
-                PermanentPredicate filter = apply(happened.filter(), substitution);
-                CardPredicate cardFilter = apply(happened.cardFilter(), substitution);
-                yield filter == happened.filter() && cardFilter == happened.cardFilter() ? happened
-                        : new HappenedThisWay(happened.kind(), happened.minimum(), filter, cardFilter, happened.player(),
-                        happened.died(), happened.shared(), happened.minimumAmount());
-            }
-            default -> condition;
-        };
-    }
-
-    private static List<Condition> applyConditions(List<Condition> conditions, Substitution substitution) {
-        List<Condition> result = new ArrayList<>(conditions.size());
+    /** {@code elements} with each element's words changed, the same instance when none has one that changes. */
+    private static Collection<?> applyToElements(Collection<?> elements, Substitution substitution) {
+        if (elements.isEmpty() || namesNoSingleWord(elements)) {
+            return elements;
+        }
+        if (elements.size() == COLOR_WORDS.size() - 1 && elements.iterator().next() instanceof CardColor) {
+            return applyToColorsOtherThanOne(elements, substitution);
+        }
+        List<Object> result = new ArrayList<>(elements.size());
         boolean changed = false;
-        for (Condition condition : conditions) {
-            Condition transformed = apply(condition, substitution);
-            changed |= transformed != condition;
-            result.add(transformed);
+        for (Object element : elements) {
+            Object rewritten = apply(element, substitution);
+            changed |= rewritten != element;
+            result.add(rewritten);
         }
-        return changed ? result : conditions;
+        if (!changed) {
+            return elements;
+        }
+        return elements instanceof Set<?> ? new LinkedHashSet<>(result) : result;
+    }
+
+    /** Four of the five colors stand for "a color other than white": the word is the color that isn't there. */
+    private static Collection<?> applyToColorsOtherThanOne(Collection<?> colors, Substitution substitution) {
+        if (substitution.fromColor() == null || colors.contains(substitution.fromColor())) {
+            return colors;
+        }
+        List<CardColor> others = Stream.of(CardColor.values())
+                .filter(color -> color != substitution.toColor())
+                .toList();
+        return colors instanceof Set<?> ? new LinkedHashSet<>(others) : others;
+    }
+
+    /** A map's keys and values with their words changed; unchanged when two keys would become the same word. */
+    private static Map<?, ?> applyToEntries(Map<?, ?> map, Substitution substitution) {
+        Map<Object, Object> result = new LinkedHashMap<>();
+        boolean changed = false;
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            Object key = apply(entry.getKey(), substitution);
+            Object value = apply(entry.getValue(), substitution);
+            changed |= key != entry.getKey() || value != entry.getValue();
+            if (result.containsKey(key)) {
+                return map;
+            }
+            result.put(key, value);
+        }
+        return changed ? result : map;
     }
 
     /**
-     * A characteristic grant's reach past the battlefield (the {@code cards} of {@link GrantColorEffect},
-     * {@link GrantSubtypeEffect}, {@link GrantCardTypeEffect} and {@link GrantSupertypeEffect}) with the words of its card
-     * filter rewritten, so the grant names the cards its changed text names (CR 612.1); the same instance when unchanged.
+     * Whether a collection of colors or subtypes stands for a term that names none of them, so no word of it can be
+     * changed: every color ("colored"), every basic land type, the outlaws (CR 700.12), or a list of the types a player
+     * may choose from.
      */
-    private static CardSubject applyReach(CardSubject cards, Substitution substitution) {
-        return switch (cards) {
-            case CardSubject.OutsideTheBattlefield outside -> {
-                CardPredicate filter = apply(outside.filter(), substitution);
-                yield filter == outside.filter() ? outside
-                        : new CardSubject.OutsideTheBattlefield(outside.owners(), outside.spellControllers(), filter);
-            }
-            case CardSubject.InLibrary in -> {
-                CardPredicate filter = apply(in.filter(), substitution);
-                yield filter == in.filter() ? in : new CardSubject.InLibrary(in.owners(), filter);
-            }
-            case null, default -> cards;
-        };
-    }
-
-    private static CardPredicate apply(CardPredicate predicate, Substitution substitution) {
-        return switch (predicate) {
-            case null -> null;
-            case CardColorPredicate color -> substitution.fromColor() != null
-                    && color.color() == substitution.fromColor()
-                    ? new CardColorPredicate(substitution.toColor()) : color;
-            case CardSubtypePredicate has -> {
-                CardSubtype subtype = replaceSubtype(has.subtype(), substitution);
-                yield subtype == has.subtype() ? has : new CardSubtypePredicate(subtype);
-            }
-            case CardAllOfPredicate allOf -> {
-                List<CardPredicate> children = applyCardPredicates(allOf.predicates(), substitution);
-                yield children == allOf.predicates() ? allOf : new CardAllOfPredicate(children);
-            }
-            case CardAnyOfPredicate anyOf -> {
-                List<CardPredicate> children = applyCardPredicates(anyOf.predicates(), substitution);
-                yield children == anyOf.predicates() ? anyOf : new CardAnyOfPredicate(children);
-            }
-            case CardNotPredicate not -> {
-                CardPredicate inner = apply(not.predicate(), substitution);
-                yield inner == not.predicate() ? not : new CardNotPredicate(inner);
-            }
-            default -> predicate;
-        };
-    }
-
-    private static List<CardPredicate> applyCardPredicates(List<CardPredicate> predicates,
-                                                           Substitution substitution) {
-        List<CardPredicate> result = new ArrayList<>(predicates.size());
-        boolean changed = false;
-        for (CardPredicate predicate : predicates) {
-            CardPredicate transformed = apply(predicate, substitution);
-            changed |= transformed != predicate;
-            result.add(transformed);
+    private static boolean namesNoSingleWord(Collection<?> elements) {
+        Object first = elements.iterator().next();
+        if (first instanceof CardColor) {
+            return elements.size() == COLOR_WORDS.size();
         }
-        return changed ? result : predicates;
+        return first instanceof CardSubtype && (elements.size() > MOST_SUBTYPES_NAMED
+                || elements.size() == OUTLAWS.size() && elements.containsAll(OUTLAWS)
+                || elements.size() == BASIC_LAND_WORDS.size() && elements.containsAll(BASIC_LAND_WORDS.values()));
     }
 
-    private static StackEntryPredicate apply(StackEntryPredicate predicate, Substitution substitution) {
-        return switch (predicate) {
-            case StackEntryColorInPredicate colorIn -> {
-                Set<CardColor> colors = replaceColor(colorIn.colors(), substitution);
-                yield colors == colorIn.colors() ? colorIn : new StackEntryColorInPredicate(colors);
-            }
-            case StackEntryAllOfPredicate allOf -> {
-                List<StackEntryPredicate> children = applyStackPredicates(allOf.predicates(), substitution);
-                yield children == allOf.predicates() ? allOf : new StackEntryAllOfPredicate(children);
-            }
-            case StackEntryAnyOfPredicate anyOf -> {
-                List<StackEntryPredicate> children = applyStackPredicates(anyOf.predicates(), substitution);
-                yield children == anyOf.predicates() ? anyOf : new StackEntryAnyOfPredicate(children);
-            }
-            case StackEntryNotPredicate not -> {
-                StackEntryPredicate inner = apply(not.predicate(), substitution);
-                yield inner == not.predicate() ? not : new StackEntryNotPredicate(inner);
-            }
-            default -> predicate;
-        };
-    }
-
-    private static List<StackEntryPredicate> applyStackPredicates(List<StackEntryPredicate> predicates,
-                                                                   Substitution substitution) {
-        List<StackEntryPredicate> result = new ArrayList<>(predicates.size());
-        boolean changed = false;
-        for (StackEntryPredicate predicate : predicates) {
-            StackEntryPredicate transformed = apply(predicate, substitution);
-            changed |= transformed != predicate;
-            result.add(transformed);
+    /** {@code text} with the substitution's word replaced where it stands alone, as printed or in lower case. */
+    private static String replaceWords(String text, Substitution substitution) {
+        if (text == null) {
+            return null;
         }
-        return changed ? result : predicates;
+        String result = text.replaceAll("\\b" + substitution.fromWord() + "\\b", substitution.toWord())
+                .replaceAll("\\b" + substitution.fromWord().toLowerCase(Locale.ROOT) + "\\b",
+                        substitution.toWord().toLowerCase(Locale.ROOT));
+        return result.equals(text) ? text : result;
     }
 
-    /** A set subject with its filter's words changed; any other subject is returned as it is. */
-    private static PermanentSubject apply(PermanentSubject subject, Substitution substitution) {
-        return switch (subject) {
-            case PermanentSubject.ControlledBy set -> {
-                PermanentPredicate filter = apply(set.filter(), substitution);
-                yield filter == set.filter() ? set : Subjects.controlledBy(set.players(), filter);
-            }
-            case PermanentSubject.OwnedBy set -> {
-                PermanentPredicate filter = apply(set.filter(), substitution);
-                yield filter == set.filter() ? set : new PermanentSubject.OwnedBy(set.players(), filter);
-            }
-            case PermanentSubject.Except except -> {
-                PermanentSubject permanents = apply(except.permanents(), substitution);
-                yield permanents == except.permanents() ? except : Subjects.except(permanents, except.excluded());
-            }
-            default -> subject;
-        };
+    /** A landwalk keyword names a land type ("islandwalk", CR 702.14a); no other keyword holds a changeable word. */
+    private static Keyword replaceLandwalk(Keyword keyword, Substitution substitution) {
+        if (substitution.fromSubtype() == null || LANDWALK_BY_LAND_TYPE.get(substitution.fromSubtype()) != keyword) {
+            return keyword;
+        }
+        return LANDWALK_BY_LAND_TYPE.getOrDefault(substitution.toSubtype(), keyword);
     }
 
-    private static PermanentPredicate apply(PermanentPredicate predicate, Substitution substitution) {
-        return switch (predicate) {
-            case null -> null;
-            case PermanentHasSubtypePredicate has ->
-                    replaceSubtype(has.subtype(), substitution) == has.subtype()
-                            ? has : new PermanentHasSubtypePredicate(replaceSubtype(has.subtype(), substitution));
-            case PermanentHasAnySubtypePredicate has -> {
-                CardSubtype fromSubtype = fromSubtype(substitution);
-                CardSubtype toSubtype = toSubtype(substitution);
-                if (fromSubtype == null || !has.subtypes().contains(fromSubtype)) {
-                    yield has;
+    /**
+     * How to read and remake a record type: the components that may hold a word ({@link NotRulesText} ones, and those
+     * whose type can hold none, are left out) and the canonical constructor.
+     */
+    private record WordedRecord(Constructor<?> constructor, List<Method> accessors, List<Component> worded) {
+
+        private record Component(int index, Method accessor, boolean label) {
+
+            private Object read(Record record) {
+                return invoke(accessor, record);
+            }
+        }
+
+        private static WordedRecord of(Class<?> type) {
+            RecordComponent[] components = type.getRecordComponents();
+            List<Method> accessors = new ArrayList<>(components.length);
+            List<Component> worded = new ArrayList<>();
+            for (int i = 0; i < components.length; i++) {
+                Method accessor = components[i].getAccessor();
+                accessor.setAccessible(true);
+                accessors.add(accessor);
+                boolean label = components[i].isAnnotationPresent(RulesTextLabel.class);
+                if (label || !components[i].isAnnotationPresent(NotRulesText.class) && mayHoldWord(components[i].getType())) {
+                    worded.add(new Component(i, accessor, label));
                 }
-                Set<CardSubtype> subtypes = EnumSet.copyOf(has.subtypes());
-                subtypes.remove(fromSubtype);
-                subtypes.add(toSubtype);
-                yield new PermanentHasAnySubtypePredicate(subtypes);
             }
-            case PermanentColorInPredicate colorIn -> {
-                Set<CardColor> colors = replaceColor(colorIn.colors(), substitution);
-                yield colors == colorIn.colors() ? colorIn : new PermanentColorInPredicate(colors);
+            try {
+                Constructor<?> constructor = type.getDeclaredConstructor(
+                        Stream.of(components).map(RecordComponent::getType).toArray(Class<?>[]::new));
+                constructor.setAccessible(true);
+                return new WordedRecord(constructor, accessors, worded);
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("No canonical constructor: " + type.getName(), e);
             }
-            case PermanentPowerAtMostControlledSubtypeCountPredicate count ->
-                    replaceSubtype(count.subtype(), substitution) == count.subtype()
-                            ? count : new PermanentPowerAtMostControlledSubtypeCountPredicate(
-                                    replaceSubtype(count.subtype(), substitution));
-            case PermanentAllOfPredicate allOf -> {
-                List<PermanentPredicate> children = applyAll(allOf.predicates(), substitution);
-                yield children == allOf.predicates() ? allOf : new PermanentAllOfPredicate(children);
+        }
+
+        private static boolean mayHoldWord(Class<?> type) {
+            if (type == CardColor.class || type == CardSubtype.class || type == Keyword.class) {
+                return true;
             }
-            case PermanentAnyOfPredicate anyOf -> {
-                List<PermanentPredicate> children = applyAll(anyOf.predicates(), substitution);
-                yield children == anyOf.predicates() ? anyOf : new PermanentAnyOfPredicate(children);
+            return !type.isPrimitive() && !type.isEnum() && type != String.class && type != UUID.class
+                    && !Number.class.isAssignableFrom(type) && type != Boolean.class;
+        }
+
+        private Object[] values(Record record) {
+            Object[] values = new Object[accessors.size()];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = invoke(accessors.get(i), record);
             }
-            case PermanentNotPredicate not -> {
-                PermanentPredicate inner = apply(not.predicate(), substitution);
-                yield inner == not.predicate() ? not : new PermanentNotPredicate(inner);
+            return values;
+        }
+
+        private Record create(Object[] values) {
+            try {
+                return (Record) constructor.newInstance(values);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Can't rewrite " + constructor.getDeclaringClass().getName(), e);
             }
-            default -> predicate;
-        };
-    }
-
-    private static List<PermanentPredicate> applyAll(List<PermanentPredicate> predicates, Substitution substitution) {
-        List<PermanentPredicate> result = new ArrayList<>(predicates.size());
-        boolean changed = false;
-        for (PermanentPredicate predicate : predicates) {
-            PermanentPredicate transformed = apply(predicate, substitution);
-            changed |= transformed != predicate;
-            result.add(transformed);
         }
-        return changed ? result : predicates;
-    }
 
-    private static Set<CardColor> replaceColor(Set<CardColor> colors, Substitution substitution) {
-        if (substitution.fromColor() == null || !colors.contains(substitution.fromColor())) {
-            return colors;
+        private static Object invoke(Method accessor, Record record) {
+            try {
+                return accessor.invoke(record);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Can't read " + accessor, e);
+            }
         }
-        Set<CardColor> result = EnumSet.copyOf(colors);
-        result.remove(substitution.fromColor());
-        result.add(substitution.toColor());
-        return result;
-    }
-
-    private static String replaceColorWord(String word, Substitution substitution) {
-        if (word == null || substitution.fromColor() == null
-                || !word.equals(substitution.fromColor().name().toLowerCase(Locale.ROOT))) {
-            return word;
-        }
-        return substitution.toColor().name().toLowerCase(Locale.ROOT);
-    }
-
-    private static Set<Keyword> replaceLandwalk(Set<Keyword> keywords, Substitution substitution) {
-        if (substitution.fromLandType() == null) {
-            return keywords;
-        }
-        Keyword fromWalk = LANDWALK_BY_LAND_TYPE.get(substitution.fromLandType());
-        Keyword toWalk = LANDWALK_BY_LAND_TYPE.get(substitution.toLandType());
-        if (fromWalk == null || toWalk == null || !keywords.contains(fromWalk)) {
-            return keywords;
-        }
-        Set<Keyword> result = new HashSet<>(keywords);
-        result.remove(fromWalk);
-        result.add(toWalk);
-        return result;
-    }
-
-    private static CardSubtype replaceSubtype(CardSubtype subtype, Substitution substitution) {
-        return subtype == fromSubtype(substitution) ? toSubtype(substitution) : subtype;
-    }
-
-    private static CardSubtype fromSubtype(Substitution substitution) {
-        return substitution.fromLandType() != null ? substitution.fromLandType() : substitution.fromCreatureType();
-    }
-
-    private static CardSubtype toSubtype(Substitution substitution) {
-        return substitution.toLandType() != null ? substitution.toLandType() : substitution.toCreatureType();
     }
 }
