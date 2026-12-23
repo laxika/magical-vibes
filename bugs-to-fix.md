@@ -2376,35 +2376,6 @@ legal target" and "Once a target is chosen, the cycling trigger puts the counter
 
 ---
 
-## 155. Aid the Fallen with both modes chosen can't target the same card twice and can be cast without a planeswalker card or creature card to target
-
-**Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).
-
-Aid the Fallen (WAR 76) says "Choose one or both — Return target creature card from your graveyard to your hand; Return
-target planeswalker card from your graveyard to your hand." The word "target" appears once in each mode, so CR 601.2c
-lets the same card be chosen for both when it fits both. Grist, the Hunger Tide is a creature and a planeswalker card in
-the graveyard, so it can be the target of both modes even when it is the only card there. Under CR 700.2a a mode with no
-legal target can't be chosen, so both modes can't be chosen when the graveyard has only creature cards or only
-planeswalker cards.
-
-The third option in the AidTheFallen constructor is a ReturnTargetCardsFromGraveyardToHandEffect with exactly two
-targets, a filter matching either type, and maxOnePerCardType set to creature and planeswalker. SpellCastingService
-therefore rejects the cast when Grist is the only matching card, because it needs two matching cards. With two creature
-cards and no planeswalker card, SpellCastingService.validateGraveyardReturnTargets only counts two matching cards and
-lets the cast go on. The player is then asked for two targets, and GraveyardChoiceHandlerService rejects every possible
-pair.
-
-The likely fix is to use ReturnTargetCardsFromGraveyardToHandEffect.oneOfEachCardType(CardType.CREATURE,
-CardType.PLANESWALKER) for this option, as Grim Discovery and Fortuitous Find do for theirs. That form checks that each
-type has a card before the cast and lets one card cover several types. Grist also needs the separate fix that makes
-these type checks see its creature type in the graveyard, because they read only printed types.
-
-The failing tests are in AidTheFallenTest: "Both modes can't be chosen without a planeswalker card in the graveyard" and
-"Both modes can target the same card when it is a creature and a planeswalker". The second needs both fixes to pass.
-They were not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 156. Assigning chosen graveyard cards to card types ignores types a card has only outside the battlefield, so Grist isn't accepted as the creature card
 
 **Found:** 2026-12-22, card review of WAR 76 (Aid the Fallen).

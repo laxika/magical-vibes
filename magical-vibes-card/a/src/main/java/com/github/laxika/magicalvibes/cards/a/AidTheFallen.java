@@ -5,11 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "WAR", collectorNumber = "76")
 public class AidTheFallen extends Card {
@@ -26,12 +24,8 @@ public class AidTheFallen extends Card {
                                 new CardTypePredicate(CardType.PLANESWALKER))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Return target creature card and target planeswalker card from your graveyard to your hand",
-                        new ReturnTargetCardsFromGraveyardToHandEffect(
-                                new CardAnyOfPredicate(List.of(
-                                        new CardTypePredicate(CardType.CREATURE),
-                                        new CardTypePredicate(CardType.PLANESWALKER))),
-                                2, null, false, true, 2, false,
-                                Set.of(CardType.CREATURE, CardType.PLANESWALKER), false))
+                        ReturnTargetCardsFromGraveyardToHandEffect.oneOfEachCardType(
+                                CardType.CREATURE, CardType.PLANESWALKER))
         )));
     }
 }

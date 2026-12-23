@@ -1165,7 +1165,7 @@ public class GraveyardChoiceHandlerService {
                     .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
                     .filter(java.util.Objects::nonNull)
                     .toList();
-            if (!coversEveryRequiredCardType(selectedCards, List.copyOf(requiredCardTypes), new IdentityHashMap<>(), 0)) {
+            if (!coversEveryRequiredCardType(gameData, selectedCards, List.copyOf(requiredCardTypes), new IdentityHashMap<>(), 0)) {
                 throw new IllegalStateException("Choose a target card for each of: " + requiredCardTypes);
             }
         }
@@ -1577,18 +1577,19 @@ public class GraveyardChoiceHandlerService {
      * Whether each required card type can be given a selected card of that type so that every
      * selected card is the target for at least one type.
      */
-    private boolean coversEveryRequiredCardType(List<Card> selectedCards, List<CardType> requiredTypes,
+    private boolean coversEveryRequiredCardType(GameData gameData, List<Card> selectedCards, List<CardType> requiredTypes,
                                                 Map<Card, Integer> usage, int typeIndex) {
         if (typeIndex == requiredTypes.size()) {
             return selectedCards.stream().allMatch(card -> usage.getOrDefault(card, 0) > 0);
         }
         CardType type = requiredTypes.get(typeIndex);
         for (Card card : selectedCards) {
-            if (!card.hasType(type)) {
+            if (!gameQueryService.cardHasType(card, type, gameData,
+                    gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
                 continue;
             }
             usage.merge(card, 1, Integer::sum);
-            boolean covered = coversEveryRequiredCardType(selectedCards, requiredTypes, usage, typeIndex + 1);
+            boolean covered = coversEveryRequiredCardType(gameData, selectedCards, requiredTypes, usage, typeIndex + 1);
             usage.merge(card, -1, Integer::sum);
             if (covered) {
                 return true;

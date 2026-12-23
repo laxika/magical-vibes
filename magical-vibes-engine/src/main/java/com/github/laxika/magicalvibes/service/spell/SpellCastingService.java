@@ -1666,7 +1666,8 @@ public class SpellCastingService {
                     + " matching cards in your graveyard");
         }
         for (CardType requiredType : effect.requiredCardTypes()) {
-            if (matchingCards.stream().noneMatch(graveyardCard -> graveyardCard.hasType(requiredType))) {
+            if (matchingCards.stream().noneMatch(graveyardCard ->
+                    gameQueryService.cardHasType(graveyardCard, requiredType, gameData, playerId))) {
                 throw new IllegalStateException("The chosen mode requires a "
                         + requiredType.name().toLowerCase() + " card in your graveyard");
             }
