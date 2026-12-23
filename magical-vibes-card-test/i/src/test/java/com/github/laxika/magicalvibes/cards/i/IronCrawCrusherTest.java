@@ -44,7 +44,7 @@ class IronCrawCrusherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, (UUID) null);
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent crusher = findPermanent(player1, "Iron-Craw Crusher");

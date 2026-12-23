@@ -157,7 +157,7 @@ class TocasiasWelcomeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

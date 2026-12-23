@@ -1258,6 +1258,54 @@ class PlayCardRequestDispatchServiceTest {
         verifyNoMoreInteractions(gameService);
     }
 
+    @Test
+    @DisplayName("A prototyped cast is passed on from the hand, exile, the top of a library and a graveyard")
+    void prototypedCastRoutesFromEveryZone() {
+        UUID exileCardId = UUID.randomUUID();
+
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(1).prototyped(true).build());
+        dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).fromExileCardId(exileCardId).prototyped(true).build());
+        dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).fromLibraryTop(true).prototyped(true).build());
+        dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(2).flashback(true).prototyped(true).build());
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).prototyped(true).build());
+        verify(gameService).playCardFromExile(gameData, player,
+                CastRequest.forCard(exileCardId).prototyped(true).build());
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0).prototyped(true).build());
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).prototyped(true).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A prototyped cast that is also an Adventure or face down is refused")
+    void prototypedCastRefusesAnotherFace() {
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).prototyped(true).adventure(true).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).prototyped(true).morph(true).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A begun cast that says whether it is prototyped leaves every step open but its face")
+    void beginCastNamingPrototypedClosesItsFace() {
+        dispatchService.beginCast(gameData, player,
+                new BeginCastRequest(1, null, null, null, null, null, null, null, null, null, null, null, null, true));
+        dispatchService.beginCast(gameData, player,
+                new BeginCastRequest(2, null, null, null, null, null, null, null, null, null, null, null, null, false));
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).prototyped(true)
+                .openSteps(EVERY_STEP_BUT_FACE).build());
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2)
+                .openSteps(EVERY_STEP_BUT_FACE).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
     private static final Set<CastStep> EVERY_STEP = EnumSet.allOf(CastStep.class);
     private static final Set<CastStep> EVERY_STEP_BUT_FACE = EnumSet.complementOf(EnumSet.of(CastStep.FACE));
 
@@ -1274,7 +1322,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A begun cast that names its Adventure leaves every step open but its face")
     void beginCastNamingTheAdventureClosesItsFace() {
         dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(1, null, null, null, null, null, null, null, null, null, true, null, null));
+                new BeginCastRequest(1, null, null, null, null, null, null, null, null, null, true, null, null, null));
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(1).adventure(true)
                 .openSteps(EVERY_STEP_BUT_FACE).build());
@@ -1285,7 +1333,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A begun flashback cast routes to the graveyard cast with every step open but its face")
     void beginCastByFlashback() {
         dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(3, null, null, null, null, null, null, null, null, true, null, null, null));
+                new BeginCastRequest(3, null, null, null, null, null, null, null, null, true, null, null, null, null));
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(3)
                 .openSteps(EVERY_STEP_BUT_FACE).build());
@@ -1296,7 +1344,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A begun Adventure cast from a graveyard routes to the graveyard cast as the Adventure, stepwise")
     void beginCastOfAGraveyardAdventure() {
         dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, true, null, null));
+                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, true, null, null, null));
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).adventure(true)
                 .openSteps(EVERY_STEP_BUT_FACE).build());
@@ -1309,7 +1357,7 @@ class PlayCardRequestDispatchServiceTest {
         UUID exileCardId = UUID.randomUUID();
 
         dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, null, exileCardId, null, null, null, null, null, null, null, null, null));
+                new BeginCastRequest(0, null, null, exileCardId, null, null, null, null, null, null, null, null, null, null));
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).cardIndex(-1)
                 .openSteps(EVERY_STEP).build());
@@ -1323,7 +1371,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.beginCast(gameData, player,
                 new BeginCastRequest(0, null, null, null, null, null, commandCardId, null, null, null, null, null,
-                        null));
+                        null, null));
 
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castCommander(eq(gameData), eq(player), eq(commandCardId), cast.capture());
@@ -1336,7 +1384,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A begun cast naming an alternative cost announces it, then casts with every step open")
     void beginCastNamingAnAlternativeCost() {
         dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, null, null, null, null, null, "printed", null, null, null, null, null));
+                new BeginCastRequest(0, null, null, null, null, null, null, "printed", null, null, null, null, null, null));
 
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castForAlternativeCost(eq(gameData), eq("printed"), cast.capture());
@@ -1379,7 +1427,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A land played from a graveyard can't be begun step by step")
     void stepwiseGraveyardLandIsRefused() {
         assertThatThrownBy(() -> dispatchService.beginCast(gameData, player,
-                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, null, null, null)))
+                new BeginCastRequest(0, null, true, null, null, null, null, null, null, null, null, null, null, null)))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }

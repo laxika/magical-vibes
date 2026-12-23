@@ -31,6 +31,9 @@ import java.util.UUID;
  * <p>{@code grantedAdventure} on an {@code adventure} cast from the player's own hand casts the Adventure a static
  * effect grants the card (Starting Town NPC) rather than its printed one, the one the caster chooses (CR 716.3).
  *
+ * <p>{@code prototyped} casts a card with prototype prototyped when set, or with its normal characteristics when
+ * {@code false}, from any zone (CR 719.3); left out, a cast made step by step asks its caster.
+ *
  * <p>{@code plot} plots the card at {@code cardIndex} of the player's own hand rather than casting it: a special action
  * (CR 116.2k), so the request names no cost payment, target or other cast choice.
  */
@@ -44,7 +47,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean giftPromised, UUID chosenAdditionalCostObjectId, UUID commandCardId,
                               UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId,
                               String castPermissionId, Integer modalXValue, Boolean grantedAdventure,
-                              Boolean plot, List<CostPayment> costPayments) {
+                              Boolean plot, Boolean prototyped, List<CostPayment> costPayments) {
 
     public PlayCardRequest {
         costPayments = CostPayment.normalize(costPayments);
@@ -156,6 +159,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
         private String castPermissionId;
         private Integer modalXValue;
         private Boolean grantedAdventure;
+        private Boolean prototyped;
         private Boolean plot;
         private List<CostPayment> costPayments = List.of();
 
@@ -194,6 +198,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             castPermissionId = request.castPermissionId;
             modalXValue = request.modalXValue;
             grantedAdventure = request.grantedAdventure;
+            prototyped = request.prototyped;
             plot = request.plot;
             costPayments = request.costPayments;
         }
@@ -353,6 +358,11 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             return this;
         }
 
+        public Builder prototyped(Boolean prototyped) {
+            this.prototyped = prototyped;
+            return this;
+        }
+
         public Builder plot(Boolean plot) {
             this.plot = plot;
             return this;
@@ -392,7 +402,8 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                     chosenGraveyardType, repeatedAdditionalCosts, buyback, beholdCreatureType, morph,
                     chosenCreatureType, foretell, waterbendPaid, adventure, alternateCost,
                     giftPromised, chosenAdditionalCostObjectId, commandCardId, handOwnerId, libraryOwnerId,
-                    alternativeCostId, castPermissionId, modalXValue, grantedAdventure, plot, costPayments);
+                    alternativeCostId, castPermissionId, modalXValue, grantedAdventure, plot, prototyped,
+                    costPayments);
         }
     }
 }

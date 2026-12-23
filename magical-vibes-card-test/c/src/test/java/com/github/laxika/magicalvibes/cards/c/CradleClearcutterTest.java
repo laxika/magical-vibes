@@ -23,7 +23,7 @@ class CradleClearcutterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent clearcutter = findPermanent(player1, "Cradle Clearcutter");
@@ -66,7 +66,7 @@ class CradleClearcutterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CradleClearcutter()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent clearcutter = findPermanent(player1, "Cradle Clearcutter");
         clearcutter.setSummoningSick(false);

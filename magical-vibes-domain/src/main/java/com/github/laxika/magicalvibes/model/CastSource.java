@@ -411,20 +411,21 @@ public sealed interface CastSource {
      * fails puts it back where it was (CR 734.1). What gave that permission is found while the card is still in the
      * graveyard: {@code grantSourceId}, the permanent, plane or effect source that grants it ({@code null} when none or
      * not tracked), and {@code grant}, the grant itself with its riders ({@code null} when the permission has none).
-     * {@code backFace} says that the card is cast as its back face (its Adventure, CR 716.3a; a modal double-faced
-     * card's back face, CR 712.8c), whose characteristics alone the permission is checked with.
+     * {@code face} is what the card is cast as (its Adventure, CR 716.3a; a modal double-faced card's back face,
+     * CR 712.8c; prototyped, CR 719.3a), whose characteristics alone the permission is checked with.
      */
     record Graveyard(UUID ownerId, UUID cardId, String permissionId, UUID grantSourceId, CardEffect grant,
-                     boolean backFace) implements CastSource {
+                     SpellFace face) implements CastSource {
         public Graveyard {
+            Objects.requireNonNull(face, "face");
             Objects.requireNonNull(ownerId, "ownerId");
             Objects.requireNonNull(cardId, "cardId");
             Objects.requireNonNull(permissionId, "permissionId");
         }
 
-        /** One cast as the card's front face. */
+        /** One cast as the card itself. */
         public Graveyard(UUID ownerId, UUID cardId, String permissionId, UUID grantSourceId, CardEffect grant) {
-            this(ownerId, cardId, permissionId, grantSourceId, grant, false);
+            this(ownerId, cardId, permissionId, grantSourceId, grant, SpellFace.CARD);
         }
 
         /** One through a permission that has no grant to remember. */
@@ -437,9 +438,9 @@ public sealed interface CastSource {
             return GraveyardCastPermission.Kind.fromId(permissionId).orElse(null);
         }
 
-        /** This source, cast as the card's back face. */
-        public Graveyard asBackFace() {
-            return new Graveyard(ownerId, cardId, permissionId, grantSourceId, grant, true);
+        /** This source, the card cast as {@code castFace}. */
+        public Graveyard as(SpellFace castFace) {
+            return new Graveyard(ownerId, cardId, permissionId, grantSourceId, grant, castFace);
         }
 
         @Override

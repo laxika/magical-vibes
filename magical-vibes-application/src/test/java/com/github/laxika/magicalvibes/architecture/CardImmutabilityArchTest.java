@@ -117,6 +117,7 @@ class CardImmutabilityArchTest {
             "KillingChoiceContinuation", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy
             "SpellTriggers", // chosen-X mana cost on a fresh runtime copy of the spell
             "BestowCast", // Aura characteristics of a bestowed spell on a fresh runtime copy
+            "PrototypeCast", // prototype characteristics on a fresh runtime copy of the card
             "CastAnnouncer"); // target groups a cast's payments buy, and a division judged alone, on fresh runtime copies
 
     private static boolean isWhitelisted(JavaClass javaClass) {

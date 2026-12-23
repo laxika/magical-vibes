@@ -68,7 +68,7 @@ class WarzoneDuplicatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Warzone Duplicator").getCard().getPower()).isEqualTo(3);

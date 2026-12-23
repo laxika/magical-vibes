@@ -37,7 +37,7 @@ class SpotterThopterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -53,7 +53,7 @@ class SpotterThopterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(), new Island()));
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

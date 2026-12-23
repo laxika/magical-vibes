@@ -39,7 +39,7 @@ class BoulderbranchGolemTest extends BaseCardTest {
 
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         resolveCreatureAndEnterTrigger();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 3);
@@ -69,7 +69,7 @@ class BoulderbranchGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BoulderbranchGolem()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         var golem = findPermanent(player1, "Boulderbranch Golem");

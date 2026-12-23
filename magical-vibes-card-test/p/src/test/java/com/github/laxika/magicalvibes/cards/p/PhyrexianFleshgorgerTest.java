@@ -234,7 +234,7 @@ class PhyrexianFleshgorgerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PhyrexianFleshgorger()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent fleshgorger = findPermanent(player1, "Phyrexian Fleshgorger");
         assertThat(gqs.getEffectivePower(gd, fleshgorger)).isEqualTo(3);

@@ -95,6 +95,8 @@ public record CastOption(Zone zone, UUID zoneOwnerId, UUID cardId, int index, Fa
          * The card cast face down for {3} through its morph or disguise, with only the characteristics a face-down
          * spell has (CR 702.37c, 708.2).
          */
-        FACE_DOWN
+        FACE_DOWN,
+        /** A card with prototype, cast with its prototype characteristics (CR 719.3a). */
+        PROTOTYPED
     }
 }

@@ -7,7 +7,7 @@ import java.util.Set;
 /**
  * Which face of a card a spell is cast as, for an effect that lets a player cast a card with certain characteristics:
  * only the characteristics of the face being cast are evaluated (CR 716.3a for an Adventure, CR 712.8b for a modal
- * double-faced card's face, chosen before the card is put onto the stack; CR 709.3, 709.3a for a split card's half).
+ * double-faced card's face, chosen before the card is put onto the stack; CR 709.3, 709.3a for a split card's half; CR 719.3a for a prototyped spell).
  */
 public enum SpellFace {
     /**
@@ -23,6 +23,8 @@ public enum SpellFace {
     FIRST_HALF,
     /** A split card's second half. */
     SECOND_HALF,
+    /** A card with prototype cast prototyped, with its prototype mana cost, color, power and toughness (CR 719.3a). */
+    PROTOTYPED,
     /**
      * A transforming double-faced card's back face, the card cast transformed and put onto the stack with that face up
      * (CR 712.8a): a defeated Siege's "you may cast it transformed" (CR 310.12b). Only an effect that names it casts a
@@ -31,5 +33,5 @@ public enum SpellFace {
     TRANSFORMED;
 
     /** The faces a card may be cast as when an effect doesn't name {@link #TRANSFORMED}. */
-    public static final Set<SpellFace> CASTABLE = Collections.unmodifiableSet(EnumSet.range(CARD, SECOND_HALF));
+    public static final Set<SpellFace> CASTABLE = Collections.unmodifiableSet(EnumSet.range(CARD, PROTOTYPED));
 }

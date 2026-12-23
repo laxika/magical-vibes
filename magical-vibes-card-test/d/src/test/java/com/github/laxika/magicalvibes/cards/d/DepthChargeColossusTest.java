@@ -24,7 +24,7 @@ class DepthChargeColossusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DepthChargeColossus()));
         harness.addMana(player1, ManaColor.BLUE, 6);
 
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent colossus = findPermanent(player1, "Depth Charge Colossus");
@@ -82,7 +82,7 @@ class DepthChargeColossusTest extends BaseCardTest {
     void prototypeRetainsUntapAbilities() {
         harness.setHand(player1, List.of(new DepthChargeColossus()));
         harness.addMana(player1, ManaColor.BLUE, 6);
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent colossus = findPermanent(player1, "Depth Charge Colossus");

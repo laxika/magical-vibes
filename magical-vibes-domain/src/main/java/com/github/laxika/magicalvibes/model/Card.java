@@ -2290,10 +2290,10 @@ public class Card {
         this.selectedRoomDoor = selectedRoomDoor;
     }
 
-    /** Adds a prototype alternate cast with its alternate color and base power/toughness. */
+    /** Adds prototype with the mana cost, color, power and toughness the card may be cast with (CR 702.160a). */
     public void addPrototype(String manaCost, CardColor color, int power, int toughness) {
         assertMutable();
-        addCastingOption(AlternateHandCast.prototype(manaCost, color, power, toughness));
+        addCastingOption(new PrototypeCast(manaCost, color, power, toughness));
     }
 
     /** Adds morph and its standard face-down alternate casting cost. */

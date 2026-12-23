@@ -16,16 +16,19 @@ import java.util.UUID;
  * ({@code AlternativeCostView.id}), {@code castPermissionId} which permission a graveyard cast uses
  * ({@code CastPermissionView.id}), {@code flashback} a cast from a graveyard through a permission, {@code adventure}
  * a cast as its Adventure (CR 716.3), {@code grantedAdventure} the Adventure a static effect grants it rather than its
- * printed one, and {@code alternateCost} a cast forced onto the alternative cost no other field names.
+ * printed one, {@code alternateCost} a cast forced onto the alternative cost no other field names, and
+ * {@code prototyped} a cast prototyped, or, when {@code false}, one with the card's normal characteristics (CR 719.3).
  */
 public record BeginCastRequest(int cardIndex, UUID handOwnerId, Boolean fromGraveyard, UUID fromExileCardId,
                                Boolean fromLibraryTop, UUID libraryOwnerId, UUID commandCardId,
                                String alternativeCostId, String castPermissionId, Boolean flashback,
-                               Boolean adventure, Boolean grantedAdventure, Boolean alternateCost) {
+                               Boolean adventure, Boolean grantedAdventure, Boolean alternateCost,
+                               Boolean prototyped) {
 
     /** A request to begin casting the card at {@code cardIndex} of the caster's own hand, nothing else named. */
     public static BeginCastRequest fromHand(int cardIndex) {
-        return new BeginCastRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, null, null);
+        return new BeginCastRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, null, null,
+                null);
     }
 
     /**
@@ -37,6 +40,6 @@ public record BeginCastRequest(int cardIndex, UUID handOwnerId, Boolean fromGrav
                 .fromExileCardId(fromExileCardId).fromLibraryTop(fromLibraryTop).libraryOwnerId(libraryOwnerId)
                 .commandCardId(commandCardId).alternativeCostId(alternativeCostId).castPermissionId(castPermissionId)
                 .flashback(flashback).adventure(adventure).grantedAdventure(grantedAdventure)
-                .alternateCost(alternateCost).build();
+                .alternateCost(alternateCost).prototyped(prototyped).build();
     }
 }

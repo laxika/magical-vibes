@@ -48,6 +48,17 @@ class CastAnnouncerTest {
         }
 
         @Test
+        @DisplayName("Casting a card with prototype prototyped marks the request and closes only the face step")
+        void prototyped() {
+            CastRequest request = CastAnnouncer.withFace(open(), SpellFace.PROTOTYPED);
+
+            assertThat(request.prototyped()).isTrue();
+            assertThat(request.forceAlternateCost()).isFalse();
+            assertThat(request.isOpen(CastStep.FACE)).isFalse();
+            assertThat(request.isOpen(CastStep.KICKER)).isTrue();
+        }
+
+        @Test
         @DisplayName("Casting the card itself changes nothing but the face step")
         void card() {
             CastRequest request = CastAnnouncer.withFace(open(), SpellFace.CARD);

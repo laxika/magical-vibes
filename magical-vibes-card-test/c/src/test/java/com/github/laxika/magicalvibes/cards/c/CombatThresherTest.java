@@ -36,7 +36,7 @@ class CombatThresherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent thresher = findPermanent(player1, "Combat Thresher");
@@ -72,7 +72,7 @@ class CombatThresherTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
         findPermanent(player1, "Combat Thresher").setSummoningSick(false);
@@ -90,7 +90,7 @@ class CombatThresherTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
         Permanent prototype = findPermanent(player1, "Combat Thresher");

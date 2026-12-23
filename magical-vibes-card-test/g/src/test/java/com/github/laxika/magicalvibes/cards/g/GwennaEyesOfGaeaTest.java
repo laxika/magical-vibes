@@ -183,7 +183,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();

@@ -188,6 +188,8 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
                 && offersFace(gameData, entry, look, controllerId, backFace, manaValueBound)) {
             faces.add(SpellFace.BACK_FACE);
         }
+        CastAnnouncer.addPrototyped(faces, card, prototyped -> offersFace(gameData, entry, look, controllerId,
+                prototyped, manaValueBound));
         return faces;
     }
 

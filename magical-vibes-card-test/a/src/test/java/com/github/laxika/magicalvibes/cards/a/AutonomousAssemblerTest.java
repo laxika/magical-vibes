@@ -69,7 +69,7 @@ class AutonomousAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AutonomousAssembler(), new MachineOverMatter()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent assembler = findPermanent(player1, "Autonomous Assembler");
         assertThat(assembler.getCard().getManaValue()).isEqualTo(2);
@@ -104,7 +104,7 @@ class AutonomousAssemblerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent assembler = findPermanent(player1, "Autonomous Assembler");
@@ -184,7 +184,7 @@ class AutonomousAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AutonomousAssembler()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent assembler = findPermanent(player1, "Autonomous Assembler");
         assembler.setSummoningSick(false);

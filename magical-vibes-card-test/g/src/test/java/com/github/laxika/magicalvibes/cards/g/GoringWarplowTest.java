@@ -26,7 +26,7 @@ class GoringWarplowTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoringWarplow()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent warplow = findPermanent(player1, "Goring Warplow");
@@ -60,7 +60,7 @@ class GoringWarplowTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoringWarplow()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.castPrototyped(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Goring Warplow");
         harness.assertNotOnBattlefield(player1, "Goring Warplow");
@@ -72,7 +72,7 @@ class GoringWarplowTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GoringWarplow()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent prototype = findPermanent(player1, "Goring Warplow");

@@ -51,7 +51,7 @@ class RootwireAmalgamTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         harness.activateAbility(player1, 0, null, null);

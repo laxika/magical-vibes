@@ -32,7 +32,7 @@ class BlitzAutomatonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent automaton = findPermanent(player1, "Blitz Automaton");
@@ -57,7 +57,7 @@ class BlitzAutomatonTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BlitzAutomaton()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
@@ -71,7 +71,7 @@ class BlitzAutomatonTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BlitzAutomaton()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent prototype = findPermanent(player1, "Blitz Automaton");

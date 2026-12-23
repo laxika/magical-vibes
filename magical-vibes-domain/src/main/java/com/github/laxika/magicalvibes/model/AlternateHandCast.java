@@ -36,34 +36,31 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                                 Condition availabilityCondition, boolean grantsFlash,
                                 boolean reduceManaBySacrificedManaValue,
                                 boolean reduceManaBySacrificedManaCost,
-                                CardColor prototypeColor, Integer prototypePower,
-                                Integer prototypeToughness, boolean spectacle, boolean sneak, TargetFilter alternateTargetFilter,
+                                boolean spectacle, boolean sneak, TargetFilter alternateTargetFilter,
                                 boolean castTransformed, boolean blitz,
                                 boolean mutate) implements CastingOption {
 
     public AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlDamageSubtypes,
                              Condition availabilityCondition, boolean grantsFlash,
                              boolean reduceManaBySacrificedManaValue, boolean reduceManaBySacrificedManaCost,
-                             CardColor prototypeColor, Integer prototypePower, Integer prototypeToughness,
                              boolean spectacle, boolean sneak, TargetFilter alternateTargetFilter,
                              boolean castTransformed, boolean blitz) {
         this(costs, prowlDamageSubtypes, availabilityCondition, grantsFlash,
-                reduceManaBySacrificedManaValue, reduceManaBySacrificedManaCost, prototypeColor,
-                prototypePower, prototypeToughness, spectacle, sneak, alternateTargetFilter,
+                reduceManaBySacrificedManaValue, reduceManaBySacrificedManaCost, spectacle, sneak, alternateTargetFilter,
                 castTransformed, blitz, false);
     }
 
     public AlternateHandCast(List<CastingCost> costs) {
-        this(costs, Set.of(), null, false, false, false, null, null, null, false, false, null, false, false);
+        this(costs, Set.of(), null, false, false, false, false, false, null, false, false);
     }
 
     public AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlDamageSubtypes) {
-        this(costs, prowlDamageSubtypes, null, false, false, false, null, null, null, false, false, null, false, false);
+        this(costs, prowlDamageSubtypes, null, false, false, false, false, false, null, false, false);
     }
 
     /** Convenience constructor for prowl with a single qualifying creature subtype. */
     public AlternateHandCast(List<CastingCost> costs, CardSubtype prowlDamageSubtype) {
-        this(costs, Set.of(prowlDamageSubtype), null, false, false, false, null, null, null, false, false, null, false, false);
+        this(costs, Set.of(prowlDamageSubtype), null, false, false, false, false, false, null, false, false);
     }
 
     /**
@@ -71,7 +68,7 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
      * timing (e.g. Qasali Ambusher's free "as though it had flash" cast).
      */
     public AlternateHandCast(List<CastingCost> costs, Condition availabilityCondition, boolean grantsFlash) {
-        this(costs, Set.of(), availabilityCondition, grantsFlash, false, false, null, null, null, false, false, null, false, false);
+        this(costs, Set.of(), availabilityCondition, grantsFlash, false, false, false, false, null, false, false);
     }
 
     /**
@@ -79,24 +76,18 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
      * sacrificed permanent's mana value.
      */
     public AlternateHandCast(List<CastingCost> costs, boolean reduceManaBySacrificedManaValue) {
-        this(costs, Set.of(), null, false, reduceManaBySacrificedManaValue, false, null, null, null, false, false, null, false, false);
+        this(costs, Set.of(), null, false, reduceManaBySacrificedManaValue, false, false, false, null, false, false);
     }
 
     /** Convenience factory for offering alternate costs. */
     public static AlternateHandCast offering(List<CastingCost> costs) {
-        return new AlternateHandCast(costs, Set.of(), null, true, false, true, null, null, null, false, false, null, false, false);
-    }
-
-    /** Prototype's alternate cost and the characteristics used when it is cast that way. */
-    public static AlternateHandCast prototype(String manaCost, CardColor color, int power, int toughness) {
-        return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
-                false, false, false, color, power, toughness, false, false, null, false, false);
+        return new AlternateHandCast(costs, Set.of(), null, true, false, true, false, false, null, false, false);
     }
 
     /** Creates a spectacle alternate cost gated by its spectacle condition. */
     public static AlternateHandCast spectacle(String manaCost, Condition availabilityCondition) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(),
-                availabilityCondition, false, false, false, null, null, null, true, false, null, false, false);
+                availabilityCondition, false, false, false, true, false, null, false, false);
     }
 
     /** Creates a Sneak alternate cost using the supplied mana cost. */
@@ -105,19 +96,19 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
                 List.of(new ManaCastingCost(manaCost),
                         new ReturnPermanentsCost(1, new PermanentIsUnblockedAttackingPredicate())),
                 Set.of(), new DuringYourDeclareBlockers(), false,
-                false, false, null, null, null, false, true, null, false, false);
+                false, false, false, true, null, false, false);
     }
 
     /** Creates a cleave alternate cast with a broader target filter. */
     public static AlternateHandCast cleave(String manaCost, TargetFilter alternateTargetFilter) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
-                false, false, false, null, null, null, false, false, alternateTargetFilter, false, false);
+                false, false, false, false, false, alternateTargetFilter, false, false);
     }
 
     /** More Than Meets the Eye: cast this card converted for its alternate mana cost. */
     public static AlternateHandCast moreThanMeetsTheEye(String manaCost) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
-                false, false, false, null, null, null, false, false, null, true, false);
+                false, false, false, false, false, null, true, false);
     }
 
     /** Creates Henzie's blitz alternate cost, which equals the card's mana cost. */
@@ -128,7 +119,7 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
     /** Creates a blitz alternate cost paying the given costs (e.g. mana plus "Pay 2 life"). */
     public static AlternateHandCast blitz(List<CastingCost> costs) {
         return new AlternateHandCast(costs, Set.of(), null,
-                false, false, false, null, null, null, false, false, null, false, true);
+                false, false, false, false, false, null, false, true);
     }
 
     /** Mutate for {@code manaCost}, targeting a non-Human creature with the spell's owner (CR 702.140a). */
@@ -142,12 +133,7 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
     /** Casts a targeted creature spell which merges with its target as it resolves. */
     public static AlternateHandCast mutate(String manaCost, TargetFilter targetFilter) {
         return new AlternateHandCast(List.of(new ManaCastingCost(manaCost)), Set.of(), null,
-                false, false, false, null, null, null, false, false, targetFilter,
+                false, false, false, false, false, targetFilter,
                 false, false, true);
     }
-
-    public boolean isPrototype() {
-        return prototypeColor != null;
-    }
-
 }

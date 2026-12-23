@@ -27,7 +27,7 @@ class RustGoliathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RustGoliath()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent goliath = findPermanent(player1, "Rust Goliath");
@@ -67,7 +67,7 @@ class RustGoliathTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.castPrototyped(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Rust Goliath");
@@ -127,7 +127,7 @@ class RustGoliathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RustGoliath()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         return findPermanent(player1, "Rust Goliath");
     }

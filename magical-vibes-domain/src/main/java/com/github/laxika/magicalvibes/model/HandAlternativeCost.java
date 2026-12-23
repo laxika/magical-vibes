@@ -345,7 +345,6 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         if (cast.spectacle()) return "Spectacle";
         if (cast.sneak()) return "Sneak";
         if (cast.mutate()) return "Mutate";
-        if (cast.isPrototype()) return "Prototype";
         if (cast.reduceManaBySacrificedManaValue()) return "Emerge";
         return "Alternative cost";
     }

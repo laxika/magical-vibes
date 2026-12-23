@@ -126,6 +126,8 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             return card;
         } else if (request.adventure()) {
             face = SpellFace.ADVENTURE;
+        } else if (request.prototyped()) {
+            face = SpellFace.PROTOTYPED;
         } else if (card.isModalDoubleFaced() && request.xValue() == 1) {
             face = SpellFace.BACK_FACE;
         } else if (cast.castSource() != null && cast.castSource().resolution() != null

@@ -114,6 +114,7 @@ export interface PlayCardMessage {
   morph?: boolean;
   foretell?: boolean;
   alternateCost?: boolean;
+  prototyped?: boolean;
   /** Plots the card from hand, a special action rather than a cast, naming no cost (CR 116.2k). */
   plot?: boolean;
   commandCardId?: string;
@@ -142,6 +143,8 @@ export interface BeginCastMessage {
   adventure?: boolean;
   grantedAdventure?: boolean;
   alternateCost?: boolean;
+  /** Casts a card with prototype prototyped, or, when false, with its normal characteristics (CR 719.3). */
+  prototyped?: boolean;
 }
 
 /**
@@ -376,6 +379,9 @@ export interface Card {
   /** The second Adventure a static effect grants an adventurer card in its viewer's hand that has an Adventure of its
    *  own (Starting Town NPC), under the card's id, which it may be cast as instead; null on every other view. */
   grantedAdventure?: Card | null;
+  /** A card with prototype its viewer may cast, as it is cast prototyped, under the card's id, whose characteristics
+   *  and costs that cast reads; null on every other view. */
+  prototyped?: Card | null;
   /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
    *  printing, so its art is that printing's back face, as for a transformed permanent. */
   backFaceUp?: boolean;

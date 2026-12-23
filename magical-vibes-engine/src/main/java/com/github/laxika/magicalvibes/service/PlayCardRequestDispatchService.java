@@ -75,6 +75,11 @@ public class PlayCardRequestDispatchService {
     }
 
     private void dispatch(GameData gameData, Player player, PlayCardRequest request, boolean stepwise) {
+        if (Boolean.TRUE.equals(request.prototyped()) && (Boolean.TRUE.equals(request.adventure())
+                || Boolean.TRUE.equals(request.morph()) || Boolean.TRUE.equals(request.foretell())
+                || Boolean.TRUE.equals(request.plot()))) {
+            throw new IllegalArgumentException("A prototyped cast has only its prototype characteristics");
+        }
         if (request.handOwnerId() != null) {
             if (request.commandCardId() != null || Boolean.TRUE.equals(request.foretell())
                     || Boolean.TRUE.equals(request.fromLibraryTop()) || Boolean.TRUE.equals(request.fromGraveyard())
@@ -211,6 +216,7 @@ public class PlayCardRequestDispatchService {
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
                     .damageAssignments(request.damageAssignments())
                     .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request))
+                    .prototyped(Boolean.TRUE.equals(request.prototyped()))
                     .openSteps(openSteps(stepwise, false)).build());
             return;
         }
@@ -323,7 +329,8 @@ public class PlayCardRequestDispatchService {
                 .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
                 .modalXValue(request.modalXValue())
                 .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
-                .adventure(adventure).openSteps(openSteps(stepwise, !adventure));
+                .adventure(adventure).prototyped(Boolean.TRUE.equals(request.prototyped()))
+                .openSteps(openSteps(stepwise, !adventure && request.prototyped() == null));
     }
 
     /**

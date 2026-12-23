@@ -3991,7 +3991,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(thinkTwice));
 
             assertThatThrownBy(() -> begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null,
-                    true, null, null, null))).isInstanceOf(IllegalStateException.class);
+                    true, null, null, null, null))).isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -4024,7 +4024,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(thinkTwice));
             harness.addMana(player1, ManaColor.BLUE, 3);
 
-            begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null, true, null, null, null));
+            begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null, true, null, null, null, null));
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard()).isSameAs(thinkTwice);
@@ -4043,7 +4043,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
 
             begin(new BeginCastRequest(0, null, null, shock.getId(), null, null, null, null, null, null, null, null,
-                    null));
+                    null, null));
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -4064,7 +4064,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 7);
 
             begin(new BeginCastRequest(0, null, null, null, null, null, yargle.getId(), null, null, null, null, null,
-                    null));
+                    null, null));
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard()).isSameAs(yargle);

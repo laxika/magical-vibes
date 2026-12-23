@@ -125,7 +125,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Steel Seraph");
@@ -139,7 +139,7 @@ class LiberatorUrzasBattlethopterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Steel Seraph");

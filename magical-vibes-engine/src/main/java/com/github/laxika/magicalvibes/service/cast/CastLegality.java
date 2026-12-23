@@ -385,8 +385,9 @@ public class CastLegality {
 
     /**
      * The ways {@code candidate}'s card exactly as given may be used now: its front face, a modal double-faced card's
-     * back face judged under the card's identity, so what the card perpetually has applies to it too (CR 712.8c), and
-     * an Adventure or Omen judged by its own characteristics (CR 716.3a). A planar card is never cast.
+     * back face judged under the card's identity, so what the card perpetually has applies to it too (CR 712.8c), an
+     * Adventure or Omen judged by its own characteristics (CR 716.3a), and the card prototyped, judged by its prototype
+     * characteristics (CR 719.3a). A planar card is never cast.
      */
     private Map<CastOption.Face, Way> waysOfCard(GameData gameData, CastCandidate candidate, ManaPool pool,
                                                  int extraConvokeMana, int additionalGenericCost,
@@ -398,6 +399,11 @@ public class CastLegality {
         if (card.isModalDoubleFaced() && card.getBackFaceCard() != null) {
             addFaceWays(gameData, candidate.withFace(card.createRuntimeCopyWithFace(card.getBackFaceCard())),
                     CastOption.Face.BACK, pool, extraConvokeMana, additionalGenericCost, ctx, ways);
+        }
+        Card prototyped = PrototypeCast.prototypedCharacteristics(card);
+        if (prototyped != null) {
+            addFaceWays(gameData, candidate.withFace(prototyped), CastOption.Face.PROTOTYPED, pool, extraConvokeMana,
+                    additionalGenericCost, ctx, ways);
         }
         return ways;
     }
@@ -1145,7 +1151,7 @@ public class CastLegality {
      * The characteristics {@code card}, in a graveyard, may be cast with, each under the face a cast names: each half
      * of a split card cast for its mana cost ({@link SplitCards#castableHalves}, CR 709.3a); for any other card (an
      * aftermath card, whose graveyard half is cast through its flashback, among them) the card itself, its Adventure
-     * (CR 716.3a) and a modal double-faced card's back face (CR 712.8c).
+     * (CR 716.3a), a modal double-faced card's back face (CR 712.8c) and the card prototyped (CR 719.3a).
      */
     private static List<Map.Entry<CastOption.Face, Card>> graveyardSpellFaces(Card card) {
         List<Map.Entry<CastOption.Face, Card>> faces = new ArrayList<>();
@@ -1162,6 +1168,7 @@ public class CastLegality {
         if (backFace != null) {
             faces.add(Map.entry(CastOption.Face.BACK, backFace));
         }
+        addPrototyped(faces, card);
         return faces;
     }
 
@@ -1562,10 +1569,19 @@ public class CastLegality {
         return playableFaces(card);
     }
 
+    /** Adds the characteristics {@code card} is cast with prototyped, if it has prototype (CR 719.3a), to {@code faces}. */
+    private static void addPrototyped(List<Map.Entry<CastOption.Face, Card>> faces, Card card) {
+        Card prototyped = PrototypeCast.prototypedCharacteristics(card);
+        if (prototyped != null) {
+            faces.add(Map.entry(CastOption.Face.PROTOTYPED, prototyped));
+        }
+    }
+
     /**
      * The characteristics {@code card} may be cast or played with from exile or the top of a library, each under the
      * face a cast names: each half of a split card ({@link SplitCards#castableHalves}, CR 709.3a); else the card itself
-     * and a modal double-faced card's back face, a land played with that face up (CR 712.8c, 712.9).
+     * a modal double-faced card's back face, a land played with that face up (CR 712.8c, 712.9), and the card
+     * prototyped (CR 719.3a).
      */
     private static List<Map.Entry<CastOption.Face, Card>> playableFaces(Card card) {
         List<Map.Entry<CastOption.Face, Card>> faces = new ArrayList<>();
@@ -1580,6 +1596,7 @@ public class CastLegality {
         } else if (card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)) {
             faces.add(Map.entry(CastOption.Face.BACK, card.createRuntimeCopyWithFace(backFace)));
         }
+        addPrototyped(faces, card);
         return faces;
     }
 

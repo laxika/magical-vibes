@@ -4736,6 +4736,11 @@ public class LibraryChoiceHandlerService
                 faces.remove(SpellFace.BACK_FACE);
             }
         }
+        if (allowedFaces.isEmpty()) {
+            CastAnnouncer.addPrototyped(faces, card, prototyped -> gameData.manaValueOf(prototyped)
+                    <= spellManaValueLimit && freeCastRefusal(gameData, controllerId, prototyped, spellManaValueLimit,
+                    Set.of(), baseGenericCost) == null);
+        }
         return faces;
     }
 

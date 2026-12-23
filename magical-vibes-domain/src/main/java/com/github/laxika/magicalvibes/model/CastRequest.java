@@ -31,6 +31,7 @@ import java.util.UUID;
  * {@code modalXValue}, the X of a modal spell with {X} in its cost; {@code forceAlternateCost} casts it for its only
  * alternative cost when the cast names none (evoke, prowl, warp), whose {@link CostKey.Group#ALTERNATIVE} parts its
  * payments then name; {@code adventure} as its Adventure (CR 716.3);
+ * {@code prototyped} with its prototype characteristics (CR 719.3);
  * {@code overloaded} for its overload cost (CR 702.96a); {@code castFaceDown} face down (CR 708.4);
  * {@code flashforwardCast} for a cast from exile its flashforward cost permits; {@code namedWay} marks a cast from hand
  * that names its own way of casting (evoke, prowl, overload, conspire, splice), made as named: a forced alternative cost
@@ -57,7 +58,8 @@ import java.util.UUID;
  */
 public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalXValue, UUID targetId,
                           List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                          boolean forceAlternateCost, boolean adventure, boolean overloaded, boolean castFaceDown,
+                          boolean forceAlternateCost, boolean adventure, boolean prototyped, boolean overloaded,
+                          boolean castFaceDown,
                           boolean flashforwardCast, boolean namedWay, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
                           Integer phyrexianLifeCount, Boolean waterbendPaid, boolean kicked,
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
@@ -142,6 +144,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private Map<UUID, Integer> damageAssignments;
         private boolean forceAlternateCost;
         private boolean adventure;
+        private boolean prototyped;
         private boolean overloaded;
         private boolean castFaceDown;
         private boolean flashforwardCast;
@@ -176,6 +179,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             damageAssignments = request.damageAssignments;
             forceAlternateCost = request.forceAlternateCost;
             adventure = request.adventure;
+            prototyped = request.prototyped;
             overloaded = request.overloaded;
             castFaceDown = request.castFaceDown;
             flashforwardCast = request.flashforwardCast;
@@ -241,6 +245,12 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public Builder adventure(boolean adventure) {
             this.adventure = adventure;
+            return this;
+        }
+
+        /** Casts the card prototyped (CR 719.3). */
+        public Builder prototyped(boolean prototyped) {
+            this.prototyped = prototyped;
             return this;
         }
 
@@ -375,7 +385,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
-                    forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast, namedWay,
+                    forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, flashforwardCast, namedWay,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,

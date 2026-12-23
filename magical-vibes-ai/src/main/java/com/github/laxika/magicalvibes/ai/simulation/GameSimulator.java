@@ -768,7 +768,7 @@ public class GameSimulator {
     /** The request that begins {@code cast}: the card, the zone it is cast from and nothing else (CR 601.2a). */
     private static BeginCastRequest beginCastRequest(SimulationAction.BeginCast cast) {
         return new BeginCastRequest(cast.handIndex(), cast.handOwnerId(), null, null, null, null,
-                cast.commandCardId(), null, null, null, null, null, null);
+                cast.commandCardId(), null, null, null, null, null, null, null);
     }
 
     /**

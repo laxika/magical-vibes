@@ -1307,6 +1307,12 @@ public class GameTestHarness {
         castWithAlternateCost(player, cardIndex, sacrificePermanentIds);
     }
 
+    /** Casts the hand card at {@code cardIndex} prototyped (CR 719.3), for its prototype mana cost or a free cast. */
+    public void castPrototyped(Player player, int cardIndex) {
+        ensurePriority(player);
+        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).prototyped(true).build());
+    }
+
     /**
      * The id players target {@code card}'s spell on the stack by: an id of its own for a spell cast face down
      * (CR 708.5), else the card's id.

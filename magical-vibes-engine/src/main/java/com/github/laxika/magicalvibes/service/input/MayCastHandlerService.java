@@ -668,6 +668,9 @@ public class MayCastHandlerService {
         } else {
             if (asCard) {
                 faces.add(SpellFace.CARD);
+                Integer manaValueLimit = castEffect.maxSpellManaValue();
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.addPrototyped(faces, graveyardCard,
+                        prototyped -> manaValueLimit == null || gameData.manaValueOf(prototyped) <= manaValueLimit);
             }
             if (asAdventure) {
                 faces.add(SpellFace.ADVENTURE);
@@ -1413,17 +1416,19 @@ public class MayCastHandlerService {
     /**
      * The faces a cast of {@code card} as itself may be: a split card's halves, each judged alone (CR 709.3a), or both
      * halves fused, which only a cast from its caster's own hand may be (CR 702.102a); a modal double-faced card's
-     * front face or its back face, which its caster chooses as they cast it, each judged alone (CR 712.8b, 712.8c);
-     * any other card as itself. The cast session offers only those that are nonland spells that may be cast now.
+     * front face or its back face, which its caster chooses as they cast it, each judged alone (CR 712.8b, 712.8c); a
+     * card with prototype with its normal characteristics or prototyped (CR 719.3a); any other card as itself. The cast session offers only those that are nonland spells that may be cast now.
      */
     private static java.util.Set<SpellFace> asTheCard(Card card) {
         if (SplitCards.isSplitCard(card)) {
             return java.util.EnumSet.of(SpellFace.CARD, SpellFace.FIRST_HALF, SpellFace.SECOND_HALF);
         }
-        return com.github.laxika.magicalvibes.service.cast.CastingPermissionService
+        java.util.Set<SpellFace> faces = com.github.laxika.magicalvibes.service.cast.CastingPermissionService
                 .modalBackFaceSpellCharacteristics(card) != null
                 ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE)
                 : java.util.EnumSet.of(SpellFace.CARD);
+        com.github.laxika.magicalvibes.service.spell.CastAnnouncer.addPrototyped(faces, card, prototyped -> true);
+        return faces;
     }
 
     /**
@@ -1737,6 +1742,10 @@ public class MayCastHandlerService {
         SpellFace face = castAsAdventure ? SpellFace.ADVENTURE
                 : castAsModalBackFace ? SpellFace.BACK_FACE : SpellFace.CARD;
         java.util.Set<SpellFace> faces = java.util.EnumSet.of(face);
+        if (face == SpellFace.CARD) {
+            com.github.laxika.magicalvibes.service.spell.CastAnnouncer.addPrototyped(faces, handCard,
+                    prototyped -> gameData.manaValueOf(prototyped) <= maxSpellManaValue);
+        }
         if (face == SpellFace.CARD && SplitCards.isSplitCard(handCard)) {
             faces.clear();
             for (int mode = 0; mode <= handCard.getSplitHalves().size(); mode++) {

@@ -16,7 +16,7 @@ export type CastWayFields = Omit<BeginCastMessage, 'type'>;
 /**
  * One way the player may begin casting a card, as its button reads: `begin` the BEGIN_CAST fields it adds to the
  * card's zone, or `play` a PLAY_CARD request for a special action or a face-down cast the server makes in one go
- * (plotting, a face-down cast), or `face` an Adventure whose own ways are offered next.
+ * (plotting, a face-down cast), or `face` an Adventure, or the card prototyped, whose own ways are offered next.
  */
 export interface CastWay {
   label: string;
@@ -121,18 +121,10 @@ export class CastChoiceService {
    */
   castFromGraveyard(index: number, card: Card | undefined): void {
     this.origin = { cardIndex: index, flashback: true };
-    const permissions = card?.castPermissions ?? [];
-    const ways: CastWay[] = permissions.flatMap(permission => [
-      { label: permissionLabel(permission), begin: { castPermissionId: permission.id } },
-      ...(card && permission.paysManaCost
-        ? alternativeCostWays(card, { castPermissionId: permission.id }, permission.label + ', ') : [])
-    ]);
-    if (permissions.length === 0 && card) {
-      if (card.manaCost || !card.alternativeCosts?.length) {
-        ways.push({ label: card.manaCost ? `Pay mana ${card.manaCost}` : 'Cast', begin: {} });
-      }
-      ways.push(...alternativeCostWays(card, {}, ''));
-    }
+    const ways: CastWay[] = !card ? [] : card.prototyped
+      ? [...graveyardWays(card, { prototyped: false }, ''),
+        ...graveyardWays(card.prototyped, { prototyped: true }, 'Prototype: ')]
+      : graveyardWays(card, {}, '');
     if (ways.length > 1 && card) {
       this.wayChoice.set({ cardName: card.name, ways });
       return;
@@ -219,10 +211,21 @@ export class CastChoiceService {
  * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost, or the free cast it is offered and
  * its mana cost as the alternative (CR 118.9); each alternative cost it lists by id; plotting and a face-down cast
  * from the owner's hand as the special action and the cast they are (CR 116.2k, 702.37c); and, when
- * `withAdventures`, its Adventures, whose own ways follow (CR 716.3).
+ * `withAdventures`, its Adventures, whose own ways follow (CR 716.3). A card with prototype may be cast prototyped too,
+ * its own ways following; every way of it says which cast it is (CR 719.3).
  */
 export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean,
                          withAdventures: boolean): CastWay[] {
+  if (card.prototyped) {
+    const prototyped = card.prototyped;
+    return [
+      ...castWays({ ...card, prototyped: null }, { ...fields, prototyped: false }, ownHand, withAdventures),
+      {
+        label: `Cast prototyped${prototyped.manaCost ? ' ' + prototyped.manaCost : ''}`,
+        face: { card: prototyped, fields: { ...fields, prototyped: true } }
+      }
+    ];
+  }
   const ways: CastWay[] = [];
   const cost = card.manaCost ? ` ${card.manaCost}` : '';
   if (card.freeCastOffered || (card.freeCastOfferedFaces?.length ?? 0) > 0) {
@@ -318,6 +321,27 @@ export function castStepLabel(step: string): string {
     case 'DEATH_REPLACEMENT': return 'a sacrificed permanent\'s replacement';
     default: return step.toLowerCase().replace(/_/g, ' ');
   }
+}
+
+/**
+ * The ways a graveyard card may be cast with the characteristics `card` has, each adding `fields`: through each
+ * permission listed, for its cost or an alternative to the mana cost it has paid, or as the only permission has it.
+ */
+function graveyardWays(card: Card, fields: Partial<CastWayFields>, prefix: string): CastWay[] {
+  const permissions = card.castPermissions ?? [];
+  if (permissions.length === 0) {
+    const ways = alternativeCostWays(card, fields, prefix);
+    return card.manaCost || ways.length === 0
+      ? [{ label: prefix + (card.manaCost ? `Pay mana ${card.manaCost}` : 'Cast'), begin: { ...fields } }, ...ways]
+      : ways;
+  }
+  return permissions.flatMap(permission => {
+    const through = { ...fields, castPermissionId: permission.id };
+    return [
+      { label: prefix + permissionLabel(permission), begin: through },
+      ...(permission.paysManaCost ? alternativeCostWays(card, through, `${prefix}${permission.label}, `) : [])
+    ];
+  });
 }
 
 /** The ways a graveyard card's listed alternative costs add to a permission that has its mana cost paid. */

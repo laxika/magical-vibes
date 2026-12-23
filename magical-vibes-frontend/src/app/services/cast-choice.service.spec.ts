@@ -133,6 +133,30 @@ describe('CastChoiceService beginning a cast from hand', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, adventure: true, grantedAdventure: true }]);
   });
 
+  it('offers a card with prototype either way and names the one chosen', () => {
+    const { service, sent } = makeService();
+    const prototyped = card({ manaCost: '{1}{U}{U}' });
+    service.castFromHand(2, card({ manaCost: '{7}', prototyped }));
+    expect(service.wayChoice()!.ways.map(way => way.label)).toEqual(['Pay mana {7}', 'Cast prototyped {1}{U}{U}']);
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    service.castFromHand(2, card({ manaCost: '{7}', prototyped }));
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([
+      { type: MessageType.BEGIN_CAST, cardIndex: 2, prototyped: true },
+      { type: MessageType.BEGIN_CAST, cardIndex: 2, prototyped: false }
+    ]);
+  });
+
+  it('offers a free cast of a card with prototype either way', () => {
+    const { service, sent } = makeService();
+    const prototyped = card({ manaCost: '{1}{U}{U}', freeCastOffered: true });
+    service.castFromHand(0, card({ manaCost: '{7}', freeCastOffered: true, prototyped }));
+    service.chooseWay(service.wayChoice()!.ways[2]);
+    expect(sent).toEqual([]);
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, prototyped: true }]);
+  });
+
   it('sends nothing when the way choice is cancelled', () => {
     const { service, sent } = makeService();
     service.castFromHand(0, card({ freeCastOffered: true }));
@@ -143,6 +167,18 @@ describe('CastChoiceService beginning a cast from hand', () => {
 });
 
 describe('CastChoiceService beginning a cast from another zone', () => {
+  it('offers the permissions of a graveyard card with prototype for each way it is cast', () => {
+    const { service, sent } = makeService();
+    const permission: CastPermissionView = { id: 'permanent', label: 'Paragon', manaCost: null };
+    const prototyped = card({ manaCost: '{1}{U}{U}', castPermissions: [permission] });
+    service.castFromGraveyard(3, card({ manaCost: '{7}', prototyped }));
+    expect(service.wayChoice()!.ways.map(way => way.label)).toEqual(['Pay mana {7}', 'Prototype: Paragon']);
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{
+      type: MessageType.BEGIN_CAST, cardIndex: 3, flashback: true, prototyped: true, castPermissionId: 'permanent'
+    }]);
+  });
+
   it('casts a graveyard card through its only permission', () => {
     const { service, sent } = makeService();
     service.castFromGraveyard(5, card());

@@ -397,7 +397,7 @@ public class ExileFreeCastQueueSupport {
     /**
      * The faces the effect that queued {@code card} lets it be cast as ({@link #offerFaces}): an adventurer card's
      * Adventure alone or either face, a modal double-faced card's front or back face alone or either, a split card's
-     * halves, each judged alone (CR 709.3a), else the card.
+     * halves, each judged alone (CR 709.3a), else the card, prototyped too when it has prototype (CR 719.3a).
      */
     private static java.util.Set<SpellFace> admittedFaces(GameData gameData, Card card) {
         UUID cardId = card.getId();
@@ -415,7 +415,9 @@ public class ExileFreeCastQueueSupport {
                     : gameData.pendingFreeCastEitherFaceIds.contains(cardId)
                     ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.ADVENTURE) : java.util.EnumSet.of(SpellFace.CARD);
         }
-        return java.util.EnumSet.of(SpellFace.CARD);
+        java.util.Set<SpellFace> faces = java.util.EnumSet.of(SpellFace.CARD);
+        CastAnnouncer.addPrototyped(faces, card, prototyped -> true);
+        return faces;
     }
 
     /**

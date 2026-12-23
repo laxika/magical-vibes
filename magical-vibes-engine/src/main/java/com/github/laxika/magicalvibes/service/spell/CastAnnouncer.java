@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PrototypeCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -179,7 +180,7 @@ public class CastAnnouncer {
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
                     && (resolution == null ? SpellFace.CASTABLE.contains(face) : resolution.allows(face))
                     && faceMayBeCast(gameData, player.getId(), characteristics, source.zone())) {
-                faces.put("Cast " + characteristics.getName(), face.ordinal());
+                faces.put(faceLabel(characteristics, face), face.ordinal());
             }
         }
         if (faces.isEmpty()) {
@@ -219,7 +220,7 @@ public class CastAnnouncer {
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
                     && playerFaceMayBeCast(gameData, playerId, characteristics, zone)
                     && timing.test(characteristics)) {
-                faces.put("Cast " + characteristics.getName(), face.ordinal());
+                faces.put(faceLabel(characteristics, face), face.ordinal());
             }
         }
         if (faces.isEmpty()) {
@@ -289,12 +290,18 @@ public class CastAnnouncer {
         return !judged || additionalSpellCostService.alternativeSatisfiable(gameData, playerId, face, cost, true);
     }
 
+    /** The face step's answer that casts {@code characteristics}, those of {@code face}. */
+    private static String faceLabel(Card characteristics, SpellFace face) {
+        return "Cast " + characteristics.getName() + (face == SpellFace.PROTOTYPED ? " prototyped" : "");
+    }
+
     /** {@code request} casting {@code face} of its card, the face step closed. */
     static CastRequest withFace(CastRequest request, SpellFace face) {
         CastRequest.Builder builder = request.answering(CastStep.FACE).toBuilder();
         switch (face) {
             case ADVENTURE -> builder.adventure(true);
             case BACK_FACE -> builder.xValue(1);
+            case PROTOTYPED -> builder.prototyped(true);
             case CARD, TRANSFORMED -> { }
             case FIRST_HALF, SECOND_HALF -> throw new IllegalArgumentException("A split card's half is a mode");
         }
@@ -313,6 +320,7 @@ public class CastAnnouncer {
             case BACK_FACE -> CastingPermissionService.modalBackFaceSpellCharacteristics(card);
             case FIRST_HALF -> splitHalf(card, 0);
             case SECOND_HALF -> splitHalf(card, 1);
+            case PROTOTYPED -> PrototypeCast.prototypedCharacteristics(card);
             case TRANSFORMED -> transformedCharacteristics(card);
         };
     }
@@ -326,6 +334,18 @@ public class CastAnnouncer {
         Card backFace = card.getBackFaceCard();
         return backFace != null && !card.isModalDoubleFaced() && card.getCastingOption(AdventureCast.class).isEmpty()
                 ? card.createRuntimeCopyWithFace(backFace) : null;
+    }
+
+    /**
+     * Adds {@link SpellFace#PROTOTYPED} to {@code faces}, those {@code card} may be cast as, when {@code admits} the
+     * characteristics it has cast prototyped: an effect that lets the card be cast lets it be cast that way too
+     * (CR 719.3a).
+     */
+    public static void addPrototyped(Set<SpellFace> faces, Card card, Predicate<Card> admits) {
+        Card prototyped = PrototypeCast.prototypedCharacteristics(card);
+        if (prototyped != null && admits.test(prototyped)) {
+            faces.add(SpellFace.PROTOTYPED);
+        }
     }
 
     /**

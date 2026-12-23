@@ -36,7 +36,7 @@ class SkitterbeamBattalionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -98,7 +98,7 @@ class SkitterbeamBattalionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SkitterbeamBattalion(), new SoulPartition()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent original = findPermanents(player1, "Skitterbeam Battalion").getFirst();
         harness.addMana(player1, ManaColor.WHITE, 1);

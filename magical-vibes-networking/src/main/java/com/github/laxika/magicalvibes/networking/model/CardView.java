@@ -74,6 +74,9 @@ import java.util.UUID;
  *                         an Adventure of its own (Starting Town NPC), under the card's id, which the caster may cast
  *                         instead, sent with {@code adventure} and {@code grantedAdventure} (CR 716.3); null on every
  *                         other view
+ * @param prototyped a card with prototype its viewer may cast, as it is cast prototyped, under the card's id, whose
+ *                   characteristics and costs the client reads for that cast, sent with {@code prototyped} (CR 719.3);
+ *                   null on every other view
  * @param costParts the costs a cast of a card in its viewer's hand names objects for besides its alternative costs'
  *                  ({@link AlternativeCostView#parts}): its own additional costs, its kicker's and buyback's, and those
  *                  imposed on it, each under the key the cast request's payment names it by; empty on every other view
@@ -170,6 +173,7 @@ public record CardView(
         CardView backFace,
         CardView adventure,
         CardView grantedAdventure,
+        CardView prototyped,
         boolean backFaceUp,
         List<CostPartView> costParts
 ) {

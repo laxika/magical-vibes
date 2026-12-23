@@ -33,7 +33,7 @@ class SteelSeraphTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
 
         Permanent seraph = findPermanent(player1, "Steel Seraph");
@@ -120,7 +120,7 @@ class SteelSeraphTest extends BaseCardTest {
     void prototypeRetainsCombatAbility() {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent seraph = findPermanent(player1, "Steel Seraph");
 
@@ -140,7 +140,7 @@ class SteelSeraphTest extends BaseCardTest {
     void bouncedPrototypeCanBeCastNormally() {
         harness.setHand(player1, List.of(new SteelSeraph()));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         Permanent seraph = findPermanent(player1, "Steel Seraph");
 

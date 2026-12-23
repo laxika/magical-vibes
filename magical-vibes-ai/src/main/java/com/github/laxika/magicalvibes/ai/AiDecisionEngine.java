@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.PrototypeCast;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
@@ -2714,7 +2715,8 @@ public abstract class AiDecisionEngine {
                         gameData, aiPlayer.getId(), card, null).stream()
                 .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card, cost))
                 .toList();
-        if (routes.isEmpty()
+        // A card with prototype may be affordable only prototyped, a cast this AI doesn't make.
+        if (routes.isEmpty() && card.getCastingOption(PrototypeCast.class).isEmpty()
                 || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)
                 || canPayPrintedManaCost(gameData, card, virtualPool, null, 0)) {
             return false;

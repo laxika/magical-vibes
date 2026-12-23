@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.PrototypeCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -546,6 +547,26 @@ public class GameViewProjectionFactory {
     }
 
     /**
+     * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it now
+     * ({@link #withGraveyardCastPermissions}), and, when they may cast it prototyped, the view of it cast that way with
+     * its own (CR 719.3a). {@code availableRoutes} are the permission ids of the card's graveyard options by face.
+     */
+    private CardView withGraveyardCasts(GameData data, UUID viewerId, Card card, CardView view,
+                                        Map<CastOption.Face, Set<String>> availableRoutes) {
+        Set<String> cardRoutes = new HashSet<>();
+        availableRoutes.forEach((face, routes) -> {
+            if (face != CastOption.Face.PROTOTYPED) {
+                cardRoutes.addAll(routes);
+            }
+        });
+        CardView cardView = withGraveyardCastPermissions(data, viewerId, card, view, cardRoutes);
+        Set<String> prototypedRoutes = availableRoutes.getOrDefault(CastOption.Face.PROTOTYPED, Set.of());
+        return prototypedRoutes.isEmpty() ? cardView : withPrototyped(card, cardView, prototyped ->
+                withGraveyardCastPermissions(data, viewerId, prototyped, cardViewFactory.create(prototyped),
+                        prototypedRoutes));
+    }
+
+    /**
      * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it now, for them to name
      * the one they use (CR 601.2b, 118.9a). A way is listed only when {@link CastLegality#legalCasts} offers its route
      * ({@code availableRoutes}, the permission ids of the card's graveyard options). When more than one permission
@@ -589,15 +610,16 @@ public class GameViewProjectionFactory {
 
     /**
      * The ids of the graveyard cast permissions through which {@code viewerId} could cast each card of their own
-     * graveyard now, by card id: the routes of their graveyard {@link CastOption}s, judged with their mana pool as it
+     * graveyard now, by card id and the face cast: the routes of their graveyard {@link CastOption}s, judged with their mana pool as it
      * is, as {@link GameActionAvailabilityService#getPlayableFlashbackIndices} judges them.
      */
-    private Map<UUID, Set<String>> availableGraveyardRoutes(GameData data, UUID viewerId) {
-        Map<UUID, Set<String>> routes = new HashMap<>();
+    private Map<UUID, Map<CastOption.Face, Set<String>>> availableGraveyardRoutes(GameData data, UUID viewerId) {
+        Map<UUID, Map<CastOption.Face, Set<String>>> routes = new HashMap<>();
         for (CastOption option : actionAvailabilityService.castLegality().legalCasts(data, viewerId, Zone.GRAVEYARD,
                 viewerId, data.playerManaPools.get(viewerId), 0)) {
             if (option.route() instanceof CastOption.Route.GraveyardPermission permission) {
-                routes.computeIfAbsent(option.cardId(), id -> new HashSet<>()).add(permission.permissionId());
+                routes.computeIfAbsent(option.cardId(), id -> new EnumMap<>(CastOption.Face.class))
+                        .computeIfAbsent(option.face(), face -> new HashSet<>()).add(permission.permissionId());
             }
         }
         return routes;
@@ -620,7 +642,7 @@ public class GameViewProjectionFactory {
 
     List<List<CardView>> getGraveyardViews(GameData data, UUID viewerId) {
         List<List<CardView>> graveyards = new ArrayList<>();
-        Map<UUID, Set<String>> availableRoutes = viewerId != null
+        Map<UUID, Map<CastOption.Face, Set<String>>> availableRoutes = viewerId != null
                 ? availableGraveyardRoutes(data, viewerId) : Map.of();
         boolean graveyardAbilitiesLost = gameQueryService.graveyardCardsHaveLostAllAbilities(data);
         for (UUID pid : data.orderedPlayerIds) {
@@ -650,8 +672,8 @@ public class GameViewProjectionFactory {
                                 graveyardAbilitiesLost,
                                 graveyardCastExileCount, graveyardCastExileLabel));
                         return viewerId != null && viewerId.equals(pid)
-                                ? withGraveyardCastPermissions(data, pid, c, view,
-                                        availableRoutes.getOrDefault(c.getId(), Set.of())) : view;
+                                ? withGraveyardCasts(data, pid, c, view,
+                                        availableRoutes.getOrDefault(c.getId(), Map.of())) : view;
                     }).toList()
                     : new ArrayList<>());
         }
@@ -681,10 +703,10 @@ public class GameViewProjectionFactory {
                 return opponentHand.stream()
                         .filter(card -> revealEntireOpponentHand
                                 || gameData.isCardRevealedInHand(card.getId(), opponentId))
-                        .map(c -> withAdventure(gameData, playerId, c, null, withPerpetualCharacteristics(gameData, c,
-                                cardViewFactory.create(c, granted, List.of(),
+                        .map(c -> withPrototyped(c, withAdventure(gameData, playerId, c, null,
+                                withPerpetualCharacteristics(gameData, c, cardViewFactory.create(c, granted, List.of(),
                                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(
-                                                gameData, opponentId, c)))))
+                                                gameData, opponentId, c)))), cardViewFactory::create))
                         .toList();
             }
         }
@@ -904,7 +926,9 @@ public class GameViewProjectionFactory {
             }
             if (faces.stream().anyMatch(face -> face != CastOption.Face.ADVENTURE)
                     || faces.isEmpty() && hasExileAbility && canActivateAnExileAbility(gameData, playerId, card, pool)) {
-                playable.add(exileCardView(gameData, playerId, card));
+                CardView view = exileCardView(gameData, playerId, card);
+                playable.add(faces.contains(CastOption.Face.PROTOTYPED) ? withPrototyped(card, view,
+                        prototyped -> exileCardView(gameData, playerId, prototyped)) : view);
             }
             if (faces.contains(CastOption.Face.ADVENTURE)) {
                 adventures.add(exileAdventureView(gameData, playerId, card));
@@ -1041,8 +1065,14 @@ public class GameViewProjectionFactory {
                 CardView view = inGameCardView(gameData, topCard);
                 if (!cardCast.getKey().landPlay()) {
                     boolean faceDown = cardCast.getKey().face() == CastOption.Face.FACE_DOWN;
-                    view = libraryTopSpellView(gameData, playerId, libraryOwnerId, cardCast.getValue(),
+                    boolean onlyPrototyped = cardCast.getKey().face() == CastOption.Face.PROTOTYPED;
+                    view = libraryTopSpellView(gameData, playerId, libraryOwnerId,
+                            onlyPrototyped ? topCard : cardCast.getValue(),
                             faceDown ? cardCast.getValue() : topCard, view, faceDown);
+                }
+                if (casts.containsKey(CastOption.Face.PROTOTYPED)) {
+                    view = withPrototyped(topCard, view, prototyped -> libraryTopSpellView(gameData, playerId,
+                            libraryOwnerId, prototyped, prototyped, cardViewFactory.create(prototyped), false));
                 }
                 playable.add(view.toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
@@ -1299,6 +1329,24 @@ public class GameViewProjectionFactory {
     }
 
     /**
+     * {@code view} of {@code card} with, when the card has prototype, the view {@code viewOf} gives the characteristics
+     * it is cast with prototyped, whose costs that cast reads (CR 719.3a).
+     */
+    private static CardView withPrototyped(Card card, CardView view, java.util.function.Function<Card, CardView> viewOf) {
+        Card prototyped = PrototypeCast.prototypedCharacteristics(card);
+        return prototyped == null ? view : view.toBuilder().prototyped(viewOf.apply(prototyped)).build();
+    }
+
+    /**
+     * The view of {@code spell}, characteristics of a card {@code playerId} may cast from {@code zone}, with the ways
+     * they could pay its "[A] or [B]" additional cost and the free cast it is offered.
+     */
+    private CardView spellFaceView(GameData gameData, UUID playerId, Card spell, Zone zone) {
+        return withFreeCastOffer(gameData, playerId, spell, zone,
+                withAdditionalCostAlternatives(gameData, playerId, spell, cardViewFactory.create(spell)));
+    }
+
+    /**
      * The view of the Adventure {@code adventurerCard} may be cast as by {@code playerId}, with the ways they could pay
      * its "[A] or [B]" additional cost and the free cast it is offered from {@code freeCastZone}, judged on the
      * Adventure alone (CR 716.3a; {@link #withFreeCastOffer}), none when {@code null}; or {@code null} when it has
@@ -1342,6 +1390,9 @@ public class GameViewProjectionFactory {
                                     gameData, playerId, card, gameQueryService)))
                     .build();
         }
+        view = withPrototyped(HandCastCardCharacteristicsService.effectiveCard(gameData, playerId, card,
+                gameQueryService), view, prototyped -> withHandAlternativeCosts(gameData, playerId, List.of(prototyped),
+                spellFaceView(gameData, playerId, prototyped, Zone.HAND)));
         return withHandAlternativeCosts(gameData, playerId, castableFaces(card), view);
     }
 
@@ -1528,9 +1579,9 @@ public class GameViewProjectionFactory {
         Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && game.isCommander(card.getId())
-                        ? withAdventure(game, actingPlayerId, card, Zone.COMMAND, withFreeCastOffer(game,
-                                actingPlayerId, card, Zone.COMMAND, withAdditionalCostAlternatives(game,
-                                        actingPlayerId, card, cardViewFactory.create(card))))
+                        ? withPrototyped(card, withAdventure(game, actingPlayerId, card, Zone.COMMAND,
+                                spellFaceView(game, actingPlayerId, card, Zone.COMMAND)),
+                                prototyped -> spellFaceView(game, actingPlayerId, prototyped, Zone.COMMAND))
                         : cardViewFactory.create(card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));

@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificedPermanent;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
+import com.github.laxika.magicalvibes.model.PrototypeCast;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
@@ -1270,29 +1272,12 @@ public class SpellCastingService {
         }
     }
 
-    private static Card bestowRuntimeCopyForHandCast(List<Card> hand, int cardIndex) {
-        Card card = BestowCast.auraSpellCopy(hand.get(cardIndex));
-        hand.set(cardIndex, card);
-        return card;
-    }
-
     /**
      * Characteristics of a spell cast for its bestow cost: an Aura enchantment spell with "enchant
      * creature" (CR 702.103a). Its mana cost, and so its mana value, is unchanged.
      */
-    private static Card prototypeRuntimeCopyForHandCast(List<Card> hand, int cardIndex) {
-        Card card = hand.get(cardIndex).createRuntimeCopy();
-        AlternateHandCast prototype = card.getCastingOption(AlternateHandCast.class)
-                .filter(AlternateHandCast::isPrototype)
-                .orElseThrow(() -> new IllegalStateException("Card does not have a prototype casting cost"));
-        String manaCost = prototype.getCost(ManaCastingCost.class)
-                .orElseThrow(() -> new IllegalStateException("Prototype has no mana cost"))
-                .manaCost();
-        card.setManaCost(manaCost);
-        card.setColor(prototype.prototypeColor());
-        card.setColors(List.of(prototype.prototypeColor()));
-        card.setPower(prototype.prototypePower());
-        card.setToughness(prototype.prototypeToughness());
+    private static Card bestowRuntimeCopyForHandCast(List<Card> hand, int cardIndex) {
+        Card card = BestowCast.auraSpellCopy(hand.get(cardIndex));
         hand.set(cardIndex, card);
         return card;
     }
@@ -3093,6 +3078,9 @@ public class SpellCastingService {
         if (castsAftermathHalf(gameData, playerId, card)) {
             return card.graveyardCastHalf();
         }
+        if (request.prototyped()) {
+            return prototypedCharacteristics(card, request.adventure());
+        }
         Card adventurerCard = adventurerCard(gameData, playerId, request, card);
         if (adventurerCard != null && adventurerCard.getBackFaceCard() != null) {
             return adventurerCard.getBackFaceCard();
@@ -3106,6 +3094,18 @@ public class SpellCastingService {
             return card.getBackFaceCard();
         }
         return card;
+    }
+
+    /**
+     * The characteristics {@code card} is cast with prototyped (CR 719.3a), refused for a card without prototype and for
+     * a cast as its Adventure too.
+     */
+    private static Card prototypedCharacteristics(Card card, boolean adventure) {
+        Card prototyped = adventure ? null : PrototypeCast.prototypedCharacteristics(card);
+        if (prototyped == null) {
+            throw new IllegalStateException("Card can't be cast prototyped");
+        }
+        return prototyped;
     }
 
     /**
@@ -3306,7 +3306,8 @@ public class SpellCastingService {
      * Where the cast takes its card from, as it begins (CR 601.2a): checks the game is running, notes what the cast's
      * payments may change, and reads the zone and source the card is cast from. A card in its caster's own hand is
      * cast with the characteristics a static "cast as though" effect gives it unless only its printed ones are
-     * affordable, and as the granted Adventure its caster names.
+     * affordable, and as the granted Adventure its caster names. A card with prototype cast prototyped has its
+     * prototype characteristics for every later step, whatever zone it is cast from (CR 702.160a, 719.3a).
      */
     private CastOrigin castOrigin(CastContext ctx) {
         GameData gameData = ctx.gameData();
@@ -3368,6 +3369,10 @@ public class SpellCastingService {
                 handEarly.set(cardIndex, granted);
                 physicalSourceCard = granted;
             }
+        }
+        if (ctx.request().prototyped()) {
+            // The spell has its prototype characteristics alone (CR 719.3a); the card keeps its own.
+            handEarly.set(cardIndex, prototypedCharacteristics(handEarly.get(cardIndex), adventure));
         }
         if (gameData.announcedGrantedAdventure && (!adventure || commandCast || foreignHandPlay
                 || castSourceZone != Zone.HAND)) {
@@ -3715,7 +3720,7 @@ public class SpellCastingService {
     }
 
     /**
-     * The card the cast puts on the stack: a bestow, prototype, evoke or splice runtime copy, the Adventure, modal back
+     * The card the cast puts on the stack: a bestow, evoke or splice runtime copy, the Adventure, modal back
      * face, transformed face or aftermath half it casts, with the hand-cast option the alternative cost it pays comes
      * from. Checks the targets an alternative cost needs or allows and the targets a gift allows, then works out X and
      * checks the timing of the chosen face again.
@@ -3754,14 +3759,8 @@ public class SpellCastingService {
         List<Card> effectiveHand = new ArrayList<>(hand);
         effectiveHand.set(cardIndex, physicalHandCard);
         Card bestowOriginalCard = usingBestowCost ? physicalSourceCard : null;
-        boolean usingPrototypeCost = usingAlternateCost && !usingBestowCost && readsCardPrintedAlternativeCost
-                && physicalHandCard.getCastingOption(AlternateHandCast.class)
-                .map(AlternateHandCast::isPrototype)
-                .orElse(false);
         Card preparedCard = usingBestowCost
                 ? bestowRuntimeCopyForHandCast(effectiveHand, cardIndex)
-                : usingPrototypeCost
-                ? prototypeRuntimeCopyForHandCast(effectiveHand, cardIndex)
                 : modalRuntimeCopyForHandCast(effectiveHand, cardIndex);
         if (usingGrantedEvoke) {
             // Evoke's triggered half (CR 702.74a); a plain "rather than pay this spell's mana cost" has none.
@@ -5035,7 +5034,7 @@ public class SpellCastingService {
 
             // CR 107.3b: an alternative cost without X leaves 0 the only legal X.
             ManaCost castFaceManaCost = gameData.manaCostOf(castFace);
-            if (!altCast.isPrototype() && !alternativeCostIncludesX(altCast)
+            if (!alternativeCostIncludesX(altCast)
                     && castFaceManaCost != null && castFaceManaCost.hasX()
                     && castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue) != 0) {
                 throw new IllegalStateException("X must be 0 when paying an alternative cost without X");
@@ -9804,8 +9803,8 @@ public class SpellCastingService {
 
     /**
      * The characteristics {@code card}, in exile, is cast or played with as {@code request} names them: its face-down
-     * ones (CR 708.4), its Adventure's (CR 716.3a), its modal double-faced back face's when X = 1 selects it (CR 712.8c,
-     * 712.9) or its own.
+     * ones (CR 708.4), its Adventure's (CR 716.3a), its prototype ones (CR 719.3a), its modal double-faced back face's
+     * when X = 1 selects it (CR 712.8c, 712.9) or its own.
      */
     private static Card exileCastFace(Card card, CastRequest request) {
         if (request.castFaceDown()) {
@@ -9814,6 +9813,9 @@ public class SpellCastingService {
         if (request.adventure()) {
             Card adventureFace = CastingPermissionService.adventureSpellCharacteristics(card);
             return adventureFace != null ? adventureFace : card;
+        }
+        if (request.prototyped()) {
+            return prototypedCharacteristics(card, false);
         }
         if (request.xValue() == 1) {
             Card backFace = CastingPermissionService.modalBackFaceSpellCharacteristics(card);
@@ -9901,7 +9903,7 @@ public class SpellCastingService {
             GraveyardCastPermission permission = graveyardCastPermission(gameData, playerId, card, graveyardRequest);
             CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, playerId,
                     graveyardPermissionFace(gameData, card, graveyardRequest), permission);
-            return graveyardCastFace(card, graveyardRequest) != card ? source.asBackFace() : source;
+            return source.as(graveyardSpellFace(card, graveyardRequest));
         } catch (IllegalStateException | IllegalArgumentException refused) {
             return null;
         }
@@ -9927,17 +9929,27 @@ public class SpellCastingService {
     }
 
     /**
-     * The characteristics {@code card}, in a graveyard, is cast with as {@code request} names them: its Adventure's
-     * (CR 716.3a; {@code null} when it has no instant or sorcery Adventure), its modal double-faced back face's when
-     * X = 1 selects it (CR 712.8c), or its own. An aftermath half is cast through the card's flashback, which the card
-     * itself has, so its permission is the card's.
+     * What {@code card}, in a graveyard, is cast as by {@code request}: its Adventure (CR 716.3a), prototyped
+     * (CR 719.3a), a modal double-faced card's back face when X = 1 selects it (CR 712.8c), or itself. An aftermath half
+     * is cast through the card's flashback, which the card itself has, so its permission is the card's.
+     */
+    private static SpellFace graveyardSpellFace(Card card, CastRequest request) {
+        if (request.adventure()) {
+            return SpellFace.ADVENTURE;
+        }
+        if (request.prototyped()) {
+            return SpellFace.PROTOTYPED;
+        }
+        return request.xValue() == 1 && CastingPermissionService.modalBackFaceSpellCharacteristics(card) != null
+                ? SpellFace.BACK_FACE : SpellFace.CARD;
+    }
+
+    /**
+     * The characteristics {@code card}, in a graveyard, is cast with as {@code request} names them
+     * ({@link #graveyardSpellFace}); {@code null} when it has no such face.
      */
     private static Card graveyardCastFace(Card card, CastRequest request) {
-        if (request.adventure()) {
-            return CastingPermissionService.adventureSpellCharacteristics(card);
-        }
-        Card backFace = request.xValue() == 1 ? CastingPermissionService.modalBackFaceSpellCharacteristics(card) : null;
-        return backFace != null ? backFace : card;
+        return CastAnnouncer.characteristics(card, graveyardSpellFace(card, request));
     }
 
     /**
@@ -9985,7 +9997,8 @@ public class SpellCastingService {
         }
         Card face = graveyardPermissionFace(gameData, card, request);
         if (face == null) {
-            throw new IllegalStateException("Card does not have a castable Adventure face");
+            throw new IllegalStateException(request.prototyped() ? "Card can't be cast prototyped"
+                    : "Card does not have a castable Adventure face");
         }
         List<GraveyardCastPermission> permissions = graveyardCastPermissionsFor(gameData, playerId, face,
                 request.adventure());
@@ -10081,9 +10094,7 @@ public class SpellCastingService {
         Card face = graveyardCastFace(card, request);
         CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, ownerId,
                 graveyardPermissionFace(gameData, card, request), permission);
-        if (face != card) {
-            source = source.asBackFace();
-        }
+        source = source.as(graveyardSpellFace(card, request));
         refuseUnpayableGraveyardCast(gameData, playerId, card, permission);
         if ((request.kicked() || request.costChoices().kicked()) && findKickerEffect(gameData, face) == null) {
             // A kicker can be announced only for a spell that has one (CR 601.2b); an Adventure has only its own
@@ -10225,7 +10236,7 @@ public class SpellCastingService {
         if (!gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.GRAVEYARD)) {
             throw new IllegalStateException("Spells can't be cast from graveyards");
         }
-        Card face = source.backFace() ? backFaceCastCharacteristics(card)
+        Card face = source.face() != SpellFace.CARD ? CastAnnouncer.characteristics(card, source.face())
                 : HandAlternativeCost.Source.BESTOW.id().equals(gameData.announcedAlternativeCostId)
                 && card.getCastingOption(BestowCast.class).isPresent() ? BestowCast.auraSpellCopy(card) : card;
         if (face == null || !gameQueryService.canCastSpellFromZone(gameData, face, Zone.GRAVEYARD, playerId)) {
@@ -10245,12 +10256,6 @@ public class SpellCastingService {
         return gameData.castSourceOf(playerId) instanceof CastSource.Graveyard graveyard
                 && graveyard.permissionKind() == GraveyardCastPermission.Kind.FLASHBACK
                 && card.graveyardCastHalf() != card;
-    }
-
-    /** The characteristics {@code card} is cast with as its back face: its Adventure's, else its modal back face's. */
-    private static Card backFaceCastCharacteristics(Card card) {
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
-        return adventure != null ? adventure : CastingPermissionService.modalBackFaceSpellCharacteristics(card);
     }
 
     /**
@@ -10805,7 +10810,8 @@ public class SpellCastingService {
             throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
         }
         int modeEncoding = request.xValue();
-        Card face = libraryTopFace(physicalCard, castFaceDown, request.adventure(), modeEncoding);
+        Card face = libraryTopFace(physicalCard, castFaceDown, request.adventure(), request.prototyped(),
+                modeEncoding);
         if (face.hasType(CardType.LAND)) {
             if (gameData.announcedCastPermissionId != null) {
                 throw new IllegalStateException("Only a cast names a cast permission");
@@ -10868,10 +10874,11 @@ public class SpellCastingService {
 
     /**
      * The characteristics {@code physicalCard}, on top of a library, is played or cast with: its face-down ones, its
-     * Adventure's (CR 716.3a), its modal double-faced back face's when {@code modeEncoding} selects it (CR 712.8c,
-     * 712.9) or its own.
+     * Adventure's (CR 716.3a), its prototype ones (CR 719.3a), its modal double-faced back face's when
+     * {@code modeEncoding} selects it (CR 712.8c, 712.9) or its own.
      */
-    private static Card libraryTopFace(Card physicalCard, boolean castFaceDown, boolean adventure, int modeEncoding) {
+    private static Card libraryTopFace(Card physicalCard, boolean castFaceDown, boolean adventure,
+                                       boolean prototyped, int modeEncoding) {
         if (castFaceDown) {
             return CastingPermissionService.faceDownSpellCharacteristics(physicalCard);
         }
@@ -10881,6 +10888,9 @@ public class SpellCastingService {
                 throw new IllegalStateException("Card does not have a castable Adventure face");
             }
             return adventureFace;
+        }
+        if (prototyped) {
+            return prototypedCharacteristics(physicalCard, false);
         }
         if (modeEncoding == 1) {
             Card backFace = CastingPermissionService.modalBackFaceSpellCharacteristics(physicalCard);

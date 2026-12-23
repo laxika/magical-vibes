@@ -92,7 +92,7 @@ class FatefulHandoffTest extends BaseCardTest {
     void drawsUsingPrototypeManaValue() {
         harness.setHand(player1, List.of(new RustGoliath()));
         harness.addMana(player1, ManaColor.GREEN, 5);
-        harness.castWithAlternateCost(player1, 0, (UUID) null);
+        harness.castPrototyped(player1, 0);
         harness.passBothPriorities();
         UUID targetId = harness.getPermanentId(player1, "Rust Goliath");
         harness.setHand(player1, List.of(new FatefulHandoff()));
