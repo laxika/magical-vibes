@@ -8996,6 +8996,9 @@ public class SpellCastingService {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toSacrifice, effect.filter())) {
                 throw new IllegalStateException("Permanent is not eligible to reduce this spell's cost");
             }
+            if (!gameQueryService.canChooseToSacrificeForCosts(gameData, toSacrifice)) {
+                throw new IllegalStateException("Permanent can't be sacrificed to reduce this spell's cost");
+            }
             toSacrificeAll.add(toSacrifice);
         }
         return toSacrificeAll;

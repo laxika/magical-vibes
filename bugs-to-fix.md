@@ -22,21 +22,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 13. A sacrifice that reduces a spell's cost may count a permanent that can't be sacrificed
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77h fix); not yet checked.
-
-`SpellCastingService.validateSacrificeCreaturesForCostReduction` prices a `SacrificeCreaturesForCostReductionEffect`
-reduction from every chosen permanent that passes its validation. It hasn't been checked whether a permanent that
-"can't be sacrificed" is rejected there. If it isn't, the reduction counts a creature the sacrifice then skips. The fix
-adds that check with a test.
-
-2026-12-21, refactors entry 79: read, not yet tested. The validation checks only the effect's filter, not
-`GameQueryService.canChooseToSacrificeForCosts`; `CastCostQuestions.reductionSacrifice` (the candidates the AI picks
-from) does check it, so the two disagree.
-
----
-
 ## 14. A player can choose A Good Thing for their own sacrifice effect and sacrifice nothing
 
 **Found:** 2026-12-22, card review of MB1 86 (A Good Thing).

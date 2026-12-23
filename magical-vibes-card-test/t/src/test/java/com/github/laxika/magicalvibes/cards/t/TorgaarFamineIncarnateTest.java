@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.a.AlexiosDeimosOfKosmos;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
@@ -25,7 +26,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TorgaarFamineIncarnate.class, TolarianScholar.class, Forest.class, MuldrothaTheGravetide.class})
+@CardUsed({TorgaarFamineIncarnate.class, TolarianScholar.class, Forest.class, MuldrothaTheGravetide.class, AlexiosDeimosOfKosmos.class})
 class TorgaarFamineIncarnateTest extends BaseCardTest {
 
     @Test
@@ -355,5 +356,24 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
         });
         assertThat(gd.commanderTaxByCardId.get(torgaar.getId())).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature that can't be sacrificed can't be chosen to reduce the cost")
+    void creatureThatCantBeSacrificedDoesNotReduceCost() {
+        Permanent alexios = harness.addToBattlefieldAndReturn(player1, new AlexiosDeimosOfKosmos());
+        Permanent scholar = harness.addToBattlefieldAndReturn(player1, new TolarianScholar());
+        harness.setHand(player1, List.of(new TorgaarFamineIncarnate()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castCreatureWithSacrificeForReduction(player1, 0, player2.getId(),
+                List.of(alexios.getId(), scholar.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be sacrificed");
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(alexios, scholar);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(2);
+        harness.assertInHand(player1, "Torgaar, Famine Incarnate");
     }
 }
