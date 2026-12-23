@@ -471,39 +471,6 @@ prepare spell and can't become prepared". It has not been run locally.
 
 ---
 
-## 41. "You may draw a card. If you do, discard a card" is still offered to a player who can't draw, and accepting it makes them discard without drawing
-
-**Found:** 2026-12-22, card review of KTK 159 (Abomination of Gudul).
-
-Abomination of Gudul says "Whenever this creature deals combat damage to a player, you may draw a card. If you do,
-discard a card." CR 121.3 says that if an effect says a player can't draw cards and another effect offers that player
-the choice to draw a card, the player can't choose to do so, and CR 608.2d says a player can't choose an impossible
-option. With Spirit of the Labyrinth on the battlefield and a card already drawn this turn, the draw can't be chosen, so
-there is no discard either.
-
-The card is built as a MayEffect around SequenceEffect.of(DrawCardEffect, DiscardEffect), with nothing linking the
-discard to the draw. MayEffectHandler checks DrawService.isDrawPrevented before offering an optional draw, but both of
-its checks are skipped when the local drawThenDiscard is true, which is the case whenever a DiscardEffect is a direct
-step of the sequence. The comment there treats the discard as a separate instruction that is followed even though the
-draw is impossible. That reasoning was written for "you may draw a card, then discard a card" (Visitor from Planet Q),
-and it is wrong for the "If you do" wording. The choice is offered, the draw does nothing and the discard still happens.
-
-The same composition is used by other cards with this wording, including Duelist of the Mind, Sage of the Falls,
-Skyswimmer Koi, Transplant Theorist, Projektor Inspector and Rook Turret. The agent-docs entries for loot effects
-recommend it for the "If you do" wording too. Baral, Chief of Compliance avoids the problem by wrapping the discard in a
-ConditionalEffect on HappenedThisWay.drew(), which also makes the handler's draw check apply.
-
-The likely fix is to let the handler tell the two wordings apart, so that an "if you do" sequence is not offered when
-the draw is prevented, and to correct the affected cards and the docs. Copying Baral's condition as it stands needs
-care: CR 118.12 makes "if you do" depend on whether the player chose the action, whatever events actually occurred, so a
-player who chooses to draw and dredges instead must still discard, while HappenedThisWay.drew() reads the cards actually
-drawn.
-
-The failing test is AbominationOfGudulTest, "A player who can't draw another card this turn isn't offered the draw and
-doesn't discard".
-
----
-
 ## 42. A permanent that entered this turn and then became a copy of a power-up creature doesn't get the power-up discount
 
 **Found:** 2026-12-22, card review of MSH 198 (Abomination, Terrifying Titan).
@@ -807,37 +774,6 @@ through one shared outlast factory that sets the flag, the cost, the timing and 
 
 The failing test is AbzanFalconerTest, "Falconer's outlast ability gained by Herald of Anafenza triggers Herald when
 activated".
-
----
-
-## 59. "That player may draw a card" is still offered to a player who can't draw, so Academy Loremaster taxes them without a draw
-
-**Found:** 2026-12-22, card review of DMU 40 (Academy Loremaster).
-
-Academy Loremaster says "At the beginning of each player's draw step, that player may draw an additional card. If they
-do, spells they cast this turn cost {2} more to cast." CR 121.3 says that if an effect says a player can't draw cards
-and another effect offers that player the choice to draw a card, the player can't choose to do so, and CR 608.2d says a
-player can't choose an impossible option. With Spirit of the Labyrinth on the battlefield, the draw-step player has
-already drawn their one card for the turn, so the additional draw can't be chosen and their spells must not be taxed.
-
-The card is a MayEffect around SequenceEffect.of(DrawCardEffect for Subjects.triggeringPlayer(),
-GrantStaticEffectToPlayerEffect). MayEffectHandler.resolve asks DrawService.isDrawPrevented before offering an optional
-draw, but both of its checks require the draw's player to be PlayerSubject.You and only look at the entry's controller.
-A draw by the triggering player, a target player, the defending player or the controller of the triggering permanent is
-never checked, even when that player is the ability's own controller. The choice is therefore offered, the draw does
-nothing, and the tax is still floated on the player.
-
-This is a different cause from the documented "you may draw a card. If you do, discard a card" defect, where the draw is
-by "you" and the check is skipped because a discard follows. Other cards whose optional draw names another player,
-including Ludevic, Necro-Alchemist, Minamo, Fecundity, Synapse Sliver and Questing Phelddagrif, are also offered an
-impossible draw, though with no further consequence on those cards.
-
-The likely fix is to resolve the DrawCardEffect's player through SubjectResolutionService in MayEffectHandler and call
-isDrawPrevented for that player, at least when the player making the choice is the one who would draw, going to the else
-branch when the draw is prevented.
-
-The failing test is AcademyLoremasterTest, "A player who can't draw another card this turn isn't offered the draw and
-their spells aren't taxed". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -4619,35 +4555,6 @@ cast again". It was not run during the review; the defect was confirmed by readi
 
 ---
 
-## 446. "You may draw" several cards is still offered to a player whose one-card-per-turn limit allows only some of those draws
-
-**Found:** 2026-12-22, card review of MSH 203 (Armor Wars).
-
-Armor Wars (MSH 203) has the chapter ability "You may draw a card for each artifact you control. If you do, each
-opponent draws a card." CR 121.2b says that when an effect says a player can't draw more than one card each turn, and
-another effect offers that player a choice to draw multiple cards, the player can't choose to do so. With Spirit of the
-Labyrinth on the battlefield, no card drawn yet this turn and two artifacts under the Saga's controller, the draw can't
-be chosen, so nobody draws.
-
-The engine offers the choice anyway. MayEffectHandler.resolve checks an optional draw by the controller with
-DrawService.isDrawPrevented(gameData, playerId), which only asks whether the very next draw is prevented. It never looks
-at the DrawCardEffect's amount. With one draw still allowed the check passes, the player accepts, draws one card, and
-the rest of the sequence makes each opponent draw. Any other optional draw of two or more cards by "you" that is built
-as a MayEffect around a DrawCardEffect goes through the same check.
-
-This is a different cause from the documented defects about optional draws. In those the next draw is already
-impossible, and the check is skipped because a discard follows or because the draw names another player. Here the check
-runs but ignores how many cards would be drawn.
-
-The likely fix is to evaluate the DrawCardEffect's amount in both draw checks of MayEffectHandler and, when it is more
-than one, call the existing DrawService.isDrawPrevented overload with committedDraws set to the amount minus one, as
-ResolutionCostPaymentService already does for a draw of several cards.
-
-The failing test is ArmorWarsTest, "Chapter I isn't offered when it would draw two cards and its controller can draw
-only one this turn". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 452. Attaching several Equipment with one instruction moves them one at a time, so protection granted by the first keeps a later one on its previous creature.
 
 **Found:** 2026-12-22, card review of FIC 336 (Armory Automaton).
@@ -5083,31 +4990,6 @@ types and gives none after it lost all abilities, and Yavimaya, Cradle of Growth
 The failing tests are AshayaSoulOfTheWildTest, "A creature that already lost all abilities becomes a Forest land but
 can't tap for mana" and "A creature land that later becomes an Island taps for blue mana and not for green". They were
 not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 487. "You may mill four cards. If you do, ..." is still offered to a player with fewer cards in their library, such as with Ashcoat of the Shadow Swarm
-
-**Found:** 2026-12-22, card review of PZA 6 (Ashcoat of the Shadow Swarm).
-
-Ashcoat of the Shadow Swarm (PZA 6) says "At the beginning of your end step, you may mill four cards. If you do, return
-up to two Rat creature cards from your graveyard to your hand." CR 701.17b says that a player can't mill a number of
-cards greater than the number of cards in their library, and that if given the choice to do so, they can't choose to
-take that action. With three or fewer cards in the library, the player can't choose to mill, so nothing is milled and no
-Rat is returned.
-
-The engine offers the choice anyway. The card is a MayEffect around SequenceEffect.of(MillEffect,
-ReturnCardsFromControllerGraveyardToHandEffect). MayEffectHandler.resolve has a check for CR 701.17b, but it tests
-whether e.wrapped() itself is a MillEffect, so it only covers a mill that is the whole optional action. A mill that is
-the first step of a SequenceEffect isn't checked. If the player accepts, MillEffectHandler mills the cards that are left
-and the next step returns up to two Rats. Barrowgoyf builds its optional mill the same way and has the same defect.
-
-The likely fix is to test the leadingEffect that MayEffectHandler.resolve already computes from the sequence's first
-step instead of e.wrapped(), and to call insertElseEffect when the choice is withheld, so that an "if you don't" branch
-is still followed.
-
-The failing test is in AshcoatOfTheShadowSwarmTest: "With fewer than four cards in the library, milling can't be chosen
-and no Rat is returned (CR 701.17b)". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 
@@ -6772,32 +6654,6 @@ combat by a control change.
 
 The failing test is BansheeOfTheDreadChoirTest, "Gaining control of the attacked planeswalker doesn't make myriad copy
 the Banshee for its former controller". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 637. Baral, Chief of Compliance doesn't make its controller discard when the draw they chose is replaced, such as by dredge
-
-**Found:** 2026-12-23, card review of AER 28 (Baral, Chief of Compliance).
-
-Baral, Chief of Compliance (AER 28) says "Whenever a spell or ability you control counters a spell, you may draw a card.
-If you do, discard a card." CR 118.12 says that the "If [a player] does" clause checks whether the player chose to pay
-an optional cost, regardless of what events actually occurred. A player who chooses to draw and then uses dredge to
-replace that draw (CR 702.52a) has still chosen the action, so they must discard a card. The same is true of a player
-who chooses to draw from an empty library, which CR 121.3 allows, and stays in the game.
-
-The card wraps its discard in a ConditionalEffect on HappenedThisWay.drew(). DrawCardEffectHandler.recordWhenDrawn
-records only the cards actually drawn as the DRAW step, so a dredged draw is recorded with an amount of zero.
-ConditionEvaluationService.isMet compares that amount with the minimum of one, finds the condition false, and the
-discard is skipped. The player returns the dredged card to their hand and discards nothing.
-
-The likely fix is to make the discard depend on the player having accepted the optional draw rather than on the cards
-drawn, for example by making it a plain step of the sequence inside the MayEffect. That has to be done together with the
-fix for the entry about "You may draw a card. If you do, discard a card" being offered to a player who can't draw,
-because MayEffectHandler skips its DrawService.isDrawPrevented check when a DiscardEffect is a direct step of the
-sequence. Baral currently handles that case correctly only because of the condition.
-
-The failing test is BaralChiefOfComplianceTest, "Dredging instead of the chosen draw still requires the discard". It was
-not run during the review; the defect was confirmed by reading the code.
 
 ---
 

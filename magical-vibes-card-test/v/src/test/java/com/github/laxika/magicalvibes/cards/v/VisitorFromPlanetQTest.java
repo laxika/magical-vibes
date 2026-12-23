@@ -131,8 +131,8 @@ class VisitorFromPlanetQTest extends BaseCardTest {
 
     @Test
     @CardUsed(NarsetParterOfVeils.class)
-    @DisplayName("A prevented draw does not stop the discard, which is a separate instruction (CR 608.2c, CR 609.3)")
-    void discardStillHappensWhenDrawIsPrevented() {
+    @DisplayName("A player who can't draw another card this turn isn't offered the draw and doesn't discard (CR 121.3)")
+    void impossibleDrawIsNotOffered() {
         harness.addToBattlefield(player1, owned(new VisitorFromPlanetQ(), player1));
         Permanent narset = harness.addToBattlefieldAndReturn(player2, owned(new NarsetParterOfVeils(), player2));
         narset.setCounterCount(CounterType.LOYALTY, 5);
@@ -148,14 +148,10 @@ class VisitorFromPlanetQTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
-        harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(firstDraw));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstDraw);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(kept, firstDraw);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(preventedDraw);
     }
 

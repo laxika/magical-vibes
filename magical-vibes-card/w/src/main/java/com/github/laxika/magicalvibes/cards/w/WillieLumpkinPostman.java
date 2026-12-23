@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.AttackedTargetIsOpponent;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUntilNextTurnEffect;
@@ -19,7 +18,7 @@ public class WillieLumpkinPostman extends Card {
 
     public WillieLumpkinPostman() {
         addStaticEffect(new CantBeBlockedEffect());
-        // "If they do": only a player who drew this way; a replaced draw is no draw.
+        // "If they do" asks whether they chose to draw, whatever became of the draw (CR 118.12).
         addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 TriggerOptions.DEFAULT.withEventCondition(new AttackedTargetIsOpponent()), SequenceEffect.of(
                         new DrawCardEffect(),
@@ -27,8 +26,7 @@ public class WillieLumpkinPostman extends Card {
                                 players -> SequenceEffect.of(
                                         new DrawCardEffect(1, players),
                                         CreaturesCantAttackControllerUntilNextTurnEffect.duringTheirNextTurn(
-                                                Subjects.except(Subjects.playersThisWay(StepKind.DRAW),
-                                                        Subjects.you()),
+                                                Subjects.except(players, Subjects.you()),
                                                 Subjects.you())))));
     }
 }

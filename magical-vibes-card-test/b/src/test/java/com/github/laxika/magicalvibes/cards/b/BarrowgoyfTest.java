@@ -239,4 +239,20 @@ class BarrowgoyfTest extends BaseCardTest {
         assertThat(gd.findExiledCard(creature.getId())).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
     }
+
+    @Test
+    @DisplayName("With fewer cards in the library than the damage dealt, the mill can't be chosen (CR 701.17b)")
+    void impossibleMillIsNotOffered() {
+        Permanent barrowgoyf = addCreatureReady(player1, new Barrowgoyf());
+        barrowgoyf.setAttacking(true);
+        harness.setGraveyard(player1, List.of(new Forest(), new Shock(), new Millstone()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
+
+        resolveCombat();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+    }
 }

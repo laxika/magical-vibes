@@ -88,9 +88,12 @@ final class PlayerInteractionHandlerTestSupport {
             deps.put(ManaAbilityManaSupport.class, manaAbilityManaSupport);
             // Real amount evaluator on top of the mocked collaborators — Fixed amounts
             // evaluate without touching any mock.
+            var amountEvaluationService = new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
+                    predicateEvaluationService, gameQueryService);
             deps.put(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class,
-                    new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
-                            predicateEvaluationService, gameQueryService));
+                    amountEvaluationService);
+            deps.put(OptionalDrawSupport.class,
+                    new OptionalDrawSupport(drawService, amountEvaluationService, gameQueryService));
             deps.put(com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.class,
                     new com.github.laxika.magicalvibes.service.effect.SubjectResolutionService(
                             gameQueryService, predicateEvaluationService,

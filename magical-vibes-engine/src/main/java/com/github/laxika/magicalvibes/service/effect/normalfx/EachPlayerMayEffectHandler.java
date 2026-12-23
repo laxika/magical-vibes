@@ -28,6 +28,7 @@ public class EachPlayerMayEffectHandler implements NormalEffectHandlerBean {
 
     private final GameLogService gameLogService;
     private final SubjectResolutionService subjectResolutionService;
+    private final OptionalDrawSupport optionalDrawSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -39,7 +40,9 @@ public class EachPlayerMayEffectHandler implements NormalEffectHandlerBean {
         var question = (EachPlayerMayEffect) effect;
         List<UUID> deciders = new ArrayList<>(subjectResolutionService.players(gameData, entry, effect,
                 question.deciders()));
-        deciders.removeIf(id -> !gameData.playerIds.contains(id));
+        // A player who can't draw what is offered can't choose to, so isn't asked (CR 121.3, 121.2b).
+        deciders.removeIf(id -> !gameData.playerIds.contains(id)
+                || optionalDrawSupport.startsWithImpossibleDraw(gameData, entry, question.forAcceptors(), id));
         entry.setAcceptedPlayerIds(List.of());
         if (!deciders.isEmpty()) {
             askNext(gameData, entry.getCard(), entry.getSourcePermanentId(),

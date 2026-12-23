@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,7 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TemptWithBunnies.class, Forest.class})
+@CardUsed({TemptWithBunnies.class, Forest.class, SpiritOfTheLabyrinth.class})
 class TemptWithBunniesTest extends BaseCardTest {
 
     @Test
@@ -87,5 +88,19 @@ class TemptWithBunniesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("An opponent who can't draw another card this turn isn't offered the draw and the Rabbit (CR 121.3)")
+    void opponentWhoCannotDrawIsNotAsked() {
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+
+        castTemptWithBunnies();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(countPermanents(player1, "Rabbit")).isOne();
+        assertThat(countPermanents(player2, "Rabbit")).isZero();
     }
 }

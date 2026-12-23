@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CyberConversion;
 import com.github.laxika.magicalvibes.cards.w.WordsOfWorship;
@@ -18,7 +19,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TheSecondDoctor.class, GrizzlyBears.class, WordsOfWorship.class, CyberConversion.class})
+@CardUsed({TheSecondDoctor.class, GrizzlyBears.class, WordsOfWorship.class, CyberConversion.class, SpiritOfTheLabyrinth.class})
 class TheSecondDoctorTest extends BaseCardTest {
 
     @Test
@@ -111,8 +112,8 @@ class TheSecondDoctorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An opponent whose draw is replaced drew no card and is not restricted")
-    void acceptingReplacedDrawDoesNotRestrictAttacking() {
+    @DisplayName("An opponent who chose to draw is restricted even when the draw is replaced (CR 118.12)")
+    void acceptingReplacedDrawRestrictsAttacking() {
         prepareDrawChoices();
         harness.addToBattlefield(player2, new WordsOfWorship());
         var attacker = addCreatureReady(player2, new GrizzlyBears());
@@ -132,7 +133,7 @@ class TheSecondDoctorTest extends BaseCardTest {
         harness.assertLife(player2, 25);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(als.canAttackDefender(gd, attacker, player1.getId())).isTrue();
+        assertThat(als.canAttackDefender(gd, attacker, player1.getId())).isFalse();
     }
 
     @Test
@@ -237,5 +238,27 @@ class TheSecondDoctorTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.withAutoStop(TurnStep.END_STEP, this::resolveAllTriggers);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A player who can't draw another card this turn isn't asked and isn't restricted (CR 121.3)")
+    void playerWhoCannotDrawIsNotAsked() {
+        prepareDrawChoices();
+        harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
+        var attacker = addCreatureReady(player2, new GrizzlyBears());
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+        int handBefore = gd.playerHands.get(player2.getId()).size();
+        beginEndStepChoices();
+
+        harness.withAutoStop(TurnStep.END_STEP, () -> {
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                    .isEqualTo(player1.getId());
+            harness.handleMayAbilityChosen(player1, false);
+        });
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore);
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+        assertThat(als.canAttackDefender(gd, attacker, player1.getId())).isTrue();
     }
 }

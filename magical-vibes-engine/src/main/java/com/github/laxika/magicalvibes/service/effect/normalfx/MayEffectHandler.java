@@ -67,6 +67,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     private final SubjectResolutionService subjectResolutionService;
     private final EffectHandlerRegistry effectHandlerRegistry;
     private final DrawService drawService;
+    private final OptionalDrawSupport optionalDrawSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
     private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
@@ -117,26 +118,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         }
         CardEffect leadingEffect = e.wrapped() instanceof SequenceEffect leadingSequence && !leadingSequence.steps().isEmpty()
                 ? leadingSequence.steps().getFirst() : e.wrapped();
-        boolean drawThenDiscard = e.wrapped() instanceof SequenceEffect drawSequence
-                && drawSequence.steps().stream().anyMatch(com.github.laxika.magicalvibes.model.effect.DiscardEffect.class::isInstance);
-        if (leadingEffect instanceof DrawCardEffect leadingDraw && leadingDraw.player() instanceof PlayerSubject.You
-                && !drawThenDiscard
-                && drawService.isDrawPrevented(gameData, entry.getControllerId())) {
-            // The controller can't draw (e.g. Narset's draw limit), so the "may have you draw" choice
-            // can't be carried out and no choice is offered; the "if they do" branch never happens.
-            // A "draw a card, then discard a card" loot is still offered: the discard is a separate
-            // instruction that is followed even though the draw is impossible (CR 608.2c, CR 609.3).
-            insertElseEffect(entry, e);
-            return;
-        }
-        if (e.wrapped() instanceof MillEffect mill && mill.player() instanceof PlayerSubject.You
-                && e.elseEffect() == null
-                && amountEvaluationService.evaluate(gameData, mill.count(),
-                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()))
-                > gameData.playerDecks.getOrDefault(entry.getControllerId(), List.of()).size()) {
-            // CR 701.17b — a player can't choose to mill more cards than their library holds, so no choice is offered.
-            return;
-        }
         if (e.wrapped() instanceof ReturnCardFromGraveyardEffect battlefieldReturn
                 && battlefieldReturn.targetGraveyard()
                 && battlefieldReturn.destination() == GraveyardChoiceDestination.BATTLEFIELD
@@ -338,10 +319,10 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (optionalAction instanceof DrawCardEffect optionalDraw && optionalDraw.player() instanceof PlayerSubject.You
-                && !drawThenDiscard
-                && drawService.isDrawPrevented(gameData, entry.getControllerId())) {
-            // The ability's controller is the one who would draw, whoever makes the choice.
+        if (optionalAction instanceof DrawCardEffect optionalDraw
+                && cannotChooseToDraw(gameData, entry, optionalDraw, targetId, choicePlayerId)
+                || optionalAction instanceof MillEffect optionalMill
+                && cannotChooseToMill(gameData, entry, optionalMill, targetId, choicePlayerId)) {
             gameData.resolvingMayEffectFromStack = false;
             insertElseEffect(entry, e);
             return;
@@ -453,6 +434,50 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 .withSourceGraveyardEntryVersion(entry.getSourceGraveyardEntryVersion()));
     }
 
+    /**
+     * Whether "may draw [N] card(s)" can't be chosen: a player who can't draw that many more cards this turn can't choose
+     * to (CR 121.3, 121.2b), whatever follows the draw. Judged when the deciding player is the one who draws; one who
+     * may have the controller draw can't choose it only while the controller can't draw at all.
+     */
+    private boolean cannotChooseToDraw(GameData gameData, StackEntry entry, DrawCardEffect draw, UUID targetId,
+                                       UUID choicePlayerId) {
+        UUID drawerId = onlyPlayer(gameData, entry, draw, draw.player(), targetId);
+        if (choicePlayerId.equals(drawerId)) {
+            return optionalDrawSupport.cannotChooseToDraw(gameData, entry, draw, drawerId);
+        }
+        return draw.player() instanceof PlayerSubject.You && drawService.isDrawPrevented(gameData, entry.getControllerId());
+    }
+
+    /**
+     * Whether "may mill N cards" can't be chosen: a player can't choose to mill more cards than their library holds
+     * (CR 701.17b). A player who may have a target player mill can always choose it.
+     */
+    private boolean cannotChooseToMill(GameData gameData, StackEntry entry, MillEffect mill, UUID targetId,
+                                       UUID choicePlayerId) {
+        UUID millerId = mill.player().declaresTarget() ? null
+                : onlyPlayer(gameData, entry, mill, mill.player(), targetId);
+        return choicePlayerId.equals(millerId)
+                && amountEvaluationService.evaluate(gameData, mill.count(), amountContext(gameData, entry))
+                > gameData.playerDecks.getOrDefault(millerId, List.of()).size();
+    }
+
+    /** The one player {@code subject} names for {@code effect}, the offered target for a target; else {@code null}. */
+    private UUID onlyPlayer(GameData gameData, StackEntry entry, CardEffect effect, PlayerSubject subject,
+                            UUID targetId) {
+        if (subject.declaresTarget()) {
+            return targetId;
+        }
+        List<UUID> players = subjectResolutionService.players(gameData, entry, effect, subject);
+        return players.size() == 1 ? players.getFirst() : null;
+    }
+
+    /** The context an amount of the optional action is evaluated in as the choice is offered. */
+    private AmountContext amountContext(GameData gameData, StackEntry entry) {
+        Permanent source = entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        return AmountContext.forStackEntry(entry, source != null ? source : entry.getSourcePermanentSnapshot());
+    }
+
     /** Whether counters of {@code type} could be put on {@code permanent} (CR 608.2d: else there is no choice). */
     private boolean canHaveCounters(GameData gameData, Permanent permanent, CounterType type) {
         if (gameQueryService.cantHaveCounters(gameData, permanent)) {
@@ -494,11 +519,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
 
     /** How many cards an optional discard asks for: its count as the choice is offered, at least one. */
     private int requiredDiscards(GameData gameData, StackEntry entry, DiscardEffect discard) {
-        Permanent source = entry.getSourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        int amount = amountEvaluationService.evaluate(gameData, discard.amount(),
-                AmountContext.forStackEntry(entry, source != null ? source : entry.getSourcePermanentSnapshot()));
-        return Math.max(1, amount);
+        return Math.max(1, amountEvaluationService.evaluate(gameData, discard.amount(), amountContext(gameData, entry)));
     }
 
     private boolean hasOwnGraveyardCardsToExile(GameData gameData, StackEntry entry, ExileCardsEffect exile) {
