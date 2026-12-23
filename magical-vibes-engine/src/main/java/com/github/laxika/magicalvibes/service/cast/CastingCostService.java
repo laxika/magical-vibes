@@ -171,7 +171,46 @@ public class CastingCostService {
         }
     }
 
+    /** One kind of {@link ColoredCostChange}. */
+    private enum ColoredChangeKind { INCREASE, REDUCTION, COLORED_ONLY_REDUCTION }
+
+    /** Colored mana a cost change adds to a spell's cost or takes off it. */
+    private record ColoredCostChange(ColoredChangeKind kind, ManaCost mana) {
+
+        ManaCost applyTo(ManaCost cost) {
+            return switch (kind) {
+                case INCREASE -> cost.increasedBy(mana);
+                case REDUCTION -> cost.reducedBy(mana);
+                case COLORED_ONLY_REDUCTION -> cost.reducedByColoredOnly(mana);
+            };
+        }
+    }
+
+    /**
+     * The generic mana the cost changes add to a spell's cost, and the modifiers that apply after them: a minimum total
+     * cost.
+     */
+    private record GenericCostChange(int amount, List<CollectedCostModifier> afterOthers) {
+    }
+
+    /**
+     * The cost change named by {@code key}, read from the game by {@code current}, or as it was locked in when the cast
+     * in progress stopped for its caster to activate mana abilities ({@link GameData#castCostDetermination}, CR 601.2f).
+     */
+    private static <T> T determined(GameData gameData, java.util.function.Supplier<T> current, Object... key) {
+        return gameData.castCostDetermination == null ? current.get()
+                : gameData.castCostDetermination.determine(current, key);
+    }
+
     record CollectedCostModifier(CostModificationHandlerBean handler, CardEffect effect, CostModificationSource source) {
+
+        /** This modifier with its permanent as it is now. */
+        CollectedCostModifier asItIsNow() {
+            Permanent permanent = source.sourcePermanent();
+            return permanent == null ? this : new CollectedCostModifier(handler, effect,
+                    new CostModificationSource(new Permanent(permanent), source.controllerId(), source.sourceCard()));
+        }
+
     }
 
     public CostModifierSnapshot buildCostModifierSnapshot(GameData gameData, UUID playerId) {
@@ -519,10 +558,10 @@ public class CastingCostService {
                                                 boolean blitzCost) {
         CostModificationContext context = new CostModificationContext(
                 gameData, playerId, card, false, 0, false, Zone.HAND, false, false, false, null, blitzCost);
-        return buildCostModifierSnapshot(gameData, playerId).modifiers().stream()
+        return determined(gameData, () -> buildCostModifierSnapshot(gameData, playerId).modifiers().stream()
                 .mapToInt(modifier -> modifier.handler().modifyAlternateCost(
                         context, modifier.effect(), modifier.source()))
-                .sum();
+                .sum(), "alternate", playerId, card.getId(), blitzCost);
     }
 
     private int getCastCostModifier(GameData gameData, UUID playerId, Card card,
@@ -627,6 +666,37 @@ public class CastingCostService {
                 playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone, castFaceDown,
                 collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset(),
                 paidManaCost);
+        GenericCostChange change = determined(gameData, () -> genericCostChange(gameData, playerId, card, snapshot,
+                        context), "generic", playerId, card.getId(), flashbackCost, xValue, plottingFromHand, sourceZone,
+                castFaceDown, collectEvidenceCostPaid, kicked);
+        int delta = change.amount();
+        List<CollectedCostModifier> afterOtherModifiers = change.afterOthers();
+        if (!afterOtherModifiers.isEmpty()) {
+            String baseManaCost = paidManaCost != null ? paidManaCost : gameData.baseManaCostOf(card);
+            // An alternative cost without mana ("") still takes the colored increases a minimum total cost counts.
+            String pricedManaCost = paidManaCost != null && paidManaCost.isEmpty() ? "{0}" : baseManaCost;
+            ManaCost printedCost = pricedManaCost == null || pricedManaCost.isEmpty()
+                    ? null : new ManaCost(pricedManaCost);
+            ManaCost coloredCost = printedCost == null ? null : applyColoredManaCostReductions(
+                    gameData, playerId, card, printedCost, snapshot, flashbackCost);
+            int coloredModifier = coloredCost == null ? 0
+                    : coloredCost.getManaValue() - coloredCost.getUnusedReduction() - printedCost.getManaValue();
+            for (CollectedCostModifier modifier : afterOtherModifiers) {
+                delta += modifier.handler().modifyCostAfterOtherModifiers(
+                        context, modifier.effect(), modifier.source(),
+                        delta + coloredModifier + changeOutsideModifiers);
+            }
+        }
+        return delta;
+    }
+
+    /** The generic change every cost modifier makes to {@code card}'s cost, cast by {@code playerId} as {@code context} says. */
+    private GenericCostChange genericCostChange(GameData gameData, UUID playerId, Card card,
+                                                CostModifierSnapshot snapshot, CostModificationContext context) {
+        int xValue = context.xValue();
+        boolean plottingFromHand = context.plottingFromHand();
+        boolean castFaceDown = context.castFaceDown();
+        Zone sourceZone = context.sourceZone();
         UUID commanderId = playerId.equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : card.getId();
         int delta = (sourceZone == Zone.COMMAND || playerId.equals(gameData.commandCastPlayerId))
                 && card.getStaticEffects().stream().noneMatch(PayLifeInsteadOfCommanderTaxEffect.class::isInstance)
@@ -674,23 +744,8 @@ public class CastingCostService {
                 delta += modifier.handler().modifyCost(context, modifier.effect(), modifier.source());
             }
         }
-        if (!afterOtherModifiers.isEmpty()) {
-            String baseManaCost = paidManaCost != null ? paidManaCost : gameData.baseManaCostOf(card);
-            // An alternative cost without mana ("") still takes the colored increases a minimum total cost counts.
-            String pricedManaCost = paidManaCost != null && paidManaCost.isEmpty() ? "{0}" : baseManaCost;
-            ManaCost printedCost = pricedManaCost == null || pricedManaCost.isEmpty()
-                    ? null : new ManaCost(pricedManaCost);
-            ManaCost coloredCost = printedCost == null ? null : applyColoredManaCostReductions(
-                    gameData, playerId, card, printedCost, snapshot, flashbackCost);
-            int coloredModifier = coloredCost == null ? 0
-                    : coloredCost.getManaValue() - coloredCost.getUnusedReduction() - printedCost.getManaValue();
-            for (CollectedCostModifier modifier : afterOtherModifiers) {
-                delta += modifier.handler().modifyCostAfterOtherModifiers(
-                        context, modifier.effect(), modifier.source(),
-                        delta + coloredModifier + changeOutsideModifiers);
-            }
-        }
-        return delta;
+        return new GenericCostChange(delta,
+                afterOtherModifiers.stream().map(CollectedCostModifier::asItIsNow).toList());
     }
 
     /** Returns generic mana taxes imposed by opponent-controlled static spell-cost increases. */
@@ -766,51 +821,57 @@ public class CastingCostService {
                                                    boolean flashbackCost, List<UUID> targetIds) {
         CostModificationContext context = new CostModificationContext(
                 gameData, playerId, card, flashbackCost, targetIds);
-        ManaCost effectiveCost = cost.increasedBy(
-                gameData.perpetualManaCostIncreases.get(card.getId()));
+        List<ColoredCostChange> changes = determined(gameData, () -> coloredCostChanges(gameData, playerId, card,
+                        snapshot, context), "colored", playerId, card.getId(), flashbackCost,
+                targetIds == null ? List.of() : new ArrayList<>(targetIds));
+        ManaCost effectiveCost = cost;
+        for (ColoredCostChange change : changes) {
+            effectiveCost = change.applyTo(effectiveCost);
+        }
+        return applyManaCostPaymentAlternatives(context, effectiveCost, snapshot);
+    }
+
+    /**
+     * The colored mana the cost modifiers add to {@code card}'s cost and take off it, cast by {@code playerId} as
+     * {@code context} says: the increases first (CR 601.2f).
+     */
+    private List<ColoredCostChange> coloredCostChanges(GameData gameData, UUID playerId, Card card,
+                                                       CostModifierSnapshot snapshot,
+                                                       CostModificationContext context) {
+        List<CollectedCostModifier> modifiers = new ArrayList<>();
         for (CardEffect effect : card.getStaticEffects()) {
             CostModificationHandlerBean handler = costModificationHandlerRegistry.getSpellSelfHandler(effect);
             if (handler != null) {
-                ManaCost increase = handler.coloredManaCostIncrease(
-                        context, effect, CostModificationSource.SPELL_ITSELF);
-                if (increase != null) {
-                    effectiveCost = effectiveCost.increasedBy(increase);
-                }
+                modifiers.add(new CollectedCostModifier(handler, effect, CostModificationSource.SPELL_ITSELF));
             }
         }
-        for (CollectedCostModifier modifier : snapshot.modifiers()) {
+        modifiers.addAll(snapshot.modifiers());
+        List<ColoredCostChange> changes = new ArrayList<>();
+        ManaCost perpetualIncrease = gameData.perpetualManaCostIncreases.get(card.getId());
+        if (perpetualIncrease != null) {
+            changes.add(new ColoredCostChange(ColoredChangeKind.INCREASE, perpetualIncrease));
+        }
+        for (CollectedCostModifier modifier : modifiers) {
             ManaCost increase = modifier.handler().coloredManaCostIncrease(
                     context, modifier.effect(), modifier.source());
             if (increase != null) {
-                effectiveCost = effectiveCost.increasedBy(increase);
+                changes.add(new ColoredCostChange(ColoredChangeKind.INCREASE, increase));
             }
         }
-        ManaCost ownTargetingColoredReduction = getOwnTargetingColoredReduction(gameData, playerId, card, targetIds);
-        if (ownTargetingColoredReduction != null) {
-            effectiveCost = effectiveCost.reducedBy(ownTargetingColoredReduction);
+        ManaCost ownTargetingReduction = getOwnTargetingColoredReduction(
+                gameData, playerId, card, context.targetIds());
+        if (ownTargetingReduction != null) {
+            changes.add(new ColoredCostChange(ColoredChangeKind.REDUCTION, ownTargetingReduction));
         }
-        for (CardEffect effect : card.getStaticEffects()) {
-            CostModificationHandlerBean handler = costModificationHandlerRegistry.getSpellSelfHandler(effect);
-            if (handler != null) {
-                ManaCost reduction = handler.coloredManaCostReduction(
-                        context, effect, CostModificationSource.SPELL_ITSELF);
-                if (reduction != null) {
-                    effectiveCost = handler.coloredReductionCanReduceGeneric(effect)
-                            ? effectiveCost.reducedBy(reduction)
-                            : effectiveCost.reducedByColoredOnly(reduction);
-                }
-            }
-        }
-        for (CollectedCostModifier modifier : snapshot.modifiers()) {
+        for (CollectedCostModifier modifier : modifiers) {
             ManaCost reduction = modifier.handler().coloredManaCostReduction(
                     context, modifier.effect(), modifier.source());
             if (reduction != null) {
-                effectiveCost = modifier.handler().coloredReductionCanReduceGeneric(modifier.effect())
-                        ? effectiveCost.reducedBy(reduction)
-                        : effectiveCost.reducedByColoredOnly(reduction);
+                changes.add(new ColoredCostChange(modifier.handler().coloredReductionCanReduceGeneric(modifier.effect())
+                        ? ColoredChangeKind.REDUCTION : ColoredChangeKind.COLORED_ONLY_REDUCTION, reduction));
             }
         }
-        return applyManaCostPaymentAlternatives(context, effectiveCost, snapshot);
+        return List.copyOf(changes);
     }
 
     /** Applies battlefield payment replacements to a cost used by a spell, ability, or action. */
@@ -876,10 +937,10 @@ public class CastingCostService {
      */
     public int getBuybackCostModifier(GameData gameData, UUID playerId, Card card) {
         CostModificationContext context = new CostModificationContext(gameData, playerId, card);
-        return buildCostModifierSnapshot(gameData, playerId).modifiers().stream()
+        return determined(gameData, () -> buildCostModifierSnapshot(gameData, playerId).modifiers().stream()
                 .mapToInt(modifier -> modifier.handler().modifyBuybackCost(
                         context, modifier.effect(), modifier.source()))
-                .sum();
+                .sum(), "buyback", playerId, card.getId());
     }
 
     /** The mana {@code buyback}, {@code card}'s, adds to its total cost, the changes to buyback costs applied. */
@@ -987,7 +1048,11 @@ public class CastingCostService {
         if (targetId != null) allTargetIds.add(targetId);
         if (targetIds != null) allTargetIds.addAll(targetIds);
         if (allTargetIds.isEmpty()) return 0;
+        return determined(gameData, () -> targetingLifeTax(gameData, casterId, allTargetIds),
+                "targeting life", casterId, allTargetIds);
+    }
 
+    private int targetingLifeTax(GameData gameData, UUID casterId, Set<UUID> allTargetIds) {
         int tax = 0;
         for (GameQueryService.ActiveStaticEffect<IncreaseOpponentLifeCostForTargetingControlledPermanentEffect> active
                 : gameQueryService.activeStaticEffects(gameData,
@@ -1028,9 +1093,11 @@ public class CastingCostService {
      */
     public int getTargetingSpellCostModifier(GameData gameData, UUID casterId, Card card, UUID targetId,
                                              List<UUID> targetIds) {
-        return getTargetingSubtypeTax(gameData, casterId, targetId, targetIds, false)
-                + targetingCostChange(gameData, casterId, card, null, null, targetsOf(targetId, targetIds), false)
-                + ownTargetingCostChange(gameData, casterId, card, targetsOf(targetId, targetIds), 1);
+        Set<UUID> targets = targetsOf(targetId, targetIds);
+        return determined(gameData, () -> getTargetingSubtypeTax(gameData, casterId, targetId, targetIds, false)
+                        + targetingCostChange(gameData, casterId, card, null, null, targets, false)
+                        + ownTargetingCostChange(gameData, casterId, card, targets, 1),
+                "targeting", casterId, card == null ? null : card.getId(), targets);
     }
 
     /**
@@ -2934,7 +3001,9 @@ public class CastingCostService {
      * {@link #getTargetingSpellCostModifier(GameData, UUID, Card, UUID, List)}.
      */
     public int computeTargetBasedCostReduction(GameData gameData, UUID playerId, Card card, List<UUID> targetIds) {
-        return -ownTargetingCostChange(gameData, playerId, card, targetsOf(null, targetIds), -1);
+        Set<UUID> targets = targetsOf(null, targetIds);
+        return determined(gameData, () -> -ownTargetingCostChange(gameData, playerId, card, targets, -1),
+                "own targeting", playerId, card.getId(), targets);
     }
 
     /** Whether {@code card} costs less to cast if it targets something (a {@link ModifyOwnCastCostForTargetingEffect} reduction). */

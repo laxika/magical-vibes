@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastCostScope;
+import com.github.laxika.magicalvibes.model.CastCostDetermination;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
@@ -2648,6 +2649,11 @@ public class SpellCastingService {
         List<Card> sourceCards = gameData.castingSourceCards(player.getId());
         Card attempted = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
                 ? sourceCards.get(cardIndex) : null;
+        UUID attemptedId = attempted == null ? null : attempted.getId();
+        CastCostDetermination previousCosts = gameData.castCostDetermination;
+        if (previousCosts == null || !previousCosts.isLockedFor(attemptedId)) {
+            gameData.castCostDetermination = new CastCostDetermination(attemptedId);
+        }
         try {
             if (request.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE) && attempted != null) {
                 // A cast its player begins announces its face before anything else (CR 712.8b, 716.3); a cast an
@@ -2670,9 +2676,11 @@ public class SpellCastingService {
                 forgetResolutionCastCost(gameData, attempted);
                 throw e;
             }
-            // Its caster may activate mana abilities before paying (CR 601.2g): the cast stops, nothing paid, to ask.
+            // Its caster may activate mana abilities before paying (CR 601.2g): the cast stops, nothing paid, to ask, its
+            // total cost locked in (CR 601.2f).
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
-            castAnnouncer.askPayment(gameData, announcedCast(gameData, player, request, attempted), attempted);
+            castAnnouncer.askPayment(gameData, announcedCast(gameData, player, request, attempted)
+                    .withLockedCosts(gameData.castCostDetermination.lock()), attempted);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -2726,6 +2734,8 @@ public class SpellCastingService {
             }
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
+        } finally {
+            gameData.castCostDetermination = previousCosts;
         }
     }
 
@@ -2797,7 +2807,8 @@ public class SpellCastingService {
 
     /**
      * The cast of {@code request}, as {@code player} makes it now, to make again later: from the command zone,
-     * another player's hand or the top of a library when it is made from there, and for the alternative cost it names.
+     * another player's hand or the top of a library when it is made from there, for the alternative cost it names, and
+     * for its total cost when that is locked in already.
      */
     private static GameData.SpellCastReplay announcedCast(GameData gameData, Player player, CastRequest request,
                                                           Card attempted) {
@@ -2805,7 +2816,9 @@ public class SpellCastingService {
                 player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
                 gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
                 gameData.castSourceOf(player.getId()), gameData.announcedAlternativeCostId,
-                gameData.announcedGrantedAdventure, gameData.announcedHandCastGraveyardTargets);
+                gameData.announcedGrantedAdventure, gameData.announcedHandCastGraveyardTargets,
+                gameData.castCostDetermination != null && gameData.castCostDetermination.isLocked()
+                        ? gameData.castCostDetermination : null);
     }
 
     /**
@@ -2911,9 +2924,12 @@ public class SpellCastingService {
         gameData.announcedAlternativeCostId = replay.alternativeCostId();
         gameData.announcedGrantedAdventure = replay.grantedAdventure();
         gameData.announcedHandCastGraveyardTargets = replay.graveyardTargets();
+        CastCostDetermination previousCosts = gameData.castCostDetermination;
+        gameData.castCostDetermination = replay.lockedCosts();
         try {
             return castAgainWithItsAnnouncements(gameData, replay);
         } finally {
+            gameData.castCostDetermination = previousCosts;
             gameData.announcedAlternativeCostId = previousAnnouncement;
             gameData.announcedGrantedAdventure = previousGrantedAdventure;
             gameData.announcedHandCastGraveyardTargets = previousGraveyardTargets;

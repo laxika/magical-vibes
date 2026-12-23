@@ -5771,37 +5771,6 @@ The failing test is in AncientOozeTest: "Counts a noncreature artifact that anot
 
 ---
 
-## 287. A spell's total cost is worked out again after its caster activates mana abilities at the payment step, so sacrificing an attacker for mana makes Ancient Stone Idol cost more
-
-**Found:** 2026-12-22, card review of MOC 347 (Ancient Stone Idol).
-
-Ancient Stone Idol (MOC 347) costs {1} less to cast for each attacking creature. A spell's total cost is determined and
-becomes locked in (CR 601.2f) before its caster gets the chance to activate mana abilities (CR 601.2g), and later
-changes have no effect on it. The card's 2018-07-13 ruling gives this case: with five attacking creatures, one of which
-can be sacrificed for mana, the Idol costs {5}, and it still costs {5} after that creature is sacrificed for mana.
-
-The engine charges {6}. When the pool can't pay, SpellCastingService.playCardInternal catches the
-NotEnoughManaException, puts the card back and asks the payment question through CastAnnouncer.askPayment. The
-GameData.SpellCastReplay it stores holds the announced request but not the total cost that was determined. When the
-player answers that they pay, CastSessionService.payAndCast makes the whole cast again. It keeps the targets chosen
-before the payment, but the cost modifiers are read again from the current battlefield through
-CastingCostService.getCastCostModifier, where the sacrificed attacker no longer counts. With exactly the locked-in
-amount in the pool the payment question is asked again instead of the spell being cast, and with more mana the player
-overpays. The same happens to any spell cast through the payment step whose cost depends on something a mana ability
-changes, such as a sacrificed permanent that reduces the spell's cost. In the other direction, sacrificing a permanent
-that raises the cost wrongly makes the spell cheaper. This is separate from the emerge entry, where the sacrifice is
-itself part of the alternative cost and the wrong order is inside computeAlternateCastingManaPayment.
-
-The likely fix is to record the determined total cost, meaning the generic modifier and the reduced colored cost, when
-the cast stops at its payment step. It would be carried in the SpellCastReplay, and payAndCast would pay that recorded
-cost rather than evaluating the modifiers again, much as castTargetsChosenBeforePayment already keeps the chosen
-targets.
-
-The failing test is AncientStoneIdolTest, "Sacrificing an attacker for mana while paying doesn't raise the locked-in
-cost". It was added without being run.
-
----
-
 ## 288. Ascend on a permanent doesn't give the city's blessing when a player's tenth permanent phases in
 
 **Found:** 2026-12-22, card review of HOC 40 (Andúril, Narsil Reforged).

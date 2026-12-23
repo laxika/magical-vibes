@@ -16,20 +16,25 @@ import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.SawItComing;
 import com.github.laxika.magicalvibes.cards.s.Shriekmaw;
 import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
+import com.github.laxika.magicalvibes.cards.u.UrzaLordHighArtificer;
 import com.github.laxika.magicalvibes.cards.w.WhispersOfTheMuse;
 import com.github.laxika.magicalvibes.cards.f.FelhideBrawler;
 import com.github.laxika.magicalvibes.cards.r.Ragemonger;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Trinisphere.class, CrazedGoblin.class, DarksteelIngot.class, Ragemonger.class,
-        FelhideBrawler.class, DeepAnalysis.class, WhispersOfTheMuse.class, GitaxianProbe.class, FountainOfYouth.class, ThievingSkydiver.class, TearAsunder.class})
+        FelhideBrawler.class, DeepAnalysis.class, WhispersOfTheMuse.class, GitaxianProbe.class, FountainOfYouth.class, ThievingSkydiver.class, TearAsunder.class, UrzaLordHighArtificer.class})
 class TrinisphereTest extends BaseCardTest {
 
     @Test
@@ -204,6 +209,26 @@ class TrinisphereTest extends BaseCardTest {
         harness.castKickedCreatureForX(player1, 0, 1, target.getId());
 
         assertThat(trinisphere.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Tapping Trinisphere for mana while paying doesn't lower the locked-in cost")
+    void tappingForManaKeepsLockedInCost() {
+        Permanent trinisphere = harness.addToBattlefieldAndReturn(player1, new Trinisphere());
+        addCreatureReady(player1, new UrzaLordHighArtificer());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new CrazedGoblin()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).openSteps(EnumSet.of(CastStep.PAYMENT)).build());
+        harness.activateAbility(player1, 1, 0, null, null);
+        assertThat(trinisphere.isTapped()).isTrue();
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }

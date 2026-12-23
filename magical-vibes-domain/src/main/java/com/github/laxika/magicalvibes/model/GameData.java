@@ -303,6 +303,11 @@ public class GameData {
      * {@link #currentCastSacrificedPermanentIds()}, which read as empty with none open.
      */
     public CastCostScope castInProgress;
+    /**
+     * The cost changes of the cast in progress, locked in when it is made again after its caster's chance to activate
+     * mana abilities (CR 601.2f, 601.2g), or null when none is in progress.
+     */
+    public CastCostDetermination castCostDetermination;
     /** Snapshot of permanents that entered under each player's control during the immediately preceding turn. */
     public final Map<UUID, List<Card>> permanentsEnteredBattlefieldLastTurn = new ConcurrentHashMap<>();
     /**
@@ -2443,13 +2448,25 @@ public class GameData {
      * a library, or {@code null}. {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
      * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the graveyard targets it chose before paying
-     * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}.
+     * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}. {@code lockedCosts} are the cost changes
+     * locked in before its caster could activate mana abilities ({@link #castCostDetermination}), or {@code null} when
+     * it hasn't stopped for that.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
                                   UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
-                                  boolean grantedAdventure, ChosenGraveyardTargets graveyardTargets)
+                                  boolean grantedAdventure, ChosenGraveyardTargets graveyardTargets,
+                                  CastCostDetermination lockedCosts)
             implements DeathReplacementChoiceReplay {
+
+        /** A cast that hasn't stopped for its caster to activate mana abilities, so none of its costs is locked in. */
+        public SpellCastReplay(Player player, CastRequest request, UUID castCardId, UUID opponentChosenTargetPlayerId,
+                               UUID commandCastCardId, UUID foreignHandOwnerId, CastSource castSource,
+                               String alternativeCostId, boolean grantedAdventure,
+                               ChosenGraveyardTargets graveyardTargets) {
+            this(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId,
+                    castSource, alternativeCostId, grantedAdventure, graveyardTargets, null);
+        }
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
         public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
@@ -2459,25 +2476,31 @@ public class GameData {
         /** This replay, casting the spell as {@code changed} announces it. */
         public SpellCastReplay withRequest(CastRequest changed) {
             return new SpellCastReplay(player, changed, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets);
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
             return new SpellCastReplay(player, request, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
-                    castSource, alternativeCostId, grantedAdventure, graveyardTargets);
+                    castSource, alternativeCostId, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, casting the spell for the alternative cost with id {@code id}, or for none. */
         public SpellCastReplay withAlternativeCostId(String id) {
             return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets);
+                    foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets, lockedCosts);
         }
 
         /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
         public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
             return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen);
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen, lockedCosts);
+        }
+
+        /** This replay, casting the spell for the total cost {@code costs} locked in. */
+        public SpellCastReplay withLockedCosts(CastCostDetermination costs) {
+            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets, costs);
         }
     }
 
@@ -10913,6 +10936,7 @@ public class GameData {
         copy.discordCopySourcePermanents.putAll(this.discordCopySourcePermanents);
         copy.graveyardLeaveNotificationDepth = this.graveyardLeaveNotificationDepth;
         copy.castInProgress = this.castInProgress == null ? null : this.castInProgress.copy();
+        copy.castCostDetermination = this.castCostDetermination == null ? null : this.castCostDetermination.copy();
         copy.timeVaultsDeclinedThisTurnStart.addAll(this.timeVaultsDeclinedThisTurnStart);
         copy.permanentsEnteringSimultaneously.addAll(this.permanentsEnteringSimultaneously);
         copy.simultaneousSacrificeDepth = this.simultaneousSacrificeDepth;
