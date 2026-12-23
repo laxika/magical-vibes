@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.a.ArchetypeOfCourage;
 import com.github.laxika.magicalvibes.cards.r.Repulse;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BenalishLancer.class, Repulse.class})
+@CardUsed({BenalishLancer.class, Repulse.class, ArchetypeOfCourage.class})
 class BenalishLancerTest extends BaseCardTest {
 
     @Test
@@ -90,6 +92,22 @@ class BenalishLancerTest extends BaseCardTest {
         assertThat(recastLancer.getId()).isNotEqualTo(kickedLancer.getId());
         assertThat(recastLancer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, recastLancer, Keyword.FIRST_STRIKE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Entering with first strike while it can't have first strike, it doesn't get it when that restriction ends")
+    void firstStrikeItCouldNotHaveAsItEnteredNeverAppears() {
+        Permanent archetype = harness.addToBattlefieldAndReturn(player2, new ArchetypeOfCourage());
+        harness.setHand(player1, List.of(new BenalishLancer()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+        Permanent lancer = findLancer();
+        assertThat(gqs.hasKeyword(gd, lancer, Keyword.FIRST_STRIKE)).isFalse();
+
+        gd.playerBattlefields.get(player2.getId()).remove(archetype);
+
+        assertThat(gqs.hasKeyword(gd, lancer, Keyword.FIRST_STRIKE)).isFalse();
     }
 
     private Permanent findLancer() {

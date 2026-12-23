@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
@@ -392,7 +393,7 @@ public class BattlefieldPlacementService {
                 entryCounters.add(CounterType.PLUS_ONE_PLUS_ONE, request.riotCounters());
             }
             if (request.riotHaste()) {
-                grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
+                grantKeywordOnEntry(gameData, controllerId, permanent, Keyword.HASTE);
             }
             applySpellGrantedSubtypes(gameData, controllerId, permanent);
             applySpellCastCharacteristics(gameData, permanent, request.sourceStackEntry());
@@ -1533,6 +1534,14 @@ public class BattlefieldPlacementService {
         return true;
     }
 
+    /** The permanent enters with {@code keyword}, which it never gets if it can't have it (CR 113.11). */
+    private void grantKeywordOnEntry(GameData gameData, UUID controllerId, Permanent permanent, Keyword keyword) {
+        if (!GainableAbilities.keywordsAsEntering(gameQueryService, gameData, permanent, controllerId,
+                Set.of(keyword)).isEmpty()) {
+            grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(keyword, Subjects.target()));
+        }
+    }
+
     /**
      * An indefinite grant made as the permanent enters ("it enters with haste", "it's a black Zombie in addition to
      * its other colors and types", CR 614.1c): a continuous effect on the permanent with its own timestamp
@@ -2040,8 +2049,7 @@ public class BattlefieldPlacementService {
                 continue;
             }
             if (enterWith.keyword() != null) {
-                grantOnEntry(gameData, controllerId, permanent,
-                        new GrantKeywordEffect(enterWith.keyword(), Subjects.target()));
+                grantKeywordOnEntry(gameData, controllerId, permanent, enterWith.keyword());
             } else {
                 gameData.grantAbilityToPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
                         permanent.getId(), controllerId, enterWith.ability(), permanent.getId(), Duration.PERMANENT);
