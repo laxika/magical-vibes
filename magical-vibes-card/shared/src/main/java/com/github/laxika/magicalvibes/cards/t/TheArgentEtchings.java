@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -47,7 +46,7 @@ public class TheArgentEtchings extends Card {
         );
         var incubatorTokens = new PermanentAllOfPredicate(List.of(
                 new PermanentIsTokenPredicate(),
-                new PermanentNamedPredicate("Incubator"),
+                new PermanentHasSubtypePredicate(CardSubtype.INCUBATOR),
                 new PermanentControlledBySourceControllerPredicate()
         ));
 

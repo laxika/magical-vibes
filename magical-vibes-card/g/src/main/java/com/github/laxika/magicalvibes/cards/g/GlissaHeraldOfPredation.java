@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -36,7 +35,7 @@ public class GlissaHeraldOfPredation extends Card {
                         "Transform all Incubator tokens you control",
                         new TransformAllEffect(new PermanentAllOfPredicate(List.of(
                                 new PermanentIsTokenPredicate(),
-                                new PermanentNamedPredicate("Incubator"),
+                                new PermanentHasSubtypePredicate(CardSubtype.INCUBATOR),
                                 new PermanentControlledBySourceControllerPredicate())))),
                 new ChooseOneEffect.ChooseOneOption(
                         "Phyrexians you control gain first strike and deathtouch until end of turn",
