@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.Set;
 
-/** Lets the controller choose a creature card in hand and perpetually modifies that card. */
+/** Lets the controller choose a card in hand that matches the filter, by default a creature card, and perpetually modifies it. */
 public record PerpetuallyBoostCreatureCardInHandEffect(int powerBoost, int toughnessBoost, Set<Keyword> keywords,
                                                        CardPredicate cardFilter)
         implements CardEffect {

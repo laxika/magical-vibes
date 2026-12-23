@@ -10,13 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCreatureCardInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -36,23 +32,19 @@ public class ByElspethsCommand extends Card {
             "Create a 1/1 colorless Soldier artifact creature token.";
 
     public ByElspethsCommand() {
-        PermanentPredicate soldierPermanent = new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.SOLDIER)));
+        PermanentPredicate soldierPermanent = new PermanentHasSubtypePredicate(CardSubtype.SOLDIER);
         PermanentPredicateTargetFilter soldierTarget = new PermanentPredicateTargetFilter(
                 soldierPermanent, "Target must be a Soldier");
-        CardPredicate soldierCard = new CardAllOfPredicate(List.of(
-                new CardTypePredicate(CardType.CREATURE),
-                new CardSubtypePredicate(CardSubtype.SOLDIER)));
+        CardPredicate soldierCard = new CardSubtypePredicate(CardSubtype.SOLDIER);
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 ChooseOneEffect.notChosenDuringLastCombat(List.of(
                         new ChooseOneEffect.ChooseOneOption(
                                 TARGET_SOLDIER_MODE,
                                 List.of(
-                                        new PerpetuallyBoostTargetCreatureEffect(1, 1, soldierPermanent),
+                                        new PerpetuallyBoostTargetCreatureEffect(1, 1, soldierPermanent).onAnyPermanent(),
                                         new PerpetuallyGrantKeywordsToTargetCreatureEffect(
-                                                Set.of(Keyword.FLYING), soldierPermanent)),
+                                                Set.of(Keyword.FLYING), soldierPermanent).onAnyPermanent()),
                                 soldierTarget, null, 0, 1, false, null),
                         new ChooseOneEffect.ChooseOneOption(
                                 HAND_SOLDIER_MODE,

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.stream.IntStream;
 
-/** Begins the mandatory choice to perpetually modify a creature card in hand. */
+/** Begins the mandatory choice to perpetually modify a card in hand that matches the filter. */
 @Component
 @RequiredArgsConstructor
 public class PerpetuallyBoostCreatureCardInHandEffectHandler implements NormalEffectHandlerBean {
@@ -46,6 +46,6 @@ public class PerpetuallyBoostCreatureCardInHandEffectHandler implements NormalEf
 
         playerInputService.beginPerpetualCreatureCardChoice(
                 gameData, entry.getControllerId(), creatureIndices,
-                "Choose a matching creature card in your hand.", boost.powerBoost(), boost.toughnessBoost(), boost.keywords(), false);
+                "Choose a matching card in your hand.", boost.powerBoost(), boost.toughnessBoost(), boost.keywords(), false);
     }
 }

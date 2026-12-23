@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -170,5 +172,41 @@ class ByElspethsCommandTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.options()).contains(TOKEN, TARGET_SOLDIER).doesNotContain(HAND_SOLDIER);
+    }
+
+    @Test
+    @CardUsed({ByElspethsCommand.class, FirdochCore.class})
+    @DisplayName("A Soldier that isn't a creature can be the target and keeps the modification when it becomes a creature")
+    void buffsNoncreatureSoldier() {
+        harness.addToBattlefield(player1, new ByElspethsCommand());
+        Permanent core = addCreatureReady(player1, new FirdochCore());
+
+        advanceToCombat(player1);
+        harness.handleListChoice(player1, TARGET_SOLDIER);
+        harness.handlePermanentChosen(player1, core.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(core), 1, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, core)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, core)).isEqualTo(5);
+        assertThat(gqs.hasKeyword(gd, core, Keyword.FLYING)).isTrue();
+    }
+
+    @Test
+    @CardUsed({ByElspethsCommand.class, FirdochCore.class})
+    @DisplayName("The hand mode can choose a Soldier card that isn't a creature card")
+    void buffsNoncreatureSoldierCardInHand() {
+        harness.addToBattlefield(player1, new ByElspethsCommand());
+        Card core = new FirdochCore();
+        harness.setHand(player1, List.of(core));
+
+        advanceToCombat(player1);
+        harness.handleListChoice(player1, HAND_SOLDIER);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.perpetualCardKeywords.get(core.getId())).contains(Keyword.VIGILANCE);
     }
 }

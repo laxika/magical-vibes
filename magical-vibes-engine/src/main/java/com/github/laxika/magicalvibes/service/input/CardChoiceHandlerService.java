@@ -191,9 +191,6 @@ public class CardChoiceHandlerService {
             throw new IllegalStateException("Invalid card index: " + cardIndex);
         }
         Card card = hand.get(cardIndex);
-        if (!card.hasType(CardType.CREATURE)) {
-            throw new IllegalStateException("That card is no longer a creature");
-        }
 
         gameData.interaction.clearAwaitingInput();
         // Changes to the card itself, kept in the perpetual stores rather than its copiable values (CR 707.2).
