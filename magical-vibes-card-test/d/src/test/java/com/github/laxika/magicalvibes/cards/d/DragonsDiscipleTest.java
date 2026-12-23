@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BlueDragon;
 import com.github.laxika.magicalvibes.cards.b.BullsStrength;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.cards.n.NowhereToRun;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -13,13 +14,15 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DragonsDisciple.class, BlueDragon.class, BullsStrength.class, NowhereToRun.class})
+@CardUsed({DragonsDisciple.class, BlueDragon.class, BullsStrength.class, NowhereToRun.class,
+        HardenedScales.class})
 class DragonsDiscipleTest extends BaseCardTest {
 
     @Test
@@ -30,22 +33,25 @@ class DragonsDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reveals a Dragon card before it enters, and enters with the counter")
     void mayRevealDragonToEnterWithCounter() {
-        Permanent disciple = castDisciple(List.of(new DragonsDisciple(), new BlueDragon()));
+        resolveDisciple(List.of(new DragonsDisciple(), new BlueDragon()));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.assertNotOnBattlefield(player1, "Dragon's Disciple");
         harness.handleMayAbilityChosen(player1, true);
 
+        Permanent disciple = findPermanent(player1, "Dragon's Disciple");
         assertThat(disciple.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test
     void decliningRevealLeavesDiscipleWithoutCounter() {
-        Permanent disciple = castDisciple(List.of(new DragonsDisciple(), new BlueDragon()));
+        resolveDisciple(List.of(new DragonsDisciple(), new BlueDragon()));
 
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(disciple.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(findPermanent(player1, "Dragon's Disciple").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
@@ -158,7 +164,25 @@ class DragonsDiscipleTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(disciple.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("The counter for a revealed Dragon card is one of its entry counters, so Hardened Scales adds one")
+    void revealedCounterIsAnEntryCounter() {
+        harness.addToBattlefield(player1, new HardenedScales());
+
+        resolveDisciple(List.of(new DragonsDisciple(), new BlueDragon()));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(findPermanent(player1, "Dragon's Disciple").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
+    }
+
     private Permanent castDisciple(List<? extends Card> hand) {
+        resolveDisciple(hand);
+        return findPermanent(player1, "Dragon's Disciple");
+    }
+
+    private void resolveDisciple(List<? extends Card> hand) {
         harness.setHand(player1, List.copyOf(hand));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -168,7 +192,6 @@ class DragonsDiscipleTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        return findPermanent(player1, "Dragon's Disciple");
     }
 
     private void castBullsStrengthAt(Player player, Permanent target, int greenMana) {

@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.effect.MayPayLifeOrEntersTappedEffec
 import com.github.laxika.magicalvibes.model.effect.EntryCostReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -339,7 +338,6 @@ public class BattlefieldPlacementService {
         Map<UUID, List<Permanent>> hidden = hideSimultaneouslyEntered(gameData, simultaneouslyEntered);
         LandEquilibriumSupport.ReplacementPlan landEquilibriumPlan = null;
         EntersTappedUnlessEffect entersTappedUnless = null;
-        RevealSubtypeOrEntersWithCountersEffect revealForCounters = null;
         boolean instructedToEnterTapped = permanent.isTapped();
         permanent.enterUntapped();
         try {
@@ -357,8 +355,6 @@ public class BattlefieldPlacementService {
                 AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, permanent);
             }
             entersTappedUnless = asEntersEffect(gameData, controllerId, permanent, EntersTappedUnlessEffect.class);
-            revealForCounters = asEntersEffect(gameData, controllerId, permanent,
-                    RevealSubtypeOrEntersWithCountersEffect.class);
             applyEntersTappedReplacements(gameData, controllerId, permanent, enterTappedTypes, xValue,
                     entersTappedUnless);
             boolean enteredTappedBeforeUntappedReplacement = permanent.isTapped();
@@ -432,11 +428,11 @@ public class BattlefieldPlacementService {
             restoreHiddenBattlefields(gameData, hidden);
         }
         if (beginEntryCounterReplacementOrder(gameData, request, controllerId, countersBeforeEntry,
-                entersTappedUnless, revealForCounters)) {
+                entersTappedUnless)) {
             return;
         }
         completePlacement(gameData, request, controllerId, countersBeforeEntry, landEquilibriumPlan,
-                entersTappedUnless, revealForCounters);
+                entersTappedUnless);
     }
 
     /**
@@ -447,8 +443,7 @@ public class BattlefieldPlacementService {
     private void completePlacement(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
                                    Map<CounterType, Integer> countersBeforeEntry,
                                    LandEquilibriumSupport.ReplacementPlan landEquilibriumPlan,
-                                   EntersTappedUnlessEffect entersTappedUnless,
-                                   RevealSubtypeOrEntersWithCountersEffect revealForCounters) {
+                                   EntersTappedUnlessEffect entersTappedUnless) {
         UUID puttingPlayerId = request.puttingPlayerId();
         Permanent permanent = request.permanent();
         List<Permanent> simultaneouslyEntered = request.simultaneouslyEntered();
@@ -592,7 +587,6 @@ public class BattlefieldPlacementService {
         // "As this enters, you may reveal a [subtype] card from your hand; if you don't, it enters
         // tapped", or "you may pay life". Must run after the permanent is on the battlefield so we can reference/tap it.
         askToKeepUntapped(gameData, controllerId, permanent, entersTappedUnless);
-        askToRevealForCounters(gameData, controllerId, permanent, revealForCounters);
         if (landEquilibriumSupport != null) {
             landEquilibriumSupport.applyPlan(gameData, controllerId, permanent,
                     landEquilibriumPlan, request.landPlayZone());
@@ -607,8 +601,7 @@ public class BattlefieldPlacementService {
      */
     private boolean beginEntryCounterReplacementOrder(GameData gameData, BattlefieldEntryRequest request,
                                                       UUID controllerId, Map<CounterType, Integer> countersBeforeEntry,
-                                                      EntersTappedUnlessEffect entersTappedUnless,
-                                                      RevealSubtypeOrEntersWithCountersEffect revealWithCountersEffect) {
+                                                      EntersTappedUnlessEffect entersTappedUnless) {
         Permanent permanent = request.permanent();
         List<ChoiceContext.EntryCounterPlacement> placements =
                 List.copyOf(permanent.getPendingEntryCounterPlacements());
@@ -618,8 +611,7 @@ public class BattlefieldPlacementService {
         }
         var first = placements.getFirst();
         beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(request, controllerId,
-                countersBeforeEntry, entersTappedUnless, revealWithCountersEffect, placements, first.count(),
-                first.replacements()));
+                countersBeforeEntry, entersTappedUnless, placements, first.count(), first.replacements()));
         return true;
     }
 
@@ -659,7 +651,7 @@ public class BattlefieldPlacementService {
         if (count > 0 && gameQueryService.counterReplacementOrderMatters(gameData, type, count, remaining)) {
             beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(order.request(),
                     order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
-                    order.revealWithCountersEffect(), order.placements(), count, remaining));
+                    order.placements(), count, remaining));
             return false;
         }
         for (var replacement : remaining) {
@@ -678,14 +670,13 @@ public class BattlefieldPlacementService {
         if (!later.isEmpty()) {
             beginEntryCounterChoice(gameData, new ChoiceContext.EntryCounterReplacementOrder(order.request(),
                     order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
-                    order.revealWithCountersEffect(), later, later.getFirst().count(),
-                    later.getFirst().replacements()));
+                    later, later.getFirst().count(), later.getFirst().replacements()));
             return false;
         }
         completePlacement(gameData, order.request(), order.controllerId(), order.countersBeforeEntry(),
                 landEquilibriumSupport == null ? null
                         : landEquilibriumSupport.findPlan(gameData, order.controllerId(), permanent),
-                order.entersTappedUnless(), order.revealWithCountersEffect());
+                order.entersTappedUnless());
         return true;
     }
 
@@ -1320,8 +1311,8 @@ public class BattlefieldPlacementService {
      * The entering permanent's own static effect of type {@code type}, printed or the upgrade of a {@link
      * ConditionalReplacementEffect} whose condition holds, or {@code null} when it has none or would have lost it.
      */
-    private <T extends CardEffect> T asEntersEffect(GameData gameData, UUID controllerId, Permanent permanent,
-                                                    Class<T> type) {
+    <T extends CardEffect> T asEntersEffect(GameData gameData, UUID controllerId, Permanent permanent,
+                                            Class<T> type) {
         if (permanent.isFaceDown()) {
             return null;
         }
@@ -1409,38 +1400,6 @@ public class BattlefieldPlacementService {
                 null, new ChoiceContext.DeclinedEntersTappedChoice(declined),
                 ChoiceOption.plain(List.of("Tapped", "Untapped")), tappedEntryPrompt(gameData, permanent)));
         return true;
-    }
-
-    private void askToRevealForCounters(GameData gameData, UUID controllerId, Permanent permanent,
-                                        RevealSubtypeOrEntersWithCountersEffect activeEffect) {
-        if (activeEffect == null) {
-            return;
-        }
-        List<Card> hand = gameData.playerHands.get(controllerId);
-        boolean canReveal = hand != null && hand.stream()
-                .anyMatch(card -> card.getSubtypes().stream().anyMatch(activeEffect.subtypes()::contains));
-        if (!canReveal) {
-            return;
-        }
-        String subtypeDescription = activeEffect.subtypes().stream()
-                .map(CardSubtype::getDisplayName)
-                .collect(Collectors.joining(" or "));
-        String counterDescription = activeEffect.counterType() == CounterType.PLUS_ONE_PLUS_ONE
-                ? "+1/+1" : activeEffect.counterType().name().toLowerCase().replace('_', ' ');
-        gameData.pendingMayAbilities.add(new PendingMayAbility(
-                permanent.getCard(),
-                controllerId,
-                List.of(activeEffect),
-                GameText.builder()
-                        .ref(FaceDownVisibility.ref(gameData, permanent))
-                        .text(" — Reveal a " + subtypeDescription
-                                + " card from your hand? (If you do, it enters with a " + counterDescription
-                                + " counter.)")
-                        .build(),
-                null,
-                null,
-                permanent.getId()));
-        playerInputService.processNextMayAbility(gameData);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -9,24 +10,25 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+/**
+ * Resolves "as this enters, you may reveal a [subtype] card from your hand", asked before the permanent enters: a
+ * reveal instructs it to enter with the counters, and the paused entry resumes.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class RevealSubtypeOrEntersWithCountersHandler implements MayEffectHandlerBean {
 
     private final GameLogService gameLogService;
-    private final GameQueryService gameQueryService;
-    private final InputCompletionService inputCompletionService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final ObjectProvider<PreEntryChoiceSupport> preEntryChoiceSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -35,33 +37,30 @@ public class RevealSubtypeOrEntersWithCountersHandler implements MayEffectHandle
 
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        RevealSubtypeOrEntersWithCountersEffect revealOrCounters = ability.effects().stream()
-                .filter(e -> e instanceof RevealSubtypeOrEntersWithCountersEffect)
+        RevealSubtypeOrEntersWithCountersEffect reveal = ability.effects().stream()
+                .filter(RevealSubtypeOrEntersWithCountersEffect.class::isInstance)
                 .map(RevealSubtypeOrEntersWithCountersEffect.class::cast)
-                .findFirst().orElse(null);
-        if (revealOrCounters == null) {
-            return;
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("The reveal choice is missing its effect"));
+        BattlefieldEntryRequest request = reveal.entryRequest();
+        if (request == null) {
+            throw new IllegalStateException("The reveal question has no paused entry");
         }
-
-        Permanent source = ability.sourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-        if (accepted && source != null) {
-            permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, null, source,
-                    revealOrCounters.counterType(), revealOrCounters.counterCount(), player.getId());
-            List<Card> hand = gameData.playerHands.get(ability.controllerId());
-            Card revealed = hand == null ? null : hand.stream()
-                    .filter(card -> card.getSubtypes().stream().anyMatch(revealOrCounters.subtypes()::contains))
-                    .findFirst().orElse(null);
-            String revealedName = revealed == null ? revealOrCounters.subtypes().stream()
-                    .map(subtype -> subtype.getDisplayName()).findFirst().orElse("matching") : revealed.getName();
-            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " reveals " + revealedName
+        PreEntryChoiceSupport entries = preEntryChoiceSupport.getObject();
+        Permanent entering = request.permanent();
+        entering.answerEntryChoice(RevealSubtypeOrEntersWithCountersEffect.class);
+        List<Card> revealable = entries.revealableForCounters(gameData, request.controllerId(), entering, reveal);
+        if (accepted && !revealable.isEmpty()) {
+            Card revealed = revealable.getFirst();
+            entering.enterWithCounters(reveal.counterType(), reveal.counterCount());
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " reveals " + revealed.getName()
                     + " — ", ability.sourceCard(), " enters with a counter."));
             log.info("Game {} - {} reveals {} to have {} enter with counters", gameData.id,
-                    player.getUsername(), revealedName, ability.sourceCard().getName());
-        } else if (!accepted) {
+                    player.getUsername(), revealed.getName(), ability.sourceCard().getName());
+        } else {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to reveal for ",
                     ability.sourceCard(), "."));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        entries.resumeEntry(gameData, request);
     }
 }

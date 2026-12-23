@@ -425,6 +425,9 @@ public record PendingMayAbility(
                         : effect instanceof com.github.laxika.magicalvibes.model.effect.TributeEffect tribute
                         && tribute.entryRequest() != null
                         ? tribute.forEntry(tribute.entryRequest().deepCopy())
+                        : effect instanceof com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect reveal
+                        && reveal.entryRequest() != null
+                        ? reveal.forEntry(reveal.entryRequest().deepCopy())
                         : effect instanceof com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect tapped
                         && tapped.entryRequest() != null
                         ? tapped.forEntry(tapped.entryRequest().deepCopy()) : effect).toList();

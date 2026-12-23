@@ -11,6 +11,7 @@ import java.util.Set;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -22,6 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -84,6 +86,8 @@ import java.util.function.Predicate;
  * you may return [permanents] to their owner's hand. If you do, it enters with [counters]" (a static {@link
  * UnlessPaysEffect} paid by you whose "if you do" is an {@link EnterWithCountersEffect}), "this creature enters
  * with your choice of [counters]" ({@link ChooseCounterTypeOnEnterEffect}), tribute ({@link TributeEffect}),
+ * "you may reveal a [subtype] card from your hand. If you do, it enters with [counters]" ({@link
+ * RevealSubtypeOrEntersWithCountersEffect}),
  * "as this enters, choose a card name" ({@link ChooseCardNameOnEnterEffect}, {@link
  * YouAndOpponentChooseCardNamesOnEnterEffect}) or "a card type" ({@link ChooseCardTypeOnEnterEffect}), and "choose a
  * creature type" when the type can change its entry counters.
@@ -148,6 +152,7 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterTypeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginRevealForCountersChoice(gameData, request, controllerId)
                 || beginReadAheadChoice(gameData, request, controllerId, printedAbilitiesApply);
     }
 
@@ -350,6 +355,46 @@ public class PreEntryChoiceSupport {
                 null, null, entering.getId(), 0, 0, null, null, opponentId, null));
         playerInputService.processNextMayAbility(gameData);
         return true;
+    }
+
+    /**
+     * "As this enters, you may reveal a [subtype] card from your hand. If you do, it enters with [counters]"
+     * ({@link RevealSubtypeOrEntersWithCountersEffect}), asked when a card to reveal is in hand and answered by {@code
+     * RevealSubtypeOrEntersWithCountersHandler}.
+     */
+    private boolean beginRevealForCountersChoice(GameData gameData, BattlefieldEntryRequest request,
+                                                 UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(RevealSubtypeOrEntersWithCountersEffect.class)) {
+            return false;
+        }
+        RevealSubtypeOrEntersWithCountersEffect effect = battlefieldPlacementService.asEntersEffect(
+                gameData, controllerId, entering, RevealSubtypeOrEntersWithCountersEffect.class);
+        if (effect == null || revealableForCounters(gameData, controllerId, entering, effect).isEmpty()) {
+            return false;
+        }
+        String counter = effect.counterType() == CounterType.PLUS_ONE_PLUS_ONE
+                ? "+1/+1" : effect.counterType().name().toLowerCase().replace('_', ' ');
+        gameData.pendingMayAbilities.add(new PendingMayAbility(entering.getCard(), controllerId,
+                List.of(effect.forEntry(request.withControllerId(controllerId))),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — Reveal a " + effect.subtypes().stream().map(CardSubtype::getDisplayName)
+                                .collect(Collectors.joining(" or "))
+                                + " card from your hand? (If you do, it enters with a " + counter + " counter.)")
+                        .build(),
+                null, null, entering.getId()));
+        playerInputService.processNextMayAbility(gameData);
+        return true;
+    }
+
+    /** The cards in {@code controllerId}'s hand that {@code effect} lets them reveal, never the entering card itself. */
+    public List<Card> revealableForCounters(GameData gameData, UUID controllerId, Permanent entering,
+                                            RevealSubtypeOrEntersWithCountersEffect effect) {
+        return gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
+                .filter(card -> !card.getId().equals(entering.getOriginalCard().getId()))
+                .filter(card -> effect.subtypes().stream().anyMatch(subtype ->
+                        gameQueryService.cardHasSubtype(card, subtype, gameData, controllerId)))
+                .toList();
     }
 
     /**

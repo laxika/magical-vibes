@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +42,19 @@ class PendingMayAbilityEntryRequestCopyTest {
 
         MayHaveItEnterTappedEffect copied = (MayHaveItEnterTappedEffect) copy.effects().getFirst();
         assertThat(copied.ifYouDo()).isEqualTo(question.ifYouDo());
+        assertThat(copied.entryRequest().permanent()).isNotSameAs(entering);
+        assertThat(copied.entryRequest().permanent().getId()).isEqualTo(entering.getId());
+    }
+
+    @Test
+    @DisplayName("A copied \"reveal a card for a counter\" question pauses a copy of the entering permanent")
+    void revealQuestionCopiesItsPausedEntry() {
+        PendingMayAbility copy = ask(new RevealSubtypeOrEntersWithCountersEffect(CardSubtype.DRAGON,
+                CounterType.PLUS_ONE_PLUS_ONE, 1).forEntry(request)).deepCopyEntryRequests();
+
+        RevealSubtypeOrEntersWithCountersEffect copied =
+                (RevealSubtypeOrEntersWithCountersEffect) copy.effects().getFirst();
+        assertThat(copied.subtypes()).containsExactly(CardSubtype.DRAGON);
         assertThat(copied.entryRequest().permanent()).isNotSameAs(entering);
         assertThat(copied.entryRequest().permanent().getId()).isEqualTo(entering.getId());
     }

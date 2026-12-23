@@ -2337,7 +2337,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             if (context instanceof ChoiceContext.EntryCounterReplacementOrder order) {
                 return withContext(new ChoiceContext.EntryCounterReplacementOrder(order.request().deepCopy(),
                         order.controllerId(), order.countersBeforeEntry(), order.entersTappedUnless(),
-                        order.revealWithCountersEffect(), order.placements(), order.count(), order.remaining()));
+                        order.placements(), order.count(), order.remaining()));
             }
             if (context instanceof ChoiceContext.ReplacementEffectOrder order) {
                 return withContext(new ChoiceContext.ReplacementEffectOrder(order.event().copyForSimulation(),

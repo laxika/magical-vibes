@@ -423,7 +423,6 @@ public sealed interface ChoiceContext {
     record EntryCounterReplacementOrder(BattlefieldEntryRequest request, UUID controllerId,
                                         Map<CounterType, Integer> countersBeforeEntry,
                                         com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect entersTappedUnless,
-                                        com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect revealWithCountersEffect,
                                         List<EntryCounterPlacement> placements, int count,
                                         List<CounterReplacement> remaining) implements ChoiceContext {
         public EntryCounterReplacementOrder {
