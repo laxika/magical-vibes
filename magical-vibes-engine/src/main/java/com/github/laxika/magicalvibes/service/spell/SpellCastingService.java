@@ -6258,8 +6258,9 @@ public class SpellCastingService {
                         target, distributeCounters.targetRestriction(), assignmentContext)) {
                     throw new IllegalStateException("Target is not a legal target");
                 }
-                targetLegalityService.validatePermanentTargetableBySpell(
-                        gameData, card, assignment.getKey(), playerId);
+                targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
+                                List.of(distributeCounters), card.getTargetFilter())
+                        .ifPresent(reason -> { throw new GameActionException(reason); });
                 if (assignment.getValue() <= 0) {
                     throw new IllegalStateException("Each counter assignment must be positive");
                 }

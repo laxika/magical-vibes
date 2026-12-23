@@ -63,7 +63,7 @@ public class DistributeCountersAmongCreaturesOnDeathEffectHandler implements Nor
                 continue;
             }
             if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                    gameData, target, entry.getCard(), distributorId).isPresent()) {
+                    gameData, target, entry.getCard(), distributorId, entry.getSourcePermanentId()).isPresent()) {
                 continue;
             }
             permanentCounterSupport.placeCounterOnPermanent(

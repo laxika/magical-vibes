@@ -3833,55 +3833,6 @@ can be cast by a player who can't pay life".
 
 ---
 
-## 333. Triggered abilities can't target a creature that only can't be the target of spells
-
-**Found:** 2026-12-22, card review of 5ED 72 (Anti-Magic Aura).
-
-Anti-Magic Aura (5ED 72) says "Enchanted creature can't be the target of spells and can't be enchanted by other Auras."
-A triggered ability isn't a spell: a spell is a card on the stack (CR 112.1), while a triggered ability chooses its
-targets as it is put on the stack (CR 115.1d, 603.3d). Man-o'-War's enters ability may therefore target the enchanted
-creature. Dense Foliage's "Creatures can't be the targets of spells" works the same way.
-
-TargetLegalityService.checkTriggeredPermanentTargetableReason calls checkSpellProtection with sourceIsSpell set to
-false, but checkSpellProtection consults that flag only for the color restrictions and protection from colored spells.
-It then calls GameQueryService.cantBeTargetedByAnySpell unconditionally and reports that the creature can't be the
-target of spells. The collectors of triggered ability targets, among them TriggerTargetCollector, ETBTokenTargetService
-and TriggeredAbilityQueueService, leave the creature out of the offered targets. If it is the only possible target, the
-ability is lost. Activated abilities use another check and aren't affected.
-
-The likely fix is to apply the cantBeTargetedByAnySpell check in checkSpellProtection only when sourceIsSpell is true.
-The cantBeTargetedByAuraSpells check at the end of the same method is about Aura spells and needs the same condition,
-because it currently also blocks triggered abilities whose source is an Aura.
-
-The failing test is AntiMagicAuraTest, "A triggered ability can target the enchanted creature". It was not run when this
-was written.
-
----
-
-## 334. A spell that distributes counters can target a creature that can't be the target of spells
-
-**Found:** 2026-12-22, card review of 5ED 72 (Anti-Magic Aura).
-
-Anti-Magic Aura (5ED 72) says the enchanted creature can't be the target of spells. Spoils of War (ICE 164) says
-"Distribute X +1/+1 counters among any number of target creatures." Its targets are chosen as it is cast and must be
-legal (CR 601.2c), so the enchanted creature can't be among them.
-
-The targets of such a spell are announced through the counter assignments. The branch of SpellCastingService that
-handles a chosen counter distribution validates each of them with
-TargetLegalityService.validatePermanentTargetableBySpell. That method checks untargetableReason, protection from the
-spell's colors and protection from the source, but it never asks GameQueryService.cantBeTargetedByAnySpell, so casting
-the spell with the enchanted creature as a target is accepted. The spell-color restrictions checked by
-cantBeTargetedBySpellColor and hexproof from a color are absent from the method as well. Spells that divide damage use
-checkSpellPermanentTargetableReason and reject the creature correctly.
-
-The likely fix is for the counter distribution branch to use checkSpellPermanentTargetableReason, as the divided damage
-branches do, and to remove validatePermanentTargetableBySpell, which has no other caller.
-
-The failing test is AntiMagicAuraTest, "A spell that distributes counters can't target the enchanted creature". It was
-not run when this was written.
-
----
-
 ## 336. Antique Collector's death ability shuffles away and investigates for a creature in an opponent's graveyard, though it must be in your graveyard
 
 **Found:** 2026-12-22, card review of YMID 46 (Antique Collector).
@@ -4971,37 +4922,6 @@ it". It was not run during the review; the defect was confirmed by reading the c
 
 ---
 
-## 430. An activated ability with several targets can be activated targeting a permanent that has protection from its source
-
-**Found:** 2026-12-22, card review of USG 233 (Argothian Elder).
-
-Argothian Elder (USG 233) is a green creature with "{T}: Untap two target lands." A permanent with protection can't be
-targeted by abilities from a source with the stated quality (CR 702.16b), and targets are announced under that
-restriction when an ability is activated (CR 601.2c via CR 602.2b). A Dryad Arbor equipped with Sword of Body and Mind
-has protection from green, so it can't be chosen as one of the two lands.
-
-The engine accepts the activation. ActivationTargets.validatePermanentAbilityTargets sends an ability with several
-targets to TargetLegalityService.validateMultiTargetAbility. For each permanent that method checks shroud, hexproof,
-hexproof from a color, the restrictions on non-color and Wall-only sources, and the filter of the target's position, but
-it never asks GameQueryService.hasProtectionFrom or hasProtectionFromSource. The single-target path,
-TargetLegalityService.validateActivatedAbilityTargeting, does ask both. The cost is therefore paid and the ability goes
-on the stack with an illegal target. The check on resolution, isBattlefieldTargetLegalOnResolution, does look at
-protection, so the protected land isn't untapped, but the activation should never have been possible. ValidTargetService
-also checks protection when it lists targets for the client, so the server accepts a target that it doesn't offer.
-
-Every activated ability validated by validateMultiTargetAbility is affected. From reading the code, the same method also
-lacks two other checks that the single-target path makes: GameQueryService.cantBeTargetOfOpponentAbilities (Shanna,
-Sisay's Legacy) and GameQueryService.abilityCardTypeRestriction.
-
-The likely fix is to move the per-permanent checks of validateActivatedAbilityTargeting (protection from the source's
-colors, protection from the source, and the two ability restrictions) into one helper and call it for each permanent
-target in validateMultiTargetAbility as well.
-
-The failing test is ArgothianElderTest, "Can't target a land with protection from green". It was written from reading
-the code and had not been run when this was reported.
-
----
-
 ## 431. Arid Archway's first enters ability doesn't surveil when it returns the same Archway after it was flickered in response
 
 **Found:** 2026-12-22, card review of OTJ 252 (Arid Archway).
@@ -5578,31 +5498,6 @@ CardChoiceHandlerService.resolveUntargetedCardChoice.
 
 The failing test is ArthurMarigoldKnightTest, "Arni Metalbrow put onto the battlefield attacking triggers its own
 enters-attacking ability". It has not been run; the defect was confirmed by reading the code.
-
----
-
-## 467. Triggered abilities can target a creature that can't be the target of abilities from their source's card type, such as one enchanted by Artifact Ward
-
-**Found:** 2026-12-22, card review of ATQ 3 (Artifact Ward).
-
-Artifact Ward (ATQ 3) says "Enchanted creature can't be the target of abilities from artifact sources." A triggered
-ability's targets are chosen as it is put on the stack (CR 115.1d, 603.3d), so the enters ability of an artifact such as
-Meteor Golem can't choose the enchanted creature.
-
-The engine offers that creature. TargetLegalityService.checkTriggeredPermanentTargetableReason calls only
-checkSpellProtection and untargetableReason, and neither asks GameQueryService.cantBeTargetedByAbilityFromCardType.
-TriggerTargetCollector, ETBTokenTargetService, TriggeredAbilityQueueService and StepTriggerService rely on that method
-for their candidates. The resolution check, isBlockedByAbilityTargetingRestriction, does look at the restriction, so the
-ability is put on the stack with an illegal target and then does nothing. Its controller should have had to choose
-another legal target, or the ability should have been removed from the stack if there was none. From reading the code,
-the same method also misses GameQueryService.cantBeTargetOfOpponentAbilities (Shanna, Sisay's Legacy). Entry 430
-describes the same missing checks for activated abilities with several targets, which go through a different method.
-
-The likely fix is to call isBlockedByAbilityTargetingRestriction from checkTriggeredPermanentTargetableReason, with the
-source permanent's id where the caller knows it.
-
-The failing test is ArtifactWardTest, "A triggered ability of an artifact can't choose the enchanted creature as its
-target". It was written from reading the code and had not been run when this was reported.
 
 ---
 

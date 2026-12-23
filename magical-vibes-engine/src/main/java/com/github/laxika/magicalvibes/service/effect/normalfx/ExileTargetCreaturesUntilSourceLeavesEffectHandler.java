@@ -79,7 +79,8 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
                 Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
                 if (target != null && gameQueryService.isCreature(gameData, target)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, target, entry.getCard(), entry.getControllerId()).isEmpty()) {
+                        gameData, target, entry.getCard(), entry.getControllerId(),
+                        entry.getSourcePermanentId()).isEmpty()) {
                     legalPermanents.add(target);
                 }
                 continue;

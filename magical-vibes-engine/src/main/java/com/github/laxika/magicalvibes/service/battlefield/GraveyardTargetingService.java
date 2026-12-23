@@ -194,7 +194,7 @@ public class GraveyardTargetingService {
                 if (choosingEffect.mixedZoneExcludesSourcePermanent()
                         && permanent.getId().equals(sourcePermanentId)) continue;
                 if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, card, controllerId).isPresent()) continue;
+                        gameData, permanent, card, controllerId, sourcePermanentId).isPresent()) continue;
                 if (battlefieldPredicate == null
                         ? gameQueryService.isCreature(gameData, permanent)
                         : predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,

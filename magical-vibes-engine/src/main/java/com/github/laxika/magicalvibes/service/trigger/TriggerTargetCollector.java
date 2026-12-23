@@ -582,7 +582,8 @@ public class TriggerTargetCollector {
                     }
 
                     if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                            gameData, p, sourceCard, controllerId).isPresent()) {
+                            gameData, p, sourceCard, controllerId,
+                            sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId()).isPresent()) {
                         continue;
                     }
                     validTargets.add(p.getId());

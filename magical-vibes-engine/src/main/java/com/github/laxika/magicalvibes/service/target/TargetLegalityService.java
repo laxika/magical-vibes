@@ -1147,12 +1147,7 @@ public class TargetLegalityService {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " is not a legal target"));
             }
-            validateHexproofFromColor(gameData, target, sourceCard, playerId);
-
-            // Can't be targeted by non-color sources (e.g. Gaea's Revenge)
-            if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, sourceCard, playerId)) {
-                throw new GameActionException(nonColorSourceRestrictionMessage(gameData, target));
-            }
+            validateActivatedAbilityTargetable(gameData, target, sourceCard, playerId);
 
             if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
                     && sourceCanTargetOnlyWalls(sourceCard, abilityEffects, ability.getTargetFilter(), perPositionFilters)) {
@@ -1384,63 +1379,16 @@ public class TargetLegalityService {
             validateTargetable(gameData, targetId, playerId);
         }
 
-        Permanent protectedTarget = gameQueryService.findPermanentById(gameData, targetId);
-        if (protectedTarget != null) {
-            for (CardColor color : effectiveSourceColors(gameData, sourceCard)) {
-                if (gameQueryService.hasProtectionFrom(gameData, protectedTarget, color)) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
-                            " has protection from " + color.name().toLowerCase()));
-                }
-            }
-            if (gameQueryService.hasProtectionFromSource(gameData, protectedTarget, sourceCard, playerId)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
-                        " has protection from this source"));
-            }
-        }
-
-        if (targetId != null && (gameQueryService.findPermanentById(gameData, targetId) != null
-                || gameData.playerIds.contains(targetId))) {
+        Permanent target = targetId == null ? null : gameQueryService.findPermanentById(gameData, targetId);
+        if (target != null || targetId != null && gameData.playerIds.contains(targetId)) {
             String peaceTalks = peaceTalksUntargetableReason(gameData);
             if (peaceTalks != null) {
                 throw new IllegalStateException(peaceTalks);
             }
         }
-
-        // Can't be the target of opponents' abilities (e.g. Shanna, Sisay's Legacy)
-        if (targetId != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target != null && gameQueryService.cantBeTargetOfOpponentAbilities(gameData, target)) {
-                UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
-                if (targetController != null && !targetController.equals(playerId)) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
-                            " can't be the target of abilities opponents control"));
-                }
-            }
-            Optional<CardType> restrictedSourceType = target == null ? Optional.empty()
-                    : gameQueryService.abilityCardTypeRestriction(gameData, target, sourceCard, null, playerId);
-            if (restrictedSourceType.isPresent()) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
-                        " can't be the target of abilities from "
-                        + restrictedSourceType.get().name().toLowerCase(Locale.ROOT) + " sources"));
-            }
-        }
-
-        // Hexproof from color (blocks opponent's abilities of the specified color)
-        if (targetId != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target != null) {
-                validateHexproofFromColor(gameData, target, sourceCard, playerId);
-            }
-        }
-
-        // Can't be targeted by non-color sources (e.g. Gaea's Revenge)
-        if (targetId != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target != null && gameQueryService.cantBeTargetedByNonColorSources(
-                    gameData, target, sourceCard, playerId)) {
-                throw new GameActionException(nonColorSourceRestrictionMessage(gameData, target));
-            }
-            if (target != null && gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
+        if (target != null) {
+            validateActivatedAbilityTargetable(gameData, target, sourceCard, playerId);
+            if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
                     && sourceCanTargetOnlyWalls(sourceCard, abilityEffects, ability.getTargetFilter())) {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " can't be targeted by spells or abilities that can target only Walls"));
@@ -5702,12 +5650,56 @@ public class TargetLegalityService {
     private boolean isBlockedByAbilityTargetingRestriction(GameData gameData, Permanent target,
                                                            UUID sourcePlayerId, Card sourceCard,
                                                            UUID sourcePermanentId) {
+        return abilityRestrictionReason(gameData, target, sourceCard, sourcePlayerId, sourcePermanentId) != null;
+    }
+
+    /**
+     * Why an ability of {@code sourceCard} that {@code playerId} controls can't target {@code target} although a spell
+     * could ("can't be the target of abilities your opponents control", "of abilities from artifact sources"), or
+     * {@code null}.
+     */
+    private GameText abilityRestrictionReason(GameData gameData, Permanent target, Card sourceCard, UUID playerId,
+                                              UUID sourcePermanentId) {
         if (gameQueryService.cantBeTargetOfOpponentAbilities(gameData, target)) {
             UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
-            if (targetController != null && !targetController.equals(sourcePlayerId)) return true;
+            if (targetController != null && !targetController.equals(playerId)) {
+                return GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be the target of abilities opponents control");
+            }
         }
-        return gameQueryService.cantBeTargetedByAbilityFromCardType(
-                gameData, target, sourceCard, sourcePermanentId, sourcePlayerId);
+        return gameQueryService.abilityCardTypeRestriction(gameData, target, sourceCard, sourcePermanentId, playerId)
+                .map(sourceType -> GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be the target of abilities from "
+                        + sourceType.name().toLowerCase(Locale.ROOT) + " sources"))
+                .orElse(null);
+    }
+
+    /**
+     * Refuses {@code target} for an activated ability of {@code sourceCard}: protection from the source (CR 702.16b),
+     * restrictions on abilities, hexproof from a quality of the source and restrictions on non-color sources. Every
+     * target of an activated ability is held to it, one of several as much as a lone one (CR 602.2b, 601.2c).
+     */
+    private void validateActivatedAbilityTargetable(GameData gameData, Permanent target, Card sourceCard,
+                                                    UUID playerId) {
+        for (CardColor color : effectiveSourceColors(gameData, sourceCard)) {
+            if (gameQueryService.hasProtectionFrom(gameData, target, color)) {
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " has protection from " + color.name().toLowerCase()));
+            }
+        }
+        if (gameQueryService.hasProtectionFromSource(gameData, target, sourceCard, playerId)) {
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " has protection from this source"));
+        }
+        GameText abilityReason = abilityRestrictionReason(gameData, target, sourceCard, playerId, null);
+        if (abilityReason != null) {
+            throw new GameActionException(abilityReason);
+        }
+        validateHexproofFromColor(gameData, target, sourceCard, playerId);
+        // Can't be targeted by non-color sources (e.g. Gaea's Revenge)
+        if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, sourceCard, playerId)) {
+            throw new GameActionException(nonColorSourceRestrictionMessage(gameData, target));
+        }
     }
 
     private GameText untargetableReason(GameData gameData, Permanent target, UUID sourcePlayerId) {
@@ -5849,30 +5841,6 @@ public class TargetLegalityService {
         }
     }
 
-    /**
-     * Rejects a permanent that {@code sourceCard}'s controller cannot target because of hexproof,
-     * shroud or protection (used for targets announced outside the ordinary target fields, such as
-     * counter-distribution assignments).
-     */
-    public void validatePermanentTargetableBySpell(GameData gameData, Card sourceCard, UUID targetId,
-                                                   UUID controllerId) {
-        validateTargetable(gameData, targetId, controllerId);
-        Permanent protectedTarget = gameQueryService.findPermanentById(gameData, targetId);
-        if (protectedTarget == null) {
-            return;
-        }
-        for (CardColor color : effectiveSourceColors(gameData, sourceCard)) {
-            if (gameQueryService.hasProtectionFrom(gameData, protectedTarget, color)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
-                        " has protection from " + color.name().toLowerCase()));
-            }
-        }
-        if (gameQueryService.hasProtectionFromSource(gameData, protectedTarget, sourceCard, controllerId)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
-                    " has protection from this source"));
-        }
-    }
-
     private void validateTargetable(GameData gameData, UUID targetId, UUID sourcePlayerId) {
         if (targetId == null) {
             return;
@@ -6008,9 +5976,17 @@ public class TargetLegalityService {
     /**
      * Permanent-target structural check for triggered abilities — same as
      * {@link #checkSpellPermanentTargetableReason} but ignores Peace Talks, which only blocks
-     * spells and activated abilities.
+     * spells and activated abilities, and what only restricts spells ("can't be the target of spells"), and asks what
+     * restricts abilities.
+     *
+     * @param sourcePermanentId the permanent whose ability it is, or {@code null} to look for {@code card}'s own
      */
-    public Optional<GameText> checkTriggeredPermanentTargetableReason(GameData gameData, Permanent target, Card card, UUID controllerId) {
+    public Optional<GameText> checkTriggeredPermanentTargetableReason(GameData gameData, Permanent target, Card card,
+                                                                     UUID controllerId, UUID sourcePermanentId) {
+        GameText abilityReason = abilityRestrictionReason(gameData, target, card, controllerId, sourcePermanentId);
+        if (abilityReason != null) {
+            return Optional.of(abilityReason);
+        }
         GameText protectionReason = checkSpellProtection(gameData, target, card, controllerId, false);
         if (protectionReason != null) {
             return Optional.of(protectionReason);
@@ -6080,13 +6056,13 @@ public class TargetLegalityService {
                         + color.name().toLowerCase() + " spells");
             }
         }
-        if (gameQueryService.cantBeTargetedByAnySpell(gameData, target)) {
+        if (sourceIsSpell && gameQueryService.cantBeTargetedByAnySpell(gameData, target)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be the target of spells");
         }
         if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, card, sourcePlayerId)) {
             return nonColorSourceRestrictionMessage(gameData, target);
         }
-        if (card.isAura() && gameQueryService.cantBeTargetedByAuraSpells(gameData, target)) {
+        if (sourceIsSpell && card.isAura() && gameQueryService.cantBeTargetedByAuraSpells(gameData, target)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be enchanted by other Auras");
         }
         return null;

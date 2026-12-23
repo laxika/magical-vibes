@@ -1753,6 +1753,37 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("throws when one of several targets has protection from a color of the source")
+        void throwsWhenOneTargetHasProtectionFromSourceColor() {
+            Card source = createCreature("Source", CardColor.RED);
+            Permanent legal = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Permanent protectedTarget = addPermanent(player2Id, createCreature("Knight", CardColor.WHITE));
+            ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
+            when(gameQueryService.hasProtectionFrom(any(), any(), any()))
+                    .thenAnswer(invocation -> invocation.getArgument(1) == protectedTarget);
+
+            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
+                    List.of(legal.getId(), protectedTarget.getId()), source))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("has protection from red");
+        }
+
+        @Test
+        @DisplayName("throws when one of several targets can't be the target of opponents' abilities")
+        void throwsWhenOneTargetCantBeTargetOfOpponentAbilities() {
+            Card source = createCreature("Source", CardColor.RED);
+            Permanent target = addPermanent(player2Id, createCreature("Shanna", CardColor.GREEN));
+            ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
+            when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
+            when(gameQueryService.cantBeTargetOfOpponentAbilities(gd, target)).thenReturn(true);
+
+            assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
+                    List.of(target.getId()), source))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("can't be the target of abilities opponents control");
+        }
+
+        @Test
         @DisplayName("throws when player position filter gets non-player target")
         void throwsWhenPlayerPositionFilterGetsNonPlayerTarget() {
             Card source = createCreature("Source", CardColor.RED);

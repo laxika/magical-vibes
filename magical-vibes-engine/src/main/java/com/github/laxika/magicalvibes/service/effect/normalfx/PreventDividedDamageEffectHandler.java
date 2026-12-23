@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -66,8 +67,13 @@ public class PreventDividedDamageEffectHandler implements NormalEffectHandlerBea
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
                 if (prevention.etbAssignments() && !damageSupport.isAnyTargetDamageRecipient(gameData, target)) continue;
-                if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, target, entry.getCard(), entry.getControllerId()).isPresent()) continue;
+                boolean isAbility = entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
+                        || entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY;
+                if ((isAbility
+                        ? targetLegalityService.checkTriggeredPermanentTargetableReason(gameData, target,
+                                entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId())
+                        : targetLegalityService.checkSpellPermanentTargetableReason(
+                                gameData, target, entry.getCard(), entry.getControllerId())).isPresent()) continue;
                 gameData.addPermanentDamagePreventionShield(entry.getCard().getName(), entry.getSourcePermanentId(),
                         entry.getControllerId(), target.getId(), amount, false);
                 gameLogService.append(gameData, GameLog.textCardText("The next " + amount + " damage that would be dealt to ", target.getCard(), " is prevented."));

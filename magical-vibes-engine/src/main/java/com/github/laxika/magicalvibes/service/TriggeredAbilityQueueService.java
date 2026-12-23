@@ -1887,7 +1887,8 @@ public class TriggeredAbilityQueueService {
                     continue;
                 }
                 if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, p, pending.sourceCard(), pending.controllerId()).isPresent()) {
+                        gameData, p, pending.sourceCard(), pending.controllerId(),
+                        pending.sourcePermanentId()).isPresent()) {
                     continue;
                 }
                 validPermanentTargets.add(p.getId());
@@ -1972,7 +1973,8 @@ public class TriggeredAbilityQueueService {
                             && predicateEvaluationService.matchesPermanentPredicate(
                             permanent, anyFilter.permanentPredicate(), filterContext)
                             && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                            gameData, permanent, pending.sourceCard(), pending.controllerId()).isEmpty()) {
+                            gameData, permanent, pending.sourceCard(), pending.controllerId(),
+                        pending.sourcePermanentId()).isEmpty()) {
                         validTargets.add(permanent.getId());
                     }
                 }
@@ -2018,7 +2020,8 @@ public class TriggeredAbilityQueueService {
                     continue;
                 }
                 if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, pending.sourceCard(), pending.controllerId()).isPresent()) {
+                        gameData, permanent, pending.sourceCard(), pending.controllerId(),
+                        pending.sourcePermanentId()).isPresent()) {
                     continue;
                 }
                 if (group.maxTotalManaValue() < Integer.MAX_VALUE

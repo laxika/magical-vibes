@@ -497,7 +497,7 @@ public class ETBTokenTargetService {
                                         .matchesPermanentPredicate(p, effectRestriction, restrictionContext))
                                 // Shroud, hexproof and protection still apply (Gilded Drake vs Morphling).
                                 && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                        gameData, p, card, pending.controllerId()).isEmpty()) {
+                                        gameData, p, card, pending.controllerId(), pending.sourcePermanentId()).isEmpty()) {
                             candidates.add(p.getId());
                         }
                     }
@@ -1032,7 +1032,7 @@ public class ETBTokenTargetService {
                         && matchesPermanentTargetFilter(gameData, p, laterFilter, pending.controllerId(),
                         pending.sourceCard(), pending.sourcePermanentId(), pending.xValue(), triggeringPlayerId)
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, p, pending.sourceCard(), pending.controllerId()).isEmpty()) {
+                        gameData, p, pending.sourceCard(), pending.controllerId(), pending.sourcePermanentId()).isEmpty()) {
                     return true;
                 }
             }

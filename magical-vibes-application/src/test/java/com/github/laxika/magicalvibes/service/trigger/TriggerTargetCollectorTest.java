@@ -132,7 +132,7 @@ class TriggerTargetCollectorTest {
         Permanent legalPermanent = new Permanent(new Card());
         gd.playerBattlefields.get(player2Id).addAll(List.of(protectedPermanent, legalPermanent));
         org.mockito.Mockito.when(targetLegalityService.checkTriggeredPermanentTargetableReason(
-                gd, protectedPermanent, sourceCard, player1Id))
+                gd, protectedPermanent, sourceCard, player1Id, null))
                 .thenReturn(java.util.Optional.of(GameText.plain("Shroud")));
 
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), null,

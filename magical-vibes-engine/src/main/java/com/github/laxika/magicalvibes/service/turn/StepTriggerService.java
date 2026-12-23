@@ -253,13 +253,16 @@ public class StepTriggerService {
         if (battlefield != null) {
             for (Permanent own : battlefield) {
                 if (targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, own, trigger.sourceCard(), trigger.controllerId()).isPresent()) continue;
+                        gameData, own, trigger.sourceCard(), trigger.controllerId(),
+                        trigger.sourcePermanentId()).isPresent()) continue;
                 boolean hasPartner = byManaValue
                         ? !own.getCard().hasType(CardType.LAND)
                         && hasOpponentNonlandAtMostManaValue(gameData, trigger.sourceCard(), trigger.controllerId(),
+                        trigger.sourcePermanentId(),
                         gameQueryService.getPermanentManaValue(gameData, own))
                         : gameQueryService.isCreature(gameData, own)
                         && hasOpponentCreatureAtMostPower(gameData, trigger.sourceCard(), trigger.controllerId(),
+                        trigger.sourcePermanentId(),
                         gameQueryService.getEffectivePower(gameData, own));
                 if (hasPartner) {
                     validOwnTargets.add(own.getId());
@@ -281,14 +284,14 @@ public class StepTriggerService {
     }
 
     private boolean hasOpponentNonlandAtMostManaValue(GameData gameData, Card sourceCard, UUID controllerId,
-                                                      int manaValue) {
+                                                      UUID sourcePermanentId, int manaValue) {
         for (UUID pid : gameData.orderedPlayerIds) {
             if (pid.equals(controllerId)) continue;
             for (Permanent permanent : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
                 if (!permanent.getCard().hasType(CardType.LAND)
                         && gameQueryService.getPermanentManaValue(gameData, permanent) <= manaValue
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, sourceCard, controllerId).isEmpty()) {
+                        gameData, permanent, sourceCard, controllerId, sourcePermanentId).isEmpty()) {
                     return true;
                 }
             }
@@ -296,7 +299,8 @@ public class StepTriggerService {
         return false;
     }
 
-    private boolean hasOpponentCreatureAtMostPower(GameData gameData, Card sourceCard, UUID controllerId, int power) {
+    private boolean hasOpponentCreatureAtMostPower(GameData gameData, Card sourceCard, UUID controllerId,
+                                                   UUID sourcePermanentId, int power) {
         for (UUID pid : gameData.orderedPlayerIds) {
             if (pid.equals(controllerId)) continue;
             List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
@@ -305,7 +309,7 @@ public class StepTriggerService {
                 if (gameQueryService.isCreature(gameData, permanent)
                         && gameQueryService.getEffectivePower(gameData, permanent) <= power
                         && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                        gameData, permanent, sourceCard, controllerId).isEmpty()) {
+                        gameData, permanent, sourceCard, controllerId, sourcePermanentId).isEmpty()) {
                     return true;
                 }
             }
