@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,8 +15,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Batterhorn.class, LeoninScimitar.class, GrizzlyBears.class, Boomerang.class})
+@CardUsed({Batterhorn.class, LeoninScimitar.class, GrizzlyBears.class, Boomerang.class,
+        DarksteelRelic.class})
 class BatterhornTest extends BaseCardTest {
 
     private void castAndAcceptMay(UUID artifactId) {
@@ -129,6 +132,33 @@ class BatterhornTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInGraveyard(player2, "Leonin Scimitar");
         harness.assertOnBattlefield(player1, "Batterhorn");
+    }
+
+    @Test
+    @DisplayName("A nonartifact creature can't be chosen as the target")
+    void cannotTargetNonartifact() {
+        harness.addToBattlefield(player2, new LeoninScimitar());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new Batterhorn(), "{4}{R}");
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bearsId))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An indestructible artifact can be targeted but isn't destroyed")
+    void indestructibleArtifactSurvives() {
+        harness.addToBattlefield(player2, new DarksteelRelic());
+        castAndAcceptMay(harness.getPermanentId(player2, "Darksteel Relic"));
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Darksteel Relic");
+        harness.assertNotInGraveyard(player2, "Darksteel Relic");
     }
 
     @Test
