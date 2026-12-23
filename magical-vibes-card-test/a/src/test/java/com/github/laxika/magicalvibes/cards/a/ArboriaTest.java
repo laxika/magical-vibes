@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.b.BanisherPriest;
+import com.github.laxika.magicalvibes.cards.m.Murder;
+import com.github.laxika.magicalvibes.cards.w.WordOfSeizing;
+import com.github.laxika.magicalvibes.cards.e.EdgarCharmedGroom;
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.d.DurkwoodBoars;
 import com.github.laxika.magicalvibes.cards.e.EldraziDisplacer;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -23,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
-@CardUsed({Arboria.class, DurkwoodBoars.class, EldraziDisplacer.class, Forest.class})
+@CardUsed({Arboria.class, DurkwoodBoars.class, EldraziDisplacer.class, Forest.class,
+        Clone.class, EdgarCharmedGroom.class, WordOfSeizing.class, Murder.class, BanisherPriest.class, Shock.class})
 class ArboriaTest extends BaseCardTest {
 
     @Test
@@ -241,5 +248,72 @@ class ArboriaTest extends BaseCardTest {
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);
         gd.playerBattlefields.get(player.getId()).add(permanent);
         return permanent;
+    }
+
+    @Test
+    @DisplayName("A player whose Clone an opponent returned during their last turn can't be attacked")
+    void opponentReturningPlayersCloneDoesNotQualify() {
+        harness.addToBattlefield(player1, new Arboria());
+        Permanent boars = addCreatureReady(player1, new DurkwoodBoars());
+        addCreatureReady(player1, new EldraziDisplacer());
+        Permanent flickered = addCreatureReady(player2, new Clone());
+        flickered.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        activateDisplacerDuringPlayer2sTurn(player1, 2, flickered);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, boars.getId());
+        assertThat(findPermanent(player2, "Durkwood Boars").isTapped()).isTrue();
+
+        assertPlayer2CannotBeAttackedByPermanentAt(1);
+    }
+
+    @Test
+    @DisplayName("A player whose card an opponent returned transformed during their last turn can't be attacked")
+    void opponentReturningPlayersCardTransformedDoesNotQualify() {
+        harness.addToBattlefield(player1, new Arboria());
+        addCreatureReady(player1, new DurkwoodBoars());
+        Permanent edgar = addCreatureReady(player2, new EdgarCharmedGroom());
+        startPlayer2sMainPhase();
+        harness.setHand(player1, List.of(new WordOfSeizing(), new Murder()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveInstant(player1, 0, edgar.getId());
+        harness.castAndResolveInstant(player1, 0, edgar.getId());
+        resolveAllTriggers();
+        harness.assertOnBattlefield(player2, "Edgar Markov's Coffin");
+
+        assertPlayer2CannotBeAttackedByPermanentAt(1);
+    }
+
+    @Test
+    @DisplayName("A player whose creature came back as an opponent's exile ended during their last turn can't be attacked")
+    void opponentsEndedExileDoesNotQualify() {
+        harness.addToBattlefield(player1, new Arboria());
+        addCreatureReady(player1, new DurkwoodBoars());
+        Permanent exiled = addCreatureReady(player2, new DurkwoodBoars());
+        Permanent priest = harness.enterBattlefieldAndReturn(player1, new BanisherPriest());
+        harness.handlePermanentChosen(player1, exiled.getId());
+        resolveAllTriggers();
+        harness.assertNotOnBattlefield(player2, "Durkwood Boars");
+        startPlayer2sMainPhase();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, priest.getId());
+        harness.assertOnBattlefield(player2, "Durkwood Boars");
+
+        assertPlayer2CannotBeAttackedByPermanentAt(1);
+    }
+
+    private void startPlayer2sMainPhase() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+    }
+
+    private void assertPlayer2CannotBeAttackedByPermanentAt(int attackerIndex) {
+        gd.snapshotPlayerActionsForLastTurn(player2.getId());
+
+        assertThatThrownBy(() -> declareAttackers(List.of(attackerIndex)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid attacker index");
     }
 }

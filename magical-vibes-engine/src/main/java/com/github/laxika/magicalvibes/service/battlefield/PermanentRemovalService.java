@@ -3500,7 +3500,8 @@ public class PermanentRemovalService {
                 entering.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                         ownerId, exiled.ownerId(), exiled.card(), Zone.EXILE, null)
                         .withTapped(pending.returnTapped())
-                        .withReturnedWhenSourceLeft(ended.sourcePermanentId()));
+                        .withReturnedWhenSourceLeft(ended.sourcePermanentId())
+                        .putBy(pending.returnedBy()));
                 continue;
             }
             gameData.removeFromExile(exiledCard.getId());

@@ -35,12 +35,13 @@ public class GraveyardTransformedReturnService {
 
     /**
      * Moves {@code cardId} from {@code ownerId}'s graveyard onto the battlefield transformed
-     * under {@code controllerId}'s control.
+     * under {@code controllerId}'s control, put there by the effect of {@code puttingPlayerId}.
      *
      * @return true when the card actually entered the battlefield
      */
-    public boolean returnTransformed(GameData gameData, UUID cardId, UUID ownerId, UUID controllerId) {
-        return returnTransformed(gameData, cardId, ownerId, controllerId, null);
+    public boolean returnTransformed(GameData gameData, UUID cardId, UUID ownerId, UUID controllerId,
+                                     UUID puttingPlayerId) {
+        return returnTransformed(gameData, cardId, ownerId, controllerId, puttingPlayerId, null);
     }
 
     /**
@@ -48,8 +49,8 @@ public class GraveyardTransformedReturnService {
      * attaches the resulting permanent to the target identified by {@code attachmentTargetId}.
      */
     public boolean returnTransformed(GameData gameData, UUID cardId, UUID ownerId, UUID controllerId,
-                                     UUID attachmentTargetId) {
-        return returnTransformed(gameData, cardId, ownerId, controllerId, attachmentTargetId,
+                                     UUID puttingPlayerId, UUID attachmentTargetId) {
+        return returnTransformed(gameData, cardId, ownerId, controllerId, puttingPlayerId, attachmentTargetId,
                 false, null, 0);
     }
 
@@ -57,7 +58,7 @@ public class GraveyardTransformedReturnService {
      * Moves the card to the battlefield transformed, optionally tapped and with counters.
      */
     public boolean returnTransformed(GameData gameData, UUID cardId, UUID ownerId, UUID controllerId,
-                                     UUID attachmentTargetId, boolean tapped,
+                                     UUID puttingPlayerId, UUID attachmentTargetId, boolean tapped,
                                      CounterType enteringCounterType, int enteringCounterCount) {
         List<Card> graveyard = gameData.playerGraveyards.get(ownerId);
         if (graveyard == null) {
@@ -90,6 +91,7 @@ public class GraveyardTransformedReturnService {
         permanent.setCard(backFace);
         permanent.setTransformed(true);
         permanent.setEnteredFromGraveyardOwnerId(ownerId);
+        permanent.setPutOntoBattlefieldBy(puttingPlayerId);
         if (tapped) {
             permanent.tap();
         }

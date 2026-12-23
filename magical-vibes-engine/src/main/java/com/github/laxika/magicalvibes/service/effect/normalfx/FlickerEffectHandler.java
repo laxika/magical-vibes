@@ -668,6 +668,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
         // Immediately return from exile as a new permanent
         gameData.removeFromExile(card.getId());
+        returned.setEnteredFromExile(true);
+        returned.setPutOntoBattlefieldBy(entry.getControllerId());
         // A copy-on-enter card returning alone gets its copy choice however it was flickered, and the
         // flicker's own tapped return still applies to the copy. One returning attacking is asked as it is placed.
         boolean soleReturn = simultaneous.size() == 1;
@@ -675,9 +677,9 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 && cloneService.prepareCloneReplacementEffect(
                         gameData, returnControllerId, card, null, 0)) {
             gameData.cloneOperation.entersTapped = e.returnTapped() || e.tapOnImmediateReturn();
+            gameData.cloneOperation.preparedPermanent = returned;
             return () -> {};
         }
-        returned.setEnteredFromExile(true);
         if (e.tapOnImmediateReturn()) {
             returned.tap();
         }
@@ -697,7 +699,6 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         if (e.returnTapped()) {
             returned.tap();
         }
-        returned.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, returnControllerId, returned,
                 enterTappedTypes, simultaneous);
         if (e.returnUnderController() && !returnControllerId.equals(ownerId)) {

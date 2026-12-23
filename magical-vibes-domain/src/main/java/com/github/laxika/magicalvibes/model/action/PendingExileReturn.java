@@ -23,6 +23,8 @@ import com.github.laxika.magicalvibes.model.GameData;
  * @param copyScopeId          the copy effect that supplied the source's exiling ability, {@code null} for none,
  *                             recorded as it is registered: only the linked leaves-the-battlefield ability of the same
  *                             copy effect returns the card (CR 707.7)
+ * @param returnedBy           the player whose effect exiled the card and so returns it as the duration ends (CR 610.3),
+ *                             recorded as it is registered: they put it onto the battlefield, whoever it enters under
  */
 public record PendingExileReturn(
         Card card,
@@ -32,10 +34,11 @@ public record PendingExileReturn(
         boolean returnToGraveyard,
         boolean throughLeavesAbility,
         long exileEntryVersion,
-        UUID copyScopeId) {
+        UUID copyScopeId,
+        UUID returnedBy) {
 
     public PendingExileReturn(Card card, UUID controllerId, boolean returnTapped, boolean returnToHand) {
-        this(card, controllerId, returnTapped, returnToHand, false, false, 0L, null);
+        this(card, controllerId, returnTapped, returnToHand, false, false, 0L, null, null);
     }
 
     public PendingExileReturn(Card card, UUID controllerId) {
@@ -59,23 +62,26 @@ public record PendingExileReturn(
     /** This return putting the card onto the battlefield tapped when {@code value} is set. */
     public PendingExileReturn tapped(boolean value) {
         return new PendingExileReturn(card, controllerId, value, returnToHand, returnToGraveyard,
-                throughLeavesAbility, exileEntryVersion, copyScopeId);
+                throughLeavesAbility, exileEntryVersion, copyScopeId, returnedBy);
     }
 
     public static PendingExileReturn toGraveyard(Card card, UUID ownerId) {
-        return new PendingExileReturn(card, ownerId, false, false, true, false, 0L, null);
+        return new PendingExileReturn(card, ownerId, false, false, true, false, 0L, null, null);
     }
 
     /** This return made by the source's separate leaves-the-battlefield ability when {@code value} is set. */
     public PendingExileReturn throughLeavesAbility(boolean value) {
         return new PendingExileReturn(card, controllerId, returnTapped, returnToHand, returnToGraveyard, value,
-                exileEntryVersion, copyScopeId);
+                exileEntryVersion, copyScopeId, returnedBy);
     }
 
-    /** This return about the exile stay {@code version}, exiled by an ability of the copy effect {@code scopeId}. */
-    public PendingExileReturn boundTo(long version, UUID scopeId) {
+    /**
+     * This return about the exile stay {@code version}, exiled by an ability of the copy effect {@code scopeId} that
+     * {@code exilingPlayerId} controlled.
+     */
+    public PendingExileReturn boundTo(long version, UUID scopeId, UUID exilingPlayerId) {
         return new PendingExileReturn(card, controllerId, returnTapped, returnToHand, returnToGraveyard,
-                throughLeavesAbility, version, scopeId);
+                throughLeavesAbility, version, scopeId, exilingPlayerId);
     }
 
     /** Whether the card is still in the exile stay this return is about (CR 400.7). */

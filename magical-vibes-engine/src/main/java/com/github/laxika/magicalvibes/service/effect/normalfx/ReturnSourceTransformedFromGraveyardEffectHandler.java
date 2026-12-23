@@ -57,6 +57,7 @@ public class ReturnSourceTransformedFromGraveyardEffectHandler implements Normal
                 card.getId(),
                 ownerId,
                 returnEffect.underOwnersControl() ? ownerId : entry.getControllerId(),
+                entry.getControllerId(),
                 null,
                 returnEffect.tapped(),
                 returnEffect.enteringCounterType(),

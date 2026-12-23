@@ -9454,7 +9454,8 @@ public class GameData {
     }
 
     private PendingExileReturn boundToExileStay(PendingExileReturn pending, UUID copyScopeId) {
-        return pending.boundTo(exileEntryVersions.getOrDefault(pending.card().getId(), 0L), copyScopeId);
+        return pending.boundTo(exileEntryVersions.getOrDefault(pending.card().getId(), 0L), copyScopeId,
+                causingControllerId());
     }
 
     /**

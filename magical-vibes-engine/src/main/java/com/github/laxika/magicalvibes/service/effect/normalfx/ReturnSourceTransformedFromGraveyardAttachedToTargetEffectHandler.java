@@ -55,7 +55,7 @@ public class ReturnSourceTransformedFromGraveyardAttachedToTargetEffectHandler i
             return;
         }
         graveyardTransformedReturnService.returnTransformed(
-                gameData, card.getId(), ownerId, entry.getControllerId(), hostId);
+                gameData, card.getId(), ownerId, entry.getControllerId(), entry.getControllerId(), hostId);
     }
 
     private boolean isOpponentsCreatureOrPlaneswalker(GameData gameData, StackEntry entry, UUID hostId) {
