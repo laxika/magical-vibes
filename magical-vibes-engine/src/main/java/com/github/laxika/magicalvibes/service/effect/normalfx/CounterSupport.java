@@ -436,7 +436,7 @@ public class CounterSupport {
         }
 
         Card spell = target.getPhysicalCard();
-        if (replaceFlashforwardDestination(gameData, target)) return true;
+        if (SpellDeparture.replaceExile(gameData, gameLogService, target)) return true;
         exileService.exileCard(gameData, target.getOwnerId(), spell);
         gameData.pendingMayAbilities.add(new PendingMayAbility(
                 spell,
@@ -452,13 +452,6 @@ public class CounterSupport {
 
         gameLogService.append(gameData, GameLog.cardThen(spell, " is exiled instead of countered (Guile)."));
         log.info("Game {} - exiled {} instead of countering (Guile)", gameData.id, spell.getName());
-        return true;
-    }
-
-    /** Replaces a flashforward spell's stack departure with its owner's library bottom. */
-    public boolean replaceFlashforwardDestination(GameData gameData, StackEntry target) {
-        if (!target.isCastWithFlashforward() || target.isCopy()) return false;
-        gameData.playerDecks.get(target.getOwnerId()).add(target.getPhysicalCard());
         return true;
     }
 

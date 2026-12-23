@@ -47,11 +47,13 @@ public class ExileTriggeringSpellWithSuspendCountersEffectHandler implements Nor
             return;
         }
 
-        Card card = spell.getCard();
-        UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : spell.getControllerId();
+        Card card = spell.getPhysicalCard();
         gameData.stack.remove(spell);
         stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
-        exileService.exileCard(gameData, ownerId, card);
+        if (SpellDeparture.replaceExile(gameData, gameLogService, spell)) {
+            return;
+        }
+        exileService.exileCard(gameData, spell.getOwnerId(), card);
         if (gameData.findExiledCard(card.getId()) == null) {
             return;
         }

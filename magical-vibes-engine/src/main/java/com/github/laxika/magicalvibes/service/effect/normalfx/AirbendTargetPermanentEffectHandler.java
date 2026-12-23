@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -122,8 +121,10 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
     }
 
     /**
-     * Exiles the target spell and grants its owner the {2} cast; a copy ceases to exist and, as before the fold, raises
-     * no airbend event.
+     * Exiles the target spell and grants its owner the {2} cast. A copy is exiled too, so it counts as airbent, and
+     * then ceases to exist (CR 704.5e). A spell whose exile is replaced is not airbent (CR 614.6).
+     *
+     * @return whether the spell was exiled
      */
     private boolean airbendSpell(GameData gameData, StackEntry entry, UUID targetId) {
         StackEntry spell = gameQueryService.findStackEntryByCardId(gameData, targetId);
@@ -135,6 +136,9 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
         stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
         if (spell.isCopy()) {
             gameLogService.append(gameData, GameLog.cardThen(spell.getCard(), " (a copy) ceases to exist."));
+            return true;
+        }
+        if (SpellDeparture.replaceExile(gameData, gameLogService, spell)) {
             return false;
         }
         Card card = spell.getPhysicalCard();

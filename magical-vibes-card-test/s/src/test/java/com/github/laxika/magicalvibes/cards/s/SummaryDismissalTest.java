@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.a.AutumnsVeil;
 import com.github.laxika.magicalvibes.cards.a.AwakenedSkyclave;
@@ -24,7 +25,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SummaryDismissal.class, LightningBolt.class, VolcanicFallout.class,
+@CardUsed({Boltfire.class, SummaryDismissal.class, LightningBolt.class, VolcanicFallout.class,
         GrizzlyBears.class, IcyManipulator.class, NezahalPrimalTide.class,
         AutumnsVeil.class, InvasionOfZendikar.class, AwakenedSkyclave.class, Commandeer.class})
 class SummaryDismissalTest extends BaseCardTest {
@@ -201,5 +202,22 @@ class SummaryDismissalTest extends BaseCardTest {
         assertThat(gd.exiledCards).anyMatch(e -> e.card() == icy
                 && e.ownerId().equals(player1.getId()));
         harness.assertNotOnBattlefield(player2, "Icy Manipulator");
+    }
+
+    @Test
+    @DisplayName("A spell cast with flashforward goes to the bottom of its owner's library instead of exile")
+    void flashforwardSpellGoesToLibraryBottom() {
+        Boltfire bolt = new Boltfire();
+        harness.setLibrary(player1, List.of());
+        harness.setExile(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castFromExileWithFlashforward(player1, bolt.getId(), player2.getId());
+        harness.passPriority(player1);
+        harness.castFromHand(player2, new SummaryDismissal(), "{2}{U}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(bolt.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolt);
     }
 }

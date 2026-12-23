@@ -72,9 +72,11 @@ public class PutTriggeringSpellOnBottomThenRevealEffectHandler implements Normal
 
         gameData.stack.remove(spell);
         stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
-        gameData.playerDecks.get(ownerId).add(physicalCard);
-        gameLogService.append(gameData, GameLog.cardThen(physicalCard,
-                " is put on the bottom of its owner's library."));
+        // A replaced move is still the action the "if you do" asks about, as for a cost (CR 118.11).
+        if (SpellDeparture.intoLibrary(gameData, gameLogService, spell, SpellDeparture.BOTTOM)) {
+            gameLogService.append(gameData, GameLog.cardThen(physicalCard,
+                    " is put on the bottom of its owner's library."));
+        }
 
         revealNext(entry, ((PutTriggeringSpellOnBottomThenRevealEffect) effect).predicate());
     }

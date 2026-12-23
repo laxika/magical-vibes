@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -13,7 +12,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
-import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -49,14 +47,14 @@ public class ApproachOfTheSecondSunEffectHandler implements NormalEffectHandlerB
 
         // Otherwise: put the spell into its owner's library seventh from the top and gain 7 life.
         if (!entry.isCopy()) {
-            List<Card> library = gameData.playerDecks.get(entry.getOwnerId());
-            int position = Math.min(SEVENTH_FROM_TOP, library.size());
+            int position = Math.min(SEVENTH_FROM_TOP, gameData.playerDecks.get(entry.getOwnerId()).size());
             // CR 608.2m: the spell leaves the stack now but keeps resolving.
             gameData.removeResolvingSpellFromStack(entry);
-            library.add(position, entry.getPhysicalCard());
             entry.setSpellMovedDuringResolution(true);
-            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
-                    " is put " + (position + 1) + " from the top of its owner's library."));
+            if (SpellDeparture.intoLibrary(gameData, gameLogService, entry, position)) {
+                gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
+                        " is put " + (position + 1) + " from the top of its owner's library."));
+            }
         }
         lifeSupport.applyGainLife(gameData, controllerId, 7, null, entry.getCard(), entry.getEntryType());
     }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SpellDeparture;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -65,7 +66,7 @@ public class ExileInstantOrSorcerySpellCostHandler implements CostHandler<ExileI
         }
         GameData gameData = context.gameData();
         gameData.stack.remove(entry);
-        if (!entry.isCopy()) {
+        if (!entry.isCopy() && !SpellDeparture.replaceExile(gameData, gameLogService, entry)) {
             gameData.addToExile(entry.getOwnerId(), entry.getPhysicalCard());
         }
         gameLogService.append(gameData, GameLog.textCardText(

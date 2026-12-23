@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.g.Geistflame;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -18,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({NeeraWildMage.class, Pyroclasm.class, Forest.class, GrizzlyBears.class,
+@CardUsed({Geistflame.class, NeeraWildMage.class, Pyroclasm.class, Forest.class, GrizzlyBears.class,
         Cancel.class, IsochronScepter.class, Boomerang.class})
 class NeeraWildMageTest extends BaseCardTest {
 
@@ -238,5 +239,25 @@ class NeeraWildMageTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).noneMatch(card -> card instanceof Boomerang);
         assertThat(gd.playerGraveyards.get(player1.getId())).noneMatch(card -> card instanceof Boomerang);
+    }
+
+    @Test
+    @DisplayName("A spell cast with flashback is exiled instead of put on the bottom, and the reveal still happens")
+    void flashbackSpellIsExiledAndTheRevealStillHappens() {
+        harness.addToBattlefield(player1, new NeeraWildMage());
+        Geistflame geistflame = new Geistflame();
+        GrizzlyBears revealedCreature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(geistflame));
+        harness.setLibrary(player1, List.of(new Forest(), revealedCreature));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castFlashback(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(geistflame);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(geistflame);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BurnTheImpure;
@@ -38,7 +39,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KnowledgePool.class, CounselOfTheSoratami.class, Forest.class, GrizzlyBears.class,
+@CardUsed({BonecrusherGiant.class, KnowledgePool.class, CounselOfTheSoratami.class, Forest.class, GrizzlyBears.class,
         Mountain.class, Shock.class, BurnTheImpure.class, Vivisection.class, Cancel.class, SteelSabotage.class,
         SenTriplets.class})
 class KnowledgePoolTest extends BaseCardTest {
@@ -757,5 +758,19 @@ class KnowledgePoolTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Valentin, Dean of the Vein");
         harness.assertNotOnBattlefield(player1, "Lisette, Dean of the Root");
+    }
+
+    @Test
+    @DisplayName("An Adventure spell is exiled as the whole adventurer card")
+    void adventureSpellIsExiledAsWholeCard() {
+        setupKnowledgePoolWithPool();
+        BonecrusherGiant giant = new BonecrusherGiant();
+        harness.setHand(player1, List.of(giant));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAdventure(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getCardsExiledByPermanent(harness.getPermanentId(player1, "Knowledge Pool"))).contains(giant);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.l.LightningBlast;
 import com.github.laxika.magicalvibes.cards.l.LowlandGiant;
@@ -16,7 +17,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ErtaisMeddling.class, LowlandGiant.class, LightningBlast.class})
+@CardUsed({Boltfire.class, ErtaisMeddling.class, LowlandGiant.class, LightningBlast.class})
 class ErtaisMeddlingTest extends BaseCardTest {
 
     @Test
@@ -316,5 +317,25 @@ class ErtaisMeddlingTest extends BaseCardTest {
     private void triggerUpkeep(Player player) {
         advanceToUpkeep(player);
         harness.passBothPriorities(); // resolve the triggered ability
+    }
+
+    @Test
+    @DisplayName("A spell cast with flashforward goes to the bottom of its owner's library and gets no delay counters")
+    void flashforwardSpellGoesToLibraryBottom() {
+        Boltfire bolt = new Boltfire();
+        harness.setLibrary(player1, List.of());
+        harness.setExile(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castFromExileWithFlashforward(player1, bolt.getId(), player2.getId());
+        harness.passPriority(player1);
+        harness.setHand(player2, List.of(new ErtaisMeddling()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player2, 0, 1, bolt.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.exiledCardsWithCounter(CounterType.DELAY)).isEmpty();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(bolt.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolt);
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.d.DragonSniper;
 import com.github.laxika.magicalvibes.cards.d.DustOfMoments;
@@ -15,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TaigamMasterOpportunist.class, DarkRitual.class, LightningBolt.class, DragonSniper.class, DustOfMoments.class})
+@CardUsed({BonecrusherGiant.class, TaigamMasterOpportunist.class, DarkRitual.class, LightningBolt.class, DragonSniper.class, DustOfMoments.class})
 class TaigamMasterOpportunistTest extends BaseCardTest {
 
     @Test
@@ -180,5 +182,21 @@ class TaigamMasterOpportunistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(second.getId(), 2);
+    }
+
+    @Test
+    @DisplayName("An Adventure spell is exiled with time counters as the whole adventurer card")
+    void adventureSpellIsSuspendedAsWholeCard() {
+        harness.addToBattlefield(player1, new TaigamMasterOpportunist());
+        BonecrusherGiant giant = new BonecrusherGiant();
+        harness.setHand(player1, List.of(new LightningBolt(), giant));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.castAdventure(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(giant);
+        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(giant.getId(), 4);
     }
 }

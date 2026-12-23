@@ -61,9 +61,13 @@ public class ExileTriggeringSpellUntilNonlandDealManaValueDifferenceAndMayCastEf
             UUID spellOwnerId = triggeringSpell.getOwnerId();
             castingPlayerId = triggeringSpell.getControllerId();
             gameData.stack.remove(triggeringSpell);
-            exileService.exileCard(gameData, spellOwnerId, spellCard);
-            gameLogService.append(gameData,
-                    GameLog.cardThen(spellCard, " is exiled by " + entry.getCard().getName() + "."));
+            if (triggeringSpell.isCopy()) {
+                gameLogService.append(gameData, GameLog.cardThen(spellCard, " (a copy) ceases to exist."));
+            } else if (!SpellDeparture.replaceExile(gameData, gameLogService, triggeringSpell)) {
+                exileService.exileCard(gameData, spellOwnerId, spellCard);
+                gameLogService.append(gameData,
+                        GameLog.cardThen(spellCard, " is exiled by " + entry.getCard().getName() + "."));
+            }
         }
 
         List<Card> deck = gameData.playerDecks.get(castingPlayerId);

@@ -73,7 +73,8 @@ public class TurnSupport {
         );
 
         for (StackEntry se : remaining) {
-            if (spellTypes.contains(se.getEntryType()) && !se.isCopy()) {
+            if (spellTypes.contains(se.getEntryType()) && !se.isCopy()
+                    && !SpellDeparture.replaceExile(gameData, gameLogService, se)) {
                 Card card = se.getPhysicalCard();
                 exileService.exileCard(gameData, se.getOwnerId(), card);
                 gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));

@@ -48,51 +48,6 @@ resolves all of them.
 
 ---
 
-## 23. Airbending a copy of a spell doesn't trigger "whenever you airbend" abilities
-
-**Found:** 2026-12-22, card review of TLA 204 (Aang, Swift Savior // Aang and La, Ocean's Fury).
-
-Aang, Swift Savior can airbend a target spell, and that spell can be a copy. CR 701.65a says that to airbend permanents
-or spells the player exiles those objects, and CR 701.65b says that an ability that triggers whenever a player airbends
-triggers when that player exiles one or more objects as a result of an instruction to airbend. A copy of a spell is such
-an object. It is exiled, and only afterwards does it cease to exist as a state-based action (CR 704.5e, 707.10a). Avatar
-Aang's "Whenever you waterbend, earthbend, firebend, or airbend" must therefore trigger, and the airbend must count
-towards doing all four in a turn.
-
-AirbendTargetPermanentEffectHandler.airbendSpell removes the copy from the stack and returns false for it, as its
-Javadoc says on purpose. When the copy was the only target, resolve then never calls ActionEvents.bent, so no airbend
-event occurs. A token permanent exiled by the same handler does count.
-
-The likely fix is to return true from the copy branch of airbendSpell, still without exiling a card or granting a cast
-permission, and to correct the Javadoc.
-
-The failing test is AangSwiftSaviorTest, "Airbending a copy of a spell counts as airbending".
-
----
-
-## 24. Airbending a spell cast with flashforward exiles it instead of putting it on the bottom of its owner's library
-
-**Found:** 2026-12-22, card review of TLA 204 (Aang, Swift Savior // Aang and La, Ocean's Fury).
-
-Boltfire's flashforward lets its owner cast it from exile for the flashforward cost, "Then put it on the bottom of your
-library." Flashforward isn't in the Comprehensive Rules. The engine treats it like flashback, with the library's bottom
-as the destination however the spell leaves the stack: CounterSupport.replaceFlashforwardDestination does this for
-counter effects and ExileTargetSpellEffectHandler does it for spell exile, and BoltfireTest covers both, including Aven
-Interrupter and Mindbreak Trap.
-
-AirbendTargetPermanentEffectHandler.airbendSpell doesn't call that replacement. When Aang, Swift Savior airbends a
-flashforward spell, the card goes to exile and its owner may cast it for {2}, instead of going to the bottom of the
-library.
-
-The likely fix is to call CounterSupport.replaceFlashforwardDestination in airbendSpell after the copy check, as
-ExileTargetSpellEffectHandler does, and to return without exiling the card, granting the cast permission or raising an
-airbend event for it, because a replaced event never happens (CR 614.6).
-
-The failing test is AangSwiftSaviorTest, "An airbent flashforward spell goes to the bottom of its owner's library
-instead of exile".
-
----
-
 ## 26. Creature types missing from CardSubtype, such as Sloth, are dropped from cards and can't be chosen
 
 **Found:** 2026-12-22, card review of TLE 212 (Aardvark Sloth).
@@ -653,55 +608,6 @@ card draw riders and the return of target spells should keep working as they do 
 
 The failing test is AetherGaleTest, "Returning an ability-removing Aura with its creature does not restore the
 creature's leave trigger".
-
----
-
-## 111. Aether Gust puts a spell cast with flashback on the bottom of its owner's library instead of exiling it
-
-**Found:** 2026-12-22, card review of M20 42 (Aether Gust).
-
-Aether Gust (M20 42) has the owner of a red or green spell or permanent put it on their choice of the top or bottom of
-their library. A card cast with flashback is exiled instead of being put anywhere else any time it would leave the stack
-(CR 702.34a), so such a spell must be exiled whichever end its owner chooses.
-
-The top choice delegates to PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary, which checks
-StackEntry.isCastWithFlashback() and exiles the card. The bottom choice runs
-PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler.putOnBottom, which removes the spell from the stack and
-adds its card to the owner's library without that check. Clash of Elements, Sudden Setback and Plan for All Outcomes use
-the same effect, so they share the defect wherever they can target such a spell. The sibling
-PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffectHandler already has the check in its own bottom
-branch.
-
-The likely fix is to exile the card in putOnBottom when the spell was cast with flashback, preferably by sharing one
-spell-to-library routine between the top and bottom placements.
-
-The failing test is AetherGustTest, "A red spell cast with flashback is exiled when its owner chooses the bottom". It
-has not been run yet.
-
----
-
-## 112. Aether Gust puts only the Adventure face of an Adventure spell on the bottom of its owner's library
-
-**Found:** 2026-12-22, card review of M20 42 (Aether Gust).
-
-When Aether Gust (M20 42) puts a red or green Adventure spell, such as Stomp, into its owner's library, the whole
-adventurer card must go there. In every zone except the stack, an adventurer card has only its normal characteristics
-(CR 716.4), so the library should contain Bonecrusher Giant.
-
-For the bottom choice, PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler.putOnBottom adds
-StackEntry.getCard() to the library. For an Adventure spell that is the Adventure face, so a standalone Stomp ends up in
-the library and the Giant is lost. The top choice is correct because
-PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary uses StackEntry.getPhysicalCard(), which is
-documented as the card that moves when the object leaves the stack. A split card cast as one half has the same problem
-at the bottom, because its physical card is the whole card (CR 709.4).
-PutTargetSpellOrPermanentOrGraveyardCardOnTopOrBottomOfLibraryEffectHandler.putSpellOrPermanentOnBottom also uses
-getCard() and needs the same correction.
-
-The likely fix is to use getPhysicalCard() for the card and its owner in both bottom branches, preferably through one
-routine shared with the top placement.
-
-The failing test is AetherGustTest, "A red Adventure spell put on the bottom is the whole adventurer card in the
-library". It has not been run yet.
 
 ---
 
@@ -2179,30 +2085,6 @@ artifact card describe the same kind of mistake in the stack-target and discard 
 
 The failing test is in AprilONeilHacktivistTest: "A creature spell that Encroaching Mycosynth makes an artifact
 contributes both card types". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 356. Approach of the Second Sun cast with flashback goes into its owner's library instead of being exiled
-
-**Found:** 2026-12-22, card review of AKH 4 (Approach of the Second Sun).
-
-When Approach of the Second Sun (AKH 4) doesn't win the game, it puts itself into its owner's library seventh from the
-top and its controller gains 7 life. If its flashback cost was paid, for example after Recoup gave it flashback, the
-card must be exiled instead of being put anywhere else any time it would leave the stack (CR 702.34a). The controller
-still gains 7 life.
-
-ApproachOfTheSecondSunEffectHandler.resolve removes the spell from the stack and adds its card to the owner's library
-without checking StackEntry.isCastWithFlashback(). It then sets spellMovedDuringResolution, so
-StackResolutionService.handleSpellDisposition returns before it reaches its own flashback exile. The card ends up in the
-library, where it can be drawn and cast again.
-
-The likely fix is to exile the card in the handler when the spell was cast with flashback, preferably through a
-spell-to-library routine shared with the other effects that already make this check, such as
-PutTargetPermanentIntoLibraryNFromTopEffectHandler.putSpellIntoLibrary. The handler has no check for the engine's
-flashforward replacement either, so that should be handled in the same place.
-
-The failing test is ApproachOfTheSecondSunTest, "Cast with flashback, it is exiled instead of going into the library and
-still gains 7 life". It has not been run yet.
 
 ---
 

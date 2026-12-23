@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.cards.d.DramaticRescue;
 import com.github.laxika.magicalvibes.cards.m.MizziumMortars;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({NivmagusElemental.class, Shock.class, MizziumMortars.class, NivixGuildmage.class, DramaticRescue.class})
+@CardUsed({Boltfire.class, NivmagusElemental.class, Shock.class, MizziumMortars.class, NivixGuildmage.class, DramaticRescue.class})
 class NivmagusElementalTest extends BaseCardTest {
 
     @Test
@@ -174,5 +175,24 @@ class NivmagusElementalTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).containsExactly(shock.getId());
         assertThat(nivmagus.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("A spell cast with flashforward exiled to pay the cost goes to the bottom of its owner's library")
+    void flashforwardSpellExiledAsCostGoesToLibraryBottom() {
+        Permanent nivmagus = addCreatureReady(player1, new NivmagusElemental());
+        Boltfire bolt = new Boltfire();
+        harness.setLibrary(player1, List.of());
+        harness.setExile(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castFromExileWithFlashforward(player1, bolt.getId(), player2.getId());
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, List.of(bolt.getId()));
+
+        assertThat(gd.findExiledCard(bolt.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolt);
+
+        harness.passBothPriorities();
+        assertThat(nivmagus.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }

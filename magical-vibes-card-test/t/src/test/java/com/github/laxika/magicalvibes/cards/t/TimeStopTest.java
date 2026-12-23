@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.Boltfire;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -29,7 +30,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TimeStop.class, ScatheZombies.class, InvasionOfTolvada.class, AirElemental.class,
+@CardUsed({Boltfire.class, TimeStop.class, ScatheZombies.class, InvasionOfTolvada.class, AirElemental.class,
         TheBrokenSky.class, EsikaGodOfTheTree.class, ThePrismaticBridge.class, BoonSatyr.class,
         RoyalAssassin.class})
 class TimeStopTest extends BaseCardTest {
@@ -542,5 +543,21 @@ class TimeStopTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, creature)).isZero();
     }
-}
 
+    @Test
+    @DisplayName("A spell cast with flashforward goes to the bottom of its owner's library instead of exile")
+    void flashforwardSpellGoesToLibraryBottom() {
+        Boltfire bolt = new Boltfire();
+        harness.setLibrary(player1, List.of());
+        harness.setExile(player1, List.of(bolt));
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castFromExileWithFlashforward(player1, bolt.getId(), player2.getId());
+        harness.passPriority(player1);
+        harness.castFromHand(player2, new TimeStop(), "{4}{U}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(bolt.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bolt);
+    }
+}

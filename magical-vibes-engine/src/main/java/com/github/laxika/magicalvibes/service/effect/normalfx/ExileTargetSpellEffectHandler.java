@@ -30,7 +30,6 @@ import java.util.UUID;
 public class ExileTargetSpellEffectHandler implements NormalEffectHandlerBean {
 
     private final ExileService exileService;
-    private final CounterSupport counterSupport;
     private final GameLogService gameLogService;
     private final StateTriggerService stateTriggerService;
 
@@ -59,9 +58,7 @@ public class ExileTargetSpellEffectHandler implements NormalEffectHandlerBean {
                 gameLogService.append(gameData, GameLog.cardThen(spell.getCard(), " (a copy) ceases to exist."));
                 continue;
             }
-            if (counterSupport.replaceFlashforwardDestination(gameData, spell)) {
-                gameLogService.append(gameData,
-                        GameLog.cardThen(spell.getCard(), " is put on the bottom of its owner's library."));
+            if (SpellDeparture.replaceExile(gameData, gameLogService, spell)) {
                 continue;
             }
             Card card = spell.getPhysicalCard();

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.g.Geistflame;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SwatAway.class, GrizzlyBears.class, Island.class, Shock.class})
+@CardUsed({Geistflame.class, BonecrusherGiant.class, SwatAway.class, GrizzlyBears.class, Island.class, Shock.class})
 class SwatAwayTest extends BaseCardTest {
 
     @Test
@@ -249,4 +251,41 @@ class SwatAwayTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
+    @Test
+    @DisplayName("A target Adventure spell goes to its owner's library as the whole adventurer card")
+    void adventureSpellGoesToLibraryAsWholeCard() {
+        BonecrusherGiant giant = new BonecrusherGiant();
+        Island island = new Island();
+        harness.setLibrary(player2, List.of(island));
+        harness.setHand(player2, List.of(giant));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAdventure(player2, 0, player1.getId());
+        castAtTopSpell();
+        harness.handleListChoice(player2, "Bottom");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(island, giant);
+    }
+
+    @Test
+    @DisplayName("A target spell cast with flashback is exiled instead, with no choice for its owner")
+    void flashbackSpellIsExiled() {
+        Geistflame geistflame = new Geistflame();
+        harness.setLibrary(player2, List.of(new Island()));
+        harness.setGraveyard(player2, List.of(geistflame));
+        harness.addMana(player2, ManaColor.RED, 4);
+        harness.castFlashback(player2, 0, player1.getId());
+        castAtTopSpell();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(geistflame);
+    }
+
+    private void castAtTopSpell() {
+        harness.setHand(player1, List.of(new SwatAway()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getTargetableId());
+    }
 }

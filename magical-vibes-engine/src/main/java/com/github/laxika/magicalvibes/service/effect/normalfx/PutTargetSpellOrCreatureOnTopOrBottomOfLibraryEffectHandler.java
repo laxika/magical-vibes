@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect;
+import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -30,6 +31,7 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
         implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
+    private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final StateTriggerService stateTriggerService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
@@ -68,18 +70,10 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
             gameData.stack.remove(spell);
             stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
 
-            if (spell.isCopy()) {
+            if (spell.isCopy() || !SpellDeparture.intoLibrary(gameData, gameLogService, spell, 0)) {
                 continue;
             }
-
-            Card card = spell.getCard();
-            UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : spell.getOwnerId();
-            List<Card> library = ownerId == null ? null : gameData.playerDecks.get(ownerId);
-            if (library == null) {
-                continue;
-            }
-            library.addFirst(card);
-            if (beginChoice(gameData, ownerId, card)) {
+            if (beginChoice(gameData, spell.getOwnerId(), spell.getPhysicalCard())) {
                 gameData.rerunCurrentEffectAfterInteraction = targetIds.size() > 1;
                 return;
             }

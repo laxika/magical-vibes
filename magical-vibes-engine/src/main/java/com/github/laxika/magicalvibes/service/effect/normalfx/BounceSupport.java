@@ -173,12 +173,10 @@ public class BounceSupport {
         if (!target.isCopy()) {
             Card spell = target.getPhysicalCard();
             ownerId = spell.getOwnerId() != null ? spell.getOwnerId() : target.getControllerId();
-            if (target.isCastWithFlashback()) {
-                // CR 702.34a / 702.127a: a flashback or aftermath spell is exiled instead of going anywhere else
-                // when it would leave the stack.
-                gameData.addToExile(ownerId, spell);
-                gameLogService.append(gameData, GameLog.isExiled(target.getCard()));
-                log.info("Game {} - {} exiled {} instead of returning it to hand", gameData.id,
+            // CR 702.34a / 702.127a: a flashback or aftermath spell is exiled instead of going anywhere else
+            // when it would leave the stack.
+            if (SpellDeparture.replaceMove(gameData, gameLogService, target)) {
+                log.info("Game {} - {} moved {} elsewhere instead of returning it to hand", gameData.id,
                         source.getCard().getName(), target.getCard().getName());
                 return StepOutcome.NONE;
             }

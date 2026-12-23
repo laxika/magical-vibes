@@ -61,7 +61,7 @@ public class KnowledgePoolExileAndCastEffectHandler implements NormalEffectHandl
         // Step 3: Remove original spell from stack, add to KP pool + player exile
         // "that player" = the player who cast the original spell (not the KP controller)
         UUID castingPlayerId = entry.getTargetId();
-        Card originalCard = originalSpell.getCard();
+        Card originalCard = originalSpell.getPhysicalCard();
         gameData.stack.remove(originalSpell);
 
         exileService.exileCard(gameData, castingPlayerId, originalCard, kpPermanentId);

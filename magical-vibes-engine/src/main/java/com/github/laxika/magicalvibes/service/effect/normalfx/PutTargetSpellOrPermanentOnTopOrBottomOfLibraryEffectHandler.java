@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -94,8 +93,7 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
                 || targetSpell.getEntryType() == StackEntryType.TRIGGERED_ABILITY) {
             return null;
         }
-        Card card = targetSpell.getCard();
-        return card.getOwnerId() != null ? card.getOwnerId() : targetSpell.getOwnerId();
+        return targetSpell.getOwnerId();
     }
 
     private void putOnBottom(GameData gameData, StackEntry entry, UUID targetId) {
@@ -118,10 +116,8 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
 
         gameData.stack.remove(targetSpell);
         stateTriggerService.cleanupResolvedStateTrigger(gameData, targetSpell);
-        if (!targetSpell.isCopy()) {
-            Card spell = targetSpell.getCard();
-            UUID ownerId = spell.getOwnerId() != null ? spell.getOwnerId() : targetSpell.getOwnerId();
-            gameData.playerDecks.get(ownerId).add(spell);
+        if (!SpellDeparture.intoLibrary(gameData, gameLogService, targetSpell, SpellDeparture.BOTTOM)) {
+            return;
         }
 
         gameLogService.append(gameData, GameLog.builder()

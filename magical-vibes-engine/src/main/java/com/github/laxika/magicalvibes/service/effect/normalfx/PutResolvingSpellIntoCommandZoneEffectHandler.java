@@ -30,6 +30,10 @@ public class PutResolvingSpellIntoCommandZoneEffectHandler implements NormalEffe
         if (entry.isCopy() || entry.getPhysicalCard() == null) {
             return;
         }
+        if (SpellDeparture.replaceMove(gameData, gameLogService, entry)) {
+            entry.setSpellDispositionHandled(true);
+            return;
+        }
 
         Card card = entry.getPhysicalCard();
         List<Card> commandZone = gameData.playerCommandZones.computeIfAbsent(

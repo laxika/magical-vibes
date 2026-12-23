@@ -74,6 +74,10 @@ public class ExileTargetSpellWithDelayCountersEffectHandler implements NormalEff
             return;
         }
 
+        if (SpellDeparture.replaceExile(gameData, gameLogService, target)) {
+            return;
+        }
+
         UUID exiledCardId = target.getPhysicalCard().getId();
         exileService.exileCard(gameData, target.getOwnerId(), target.getPhysicalCard());
         gameData.setExiledCardCounters(exiledCardId, CounterType.DELAY, counters);

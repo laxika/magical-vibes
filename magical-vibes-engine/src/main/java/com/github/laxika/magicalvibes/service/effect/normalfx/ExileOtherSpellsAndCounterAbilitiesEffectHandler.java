@@ -70,6 +70,9 @@ public class ExileOtherSpellsAndCounterAbilitiesEffectHandler implements NormalE
             // Exile — not a counter event (uncounterable spells still leave; Guile does not apply).
             gameData.stack.remove(se);
             stateTriggerService.cleanupResolvedStateTrigger(gameData, se);
+            if (SpellDeparture.replaceExile(gameData, gameLogService, se)) {
+                continue;
+            }
             if (!se.isCopy()) {
                 exileService.exileCard(gameData, se.getOwnerId(), se.getPhysicalCard());
             }
