@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.t.TheHeronMoon;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -20,9 +23,24 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThoughtDistortion.class, Cancel.class, GrizzlyBears.class, Island.class, Peek.class,
-        Shock.class, LeylineOfSanctity.class, ManifoldKey.class, Pacifism.class})
+@CardUsed({ThoughtDistortion.class, Cancel.class, GrizzlyBears.class, Island.class, Peek.class, Shock.class,
+        LeylineOfSanctity.class, ManifoldKey.class, Pacifism.class, TheHeronMoon.class})
 class ThoughtDistortionTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The cards from the hand and from the graveyard are exiled as one event (CR 603.2c)")
+    void handAndGraveyardCardsAreExiledTogether() {
+        Permanent moon = harness.addToBattlefieldAndReturn(player1, new TheHeronMoon());
+        harness.setHand(player2, List.of(new Shock(), new Peek()));
+        harness.setGraveyard(player2, List.of(new Peek(), new Shock()));
+        harness.setHand(player1, List.of(new ThoughtDistortion()));
+        addMana();
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        resolveAllTriggers();
+
+        assertThat(moon.getCounterCount(CounterType.RELEASE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Exiles noncreature, nonland cards from the target's hand and graveyard")

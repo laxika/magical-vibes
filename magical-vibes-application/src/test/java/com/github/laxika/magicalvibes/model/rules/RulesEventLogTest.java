@@ -18,6 +18,25 @@ class RulesEventLogTest {
     private final UUID owner = UUID.randomUUID();
 
     @Test
+    @DisplayName("Moves run together are one batch, and join a batch that is already open")
+    void movesRunTogetherAreOneBatch() {
+        int before = log.pending().size();
+
+        log.together(() -> {
+            log.arrived(new Card(), owner, Zone.GRAVEYARD);
+            log.arrived(new Card(), owner, Zone.GRAVEYARD);
+        });
+        assertThat(log.pending()).hasSize(before + 1);
+        assertThat(log.pending().getLast().events()).hasSize(2);
+
+        log.beginBatch();
+        log.together(() -> log.arrived(new Card(), owner, Zone.GRAVEYARD));
+        log.arrived(new Card(), owner, Zone.GRAVEYARD);
+        log.endBatch();
+        assertThat(log.pending()).hasSize(before + 2);
+    }
+
+    @Test
     void anArrivalNamesTheZoneTheCardWasLastSeenIn() {
         Card card = new Card();
         log.track(card, null, Zone.LIBRARY);

@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Takes a player's answer to a list choice ({@link PendingInteraction.ColorChoice}), which its context's choice
@@ -122,46 +123,30 @@ public class ChoiceHandlerService {
                     .filter(card -> validIds.contains(card.getId()))
                     .map(Card::getId).forEach(selectedIds::add);
         }
-        int exiledCount = 0;
-        int handExiledCount = 0;
-        List<UUID> exiledIds = new java.util.ArrayList<>();
-
-        // Remove selected cards from hand
-        List<Card> hand = gameData.playerHands.get(targetPlayerId);
-        if (hand != null) {
-            List<Card> toExile = hand.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-            hand.removeAll(toExile);
-            for (Card card : toExile) {
-                addSelectedMultiZoneExileCard(gameData, ctx, targetPlayerId, card);
-            }
-            exiledCount += toExile.size();
-            toExile.forEach(card -> exiledIds.add(card.getId()));
-            handExiledCount = toExile.size();
-        }
-
-        // Remove selected cards from graveyard
-        List<Card> graveyard = gameData.playerGraveyards.get(targetPlayerId);
-        if (graveyard != null) {
-            List<Card> toExile = graveyard.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-            permanentRemovalService.removeCardsFromGraveyardForExile(gameData, targetPlayerId, toExile);
-            for (Card card : toExile) {
-                addSelectedMultiZoneExileCard(gameData, ctx, targetPlayerId, card);
-            }
-            exiledCount += toExile.size();
-            toExile.forEach(card -> exiledIds.add(card.getId()));
-        }
-
-        // Remove selected cards from library
+        List<Card> hand = gameData.playerHands.getOrDefault(targetPlayerId, List.of());
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of());
         List<Card> library = gameData.playerDecks.get(targetPlayerId);
-        if (library != null) {
-            List<Card> toExile = library.stream().filter(c -> selectedIds.contains(c.getId())).toList();
-            library.removeAll(toExile);
+        List<Card> fromHand = hand.stream().filter(c -> selectedIds.contains(c.getId())).toList();
+        List<Card> fromGraveyard = graveyard.stream().filter(c -> selectedIds.contains(c.getId())).toList();
+        List<Card> fromLibrary = library == null ? List.of()
+                : library.stream().filter(c -> selectedIds.contains(c.getId())).toList();
+        List<Card> toExile = Stream.of(fromHand, fromGraveyard, fromLibrary).flatMap(List::stream).toList();
+        // The cards leave their zones and are exiled as one event (CR 603.2c).
+        gameData.runAsSingleCardExileBatch(() -> {
+            if (!fromHand.isEmpty()) {
+                hand.removeAll(fromHand);
+            }
+            permanentRemovalService.removeCardsFromGraveyardForExile(gameData, targetPlayerId, fromGraveyard);
+            if (!fromLibrary.isEmpty()) {
+                library.removeAll(fromLibrary);
+            }
             for (Card card : toExile) {
                 addSelectedMultiZoneExileCard(gameData, ctx, targetPlayerId, card);
             }
-            exiledCount += toExile.size();
-            toExile.forEach(card -> exiledIds.add(card.getId()));
-        }
+        });
+        int exiledCount = toExile.size();
+        int handExiledCount = fromHand.size();
+        List<UUID> exiledIds = toExile.stream().map(Card::getId).toList();
 
         // Shuffle the target player's library, unless the resolving spell shuffles it itself afterwards
         // (Reap Intellect), so that player shuffles only once.

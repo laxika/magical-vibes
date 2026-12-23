@@ -25,8 +25,8 @@ public class UltimateNullification extends Card {
                         new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)
                 )),
                 "a legendary creature"));
-        addSpellEffect(ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
-        addSpellEffect(new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
+        addSimultaneousSpellEffects(ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
+                new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
         addSpellEffect(new PutSelfOnBottomOfOwnersLibraryEffect());
     }
 }

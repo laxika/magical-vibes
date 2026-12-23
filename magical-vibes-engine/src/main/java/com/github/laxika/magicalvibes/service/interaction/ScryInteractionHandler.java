@@ -141,20 +141,22 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
             // Surveil: the reject pile goes into the graveyard in the chosen order.
             List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
             List<Card> toGraveyard = new ArrayList<>();
-            for (int idx : bottomCardOrder) {
-                Card card = scryCards.get(idx);
-                ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.SURVEIL);
-                try {
-                    if (graveyardService != null) {
-                        graveyardService.addCardToGraveyard(gameData, libraryOwnerId, card, Zone.LIBRARY);
-                    } else {
-                        graveyard.add(card);
+            gameData.rulesEvents.together(() -> {
+                for (int idx : bottomCardOrder) {
+                    Card card = scryCards.get(idx);
+                    ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.SURVEIL);
+                    try {
+                        if (graveyardService != null) {
+                            graveyardService.addCardToGraveyard(gameData, libraryOwnerId, card, Zone.LIBRARY);
+                        } else {
+                            graveyard.add(card);
+                        }
+                    } finally {
+                        gameData.rulesEvents.restoreCause(card.getId(), previousCause);
                     }
-                } finally {
-                    gameData.rulesEvents.restoreCause(card.getId(), previousCause);
+                    toGraveyard.add(card);
                 }
-                toGraveyard.add(card);
-            }
+            });
             recordCardsKeptOnTop(gameData, deck, topCardOrder.size(), libraryOwnerId);
             recordCardsPutIntoGraveyard(gameData, toGraveyard, libraryOwnerId);
             gameData.surveilled(player.getId());

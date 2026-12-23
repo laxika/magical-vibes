@@ -17,8 +17,8 @@ public class Worldfire extends Card {
         // Exile all permanents. Exile all cards from all hands and graveyards.
         // Each player's life total becomes 1.
         addSpellEffect(ExileTargetPermanentEffect.all(new PermanentTruePredicate()));
-        addSpellEffect(ExileTargetPlayerHandEffect.handsOf(Subjects.eachPlayer()));
-        addSpellEffect(new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
+        addSimultaneousSpellEffects(ExileTargetPlayerHandEffect.handsOf(Subjects.eachPlayer()),
+                new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
         addSpellEffect(new SetLifeTotalEffect(1, Subjects.eachPlayer()));
     }
 }

@@ -84,11 +84,13 @@ public class HostileNegotiationsSupport
                 gameData.addCardToHand(controllerId, card);
             }
         }
-        for (Card card : otherPile) {
-            if (gameData.removeFromExile(card.getId())) {
-                graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.EXILE);
+        gameData.rulesEvents.together(() -> {
+            for (Card card : otherPile) {
+                if (gameData.removeFromExile(card.getId())) {
+                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.EXILE);
+                }
             }
-        }
+        });
 
         String controllerName = gameData.playerIdToName.get(controllerId);
         gameLogService.append(gameData, GameLog.text(controllerName + " takes "

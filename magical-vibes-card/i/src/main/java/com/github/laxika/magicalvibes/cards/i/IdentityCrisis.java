@@ -12,7 +12,7 @@ public class IdentityCrisis extends Card {
     public IdentityCrisis() {
         // Exile all cards from target player's hand and graveyard.
         // Both effects share the single player target (see EffectResolution.computeAllowedTargets).
-        addSpellEffect(new ExileTargetPlayerHandEffect());
-        addSpellEffect(new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
+        addSimultaneousSpellEffects(new ExileTargetPlayerHandEffect(),
+                new ExileCardsEffect(GraveyardExileScope.TARGET_PLAYER_ENTIRE));
     }
 }

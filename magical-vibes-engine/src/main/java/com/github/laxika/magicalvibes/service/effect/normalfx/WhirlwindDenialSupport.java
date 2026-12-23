@@ -135,16 +135,18 @@ public class WhirlwindDenialSupport {
     private void finish(GameData gameData, WhirlwindDenialState state, StackEntry source) {
         List<UUID> unpaidTargetIds = new ArrayList<>(state.unpaidTargetIds);
         state.clear();
-        for (UUID targetId : unpaidTargetIds) {
-            StackEntry target = findTarget(gameData, targetId);
-            if (target == null) {
-                continue;
+        gameData.rulesEvents.together(() -> {
+            for (UUID targetId : unpaidTargetIds) {
+                StackEntry target = findTarget(gameData, targetId);
+                if (target == null) {
+                    continue;
+                }
+                StackEntry legalTarget = counterSupport.findCounterTarget(gameData, targetId, source);
+                if (legalTarget != null) {
+                    counterSupport.counterSpell(gameData, source, legalTarget);
+                }
             }
-            StackEntry legalTarget = counterSupport.findCounterTarget(gameData, targetId, source);
-            if (legalTarget != null) {
-                counterSupport.counterSpell(gameData, source, legalTarget);
-            }
-        }
+        });
     }
 
     private StackEntry sourceEntry(WhirlwindDenialState state) {

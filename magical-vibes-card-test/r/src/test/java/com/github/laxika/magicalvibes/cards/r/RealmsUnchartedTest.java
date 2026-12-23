@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.t.TheGitrogMonster;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -20,8 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RealmsUncharted.class, Forest.class, Island.class, Mountain.class, Plains.class,
-        Oust.class, LeylineOfTheVoid.class, ObNixilisUnshackled.class})
+@CardUsed({RealmsUncharted.class, Forest.class, Island.class, Mountain.class, Plains.class, Oust.class,
+        LeylineOfTheVoid.class, ObNixilisUnshackled.class, TheGitrogMonster.class})
 class RealmsUnchartedTest extends BaseCardTest {
 
     private void castRealmsUncharted(List<Card> library) {
@@ -41,6 +42,24 @@ class RealmsUnchartedTest extends BaseCardTest {
         int index = offeredNames().indexOf(name);
         assertThat(index).isGreaterThanOrEqualTo(0);
         harness.handleCardChosen(player1, index);
+    }
+
+    @Test
+    @DisplayName("The two chosen lands are put into the graveyard as one event (CR 603.2c)")
+    void chosenLandsAreOneEvent() {
+        harness.addToBattlefield(player1, new TheGitrogMonster());
+        Card forest = new Forest();
+        Card plains = new Plains();
+        castRealmsUncharted(List.of(new Island(), forest, new Mountain(), plains, new Oust(), new Oust()));
+        pickFromLibrary("Island");
+        pickFromLibrary("Forest");
+        pickFromLibrary("Mountain");
+        pickFromLibrary("Plains");
+
+        harness.handleMultipleCardsChosen(player2, List.of(forest.getId(), plains.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 
     @Test

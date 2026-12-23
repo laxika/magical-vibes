@@ -180,14 +180,16 @@ public class HandCardPaymentSupport {
     /** Exiles {@code cards} from the payer's hand and logs each ("P exiles C from their hand to cast S."). */
     public List<Card> exile(CostContext context, List<Card> cards) {
         GameData gameData = context.gameData();
-        for (Card card : cards) {
-            removeFromHand(gameData, context.payerId(), card);
-            exileService.exileCard(gameData, context.payerId(), card);
-            gameLogService.append(gameData, context.endLogLine(GameLog.builder()
-                    .text(context.payer().getUsername() + " exiles ")
-                    .card(card)
-                    .text(" from their hand")).build());
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : cards) {
+                removeFromHand(gameData, context.payerId(), card);
+                exileService.exileCard(gameData, context.payerId(), card);
+                gameLogService.append(gameData, context.endLogLine(GameLog.builder()
+                        .text(context.payer().getUsername() + " exiles ")
+                        .card(card)
+                        .text(" from their hand")).build());
+            }
+        });
         return List.copyOf(cards);
     }
 

@@ -26,12 +26,15 @@ public class ThoughtDistortion extends Card {
                 new CardNotPredicate(new CardTypePredicate(CardType.LAND))));
 
         addStaticEffect(new CantBeCounteredEffect());
+        ExileCardsEffect fromHand = ExileCardsEffect.cards(Subjects.revealedThisWay(noncreatureNonland));
+        ExileCardsEffect fromGraveyard = new ExileCardsEffect(
+                0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, noncreatureNonland);
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"
         )).addSpellEffect(RevealCardsFromHandEffect.hand(Subjects.targetPlayer()))
-                .addSpellEffect(ExileCardsEffect.cards(Subjects.revealedThisWay(noncreatureNonland)))
-                .addSpellEffect(new ExileCardsEffect(
-                        0, GraveyardExileScope.TARGET_PLAYER_ALL_MATCHING, noncreatureNonland));
+                .bindEffect(fromHand)
+                .bindEffect(fromGraveyard);
+        addSimultaneousSpellEffects(fromHand, fromGraveyard);
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.t.TheHeronMoon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -17,9 +19,24 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ShadowsVerdict.class, GrizzlyBears.class, HillGiant.class, Island.class,
-        JaceBeleren.class, Shock.class, NahiriHeirOfTheAncients.class, RisenRiptide.class})
+@CardUsed({ShadowsVerdict.class, GrizzlyBears.class, HillGiant.class, Island.class, JaceBeleren.class, Shock.class,
+        NahiriHeirOfTheAncients.class, RisenRiptide.class, TheHeronMoon.class})
 class ShadowsVerdictTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The permanents and the graveyard cards are exiled as one event (CR 603.2c)")
+    void battlefieldAndGraveyardsAreExiledTogether() {
+        Permanent moon = harness.addToBattlefieldAndReturn(player1, new TheHeronMoon());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.castFromHand(player1, new ShadowsVerdict(), "{3}{B}{B}");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(moon.getCounterCount(CounterType.RELEASE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Exiles qualifying creatures and planeswalkers from the battlefield and graveyards")

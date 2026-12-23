@@ -109,7 +109,10 @@ or wording you are changing and read that section.
   replacement redirects (CR 614.6) is rewritten, not doubled.
 - Moving code names its reason (`setCause` / `restoreCause`: destroy, sacrifice, discard, mill) and opens a scope for a
   multi-card move (`beginBatch` / `endBatch`; every leave path in `PermanentRemovalService`, `addCardToGraveyard`, mill
-  and the Aura sweeps do), so a departure's batch closes only after its card arrived. Refilling zone lists without moving
+  and the Aura sweeps do), so a departure's batch closes only after its card arrived. A handler that moves the
+  objects of one instruction in a loop wraps it: `PermanentRemovalService.removeTogether` for permanents,
+  `rulesEvents.together` for cards. Cards searched out of a library one pick at a time to be exiled share
+  `GameData.openLibraryExileBatch`; cards picked from a hand wait in `stagedHandExiles`. Refilling zone lists without moving
   cards (simulation copies, turn-restart restore) runs between `suppress()` and `resume()`. A card whose destination a
   player chooses after its move's call returned (a replacement choice, CR 616.1) is marked with `awaitArrival` before
   the choice is asked, so its arrival keeps the cause and resolving controller it left with.

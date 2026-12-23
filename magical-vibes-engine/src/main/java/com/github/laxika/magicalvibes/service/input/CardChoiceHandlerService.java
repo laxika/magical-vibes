@@ -1375,8 +1375,10 @@ public class CardChoiceHandlerService {
         UUID sourcePermanentId = exileChoice.sourcePermanentId();
         List<Card> hand = gameData.playerHands.get(playerId);
         Card card = hand.remove(cardIndex);
-        // Players of an each-player exile choose in APNAP order, then the cards are exiled together.
-        boolean simultaneous = !exileChoice.remainingChoosers().isEmpty() || !gameData.stagedHandExiles.isEmpty();
+        // Players of an each-player exile choose in APNAP order, and a player exiling several cards picks them one at
+        // a time, then the cards are exiled together.
+        boolean simultaneous = !exileChoice.remainingChoosers().isEmpty() || exileChoice.remainingCount() > 1
+                || !gameData.stagedHandExiles.isEmpty();
         if (simultaneous) {
             gameData.stagedHandExiles.add(new StagedHandExile(playerId, card, exileChoice));
         } else {
@@ -1506,18 +1508,20 @@ public class CardChoiceHandlerService {
     }
 
     /**
-     * Exiles every card staged in {@link GameData#stagedHandExiles} once the last player of an
-     * each-player exile has chosen, then fires each player's "cards exiled from your hand" triggers
+     * Exiles every card staged in {@link GameData#stagedHandExiles} once the last card of the
+     * exile has been chosen, then fires each player's "cards exiled from your hand" triggers
      * once for the whole batch.
      */
     private void exileStagedHandCards(GameData gameData) {
         List<StagedHandExile> staged = List.copyOf(gameData.stagedHandExiles);
         gameData.stagedHandExiles.clear();
         Map<UUID, Integer> exiledCounts = new java.util.LinkedHashMap<>();
-        for (StagedHandExile exile : staged) {
-            exileChosenHandCard(gameData, exile.playerId(), exile.card(), exile.choice());
-            exiledCounts.merge(exile.playerId(), 1, Integer::sum);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (StagedHandExile exile : staged) {
+                exileChosenHandCard(gameData, exile.playerId(), exile.card(), exile.choice());
+                exiledCounts.merge(exile.playerId(), 1, Integer::sum);
+            }
+        });
     }
 
     public void handleRevealedHandCardChosen(GameData gameData, Player player, int cardIndex) {
@@ -1653,43 +1657,45 @@ public class CardChoiceHandlerService {
         } else if (exileMode) {
             // Exile chosen cards
             UUID sourcePermanentId = revealedHandChoice.sourcePermanentId();
-            for (Card exiled : chosenCards) {
-                if (revealedHandChoice.imprintOnSource()) {
-                    exileService.exileCard(gameData, targetPlayerId, exiled, sourcePermanentId);
-                } else {
-                    exileService.exileCard(gameData, targetPlayerId, exiled);
-                }
-                if (revealedHandChoice.plot()) {
-                    gameData.plottedCardIds.add(exiled.getId());
-                    ActionEvents.plotted(gameData, targetPlayerId, exiled);
-                }
-                if (revealedHandChoice.imprintOnSource()) {
-                    if (sourcePermanentId != null) {
-                        exileService.setImprintedCardOnPermanent(gameData, sourcePermanentId, exiled);
-                    } else if (gameData.pendingEffectResolutionEntry != null) {
-                        gameData.setImprintedCard(gameData.pendingEffectResolutionEntry.getCard(), exiled);
-                    }
-                }
-                if (revealedHandChoice.grantPlayPermission()) {
-                    if (revealedHandChoice.exilePlayOpponentTax() > 0) {
-                        exileSupport.grantPlayWhileExiledWithOpponentTax(
-                                gameData, exiled.getId(), targetPlayerId, player.getId(),
-                                revealedHandChoice.exilePlayOpponentTax());
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card exiled : chosenCards) {
+                    if (revealedHandChoice.imprintOnSource()) {
+                        exileService.exileCard(gameData, targetPlayerId, exiled, sourcePermanentId);
                     } else {
-                        // "You may cast that card for as long as it remains exiled" (Psychic Theft).
-                        gameData.grantExilePlayPermission(exiled.getId(), player.getId(), Duration.PERMANENT);
-                        gameData.updateExilePlayPermission(exiled.getId(),
-                                granted -> CastingPermissionService.castOnly(exiled, granted));
+                        exileService.exileCard(gameData, targetPlayerId, exiled);
+                    }
+                    if (revealedHandChoice.plot()) {
+                        gameData.plottedCardIds.add(exiled.getId());
+                        ActionEvents.plotted(gameData, targetPlayerId, exiled);
+                    }
+                    if (revealedHandChoice.imprintOnSource()) {
+                        if (sourcePermanentId != null) {
+                            exileService.setImprintedCardOnPermanent(gameData, sourcePermanentId, exiled);
+                        } else if (gameData.pendingEffectResolutionEntry != null) {
+                            gameData.setImprintedCard(gameData.pendingEffectResolutionEntry.getCard(), exiled);
+                        }
+                    }
+                    if (revealedHandChoice.grantPlayPermission()) {
+                        if (revealedHandChoice.exilePlayOpponentTax() > 0) {
+                            exileSupport.grantPlayWhileExiledWithOpponentTax(
+                                    gameData, exiled.getId(), targetPlayerId, player.getId(),
+                                    revealedHandChoice.exilePlayOpponentTax());
+                        } else {
+                            // "You may cast that card for as long as it remains exiled" (Psychic Theft).
+                            gameData.grantExilePlayPermission(exiled.getId(), player.getId(), Duration.PERMANENT);
+                            gameData.updateExilePlayPermission(exiled.getId(),
+                                    granted -> CastingPermissionService.castOnly(exiled, granted));
+                        }
+                    }
+                    if (revealedHandChoice.returnAtNextEndStep()) {
+                        gameData.temporaryGlobalTriggeredAbilities.add(
+                                DelayedExiledCardReturns.toHandAtNextEndStep(gameData, player.getId(),
+                                        gameData.pendingEffectResolutionEntry == null ? exiled
+                                                : gameData.pendingEffectResolutionEntry.getCard(),
+                                        null, List.of(exiled.getId()), 0, true));
                     }
                 }
-                if (revealedHandChoice.returnAtNextEndStep()) {
-                    gameData.temporaryGlobalTriggeredAbilities.add(
-                            DelayedExiledCardReturns.toHandAtNextEndStep(gameData, player.getId(),
-                                    gameData.pendingEffectResolutionEntry == null ? exiled
-                                            : gameData.pendingEffectResolutionEntry.getCard(),
-                                    null, List.of(exiled.getId()), 0, true));
-                }
-            }
+            });
 
             if (gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(
@@ -1954,13 +1960,15 @@ public class CardChoiceHandlerService {
                 gameData.addCardToHand(targetPlayerId, entry.card());
             }
         }
-        for (UUID cardId : controllerExiled) {
-            ExiledCardEntry entry = gameData.findExiledCard(cardId);
-            if (entry != null) {
-                gameData.removeFromExile(cardId);
-                graveyardService.addCardToGraveyard(gameData, targetPlayerId, entry.card(), Zone.EXILE);
+        gameData.rulesEvents.together(() -> {
+            for (UUID cardId : controllerExiled) {
+                ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                if (entry != null) {
+                    gameData.removeFromExile(cardId);
+                    graveyardService.addCardToGraveyard(gameData, targetPlayerId, entry.card(), Zone.EXILE);
+                }
             }
-        }
+        });
         log.info("Game {} - alternating hand exile finished: {} cards returned, {} to graveyard",
                 gameData.id, targetExiled.size(), controllerExiled.size());
 

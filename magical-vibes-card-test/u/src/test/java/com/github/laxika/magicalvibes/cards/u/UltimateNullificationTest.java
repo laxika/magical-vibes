@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.t.TheHeronMoon;
 import com.github.laxika.magicalvibes.cards.a.ArvadTheCursed;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
@@ -16,8 +19,25 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({UltimateNullification.class, ArvadTheCursed.class, GrizzlyBears.class, Island.class, Shock.class})
+@CardUsed({UltimateNullification.class, ArvadTheCursed.class, GrizzlyBears.class, Island.class, Shock.class,
+        TheHeronMoon.class})
 class UltimateNullificationTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The creatures and the graveyards are exiled as one event (CR 603.2c)")
+    void creaturesAndGraveyardsAreExiledTogether() {
+        Permanent moon = harness.addToBattlefieldAndReturn(player1, new TheHeronMoon());
+        Permanent legendaryCreature = harness.addToBattlefieldAndReturn(player1, new ArvadTheCursed());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player2, List.of(new Shock(), new GrizzlyBears()));
+        prepareCast();
+
+        harness.castSorceryWithSacrifice(player1, 0, legendaryCreature.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(moon.getCounterCount(CounterType.RELEASE)).isEqualTo(1);
+    }
 
     @Test
     void cannotCastWithoutLegendaryCreature() {

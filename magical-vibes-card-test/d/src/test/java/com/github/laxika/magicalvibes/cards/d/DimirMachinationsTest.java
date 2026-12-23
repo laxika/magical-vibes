@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -17,8 +21,28 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DimirMachinations.class, DriftOfPhantasms.class, Forest.class, Island.class, Mountain.class})
+@CardUsed({DimirMachinations.class, DriftOfPhantasms.class, Forest.class, Island.class, Mountain.class,
+        LaeliaTheBladeReforged.class})
 class DimirMachinationsTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The chosen cards are exiled at the same time, triggering a \"one or more cards\" ability once")
+    void exilesTheChosenCardsAsOneEvent() {
+        Permanent laelia = harness.addToBattlefieldAndReturn(player2, new LaeliaTheBladeReforged());
+        harness.setHand(player1, List.of(new DimirMachinations()));
+        harness.setLibrary(player2, List.of(new Island(), new Forest(), new Mountain(), new Island()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(3);
+        assertThat(laelia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     void looksAtTargetPlayersTopThreeExilesAnyNumberAndReordersTheRest() {

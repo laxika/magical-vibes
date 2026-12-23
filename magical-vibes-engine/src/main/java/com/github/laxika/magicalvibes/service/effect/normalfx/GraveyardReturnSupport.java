@@ -2829,11 +2829,13 @@ public class GraveyardReturnSupport {
             // Both piles are exiled before the chooser picks one (The Celestial Toymaker): the chosen pile
             // is then taken from exile into hand, and the other pile stays exiled.
             boolean pile1FaceDown = state.controllerChoosesPile();
-            for (Card card : state.cards()) {
-                UUID ownerId = state.cardOwners().getOrDefault(card.getId(), state.controllerId());
-                boolean faceDown = pile1FaceDown == pile1.contains(card.getId());
-                gameData.addToExile(ownerId, card, null, faceDown);
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card card : state.cards()) {
+                    UUID ownerId = state.cardOwners().getOrDefault(card.getId(), state.controllerId());
+                    boolean faceDown = pile1FaceDown == pile1.contains(card.getId());
+                    gameData.addToExile(ownerId, card, null, faceDown);
+                }
+            });
         }
 
         // Re-queue with the piles filled — step 2 (the pile-choice may prompt) polls it. Preserve the
@@ -3083,16 +3085,18 @@ public class GraveyardReturnSupport {
                                                         List<UUID> otherPileCardIds, List<Card> allCards) {
         UUID controllerId = state.controllerId();
         String controllerName = gameData.playerIdToName.get(controllerId);
-        for (UUID cardId : chosenPileCardIds) {
-            Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
-            if (card == null) {
-                continue;
+        gameData.rulesEvents.together(() -> {
+            for (UUID cardId : chosenPileCardIds) {
+                Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
+                if (card == null) {
+                    continue;
+                }
+                ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
+                if (exiled != null && gameData.removeFromExile(card.getId())) {
+                    graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
+                }
             }
-            ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
-            if (exiled != null && gameData.removeFromExile(card.getId())) {
-                graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
-            }
-        }
+        });
 
         List<Card> otherCards = otherPileCardIds.stream()
                 .map(cardId -> allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null))
@@ -3199,15 +3203,23 @@ public class GraveyardReturnSupport {
         List<Permanent> simultaneouslyEntered = new ArrayList<>();
         List<Permanent> enteredPermanents = new ArrayList<>();
 
+        if (!chosenCardsReturnToLibrary) {
+            gameData.rulesEvents.together(() -> {
+                for (Card card : state.cards()) {
+                    if (chosenCardIds.contains(card.getId())
+                            && graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY)) {
+                        gameLogService.append(gameData, GameLog.textCardText(chooserName + " chooses ", card,
+                                ", putting it into " + controllerName + "'s graveyard."));
+                    }
+                }
+            });
+        }
         for (Card card : state.cards()) {
             if (chosenCardIds.contains(card.getId())) {
                 if (chosenCardsReturnToLibrary) {
                     gameData.playerDecks.computeIfAbsent(controllerId, k -> new ArrayList<>()).add(card);
                     gameLogService.append(gameData, GameLog.textCardText(chooserName + " chooses ", card,
                             ", shuffling it into " + controllerName + "'s library."));
-                } else if (graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY)) {
-                    gameLogService.append(gameData, GameLog.textCardText(chooserName + " chooses ", card,
-                            ", putting it into " + controllerName + "'s graveyard."));
                 }
             } else if (remainingCardsEnterBattlefieldTapped) {
                 if (isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)) {
@@ -3281,13 +3293,15 @@ public class GraveyardReturnSupport {
     private void completePortalPileSearch(GameData gameData, UUID controllerId, String controllerName,
                                           List<Card> allCards, List<UUID> chosenPileCardIds,
                                           List<UUID> otherPileCardIds, Map<UUID, UUID> cardOwners) {
-        for (UUID cardId : otherPileCardIds) {
-            Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
-            if (card != null) {
-                exileService.exileCard(gameData, cardOwners.get(cardId), card);
-                gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (UUID cardId : otherPileCardIds) {
+                Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
+                if (card != null) {
+                    exileService.exileCard(gameData, cardOwners.get(cardId), card);
+                    gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+                }
             }
-        }
+        });
 
         List<Card> chosenPile = new ArrayList<>();
         for (UUID cardId : chosenPileCardIds) {

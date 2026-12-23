@@ -661,10 +661,12 @@ public class CastSessionService {
         }
         UUID ownerId = followUp.notCastZoneOwnerId();
         if (followUp.notCastDestination() == IfNotCast.GRAVEYARD) {
-            for (Card card : rest) {
-                graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
-                gameLogService.append(gameData, GameLog.cardThen(card, " is put into the graveyard."));
-            }
+            gameData.rulesEvents.together(() -> {
+                for (Card card : rest) {
+                    graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
+                    gameLogService.append(gameData, GameLog.cardThen(card, " is put into the graveyard."));
+                }
+            });
             return;
         }
         rippleFreeCastSupport.bottomOrHold(gameData, ownerId, rest);

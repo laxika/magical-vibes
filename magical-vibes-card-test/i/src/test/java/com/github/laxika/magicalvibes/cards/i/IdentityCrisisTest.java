@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.t.TheHeronMoon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Peek;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -13,13 +16,28 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({IdentityCrisis.class, GrizzlyBears.class, Peek.class, Shock.class, Island.class})
+@CardUsed({IdentityCrisis.class, GrizzlyBears.class, Peek.class, Shock.class, Island.class, TheHeronMoon.class})
 class IdentityCrisisTest extends BaseCardTest {
 
     private void addCost() {
         // {2}{W}{W}{B}{B} — surplus is harmless and keeps payment order-independent.
         harness.addMana(player1, ManaColor.WHITE, 4);
         harness.addMana(player1, ManaColor.BLACK, 4);
+    }
+
+    @Test
+    @DisplayName("The hand and the graveyard are exiled as one event (CR 603.2c)")
+    void handAndGraveyardAreExiledTogether() {
+        Permanent moon = harness.addToBattlefieldAndReturn(player1, new TheHeronMoon());
+        harness.setHand(player2, List.of(new GrizzlyBears(), new Shock()));
+        harness.setGraveyard(player2, List.of(new Peek(), new Island()));
+        harness.setHand(player1, List.of(new IdentityCrisis()));
+        addCost();
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        resolveAllTriggers();
+
+        assertThat(moon.getCounterCount(CounterType.RELEASE)).isEqualTo(1);
     }
 
     @Test

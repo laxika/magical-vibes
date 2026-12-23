@@ -21,12 +21,12 @@ import java.util.List;
 public class DecreeOfAnnihilation extends Card {
 
     public DecreeOfAnnihilation() {
-        addSpellEffect(ExileTargetPermanentEffect.all(new PermanentAnyOfPredicate(List.of(
+        addSimultaneousSpellEffects(ExileTargetPermanentEffect.all(new PermanentAnyOfPredicate(List.of(
                 new PermanentIsArtifactPredicate(),
                 new PermanentIsCreaturePredicate(),
-                new PermanentIsLandPredicate()))));
-        addSpellEffect(new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS));
-        addSpellEffect(ExileTargetPlayerHandEffect.handsOf(Subjects.eachPlayer()));
+                new PermanentIsLandPredicate()))),
+                new ExileCardsEffect(GraveyardExileScope.ALL_PLAYERS),
+                ExileTargetPlayerHandEffect.handsOf(Subjects.eachPlayer()));
         addTrigger(Triggers.youCycleThisCard(), DestroyTargetPermanentEffect.all(new PermanentIsLandPredicate()));
         addCycling("{5}{R}{R}");
     }

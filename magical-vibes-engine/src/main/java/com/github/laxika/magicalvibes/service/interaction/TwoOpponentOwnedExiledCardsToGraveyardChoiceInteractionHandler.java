@@ -73,15 +73,18 @@ public class TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler
 
         gameData.interaction.clearAwaitingInput();
         if (selected.size() == 2) {
-            for (ExiledCardEntry exiled : selected) {
-                if (!gameData.removeFromExile(exiled.card().getId())) {
-                    throw new IllegalStateException("Chosen card is no longer available");
+            List<ExiledCardEntry> moving = selected;
+            gameData.rulesEvents.together(() -> {
+                for (ExiledCardEntry exiled : moving) {
+                    if (!gameData.removeFromExile(exiled.card().getId())) {
+                        throw new IllegalStateException("Chosen card is no longer available");
+                    }
+                    graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
+                    gameLogService.append(gameData, GameLog.textCardText(
+                            gameData.playerIdToName.get(exiled.ownerId()) + " puts ", exiled.card(),
+                            " from exile into their graveyard."));
                 }
-                graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
-                gameLogService.append(gameData, GameLog.textCardText(
-                        gameData.playerIdToName.get(exiled.ownerId()) + " puts ", exiled.card(),
-                        " from exile into their graveyard."));
-            }
+            });
             if (gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.setEventValue(2);
             }

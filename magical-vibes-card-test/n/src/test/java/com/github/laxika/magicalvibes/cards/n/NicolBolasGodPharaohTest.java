@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.t.TheHeronMoon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
@@ -28,10 +29,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({NicolBolasGodPharaoh.class, Forest.class, GrizzlyBears.class, Shock.class})
+@CardUsed({NicolBolasGodPharaoh.class, Forest.class, GrizzlyBears.class, Shock.class, TheHeronMoon.class})
 class NicolBolasGodPharaohTest extends BaseCardTest {
 
     // ===== +2: exile until nonland; may cast free this turn =====
+
+    @Test
+    @DisplayName("+1 exiles the two chosen cards as one event (CR 603.2c)")
+    void plusOneExilesBothCardsTogether() {
+        Permanent moon = harness.addToBattlefieldAndReturn(player1, new TheHeronMoon());
+        addReadyBolas(player1, 5);
+        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new Forest(), new Shock())));
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+        resolveAllTriggers();
+
+        assertThat(moon.getCounterCount(CounterType.RELEASE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("+2 exiles through lands until a nonland and grants free cast this turn")

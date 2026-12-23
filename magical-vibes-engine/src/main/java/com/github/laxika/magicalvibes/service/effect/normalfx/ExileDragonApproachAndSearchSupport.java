@@ -76,13 +76,13 @@ public class ExileDragonApproachAndSearchSupport {
             selectedCards.add(selected);
         }
 
-        for (Card selected : selectedCards) {
-            if (!graveyardReturnSupport.exileCardFromAnyGraveyard(gameData, selected.getId(), selected)) {
-                return false;
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card selected : selectedCards) {
+                graveyardReturnSupport.exileCardFromAnyGraveyard(gameData, selected.getId(), selected);
+                gameLogService.append(gameData, GameLog.textCardText(
+                        gameData.playerIdToName.get(controllerId) + " exiles ", selected, " from their graveyard."));
             }
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(controllerId) + " exiles ", selected, " from their graveyard."));
-        }
+        });
 
         entry.setExileInsteadOfGraveyard(true);
         if (!entry.isCopy()) gameData.addToExile(entry.getOwnerId(), entry.getCard());

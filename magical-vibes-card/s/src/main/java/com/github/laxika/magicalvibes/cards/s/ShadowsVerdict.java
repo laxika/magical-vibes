@@ -22,14 +22,13 @@ import java.util.List;
 public class ShadowsVerdict extends Card {
 
     public ShadowsVerdict() {
-        addSpellEffect(ExileTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
+        addSimultaneousSpellEffects(ExileTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
                 new PermanentAnyOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentIsPlaneswalkerPredicate()
                 )),
                 new PermanentMaxManaValuePredicate(3)
-        ))));
-        addSpellEffect(new ExileCardsEffect(
+        ))), new ExileCardsEffect(
                 0,
                 GraveyardExileScope.ALL_PLAYERS,
                 new CardAllOfPredicate(List.of(

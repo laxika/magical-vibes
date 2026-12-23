@@ -15921,19 +15921,21 @@ public class SpellCastingService {
             List<Integer> effectiveIndices = validateExileFromHandAlternateCost(gameData, playerId, card,
                     exileHandCost.get(), objects.handExiles(), spellCardIndex, xValue);
             List<Card> hand = gameData.playerHands.get(playerId);
-            for (int effectiveIndex : effectiveIndices) {
-                Card toExile = hand.remove(effectiveIndex);
-                exileService.exileCard(gameData, playerId, toExile);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(toExile)
-                        .text(" from their hand for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-                log.info("Game {} - {} exiles {} from hand as alternate casting cost",
-                        gameData.id, player.getUsername(), toExile.getName());
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (int effectiveIndex : effectiveIndices) {
+                    Card toExile = hand.remove(effectiveIndex);
+                    exileService.exileCard(gameData, playerId, toExile);
+                    gameLogService.append(gameData, GameLog.builder()
+                            .text(player.getUsername() + " exiles ")
+                            .card(toExile)
+                            .text(" from their hand for ")
+                            .card(card)
+                            .text(".")
+                            .build());
+                    log.info("Game {} - {} exiles {} from hand as alternate casting cost",
+                            gameData.id, player.getUsername(), toExile.getName());
+                }
+            });
         }
 
         List<AlternateDiscardSelection> discardSelections = validateAlternateDiscardCosts(
@@ -15975,17 +15977,19 @@ public class SpellCastingService {
         var exileGraveyardCost = altCast.getCost(ExileTopCardsFromGraveyardCastingCost.class);
         if (exileGraveyardCost.isPresent()) {
             List<Card> toExile = findTopMatchingGraveyardCards(gameData, playerId, card, exileGraveyardCost.get());
-            for (Card graveyardCard : toExile) {
-                permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
-                exileService.exileCard(gameData, playerId, graveyardCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(graveyardCard)
-                        .text(" from their graveyard for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card graveyardCard : toExile) {
+                    permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
+                    exileService.exileCard(gameData, playerId, graveyardCard);
+                    gameLogService.append(gameData, GameLog.builder()
+                            .text(player.getUsername() + " exiles ")
+                            .card(graveyardCard)
+                            .text(" from their graveyard for ")
+                            .card(card)
+                            .text(".")
+                            .build());
+                }
+            });
             log.info("Game {} - {} exiles {} cards from graveyard as alternate casting cost",
                     gameData.id, player.getUsername(), toExile.size());
         }

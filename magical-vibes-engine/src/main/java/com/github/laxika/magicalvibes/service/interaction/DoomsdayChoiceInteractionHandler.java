@@ -92,9 +92,11 @@ public class DoomsdayChoiceInteractionHandler
         }
 
         // Exile everything not kept.
-        for (Card card : rest) {
-            gameData.addToExile(controllerId, card);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : rest) {
+                gameData.addToExile(controllerId, card);
+            }
+        });
         if (!rest.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(controllerName + " exiles " + rest.size()
                     + " card" + (rest.size() != 1 ? "s" : "") + " (Doomsday)."));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.t.TheGitrogMonster;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -22,9 +23,26 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HostileNegotiations.class, Forest.class, GrizzlyBears.class, Swamp.class,
-        Island.class, Plains.class, LlanowarElves.class, LeylineOfTheVoid.class})
+@CardUsed({HostileNegotiations.class, Forest.class, GrizzlyBears.class, Swamp.class, Island.class, Plains.class,
+        LlanowarElves.class, LeylineOfTheVoid.class, TheGitrogMonster.class})
 class HostileNegotiationsTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The other pile is put into the graveyard as one event, triggering a \"one or more\" ability once (CR 603.2c)")
+    void otherPileEntersGraveyardAsOneEvent() {
+        harness.addToBattlefield(player1, new TheGitrogMonster());
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new GrizzlyBears(),
+                new GrizzlyBears(), new GrizzlyBears(), new LlanowarElves(), new LlanowarElves(), new LlanowarElves()));
+        harness.castFromHand(player1, new HostileNegotiations(), "{3}{B}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player2, false);
+        resolveAllTriggers();
+
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
+    }
 
     @Test
     @DisplayName("An opponent chooses between one face-up and one face-down pile")

@@ -780,22 +780,24 @@ public class ResolutionCostPaymentService {
                 }
                 StackEntry entry = payment.entry();
                 entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
-                for (SubjectResolutionService.LocatedCard located : cards) {
-                    Card card = located.card();
-                    if (located.zone() == Zone.STACK) {
-                        // CR 608.2m: the resolving spell leaves the stack now but keeps resolving.
-                        gameData.removeResolvingSpellFromStack(entry);
-                        gameData.addToExile(located.ownerId(), card);
-                        entry.setSpellMovedDuringResolution(true);
-                    } else {
-                        permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
-                        exileService.exileCard(gameData, located.ownerId(), card);
+                gameData.runAsSingleCardExileBatch(() -> {
+                    for (SubjectResolutionService.LocatedCard located : cards) {
+                        Card card = located.card();
+                        if (located.zone() == Zone.STACK) {
+                            // CR 608.2m: the resolving spell leaves the stack now but keeps resolving.
+                            gameData.removeResolvingSpellFromStack(entry);
+                            gameData.addToExile(located.ownerId(), card);
+                            entry.setSpellMovedDuringResolution(true);
+                        } else {
+                            permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
+                            exileService.exileCard(gameData, located.ownerId(), card);
+                        }
+                        entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(card.getId()),
+                                List.of(located.ownerId())));
+                        gameLogService.append(gameData, GameLog.textCardText(payer.getUsername() + " exiles ", card,
+                                "."));
                     }
-                    entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(card.getId()),
-                            List.of(located.ownerId())));
-                    gameLogService.append(gameData, GameLog.textCardText(payer.getUsername() + " exiles ", card,
-                            "."));
-                }
+                });
                 yield afterImmediatePayment(gameData);
             }
             case SourceControllerDrawsCost draw -> {

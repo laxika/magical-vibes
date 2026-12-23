@@ -205,15 +205,17 @@ public class ExileFreeCastQueueSupport {
     public void putRemainderIntoOwnersGraveyards(GameData gameData) {
         List<UUID> remainder = new ArrayList<>(gameData.pendingExileFreeCastRemainderToGraveyard);
         gameData.pendingExileFreeCastRemainderToGraveyard.clear();
-        for (UUID cardId : remainder) {
-            ExiledCardEntry entry = gameData.findExiledCard(cardId);
-            if (entry == null) {
-                continue;
+        gameData.rulesEvents.together(() -> {
+            for (UUID cardId : remainder) {
+                ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                if (entry == null) {
+                    continue;
+                }
+                gameData.removeFromExile(cardId);
+                graveyardService.addCardToGraveyard(gameData, entry.ownerId(), entry.card());
+                gameLogService.append(gameData, GameLog.cardThen(entry.card(), " is put into its owner's graveyard."));
             }
-            gameData.removeFromExile(cardId);
-            graveyardService.addCardToGraveyard(gameData, entry.ownerId(), entry.card());
-            gameLogService.append(gameData, GameLog.cardThen(entry.card(), " is put into its owner's graveyard."));
-        }
+        });
     }
 
     /** Moves every still-exiled tracked card into its owner's hand, then clears the list. */

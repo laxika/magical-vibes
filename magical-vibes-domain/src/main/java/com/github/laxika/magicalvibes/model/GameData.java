@@ -1100,9 +1100,9 @@ public class GameData {
     /** The discards waiting for their players' answers whether cards go on top of the library instead. */
     public final List<PendingDiscard> pendingDiscards = new ArrayList<>();
     /**
-     * Cards chosen so far in an each-player exile from hand (Mind Swords). They leave the hand when
-     * chosen so later picks index the remaining cards, but stay hidden and are exiled together once
-     * the last player has chosen (CR 101.4).
+     * Cards chosen so far in an exile from hand of several cards, by one player or by each player (Mind Swords).
+     * They leave the hand when chosen so later picks index the remaining cards, but stay hidden and are exiled
+     * together once the last card is chosen (CR 101.4).
      */
     public final List<StagedHandExile> stagedHandExiles = new ArrayList<>();
     /** Progress state for Scythe Specter's opponent discard and mana-value comparison. */
@@ -1536,6 +1536,11 @@ public class GameData {
      * of the Dead). The batch ends when the choice chain runs out.
      */
     public boolean graveyardExileChoiceLeaveBatchOpen;
+    /**
+     * Set while the picks of one "search for cards and exile them" or "exile any number of them" instruction, asked for
+     * one at a time, run as a single exile batch ({@link #openLibraryExileBatch}).
+     */
+    public boolean libraryExileBatchOpen;
     /**
      * Set while the {@link #pendingGraveyardReturnQueue} choices of an "each player returns cards from
      * their graveyard to their hand" effect are being made: the chosen cards stay in their graveyards
@@ -3732,10 +3737,26 @@ public class GameData {
      * bookkeeping (exile versions, turn counters) still happens for every card.
      */
     public void runAsSingleCardExileBatch(Runnable exiling) {
-        rulesEvents.beginBatch();
-        try {
-            exiling.run();
-        } finally {
+        rulesEvents.together(exiling);
+    }
+
+    /**
+     * Opens the exile batch of an instruction that exiles several cards from a library picked one at a time (Jester's
+     * Cap, Ancestral Knowledge), unless it is open already: the cards are exiled in one event, so "one or more cards
+     * are put into exile" triggers once for them (CR 603.2c). It stays open across the picks' prompts until
+     * {@link #closeLibraryExileBatch}.
+     */
+    public void openLibraryExileBatch() {
+        if (!libraryExileBatchOpen) {
+            libraryExileBatchOpen = true;
+            rulesEvents.beginBatch();
+        }
+    }
+
+    /** Ends the batch {@link #openLibraryExileBatch} opened, once no more cards are picked; no-op when none is open. */
+    public void closeLibraryExileBatch() {
+        if (libraryExileBatchOpen) {
+            libraryExileBatchOpen = false;
             rulesEvents.endBatch();
         }
     }
@@ -10640,6 +10661,7 @@ public class GameData {
         copy.pendingGraveyardReturnBatch = this.pendingGraveyardReturnBatch;
         copy.graveyardReturnQueueLeaveBatchOpen = this.graveyardReturnQueueLeaveBatchOpen;
         copy.graveyardExileChoiceLeaveBatchOpen = this.graveyardExileChoiceLeaveBatchOpen;
+        copy.libraryExileBatchOpen = this.libraryExileBatchOpen;
         copy.holdGraveyardHandReturns = this.holdGraveyardHandReturns;
         copy.heldGraveyardHandReturns.putAll(this.heldGraveyardHandReturns);
         copy.pendingEachPlayerDrawUpToQueue.addAll(this.pendingEachPlayerDrawUpToQueue);

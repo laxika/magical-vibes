@@ -77,6 +77,6 @@ public class ReturnCardsFromControllerGraveyardToHandEffectHandler implements No
         gameData.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(
                 controllerId, Math.min(maxCount, matching.size()), returnEffect.filter(),
                 GraveyardChoiceDestination.HAND, returnEffect.optional(), !returnEffect.optional(), false));
-        graveyardReturnSupport.beginNextGraveyardReturnFromQueue(gameData);
+        graveyardReturnSupport.beginGraveyardReturnQueueAsOneEvent(gameData);
     }
 }

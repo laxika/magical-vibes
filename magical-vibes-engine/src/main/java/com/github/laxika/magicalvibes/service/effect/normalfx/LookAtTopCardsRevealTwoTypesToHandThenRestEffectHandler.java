@@ -238,9 +238,11 @@ public class LookAtTopCardsRevealTwoTypesToHandThenRestEffectHandler implements 
             }
             return;
         }
-        for (Card card : cards) {
-            graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-        }
+        gameData.rulesEvents.together(() -> {
+            for (Card card : cards) {
+                graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
+            }
+        });
         GameLog.Builder builder = GameLog.builder().text(playerName + " puts ");
         appendCardList(builder, cards);
         builder.text(" into their graveyard.");

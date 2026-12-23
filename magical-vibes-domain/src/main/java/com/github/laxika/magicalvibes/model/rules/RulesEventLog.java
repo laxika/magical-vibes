@@ -221,6 +221,20 @@ public final class RulesEventLog {
         }
     }
 
+    /**
+     * Runs {@code moves} as one batch, joining the open scope if there is one: the cards one instruction moves leave or
+     * arrive in one event, so a "one or more cards" ability triggers once for all of them (CR 603.2c). For a move of
+     * several cards made outside an effect's own resolution step, such as in answer to a choice or as a cost.
+     */
+    public void together(Runnable moves) {
+        beginBatch();
+        try {
+            moves.run();
+        } finally {
+            endBatch();
+        }
+    }
+
     /** Emits {@code event} as an occurrence of its own ({@link #separately}), even inside an open scope. */
     public void occur(RulesEvent event) {
         separately(() -> emit(event));

@@ -175,29 +175,6 @@ casting".
 
 ---
 
-## 50. Abstract Performance puts the chosen pile into the graveyard as a separate event for each card
-
-**Found:** 2026-12-22, card review of SOC 17 (Abstract Performance).
-
-Abstract Performance says "Put that pile into your graveyard", which moves all the pile's cards at once (CR 608.2f). An
-ability that triggers whenever one or more cards are put into a graveyard triggers only once for that event (CR 603.2c).
-The official ruling on The Gitrog Monster says that its last ability triggers only once if multiple land cards are put
-into your graveyard at once.
-
-GraveyardReturnSupport.completeAbstractPerformancePileChoice loops over the chosen pile and calls
-GraveyardService.addCardToGraveyard for each card without opening a rules event batch around the loop. The method runs
-from the opponent's answer in MayAbilityHandlerService, outside the batch EffectResolutionService opens around an
-effect's handler, so each call closes a batch of its own. RulesEventPipeline then matches a "one or more" ability once
-per card: with The Gitrog Monster on the battlefield, a chosen pile of four lands draws four cards instead of one.
-
-The likely fix is to wrap the loop in gameData.rulesEvents.beginBatch() and endBatch() in a try/finally, as
-GraveyardService.addCardsFromLibraryToGraveyard does for cards coming from a library.
-
-The failing test is AbstractPerformanceTest, "The chosen pile is put into the graveyard as one event, triggering a "one
-or more" ability once (CR 603.2c)".
-
----
-
 ## 53. A permanent returned from a graveyard "with" a granted keyword gets the keyword only after it has entered, and never gets it if it makes a card name or card type choice as it enters
 
 **Found:** 2026-12-22, card review of LCI 1 (Abuelo's Awakening).
@@ -1121,35 +1098,6 @@ graveyard". It was added from reading the code and has not been run locally.
 
 ---
 
-## 281. Exiling any number of the looked-at cards with Ancestral Knowledge or Dimir Machinations exiles them as a separate event for each card
-
-**Found:** 2026-12-22, card review of WTH 32 (Ancestral Knowledge).
-
-Ancestral Knowledge (WTH 32) says "look at the top ten cards of your library, then exile any number of them and put the
-rest back on top of your library in any order." Exiling the chosen cards is one action taken on multiple objects, so
-they are exiled simultaneously (CR 608.2f). An ability that triggers whenever one or more cards are put into exile
-triggers only once for that event (CR 603.2c). The official ruling on Laelia, the Blade Reforged says that its last
-ability triggers only once for each time cards are put into exile from your library and/or graveyard, no matter how many
-cards were exiled at the same time.
-
-LookAtTopCardsOfTargetLibraryEffectHandler.resolveExileOne opens a LibrarySearch prompt with repeatUntilDecline for
-TargetLibraryAction.MAY_EXILE_ANY_NUMBER. For each answer, the EXILE branch of LibraryChoiceHandlerService that handles
-looked-at cards calls ExileService.exileCard at once and then opens the prompt again for the cards that are left. Each
-answer is handled separately, outside the rules event batch EffectResolutionService opens around the effect's handler,
-so every exiled card closes a batch of its own. A "one or more" ability is then matched once per card: with Laelia on
-the battlefield, exiling two cards puts two +1/+1 counters on it instead of one. Dimir Machinations uses the same action
-and is affected in the same way.
-
-The likely fix is to only collect the chosen cards while the prompt repeats, for example in the search's
-accumulatedCards, and to exile them together inside one gameData.rulesEvents.beginBatch() and endBatch() scope when the
-player declines or no cards are left, before the rest are put back on top. A single prompt that chooses any number of
-cards at once would also work.
-
-The failing test is AncestralKnowledgeTest, "The chosen cards are exiled at the same time, triggering a "one or more
-cards" ability once". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 286. Ancient Ooze doesn't count the mana value of a noncreature permanent that has become a creature
 
 **Found:** 2026-12-22, card review of SCG 112 (Ancient Ooze).
@@ -1303,34 +1251,6 @@ kind of mistake in the discard code.
 
 The failing test is in AnnulTest: "Counters a creature spell that Encroaching Mycosynth makes an artifact". It was not
 run during the review; the defect was confirmed by reading the code.
-
----
-
-## 324. Choosing several cards to return from your graveyard to your hand makes them leave one at a time, so "one or more cards leave your graveyard" abilities trigger more than once
-
-**Found:** 2026-12-22, card review of LCI 90 (Another Chance).
-
-Another Chance (LCI 90) reads "Return up to two creature cards from your graveyard to your hand." That is one action
-taken on several objects, so the cards are returned simultaneously (CR 608.2f). An ability triggers only once each time
-its trigger event occurs (CR 603.2c), so Attuned Hunter's "Whenever one or more cards leave your graveyard during your
-turn" must trigger once. The official ruling on Chalk Outline (2024-02-02) says the same: if multiple creature cards
-leave your graveyard at the same time, its ability triggers only once.
-
-The engine returns the cards one at a time. ReturnCardsFromControllerGraveyardToHandEffectHandler.resolve queues a
-PendingGraveyardReturnChoice and calls GraveyardReturnSupport.beginNextGraveyardReturnFromQueue, which opens no
-graveyard-leave batch. After each answer, GraveyardChoiceHandlerService removes the chosen card from the graveyard and
-puts it into the hand at once, before the next choice is offered. RulesEventLog.emit closes a batch of its own for each
-move made outside an open batch, so a TriggerOptions.ONE_OR_MORE ability sees two events and triggers twice. The same
-handler's automatic path, used for a mandatory return when no choice is needed, does wrap its moves in
-beginGraveyardLeaveBatch and endGraveyardLeaveBatch, so only the path with choices is wrong. Other cards that use
-ReturnCardsFromControllerGraveyardToHandEffect with a choice of several cards share the defect.
-
-The likely fix is for the handler to call GraveyardReturnSupport.beginGraveyardReturnQueueAsOneEvent instead, as
-ReturnUpToOneCardOfEachManaValueFromGraveyardToHandEffectHandler already does for Seasons Past. That keeps one batch
-open until the queue runs out.
-
-The failing test is in AnotherChanceTest: "Two returned cards leave the graveyard as one event, so a "one or more cards"
-ability triggers once (CR 603.2c)". It has not been run; the defect was confirmed by reading the code.
 
 ---
 
@@ -2029,31 +1949,6 @@ card (CR 111.2)". It has not been run yet; the defect was confirmed by reading t
 
 ---
 
-## 499. Cards exiled by Ashiok, Wicked Manipulator instead of paying life for a spell are exiled as a separate event for each card
-
-**Found:** 2026-12-22, card review of WOE 78 (Ashiok, Wicked Manipulator).
-
-Ashiok, Wicked Manipulator (WOE 78) says "If you would pay life while your library has at least that many cards in it,
-exile that many cards from the top of your library instead." That is one replaced payment, so the cards are exiled at
-the same time. An ability triggers only once each time its trigger event occurs (CR 603.2c), and the official ruling on
-Laelia, the Blade Reforged says that its last ability triggers only once for each time cards are put into exile from
-your library and/or graveyard, no matter how many cards were exiled at the same time.
-
-LifeSupport.applyLifePayment moves the cards in a loop that calls gameData.addToExile once per card, without opening a
-rules event batch. An event emitted outside a batch is a batch of its own, so the result depends on the caller.
-Activation costs are correct because ActivationCosts.payOne opens a batch around each cost. A spell's life cost is paid
-through SpellCastingService.paySpellLifeCost and PayLifeCostHandler.pay, and neither opens one. Casting Hatred with X =
-2 while controlling Ashiok and Laelia therefore triggers Laelia twice and puts two +1/+1 counters on it instead of one.
-The other callers that pay life outside a batch, such as Phyrexian mana in a spell's cost, go through the same loop.
-
-The likely fix is to wrap the exile loop in LifeSupport.applyLifePayment in gameData.runAsSingleCardExileBatch, as
-ExileTopCardOfLibraryCostHandler already does. Batch scopes nest, so callers that already opened one are not affected.
-
-The failing test is AshiokWickedManipulatorTest, "Cards exiled instead of paying life for a spell are exiled at the same
-time". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 502. Ashling, the Limitless grants evoke to Elemental spells cast from outside the hand, such as from the top of the library
 
 **Found:** 2026-12-22, card review of ECC 1 (Ashling, the Limitless).
@@ -2077,34 +1972,6 @@ card's own printed evoke must keep working from every zone it can be cast from (
 
 The failing test is in AshlingTheLimitlessTest: "An Elemental cast from the top of the library doesn't have the evoke
 granted to spells cast from hand". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
-## 503. Exiling the rest of the looked-at cards with Ashnod's Cylix exiles them as a separate event for each card
-
-**Found:** 2026-12-22, card review of ALL 117 (Ashnod's Cylix).
-
-Ashnod's Cylix (ALL 117) says "Target player looks at the top three cards of their library, puts one of them back on top
-of their library, then exiles the rest." Exiling the rest is one action taken on multiple objects, so the cards are
-exiled simultaneously (CR 608.2f). An ability triggers only once each time its trigger event occurs (CR 603.2c), and the
-official ruling on Laelia, the Blade Reforged says that its last ability triggers only once for each time cards are put
-into exile from your library and/or graveyard, no matter how many cards were exiled at the same time.
-
-LookAtTopCardsOfTargetLibraryEffectHandler.resolveKeepOneOnTopExileRest opens a LibrarySearch prompt with restToExile.
-When it is answered, the restToExile branch of LibraryChoiceHandlerService.handleLibraryCardChosen calls
-ExileService.exileCard once per remaining card. The answer is handled outside the batch EffectResolutionService opens
-around the effect's handler, and neither this branch nor LibrarySearchInteractionHandler opens one, so every exiled card
-is a batch of its own. If the target player controls Laelia and has three cards in their library, Laelia triggers twice
-and gets two +1/+1 counters instead of one.
-
-The likely fix is to wrap the loop in gameData.runAsSingleCardExileBatch, as ExileTopCardOfLibraryCostHandler already
-does. The two remainingToExile loops in the same class, which handle the answer to a LibraryRevealChoice (the one that
-exiles the rest after a card is put into hand is used by Browse), have the same unbatched form and should be wrapped
-too. This is a different code path from the one-at-a-time exile choice of Ancestral Knowledge and from the life payment
-replacement of Ashiok, Wicked Manipulator, which are documented separately.
-
-The failing test is AshnodsCylixTest, "The rest are exiled at the same time, triggering a "one or more cards" ability
-once". It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

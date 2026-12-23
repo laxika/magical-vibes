@@ -101,37 +101,39 @@ public class LookedAtCardsDistributionInteractionHandler
                            StackEntry entry) {
         List<Card> deck = gameData.playerDecks.get(playerId);
         List<String> placements = new ArrayList<>(cards.size());
-        for (int i = 0; i < cards.size(); i++) {
-            Card card = cards.get(i);
-            switch (destinations.get(i)) {
-                case HAND -> {
-                    gameData.addCardToHand(playerId, card);
-                    placements.add("into their hand");
-                }
-                case TOP_OF_LIBRARY -> {
-                    deck.add(0, card);
-                    placements.add("on top of their library");
-                }
-                case BOTTOM_OF_LIBRARY -> {
-                    deck.add(card);
-                    placements.add("on the bottom of their library");
-                }
-                case GRAVEYARD -> {
-                    graveyardService.addCardToGraveyard(gameData, playerId, card, Zone.LIBRARY);
-                    placements.add("into their graveyard");
-                }
-                case EXILE -> {
-                    exileService.exileCard(gameData, playerId, card);
-                    if (entry != null) {
-                        entry.addToStep(StepKind.EXILE,
-                                StepOutcome.ofObjects(List.of(card.getId()), List.of(playerId)));
+        gameData.rulesEvents.together(() -> {
+            for (int i = 0; i < cards.size(); i++) {
+                Card card = cards.get(i);
+                switch (destinations.get(i)) {
+                    case HAND -> {
+                        gameData.addCardToHand(playerId, card);
+                        placements.add("into their hand");
                     }
-                    placements.add("into exile");
+                    case TOP_OF_LIBRARY -> {
+                        deck.add(0, card);
+                        placements.add("on top of their library");
+                    }
+                    case BOTTOM_OF_LIBRARY -> {
+                        deck.add(card);
+                        placements.add("on the bottom of their library");
+                    }
+                    case GRAVEYARD -> {
+                        graveyardService.addCardToGraveyard(gameData, playerId, card, Zone.LIBRARY);
+                        placements.add("into their graveyard");
+                    }
+                    case EXILE -> {
+                        exileService.exileCard(gameData, playerId, card);
+                        if (entry != null) {
+                            entry.addToStep(StepKind.EXILE,
+                                    StepOutcome.ofObjects(List.of(card.getId()), List.of(playerId)));
+                        }
+                        placements.add("into exile");
+                    }
+                    default -> throw new IllegalStateException("Unsupported distribution destination: "
+                            + destinations.get(i));
                 }
-                default -> throw new IllegalStateException("Unsupported distribution destination: "
-                        + destinations.get(i));
             }
-        }
+        });
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId) + " puts "
                 + describe(placements) + "."));
     }

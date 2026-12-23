@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({JestersCap.class, GrizzlyBears.class, MindlockOrb.class, Swamp.class})
+@CardUsed({JestersCap.class, GrizzlyBears.class, MindlockOrb.class, Swamp.class, LaeliaTheBladeReforged.class})
 class JestersCapTest extends BaseCardTest {
 
     private Permanent addCapReady() {
@@ -26,6 +28,26 @@ class JestersCapTest extends BaseCardTest {
         cap.setSummoningSick(false);
         harness.addMana(player1, ManaColor.WHITE, 2);
         return cap;
+    }
+
+    @Test
+    @DisplayName("The three cards are exiled at the same time, triggering a \"one or more cards\" ability once")
+    void exilesTheCardsAsOneEvent() {
+        Permanent laelia = harness.addToBattlefieldAndReturn(player2, new LaeliaTheBladeReforged());
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new Swamp(), new GrizzlyBears(), new Swamp()));
+        addCapReady();
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.libraryExileBatchOpen).isTrue();
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.libraryExileBatchOpen).isFalse();
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(3);
+        assertThat(laelia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

@@ -562,6 +562,11 @@ public class LibraryChoiceHandlerService
                         || destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM
                         || destination == LibrarySearchDestination.EXILE_FACE_DOWN
                         || destination == LibrarySearchDestination.EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD) {
+                    if (librarySearch.repeatUntilDecline()
+                            || destination == LibrarySearchDestination.EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM
+                            && remainingCount > 1) {
+                        gameData.openLibraryExileBatch();
+                    }
                     exileService.exileCardFaceDown(gameData, deckOwnerId, chosenCard,
                             librarySearch.sourcePermanentId(), playerId);
                     if (destination == LibrarySearchDestination.EXILE_FACE_DOWN) {
@@ -601,6 +606,9 @@ public class LibraryChoiceHandlerService
                         exileService.setImprintedCardOnPermanent(gameData, sourcePermanentId, chosenCard);
                     }
                 } else if (destination == LibrarySearchDestination.EXILE) {
+                    if (librarySearch.repeatUntilDecline()) {
+                        gameData.openLibraryExileBatch();
+                    }
                     exileService.exileCard(gameData, deckOwnerId, chosenCard);
                     if (gameData.pendingEffectResolutionEntry != null) {
                         gameData.pendingEffectResolutionEntry.addToStep(StepKind.EXILE,
@@ -783,11 +791,13 @@ public class LibraryChoiceHandlerService
                         gameData.addCardToHand(deckOwnerId, card);
                     }
                 } else if (toBattlefield && librarySearch.restToExile()) {
-                    for (Card card : new ArrayList<>(sourceCards)) {
-                        if (gameData.findExiledCard(card.getId()) == null) {
-                            exileService.exileCard(gameData, deckOwnerId, card);
+                    gameData.runAsSingleCardExileBatch(() -> {
+                        for (Card card : new ArrayList<>(sourceCards)) {
+                            if (gameData.findExiledCard(card.getId()) == null) {
+                                exileService.exileCard(gameData, deckOwnerId, card);
+                            }
                         }
-                    }
+                    });
                 } else if (toBattlefield && librarySearch.restToGraveyard()) {
                     graveyardService.addCardsFromLibraryToGraveyard(gameData, deckOwnerId,
                             new ArrayList<>(sourceCards));
@@ -872,6 +882,7 @@ public class LibraryChoiceHandlerService
                         true));
                 return;
             }
+            gameData.closeLibraryExileBatch();
 
             if (destination == LibrarySearchDestination.TOP_OF_LIBRARY
                     && chosenCard != null && remainingCount > 1 && !sourceCards.isEmpty()) {
@@ -927,11 +938,13 @@ public class LibraryChoiceHandlerService
                         exileLog.card(sourceCards.get(i));
                     }
                     exileLog.text(".");
-                    for (Card card : new ArrayList<>(sourceCards)) {
-                        if (gameData.findExiledCard(card.getId()) == null) {
-                            exileService.exileCard(gameData, deckOwnerId, card);
+                    gameData.runAsSingleCardExileBatch(() -> {
+                        for (Card card : new ArrayList<>(sourceCards)) {
+                            if (gameData.findExiledCard(card.getId()) == null) {
+                                exileService.exileCard(gameData, deckOwnerId, card);
+                            }
                         }
-                    }
+                    });
                     gameLogService.append(gameData, exileLog.build());
                 }
                 finishSearchAndResume(gameData);
@@ -999,6 +1012,7 @@ public class LibraryChoiceHandlerService
             if (!canFailToFind) {
                 throw new IllegalStateException("Cannot fail to find with an unrestricted search");
             }
+            gameData.closeLibraryExileBatch();
             if (destination == LibrarySearchDestination.EXILE_FOR_FREE_CAST) {
                 resolveEachPlayerNonlandExilePick(gameData, player, deckOwnerId, null);
                 return;
@@ -1271,6 +1285,7 @@ public class LibraryChoiceHandlerService
         }
 
         if (destination == LibrarySearchDestination.EXILE_PLAYABLE_ANY_NUMBER) {
+            gameData.openLibraryExileBatch();
             exileService.exileCard(gameData, deckOwnerId, chosenCard);
             com.github.laxika.magicalvibes.service.effect.normalfx
                     .ExileMatchingCardsFromGraveyardAndLibrarySupport.grantCastPermission(
@@ -1497,6 +1512,9 @@ public class LibraryChoiceHandlerService
         }
 
         if (destination == LibrarySearchDestination.EXILE) {
+            if (remainingCount > 1) {
+                gameData.openLibraryExileBatch();
+            }
             exileService.exileCard(gameData, deckOwnerId, chosenCard);
 
             // Multi-card exile (Jester's Cap): re-prompt for the next card until the count is
@@ -1550,6 +1568,7 @@ public class LibraryChoiceHandlerService
             gameLogService.append(gameData, GameLog.text(logMsg));
             log.info("Game {} - {} exiles {} from library search", gameData.id, player.getUsername(), chosenCard.getName());
 
+            gameData.closeLibraryExileBatch();
             if (followUp.opponentExileChoice() != null) {
                 PendingOpponentExileChoice pending = followUp.opponentExileChoice();
                 // "Any opponent may": the opponents decide in turn order (Distant Memories ruling 2011-06-01).
@@ -1571,6 +1590,9 @@ public class LibraryChoiceHandlerService
         if (destination == LibrarySearchDestination.EXILE_FACE_DOWN_PILE) {
             // Mangara's Tome: exile each found card face down into a pile tracked with the source.
             UUID pileSourceId = librarySearch.sourcePermanentId();
+            if (remainingCount > 1) {
+                gameData.openLibraryExileBatch();
+            }
             exileService.exileCardFaceDown(gameData, deckOwnerId, chosenCard, pileSourceId, playerId);
             Permanent pileSource = gameQueryService.findPermanentById(gameData, pileSourceId);
             if (pileSource != null && pileSource.getCard().getStaticEffects().stream()
@@ -1612,6 +1634,9 @@ public class LibraryChoiceHandlerService
 
         if (destination == LibrarySearchDestination.EXILE_WITH_SOURCE) {
             UUID sourcePermanentId = librarySearch.sourcePermanentId();
+            if (remainingCount > 1) {
+                gameData.openLibraryExileBatch();
+            }
             exileService.exileCard(gameData, deckOwnerId, chosenCard, sourcePermanentId);
             if (gameData.pendingEffectResolutionEntry != null) {
                 StackEntry resolving = gameData.pendingEffectResolutionEntry;
@@ -2872,6 +2897,7 @@ public class LibraryChoiceHandlerService
     }
 
     private void finishSearchAndResume(GameData gameData) {
+        gameData.closeLibraryExileBatch();
         if (gameData.pendingEffectResolutionEntry == null) {
             inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;
@@ -3337,9 +3363,11 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        for (Card card : sourceCards) {
-            graveyardService.addCardToGraveyard(gameData, player.getId(), card, Zone.LIBRARY);
-        }
+        gameData.rulesEvents.together(() -> {
+            for (Card card : sourceCards) {
+                graveyardService.addCardToGraveyard(gameData, player.getId(), card, Zone.LIBRARY);
+            }
+        });
 
         if (accumulatedCards.isEmpty()) {
             finishSearchAndResume(gameData);
@@ -3794,9 +3822,11 @@ public class LibraryChoiceHandlerService
         String playerName = gameData.playerIdToName.get(controllerId);
 
         if (libraryRevealChoice.remainingToGraveyard()) {
-            for (Card card : remainingCards) {
-                graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-            }
+            gameData.rulesEvents.together(() -> {
+                for (Card card : remainingCards) {
+                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
+                }
+            });
 
             if (selectedCards.isEmpty()) {
                 String logEntry = playerName + " puts no cards onto the battlefield. The rest are put into their graveyard.";
@@ -3807,11 +3837,13 @@ public class LibraryChoiceHandlerService
                                 .text(" onto the battlefield. The rest are put into their graveyard.").build());
             }
         } else if (libraryRevealChoice.remainingToExile()) {
-            for (Card card : remainingCards) {
-                if (gameData.findExiledCard(card.getId()) == null) {
-                    exileService.exileCard(gameData, controllerId, card);
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card card : remainingCards) {
+                    if (gameData.findExiledCard(card.getId()) == null) {
+                        exileService.exileCard(gameData, controllerId, card);
+                    }
                 }
-            }
+            });
 
             if (selectedCards.isEmpty()) {
                 gameLogService.append(gameData, GameLog.text(playerName + " puts no cards onto the battlefield. The rest are exiled."));
@@ -4099,9 +4131,11 @@ public class LibraryChoiceHandlerService
                 .filter(card -> card.hasType(CardType.LAND))
                 .toList();
         if (landCards.isEmpty()) {
-            for (Card card : remainingCards) {
-                graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
-            }
+            gameData.rulesEvents.together(() -> {
+                for (Card card : remainingCards) {
+                    graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.LIBRARY);
+                }
+            });
             gameLogService.append(gameData, GameLog.text(
                     playerName + " puts the remaining cards into their graveyard."));
             finishSearchAndResume(gameData);
@@ -4178,9 +4212,11 @@ public class LibraryChoiceHandlerService
                         + (selectedCards.size() == 1 ? "a card" : selectedCards.size() + " cards")
                         + " into their hand."));
             }
-            for (Card card : remainingCards) {
-                exileService.exileCard(gameData, controllerId, card);
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card card : remainingCards) {
+                    exileService.exileCard(gameData, controllerId, card);
+                }
+            });
             if (!remainingCards.isEmpty()) {
                 gameLogService.append(gameData,
                         appendCards(GameLog.builder().text(playerName + " exiles "), remainingCards)
@@ -4513,9 +4549,11 @@ public class LibraryChoiceHandlerService
         }
 
         // Denied cards are exiled
-        for (Card card : toExile) {
-            exileService.exileCard(gameData, controllerId, card);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : toExile) {
+                exileService.exileCard(gameData, controllerId, card);
+            }
+        });
         if (!toExile.isEmpty()) {
             gameLogService.append(gameData,
                     appendCards(GameLog.builder().text(controllerName + " exiles "), toExile)

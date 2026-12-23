@@ -787,9 +787,11 @@ public class GraveyardService {
         List<Card> exiled = new ArrayList<>(graveyard.subList(0, toExile));
         graveyard.subList(0, toExile).clear();
         notifyCardsExiledFromGraveyard(gameData, playerId, exiled);
-        for (Card card : exiled) {
-            exileService.exileCard(gameData, playerId, card);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : exiled) {
+                exileService.exileCard(gameData, playerId, card);
+            }
+        });
         String playerName = gameData.playerIdToName.get(playerId);
         String logEntry = playerName + " exiles " + toExile + " card" + (toExile != 1 ? "s" : "")
                 + " from their graveyard.";
@@ -806,9 +808,11 @@ public class GraveyardService {
         if (exiled.isEmpty()) return;
         graveyard.removeAll(exiled);
         notifyCardsExiledFromGraveyard(gameData, playerId, exiled);
-        for (Card card : exiled) {
-            exileService.exileCard(gameData, playerId, card);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : exiled) {
+                exileService.exileCard(gameData, playerId, card);
+            }
+        });
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.text(playerName + " exiles " + exiled.size() + " card"
                 + (exiled.size() != 1 ? "s" : "") + " from their graveyard."));
@@ -835,9 +839,11 @@ public class GraveyardService {
             graveyard.remove(card);
         }
         notifyCardsExiledFromGraveyard(gameData, playerId, exiled);
-        for (Card card : exiled) {
-            exileService.exileCard(gameData, playerId, card);
-        }
+        gameData.runAsSingleCardExileBatch(() -> {
+            for (Card card : exiled) {
+                exileService.exileCard(gameData, playerId, card);
+            }
+        });
         String playerName = gameData.playerIdToName.get(playerId);
         String logEntry = playerName + " exiles " + count + " card" + (count != 1 ? "s" : "")
                 + " from their graveyard.";

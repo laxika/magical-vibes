@@ -102,7 +102,8 @@ public class GuildFeudSupport {
                 .collect(Collectors.toList());
 
         if (creatureIds.isEmpty()) {
-            revealed.forEach(card -> graveyardService.addCardToGraveyard(gameData, revealerId, card, Zone.LIBRARY));
+            gameData.rulesEvents.together(() -> revealed.forEach(
+                    card -> graveyardService.addCardToGraveyard(gameData, revealerId, card, Zone.LIBRARY)));
             gameLogService.append(gameData, GameLog.text(
                     playerName + " reveals no creature card and puts the revealed cards into their graveyard."));
             return false;

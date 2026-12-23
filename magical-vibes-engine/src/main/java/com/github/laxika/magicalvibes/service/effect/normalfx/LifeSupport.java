@@ -620,9 +620,11 @@ public class LifeSupport {
                 && gameData.getLife(playerId) >= amount
                 && deck != null && deck.size() >= amount) {
             closeDeathReplacementRerunWindow(gameData);
-            for (int i = 0; i < amount; i++) {
-                gameData.addToExile(playerId, deck.removeFirst());
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (int i = 0; i < amount; i++) {
+                    gameData.addToExile(playerId, deck.removeFirst());
+                }
+            });
             String playerName = gameData.playerIdToName.get(playerId);
             gameLogService.append(gameData, GameLog.builder()
                     .text(playerName + " exiles " + amount + " card(s) instead of paying life (").text(source)

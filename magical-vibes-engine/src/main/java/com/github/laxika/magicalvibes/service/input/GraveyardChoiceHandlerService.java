@@ -806,14 +806,17 @@ public class GraveyardChoiceHandlerService {
 
             gameData.graveyardTargetOperation.asEntersOpponentExileToGraveyard = null;
             gameData.interaction.clearAwaitingInput();
-            for (ExiledCardEntry exiled : selected) {
-                if (!gameData.removeFromExile(exiled.card().getId())) {
-                    throw new IllegalStateException("Selected card is no longer available in exile");
+            List<ExiledCardEntry> moving = selected;
+            gameData.rulesEvents.together(() -> {
+                for (ExiledCardEntry exiled : moving) {
+                    if (!gameData.removeFromExile(exiled.card().getId())) {
+                        throw new IllegalStateException("Selected card is no longer available in exile");
+                    }
+                    graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
+                    gameLogService.append(gameData, GameLog.textCardText(
+                            player.getUsername() + " puts ", exiled.card(), " from exile into its owner's graveyard."));
                 }
-                graveyardService.addCardToGraveyard(gameData, exiled.ownerId(), exiled.card(), Zone.EXILE);
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " puts ", exiled.card(), " from exile into its owner's graveyard."));
-            }
+            });
             preEntryChoiceSupport.completeOpponentExile(gameData, opponentExileContext, !selected.isEmpty());
             return;
         }
@@ -910,9 +913,11 @@ public class GraveyardChoiceHandlerService {
             if (graveyard != null) {
                 graveyard.removeAll(exiledCards);
                 graveyardService.notifyCardsExiledFromGraveyard(gameData, player.getId(), exiledCards);
-                for (Card card : exiledCards) {
-                    exileService.exileCard(gameData, player.getId(), card);
-                }
+                gameData.runAsSingleCardExileBatch(() -> {
+                    for (Card card : exiledCards) {
+                        exileService.exileCard(gameData, player.getId(), card);
+                    }
+                });
                 gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles "
                         + exiledCards.size() + " cards from their graveyard to collect evidence."));
             }
@@ -971,12 +976,14 @@ public class GraveyardChoiceHandlerService {
             }
 
             gameData.interaction.clearAwaitingInput();
-            for (UUID selectedCardId : gameData.cloneOperation.selectedGraveyardCopyCardIds) {
-                Card selectedCard = gameQueryService.findCardInGraveyardById(gameData, selectedCardId);
-                UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, selectedCardId);
-                permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, selectedCardId);
-                exileService.exileCard(gameData, ownerId, selectedCard);
-            }
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (UUID selectedCardId : gameData.cloneOperation.selectedGraveyardCopyCardIds) {
+                    Card selectedCard = gameQueryService.findCardInGraveyardById(gameData, selectedCardId);
+                    UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, selectedCardId);
+                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, selectedCardId);
+                    exileService.exileCard(gameData, ownerId, selectedCard);
+                }
+            });
             gameData.cloneOperation.exileTwoAndAddOtherPowerCounters = false;
             gameData.cloneOperation.graveyardCopyChoicePending = false;
             gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry = false;
@@ -1238,22 +1245,21 @@ public class GraveyardChoiceHandlerService {
             var context = gameData.graveyardTargetOperation.asEntersExile;
             gameData.graveyardTargetOperation.asEntersExile = null;
             gameData.interaction.clearAwaitingInput();
-            int exiledCount = 0;
-            for (UUID cardId : cardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                if (card != null) {
-                    UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-                    if (ownerId == null) {
-                        continue;
-                    }
-                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, cardId);
+            List<Card> toExile = cardIds.stream()
+                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                    .filter(card -> card != null
+                            && gameQueryService.findGraveyardOwnerById(gameData, card.getId()) != null)
+                    .toList();
+            gameData.runAsSingleCardExileBatch(() -> {
+                for (Card card : toExile) {
+                    UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
                     exileService.exileCardWithEntering(gameData, ownerId, card, context.entryRequest().permanent());
-                    exiledCount++;
                     gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " exiles ", card, " from a graveyard."));
+                            player.getUsername() + " exiles ", card, " from a graveyard."));
                 }
-            }
-            preEntryChoiceSupport.completeGraveyardExile(gameData, context, exiledCount);
+            });
+            preEntryChoiceSupport.completeGraveyardExile(gameData, context, toExile.size());
             return;
         }
 
