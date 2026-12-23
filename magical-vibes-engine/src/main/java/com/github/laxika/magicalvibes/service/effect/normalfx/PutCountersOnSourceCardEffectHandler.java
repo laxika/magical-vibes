@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PutCountersOnSourceCardEffectHandler implements NormalEffectHandlerBean {
 
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
 
     @Override
@@ -48,7 +48,7 @@ public class PutCountersOnSourceCardEffectHandler implements NormalEffectHandler
                     ? counters.count()
                     : amountEvaluationService.evaluate(gameData, counters.amount(),
                     AmountContext.forStackEntry(entry, source));
-            permanentCounterSupport.placeCounterOnPermanent(
+            simultaneousCounterSupport.putOn(
                     gameData, entry, source, counters.counterType(), count);
         }
     }

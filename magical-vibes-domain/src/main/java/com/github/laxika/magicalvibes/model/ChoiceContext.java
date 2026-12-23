@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -369,11 +370,14 @@ public sealed interface ChoiceContext {
 
         /**
          * The counters are those the resolving {@code entry} puts, which goes on with its next instruction. {@code logs}
-         * are the lines about a recipient ("doubled the number of counters on ...") that got any.
+         * are the lines about a recipient ("doubled the number of counters on ...") that got any, and {@code happened}
+         * the keyword actions (evolve, training) of a permanent that got any.
          */
-        record Resolution(StackEntry entry, Map<UUID, GameLogEntry> logs) implements AfterPlannedCounters {
+        record Resolution(StackEntry entry, Map<UUID, GameLogEntry> logs,
+                          Map<UUID, CounterChangeEvent.Kind> happened) implements AfterPlannedCounters {
             public Resolution {
                 logs = Map.copyOf(logs);
+                happened = Map.copyOf(happened);
             }
         }
     }

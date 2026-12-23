@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingTokenCounters;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +26,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 public class CreateTokenThenPutCountersEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentControlSupport permanentControlSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
@@ -72,8 +74,13 @@ public class CreateTokenThenPutCountersEffectHandler implements NormalEffectHand
         // Every token is on the battlefield before any player puts counters on theirs ("then"), the event an earlier
         // run of this step kept open for an answer included.
         gameData.endSimultaneousTokenEntryPausedIn(entry);
-        created.forEach((playerId, createdIds) -> putCounters(gameData, entry, e, playerId, createdIds,
-                counterAmounts.getOrDefault(playerId, 0)));
+        // The player who creates a token is the one who puts the counters on it.
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
+        created.forEach((playerId, createdIds) -> createdIds.stream()
+                .filter(id -> counterAmounts.getOrDefault(playerId, 0) > 0)
+                .forEach(id -> counters.add(new ChoiceContext.PlannedCounters(id, e.counterType(),
+                        counterAmounts.get(playerId), playerId))));
+        simultaneousCounterSupport.put(gameData, entry, counters);
     }
 
     /** Each creating player's counter amount, read from their point of view, in creation order. */
@@ -88,21 +95,5 @@ public class CreateTokenThenPutCountersEffectHandler implements NormalEffectHand
                     amountEvaluationService.evaluate(gameData, e.amount(), context.withControllerId(playerId)));
         }
         return counterAmounts;
-    }
-
-    /** {@code playerId} puts {@code counterAmount} counters on each of the tokens they created. */
-    private void putCounters(GameData gameData, StackEntry entry, CreateTokenThenPutCountersEffect e, UUID playerId,
-                             List<UUID> createdIds, int counterAmount) {
-        if (counterAmount <= 0) {
-            return;
-        }
-        for (UUID createdId : createdIds) {
-            Permanent token = gameQueryService.findPermanentById(gameData, createdId);
-            if (token != null && !gameQueryService.cantHaveCounters(gameData, token)) {
-                // The player who creates the token is the one who puts the counters on it.
-                permanentCounterSupport.placeCounterOnPermanentForPlayer(
-                        gameData, entry, token, e.counterType(), counterAmount, playerId);
-            }
-        }
     }
 }

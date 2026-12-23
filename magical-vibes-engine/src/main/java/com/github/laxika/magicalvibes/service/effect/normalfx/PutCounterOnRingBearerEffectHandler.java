@@ -17,7 +17,7 @@ import java.util.UUID;
 public class PutCounterOnRingBearerEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -36,7 +36,7 @@ public class PutCounterOnRingBearerEffectHandler implements NormalEffectHandlerB
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanent(
+        simultaneousCounterSupport.putOn(
                 gameData, entry, ringBearer, counterEffect.counterType(), counterEffect.amount());
     }
 }

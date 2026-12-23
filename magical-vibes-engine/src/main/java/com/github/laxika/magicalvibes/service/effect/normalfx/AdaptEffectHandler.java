@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class AdaptEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -42,7 +42,7 @@ public class AdaptEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanent(
+        simultaneousCounterSupport.putOn(
                 gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, ((AdaptEffect) effect).amount());
     }
 }

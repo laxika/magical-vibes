@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PutCountersOnSourceIfFirstResolutionThisTurnEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -40,7 +40,7 @@ public class PutCountersOnSourceIfFirstResolutionThisTurnEffectHandler implement
 
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source != null) {
-            permanentCounterSupport.placeCounterOnPermanent(
+            simultaneousCounterSupport.putOn(
                     gameData, entry, source, firstResolution.counterType(), firstResolution.count());
         }
     }

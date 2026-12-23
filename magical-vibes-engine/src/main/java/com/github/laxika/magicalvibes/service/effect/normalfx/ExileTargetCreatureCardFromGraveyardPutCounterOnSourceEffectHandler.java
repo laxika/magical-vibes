@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,7 +29,7 @@ public class ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffectHandler
     /** Marks cards exiled by this activated ability so other linked abilities of the source don't count them. */
 
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -68,7 +69,7 @@ public class ExileTargetCreatureCardFromGraveyardPutCounterOnSourceEffectHandler
         if (sourcePermanentId != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
             if (source != null) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, entry, source, 1);
+                simultaneousCounterSupport.putOn(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1);
             }
         }
     }

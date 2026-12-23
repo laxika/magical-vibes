@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.BendingType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -35,7 +36,7 @@ public class EarthbendTargetLandEffectHandler implements NormalEffectHandlerBean
 
     private final GameQueryService gameQueryService;
     private final AnimationSupport animationSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
 
     @Override
@@ -74,8 +75,8 @@ public class EarthbendTargetLandEffectHandler implements NormalEffectHandlerBean
 
             animationSupport.animatePermanently(gameData, target, animation, 0, 0,
                     entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
-            permanentCounterSupport.applyPlusOnePlusOneCounters(
-                    gameData, entry, target, counterCount);
+            simultaneousCounterSupport.putOn(
+                    gameData, entry, target, CounterType.PLUS_ONE_PLUS_ONE, counterCount);
             applied = true;
 
             // "When that land dies or is put into exile, return it to the battlefield tapped under your control"

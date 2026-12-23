@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 public class TrainEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -32,17 +32,9 @@ public class TrainEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null) {
-            return;
+        if (source != null) {
+            simultaneousCounterSupport.putOnThen(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1,
+                    CounterChangeEvent.Kind.TRAINED);
         }
-
-        int placed = permanentCounterSupport.placeCounterOnPermanent(
-                gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1);
-        if (placed <= 0) {
-            return;
-        }
-
-        gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.TRAINED, source,
-                entry.getControllerId(), null, 1));
     }
 }

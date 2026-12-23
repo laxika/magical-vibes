@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class PutPhylacteryCounterOnTargetPermanentEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -29,7 +29,7 @@ public class PutPhylacteryCounterOnTargetPermanentEffectHandler implements Norma
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, target, CounterType.PHYLACTERY, 1,
+        simultaneousCounterSupport.putOn(gameData, entry, target, CounterType.PHYLACTERY, 1,
                 entry.getControllerId());
     }
 }

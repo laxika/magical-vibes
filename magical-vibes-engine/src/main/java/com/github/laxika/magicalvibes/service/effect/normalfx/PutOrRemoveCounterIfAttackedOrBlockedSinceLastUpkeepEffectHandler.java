@@ -23,6 +23,7 @@ public class PutOrRemoveCounterIfAttackedOrBlockedSinceLastUpkeepEffectHandler
 
     private final SubjectResolutionService subjectResolutionService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameLogService gameLogService;
 
     @Override
@@ -42,7 +43,7 @@ public class PutOrRemoveCounterIfAttackedOrBlockedSinceLastUpkeepEffectHandler
 
         String counterName = permanentCounterSupport.counterTypeName(e.counterType());
         if (attackedOrBlocked) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, permanent, e.counterType(), 1);
+            simultaneousCounterSupport.putOn(gameData, entry, permanent, e.counterType(), 1);
             return;
         }
 

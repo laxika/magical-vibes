@@ -27,7 +27,7 @@ import java.util.UUID;
 public class PutCounterOnCombatOpponentEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -47,7 +47,7 @@ public class PutCounterOnCombatOpponentEffectHandler implements NormalEffectHand
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanent(
+        simultaneousCounterSupport.putOn(
                 gameData, entry, target, counterEffect.counterType(), counterEffect.amount());
         if (counterEffect.grantedStaticEffect() != null
                 && gameData.floatingEffectsOnPermanent(target.getId(), GrantEffectEffect.class).stream()

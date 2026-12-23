@@ -28,7 +28,7 @@ public class PutCounterOnChosenPermanentEffectHandler implements NormalEffectHan
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
 
@@ -78,7 +78,7 @@ public class PutCounterOnChosenPermanentEffectHandler implements NormalEffectHan
                               PutCounterOnChosenPermanentEffect effect, int count) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         if (target != null) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target,
+            simultaneousCounterSupport.putOn(gameData, entry, target,
                     effect.counterType(), count);
         }
     }

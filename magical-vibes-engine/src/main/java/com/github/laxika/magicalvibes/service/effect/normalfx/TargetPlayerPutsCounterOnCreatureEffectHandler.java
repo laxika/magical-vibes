@@ -20,7 +20,7 @@ public class TargetPlayerPutsCounterOnCreatureEffectHandler implements NormalEff
 
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -53,10 +53,8 @@ public class TargetPlayerPutsCounterOnCreatureEffectHandler implements NormalEff
         if (creatureIds.size() == 1) {
             Permanent target = gameQueryService.findPermanentById(gameData, creatureIds.getFirst());
             if (target != null) {
-                StackEntry placementEntry = new StackEntry(entry);
-                placementEntry.setControllerId(targetPlayerId);
-                permanentCounterSupport.placeCounterOnPermanent(gameData, placementEntry, target,
-                        counterEffect.counterType(), counterEffect.count());
+                simultaneousCounterSupport.putOn(gameData, entry, target,
+                        counterEffect.counterType(), counterEffect.count(), targetPlayerId);
             }
             return;
         }

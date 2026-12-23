@@ -11,8 +11,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveUpToCountersFromAllPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TimeTravelService;
@@ -40,12 +40,12 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final StateBasedActionService stateBasedActionService;
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
     private final RemoveUpToCountersFromAllPermanentsEffectHandler removeUpToCountersFromAllPermanentsEffectHandler;
-    private final LifeSupport lifeSupport;
     private final TimeTravelService timeTravelService;
 
     @Override
@@ -201,8 +201,8 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
             if (target != null) {
                 if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
-                    permanentCounterSupport.placeCounterOnPermanent(
-                            gameData, gameData.pendingEffectResolutionEntry, target, ctx.counterType(), 1);
+                    simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, target,
+                            ctx.counterType(), 1, placerId(gameData, ctx.controllerId()));
                 } else if (gameQueryService.removableCounterCount(gameData, target, ctx.counterType()) > 0) {
                     int previousCount = target.getCounterCount(ctx.counterType());
                     target.setCounterCount(ctx.counterType(), previousCount - 1);
@@ -223,17 +223,16 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                                            ChoiceContext.AddAnotherCounterTypeChoice ctx) {
         PlayerCounterType playerCounterType = playerCounterType(ctx, choice);
         if (playerCounterType != null) {
-            lifeSupport.givePlayerCounters(gameData, ctx.targetId(), playerCounterType, 1, ctx.sourceCardName(),
-                    gameData.pendingEffectResolutionEntry != null
-                            ? gameData.pendingEffectResolutionEntry.getControllerId()
-                            : gameData.currentlyResolvingControllerId);
+            simultaneousCounterSupport.put(gameData, gameData.pendingEffectResolutionEntry,
+                    List.of(ChoiceContext.PlannedCounters.onPlayer(ctx.targetId(), playerCounterType, 1,
+                            placerId(gameData, gameData.currentlyResolvingControllerId))));
         } else {
             CounterType counterType = counterType(ctx.counterTypes(), choice,
                     ChoiceContext.AddAnotherCounterTypeChoice::counterLabel, "Unknown counter type: ");
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
             Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
             if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
+                simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, target, counterType,
+                        1, placerId(gameData, gameData.currentlyResolvingControllerId));
             }
         }
         return checkStateThenMayThenAutoPass(gameData);
@@ -373,6 +372,10 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
      * the epilogue's own suspended-prompt and departure handling.
      */
     private Epilogue checkStateThenMayThenAutoPass(GameData gameData) {
+        if (gameData.interaction.isAwaitingInput()) {
+            // The player who gets the counters is ordering their replacements first (CR 616.1).
+            return Epilogue.PUBLISH_STATE;
+        }
         stateBasedActionService.performStateBasedActions(gameData);
         return Epilogue.MAY_THEN_AUTO_PASS;
     }
@@ -391,5 +394,11 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 .filter(type -> label.apply(type).equals(choice))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(unknownMessage + choice));
+    }
+
+    /** Who puts the counters of an answer: the parked entry's controller, or {@code otherwise} with nothing parked. */
+    private static UUID placerId(GameData gameData, UUID otherwise) {
+        return gameData.pendingEffectResolutionEntry != null
+                ? gameData.pendingEffectResolutionEntry.getControllerId() : otherwise;
     }
 }

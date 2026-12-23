@@ -24,7 +24,7 @@ public class MonstrosityEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,7 +45,7 @@ public class MonstrosityEffectHandler implements NormalEffectHandlerBean {
         var monstrosity = (MonstrosityEffect) effect;
         int amount = amountEvaluationService.evaluate(gameData, monstrosity.amount(),
                 AmountContext.forStackEntry(entry, source));
-        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+        simultaneousCounterSupport.putOn(gameData, entry, source,
                 CounterType.PLUS_ONE_PLUS_ONE, amount, entry.getControllerId());
         gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " becomes monstrous."));
         log.info("Game {} - {} becomes monstrous", gameData.id, source.getCard().getName());

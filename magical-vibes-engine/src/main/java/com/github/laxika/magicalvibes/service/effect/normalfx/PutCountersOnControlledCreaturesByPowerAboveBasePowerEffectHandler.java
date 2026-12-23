@@ -21,7 +21,7 @@ public class PutCountersOnControlledCreaturesByPowerAboveBasePowerEffectHandler
         implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -52,15 +52,9 @@ public class PutCountersOnControlledCreaturesByPowerAboveBasePowerEffectHandler
             }
         }
 
-        List<ChoiceContext.CounterPlacement> batch = new ArrayList<>();
-        for (Map.Entry<Permanent, Integer> target : amountsByCreature.entrySet()) {
-            int placed = permanentCounterSupport.placeCounterInBatch(gameData, entry, target.getKey(), e.counterType(),
-                    target.getValue(), entry.getControllerId(), false);
-            if (placed > 0) {
-                batch.add(new ChoiceContext.CounterPlacement(target.getKey().getId(), entry.getControllerId(),
-                        entry.getControllerId(), gameQueryService.isPlaneswalker(gameData, target.getKey()), placed));
-            }
-        }
-        permanentCounterSupport.firePlacementBatchEvents(gameData, e.counterType(), batch);
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
+        amountsByCreature.forEach((creature, amount) -> counters.add(new ChoiceContext.PlannedCounters(
+                creature.getId(), e.counterType(), amount, entry.getControllerId())));
+        simultaneousCounterSupport.put(gameData, entry, counters);
     }
 }

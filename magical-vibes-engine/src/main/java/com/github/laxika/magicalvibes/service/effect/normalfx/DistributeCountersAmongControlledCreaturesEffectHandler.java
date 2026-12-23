@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -33,7 +34,7 @@ import org.springframework.stereotype.Component;
 public class DistributeCountersAmongControlledCreaturesEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
@@ -101,13 +102,11 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
             }
         }
 
-        for (Permanent creature : creatures) {
-            int amount = assignments.getOrDefault(creature.getId(), 0);
-            if (amount > 0) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, entry, creature, e.counterType(), amount);
-            }
-        }
+        simultaneousCounterSupport.put(gameData, entry, creatures.stream()
+                .filter(creature -> assignments.getOrDefault(creature.getId(), 0) > 0)
+                .map(creature -> new ChoiceContext.PlannedCounters(creature.getId(), e.counterType(),
+                        assignments.get(creature.getId()), entry.getControllerId()))
+                .toList());
         clearState(gameData);
     }
 

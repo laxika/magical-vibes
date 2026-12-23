@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -31,7 +32,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLo
 import com.github.laxika.magicalvibes.service.effect.normalfx.FlickerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MakeCreatureUnblockableEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
@@ -273,7 +274,7 @@ class MultiPermanentChoiceContinuationsTest {
     @DisplayName("Putting counters on the chosen permanents")
     class Counters {
 
-        private PermanentCounterSupport counterSupport;
+        private SimultaneousCounterSupport counterSupport;
         private PredicateEvaluationService predicateEvaluationService;
         private ResolutionCostPaymentService resolutionCostPaymentService;
         private PlaceCountersOnChosenContinuation continuation;
@@ -281,7 +282,7 @@ class MultiPermanentChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            counterSupport = mock(PermanentCounterSupport.class);
+            counterSupport = mock(SimultaneousCounterSupport.class);
             predicateEvaluationService = mock(PredicateEvaluationService.class);
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
             continuation = new PlaceCountersOnChosenContinuation(gameQueryService, counterSupport,
@@ -299,7 +300,7 @@ class MultiPermanentChoiceContinuationsTest {
                     new MultiPermanentChoiceContext.OwnPermanentCounterPlacement(CounterType.PLUS_ONE_PLUS_ONE, 2,
                             true), List.of(bear.getId()));
 
-            verify(counterSupport).placeCounterOnPermanent(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 2);
+            verify(counterSupport).putOn(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 2);
             assertThat(epilogue).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
@@ -323,9 +324,7 @@ class MultiPermanentChoiceContinuationsTest {
             continuation.apply(gameData, alice, new MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer(
                     CounterType.PLUS_ONE_PLUS_ONE, 1, bob.getId(), true), List.of(bear.getId()));
 
-            verify(counterSupport).placeCounterOnPermanent(eq(gameData),
-                    org.mockito.ArgumentMatchers.argThat(placing -> bob.getId().equals(placing.getControllerId())),
-                    eq(bear), eq(CounterType.PLUS_ONE_PLUS_ONE), eq(1));
+            verify(counterSupport).putOn(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 1, bob.getId());
         }
 
         @Test
@@ -354,9 +353,8 @@ class MultiPermanentChoiceContinuationsTest {
                     new MultiPermanentChoiceContext.OwnPermanentCounterPlacementOnChosenPermanents(
                             CounterType.PLUS_ONE_PLUS_ONE, 1, null), List.of(mine.getId(), theirs.getId()));
 
-            verify(counterSupport).placeCounterOnPermanent(gameData, entry, mine, CounterType.PLUS_ONE_PLUS_ONE, 1);
-            verify(counterSupport, never()).placeCounterOnPermanent(gameData, entry, theirs,
-                    CounterType.PLUS_ONE_PLUS_ONE, 1);
+            verify(counterSupport).put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(mine.getId(),
+                    CounterType.PLUS_ONE_PLUS_ONE, 1, alice.getId())));
         }
 
         @Test

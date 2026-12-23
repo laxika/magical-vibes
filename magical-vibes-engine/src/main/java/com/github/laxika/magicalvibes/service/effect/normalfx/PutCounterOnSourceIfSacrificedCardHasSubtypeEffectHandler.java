@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 public class PutCounterOnSourceIfSacrificedCardHasSubtypeEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -37,6 +37,6 @@ public class PutCounterOnSourceIfSacrificedCardHasSubtypeEffectHandler implement
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, e.counterType(), e.count());
+        simultaneousCounterSupport.putOn(gameData, entry, source, e.counterType(), e.count());
     }
 }

@@ -22,6 +22,7 @@ public class AdjustTimeCountersOnTargetEffectHandler implements NormalEffectHand
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterHandler;
     private final AmountEvaluationService amountEvaluationService;
 
@@ -72,7 +73,7 @@ public class AdjustTimeCountersOnTargetEffectHandler implements NormalEffectHand
             return;
         }
         if (adjustment.add()) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target,
+            simultaneousCounterSupport.putOn(gameData, entry, target,
                     com.github.laxika.magicalvibes.model.CounterType.TIME, amount);
         } else {
             permanentCounterSupport.removeCountersFromPermanent(gameData, target,

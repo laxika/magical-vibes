@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -34,7 +35,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -46,7 +46,7 @@ class CreateTokenThenPutCountersEffectHandlerTest {
     @Mock
     private PermanentControlSupport permanentControlSupport;
     @Mock
-    private PermanentCounterSupport permanentCounterSupport;
+    private SimultaneousCounterSupport simultaneousCounterSupport;
     @Mock
     private GameQueryService gameQueryService;
     @Mock
@@ -69,7 +69,7 @@ class CreateTokenThenPutCountersEffectHandlerTest {
             gd.playerIds.add(id);
             gd.playerBattlefields.put(id, Collections.synchronizedList(new ArrayList<>()));
         }
-        handler = new CreateTokenThenPutCountersEffectHandler(permanentControlSupport, permanentCounterSupport,
+        handler = new CreateTokenThenPutCountersEffectHandler(permanentControlSupport, simultaneousCounterSupport,
                 gameQueryService, amountEvaluationService, subjectResolutionService);
     }
 
@@ -122,12 +122,9 @@ class CreateTokenThenPutCountersEffectHandlerTest {
         gd.orderedTokenCreation = ordered;
         handler.resolve(gd, entry, effect);
 
-        verify(permanentCounterSupport).placeCounterOnPermanentForPlayer(
-                gd, entry, playerPermanent, CounterType.PLUS_ONE_PLUS_ONE, 3, playerId);
-        verify(permanentCounterSupport).placeCounterOnPermanentForPlayer(
-                gd, entry, opponentPermanent, CounterType.PLUS_ONE_PLUS_ONE, 3, opponentId);
-        verify(permanentCounterSupport, never()).placeCounterOnPermanentForPlayer(
-                any(), any(), any(), any(), eq(7), any());
+        verify(simultaneousCounterSupport).put(gd, entry, List.of(
+                new ChoiceContext.PlannedCounters(playerToken, CounterType.PLUS_ONE_PLUS_ONE, 3, playerId),
+                new ChoiceContext.PlannedCounters(opponentToken, CounterType.PLUS_ONE_PLUS_ONE, 3, opponentId)));
         assertThat(entry.getCreatedPermanentIds()).containsExactly(playerToken, opponentToken);
         assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
     }
@@ -165,8 +162,7 @@ class CreateTokenThenPutCountersEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        verify(permanentCounterSupport, never()).placeCounterOnPermanentForPlayer(
-                any(), any(), any(), any(), anyInt(), any());
+        verify(simultaneousCounterSupport, never()).put(any(), any(), any());
         assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
     }
 }

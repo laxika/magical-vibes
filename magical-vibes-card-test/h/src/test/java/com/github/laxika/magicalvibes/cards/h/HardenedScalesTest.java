@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.a.AbzanAdvantage;
+import com.github.laxika.magicalvibes.cards.m.MerfolkBranchwalker;
+import com.github.laxika.magicalvibes.cards.r.RenegadeKrasis;
+import com.github.laxika.magicalvibes.cards.n.NessianAsp;
 import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CorpsejackMenace;
@@ -18,6 +22,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.EvolveEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +35,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({HardenedScales.class, GrizzlyBears.class, TimberlandGuide.class, Pentavus.class,
         CorpsejackMenace.class, StranglerootGeist.class, Shock.class, TenaciousPup.class, GrumgullyTheGenerous.class,
         GorgerWurm.class, SparkDouble.class, ShimatsuTheBloodcloaked.class, MimeoplasmReveredOne.class,
-        PhoenixChick.class})
+        PhoenixChick.class,
+        NessianAsp.class,
+        RenegadeKrasis.class,
+        HillGiant.class,
+        MerfolkBranchwalker.class,
+        AbzanAdvantage.class})
 class HardenedScalesTest extends BaseCardTest {
 
     @Test
@@ -419,5 +429,96 @@ class HardenedScalesTest extends BaseCardTest {
         harness.handleListChoice(player1, choice.options().stream()
                 .filter(option -> option.startsWith(sourceName))
                 .findFirst().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("Its controller orders the counter replacements of a monstrosity, and it becomes monstrous")
+    void monstrosityAsksForTheReplacementOrder() {
+        addScalesAndMenace();
+        Permanent asp = addCreatureReady(player1, new NessianAsp());
+        harness.addMana(player1, ManaColor.GREEN, 7);
+
+        harness.activateAbility(player1, 2, null, null);
+        harness.passBothPriorities();
+
+        assertThat(asp.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        chooseScalesFirst();
+
+        assertThat(asp.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(10);
+        assertThat(asp.isMonstrous()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Its controller orders the counter replacements of evolve, and the creature evolves with the answer")
+    void evolveAsksForTheReplacementOrder() {
+        addScalesAndMenace();
+        Permanent krasis = harness.addToBattlefieldAndReturn(player1, new RenegadeKrasis());
+
+        harness.castFromHand(player1, new HillGiant(), "{3}{R}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(krasis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        chooseScalesFirst();
+
+        assertThat(krasis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(gd.stack).singleElement()
+                .satisfies(trigger -> {
+                    assertThat(trigger.getSourcePermanentId()).isEqualTo(krasis.getId());
+                    assertThat(trigger.getEffectsToResolve()).noneMatch(EvolveEffect.class::isInstance);
+                });
+    }
+
+    @Test
+    @DisplayName("Its controller orders the counter replacements of explore, then is asked about the revealed card")
+    void exploreAsksForTheReplacementOrder() {
+        addScalesAndMenace();
+        harness.setLibrary(player1, List.of(new Shock(), new Shock()));
+
+        harness.castFromHand(player1, new MerfolkBranchwalker(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        Permanent branchwalker = findPermanent(player1, "Merfolk Branchwalker");
+        assertThat(branchwalker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        chooseScalesFirst();
+
+        assertThat(branchwalker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The replacement order is asked for once the creature to bolster is chosen")
+    void bolsterAsksForTheReplacementOrderAfterTheCreature() {
+        addScalesAndMenace();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AbzanAdvantage()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        chooseScalesFirst();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void addScalesAndMenace() {
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.addToBattlefield(player1, new CorpsejackMenace());
+    }
+
+    /** The options are numbered in battlefield order: Hardened Scales is the first. */
+    private void chooseScalesFirst() {
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleListChoice(player1, "1");
     }
 }

@@ -891,7 +891,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PlayerCounterType` + `GameData.playerCounterCount` / `removePlayerCounters`; `CantGetCountersEffect`, `CantHaveCountersEffect`.
 - Giving a player counters: `LifeSupport.givePlayerCounters(gameData, player, kind, amount, sourceName, placer)`, inline
   (the player lock, the replacements for that placer, the log, the "you put counters" event); an effect that resolves calls
-  `SimultaneousCounterSupport.put`, which also lets the player order the replacements; a cost that puts player counters asks
+  `SimultaneousCounterSupport.put` (`putOn` for one kind on one permanent, `putOnThen` when a keyword action such as evolve
+  happens only if any were put), which also lets the affected player order the replacements: the counters may be put only with
+  the answer, so nothing after the call in the handler may read them; a cost that puts player counters asks
   `GameQueryService.playerCantGetCounters` and `replacePlayerCounters(gameData, player, kind, amount, placer)`. "You get" is put by
   the effect's controller, proliferate's by the proliferating player, a ransom's by its payer (CR 118.12a).
 

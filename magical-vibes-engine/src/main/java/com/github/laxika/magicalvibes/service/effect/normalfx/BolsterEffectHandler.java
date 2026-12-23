@@ -23,7 +23,7 @@ public class BolsterEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -75,7 +75,7 @@ public class BolsterEffectHandler implements NormalEffectHandlerBean {
             if (bolster.recordChoice()) {
                 entry.setChosenPermanentId(leastToughnessCreatures.getFirst().getId());
             }
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry,
+            simultaneousCounterSupport.putOn(gameData, entry,
                     leastToughnessCreatures.getFirst(), CounterType.PLUS_ONE_PLUS_ONE, amount);
             return;
         }

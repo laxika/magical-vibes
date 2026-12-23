@@ -11,14 +11,13 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class EvolveEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -29,24 +28,10 @@ public class EvolveEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null || gameQueryService.cantHaveCounters(gameData, source)) {
-            return;
+        if (source != null) {
+            // It evolves when one or more +1/+1 counters are put on it by its evolve ability (CR 702.100b).
+            simultaneousCounterSupport.putOnThen(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1,
+                    CounterChangeEvent.Kind.EVOLVED);
         }
-        int before = source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-        permanentCounterSupport.placeCounterOnPermanent(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1);
-        if (source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > before) {
-            fireEvolvesTriggers(gameData, source);
-        }
-    }
-
-    /** "Whenever this creature evolves": a +1/+1 counter was put on it by its evolve ability (CR 702.100b). */
-    private void fireEvolvesTriggers(GameData gameData, Permanent source) {
-        UUID controllerId = gameData.findControllerOf(source);
-        if (controllerId == null) {
-            return;
-        }
-        // Each ability, whole (CR 603.3).
-        gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.EVOLVED, source, controllerId, null,
-                1));
     }
 }

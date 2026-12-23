@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveUpToCountersFromAllPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TimeTravelService;
@@ -362,6 +363,7 @@ class OrderPickCoinAndCounterContinuationsTest {
 
         private GameQueryService gameQueryService;
         private PermanentCounterSupport permanentCounterSupport;
+        private SimultaneousCounterSupport simultaneousCounterSupport;
         private StateBasedActionService stateBasedActionService;
         private RemoveUpToCountersFromAllPermanentsEffectHandler removeUpTo;
         private TimeTravelService timeTravelService;
@@ -371,12 +373,13 @@ class OrderPickCoinAndCounterContinuationsTest {
         void setUp() {
             gameQueryService = mock(GameQueryService.class);
             permanentCounterSupport = mock(PermanentCounterSupport.class);
+            simultaneousCounterSupport = mock(SimultaneousCounterSupport.class);
             stateBasedActionService = mock(StateBasedActionService.class);
             removeUpTo = mock(RemoveUpToCountersFromAllPermanentsEffectHandler.class);
             timeTravelService = mock(TimeTravelService.class);
             continuation = new CounterChoiceContinuation(gameQueryService, permanentCounterSupport,
-                    mock(GameLogService.class), mock(PlayerInputService.class), stateBasedActionService,
-                    mock(RemoveTimeCounterFromExiledCardEffectHandler.class), removeUpTo, mock(LifeSupport.class),
+                    simultaneousCounterSupport, mock(GameLogService.class), mock(PlayerInputService.class),
+                    stateBasedActionService, mock(RemoveTimeCounterFromExiledCardEffectHandler.class), removeUpTo,
                     timeTravelService);
         }
 
@@ -447,7 +450,7 @@ class OrderPickCoinAndCounterContinuationsTest {
 
             assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
             verify(stateBasedActionService, never()).performStateBasedActions(any());
-            verify(permanentCounterSupport, never()).placeCounterOnPermanent(any(), any(), any(), any(), anyInt());
+            verify(simultaneousCounterSupport, never()).putOn(any(), any(), any(), any(), anyInt(), any());
         }
     }
 

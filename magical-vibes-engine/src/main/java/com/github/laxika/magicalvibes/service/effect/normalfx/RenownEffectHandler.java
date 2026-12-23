@@ -28,7 +28,7 @@ public class RenownEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -47,7 +47,7 @@ public class RenownEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+        simultaneousCounterSupport.putOn(gameData, entry, source,
                 CounterType.PLUS_ONE_PLUS_ONE, e.amount(), entry.getControllerId());
         gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " becomes renowned."));
         log.info("Game {} - {} becomes renowned", gameData.id, source.getCard().getName());

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -25,7 +26,7 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
 
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -46,7 +47,7 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
             Permanent source = entry.getSourcePermanentId() == null
                     ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {
-                permanentCounterSupport.applyPlusOnePlusOneCounters(gameData, entry, source, 1);
+                simultaneousCounterSupport.putOn(gameData, entry, source, CounterType.PLUS_ONE_PLUS_ONE, 1);
             }
             return;
         }

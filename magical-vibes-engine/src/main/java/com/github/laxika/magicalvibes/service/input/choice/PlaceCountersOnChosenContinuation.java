@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -7,11 +8,12 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -32,7 +34,7 @@ public class PlaceCountersOnChosenContinuation
         implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
 
@@ -54,38 +56,38 @@ public class PlaceCountersOnChosenContinuation
             case MultiPermanentChoiceContext.OwnPermanentCounterPlacement ctx -> {
                 Permanent target = firstChosen(gameData, permanentIds);
                 if (target != null) {
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, ctx.counterType(),
+                    simultaneousCounterSupport.putOn(gameData, entry, target, ctx.counterType(),
                             ctx.count());
                 }
             }
             case MultiPermanentChoiceContext.OwnPermanentCounterPlacementOnChosenPermanents ctx -> {
                 if (entry != null) {
+                    List<ChoiceContext.PlannedCounters> counters = new ArrayList<>();
                     for (UUID permanentId : permanentIds) {
                         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
                         UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
                         if (target != null && player.getId().equals(controllerId)
                                 && predicateEvaluationService.matchesPermanentPredicate(
                                         gameData, target, ctx.permanentFilter())) {
-                            permanentCounterSupport.placeCounterOnPermanent(
-                                    gameData, entry, target, ctx.counterType(), ctx.count());
+                            counters.add(new ChoiceContext.PlannedCounters(permanentId, ctx.counterType(),
+                                    ctx.count(), entry.getControllerId()));
                         }
                     }
+                    simultaneousCounterSupport.put(gameData, entry, counters);
                 }
             }
             case MultiPermanentChoiceContext.AnyPermanentCounterPlacement ctx -> {
                 Permanent target = firstChosen(gameData, permanentIds);
                 if (target != null) {
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, ctx.counterType(),
+                    simultaneousCounterSupport.putOn(gameData, entry, target, ctx.counterType(),
                             ctx.count());
                 }
             }
             case MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer ctx -> {
                 Permanent target = firstChosen(gameData, permanentIds);
                 if (target != null) {
-                    StackEntry placementEntry = new StackEntry(entry);
-                    placementEntry.setControllerId(ctx.placingPlayerId());
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, placementEntry, target,
-                            ctx.counterType(), ctx.count());
+                    simultaneousCounterSupport.putOn(gameData, entry, target, ctx.counterType(), ctx.count(),
+                            ctx.placingPlayerId());
                 }
             }
             case MultiPermanentChoiceContext.OpponentCreatureCounterPlacement ctx -> {
@@ -97,13 +99,15 @@ public class PlaceCountersOnChosenContinuation
                 Permanent target = firstChosen(gameData, permanentIds);
                 if (target != null) {
                     entry.setChosenPermanentId(target.getId());
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, ctx.counterType(),
+                    simultaneousCounterSupport.putOn(gameData, entry, target, ctx.counterType(),
                             ctx.count());
                 }
             }
             default -> throw new IllegalStateException("Not a counter placement choice: " + context);
         }
-        return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+        // The permanent's controller may be ordering the counter replacements (CR 616.1).
+        return gameData.interaction.isAwaitingInput() ? Epilogue.PUBLISH_STATE
+                : Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
     }
 
     /**

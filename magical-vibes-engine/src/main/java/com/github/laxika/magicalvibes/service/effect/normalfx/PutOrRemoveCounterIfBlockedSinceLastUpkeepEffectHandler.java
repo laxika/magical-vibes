@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -24,6 +23,7 @@ public class PutOrRemoveCounterIfBlockedSinceLastUpkeepEffectHandler implements 
 
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameLogService gameLogService;
 
     @Override
@@ -48,7 +48,7 @@ public class PutOrRemoveCounterIfBlockedSinceLastUpkeepEffectHandler implements 
 
         String counterName = permanentCounterSupport.counterTypeName(e.counterType());
         if (blocked) {
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, self, e.counterType(), 1);
+            simultaneousCounterSupport.putOn(gameData, entry, self, e.counterType(), 1);
             return;
         }
 

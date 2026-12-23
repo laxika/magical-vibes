@@ -44,7 +44,7 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
 
@@ -152,7 +152,7 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
 
     private void putExploreCounter(GameData gameData, StackEntry entry, Permanent source, UUID controllerId) {
         if (source != null) {
-            permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, source,
+            simultaneousCounterSupport.putOn(gameData, entry, source,
                     CounterType.PLUS_ONE_PLUS_ONE, 1, controllerId);
         }
     }

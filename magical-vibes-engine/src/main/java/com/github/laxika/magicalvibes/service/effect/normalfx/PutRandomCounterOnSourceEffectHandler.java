@@ -18,7 +18,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class PutRandomCounterOnSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -46,7 +46,7 @@ public class PutRandomCounterOnSourceEffectHandler implements NormalEffectHandle
         }
 
         int chosenIndex = ThreadLocalRandom.current().nextInt(missingCounterTypes.size());
-        permanentCounterSupport.placeCounterOnPermanent(
+        simultaneousCounterSupport.putOn(
                 gameData, entry, source, missingCounterTypes.get(chosenIndex), 1);
     }
 }

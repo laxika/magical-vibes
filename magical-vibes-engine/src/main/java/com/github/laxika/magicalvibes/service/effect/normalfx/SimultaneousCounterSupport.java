@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -29,14 +33,16 @@ public class SimultaneousCounterSupport {
     private final PermanentCounterSupport permanentCounterSupport;
     private final LifeSupport lifeSupport;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     public SimultaneousCounterSupport(@Lazy PlannedCounterReplacementSupport plannedCounterReplacementSupport,
                                       PermanentCounterSupport permanentCounterSupport, LifeSupport lifeSupport,
-                                      GameLogService gameLogService) {
+                                      GameLogService gameLogService, GameQueryService gameQueryService) {
         this.plannedCounterReplacementSupport = plannedCounterReplacementSupport;
         this.permanentCounterSupport = permanentCounterSupport;
         this.lifeSupport = lifeSupport;
         this.gameLogService = gameLogService;
+        this.gameQueryService = gameQueryService;
     }
 
     /**
@@ -54,8 +60,35 @@ public class SimultaneousCounterSupport {
         if (placements.isEmpty()) {
             return true;
         }
-        ChoiceContext.AfterPlannedCounters.Resolution then =
-                new ChoiceContext.AfterPlannedCounters.Resolution(entry, logs);
+        return put(gameData, placements, new ChoiceContext.AfterPlannedCounters.Resolution(entry, logs, Map.of()));
+    }
+
+    /** Puts {@code count} counters of one kind on {@code permanent}, by {@code entry}'s controller, as {@link #put} does. */
+    public boolean putOn(GameData gameData, StackEntry entry, Permanent permanent, CounterType type, int count) {
+        return putOn(gameData, entry, permanent, type, count, entry.getControllerId());
+    }
+
+    /** {@link #putOn(GameData, StackEntry, Permanent, CounterType, int)} for counters {@code placerId} puts. */
+    public boolean putOn(GameData gameData, StackEntry entry, Permanent permanent, CounterType type, int count,
+                         UUID placerId) {
+        return count <= 0 || put(gameData, entry,
+                List.of(new ChoiceContext.PlannedCounters(permanent.getId(), type, count, placerId)));
+    }
+
+    /**
+     * {@link #putOn(GameData, StackEntry, Permanent, CounterType, int)} for a keyword action that happens only if one or
+     * more counters were put (CR 702.100b): {@code happened} occurs for {@code permanent} then.
+     */
+    public void putOnThen(GameData gameData, StackEntry entry, Permanent permanent, CounterType type, int count,
+                          CounterChangeEvent.Kind happened) {
+        put(gameData, List.of(new ChoiceContext.PlannedCounters(permanent.getId(), type, count,
+                        entry.getControllerId())),
+                new ChoiceContext.AfterPlannedCounters.Resolution(entry, Map.of(),
+                        Map.of(permanent.getId(), happened)));
+    }
+
+    private boolean put(GameData gameData, List<ChoiceContext.PlannedCounters> placements,
+                        ChoiceContext.AfterPlannedCounters.Resolution then) {
         Optional<List<ChoiceContext.PlannedCounters>> counters =
                 plannedCounterReplacementSupport.applyReplacements(gameData, placements, then);
         counters.ifPresent(replaced -> putReplaced(gameData, then, replaced));
@@ -74,6 +107,13 @@ public class SimultaneousCounterSupport {
         then.logs().forEach((recipientId, line) -> {
             if (putOn.containsKey(recipientId)) {
                 gameLogService.append(gameData, line);
+            }
+        });
+        then.happened().forEach((permanentId, kind) -> {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (permanent != null && putOn.containsKey(permanentId)) {
+                gameData.rulesEvents.occur(CounterChangeEvent.of(kind, permanent,
+                        gameQueryService.findPermanentController(gameData, permanentId), null, 1));
             }
         });
     }

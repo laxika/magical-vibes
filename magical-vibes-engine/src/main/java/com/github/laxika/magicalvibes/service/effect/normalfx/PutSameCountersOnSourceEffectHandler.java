@@ -17,7 +17,7 @@ import java.util.UUID;
 public class PutSameCountersOnSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -39,7 +39,7 @@ public class PutSameCountersOnSourceEffectHandler implements NormalEffectHandler
         }
         UUID placingPlayerId = e.triggeringPlayerPuts() && entry.getTriggeringPlayerId() != null
                 ? entry.getTriggeringPlayerId() : entry.getControllerId();
-        permanentCounterSupport.placeCounterOnPermanentForPlayer(
+        simultaneousCounterSupport.putOn(
                 gameData, entry, source, entry.getEventCounterType(), entry.getEventValue(), placingPlayerId);
     }
 }

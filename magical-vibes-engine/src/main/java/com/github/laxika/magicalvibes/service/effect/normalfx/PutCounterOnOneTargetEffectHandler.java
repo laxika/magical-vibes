@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public class PutCounterOnOneTargetEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PlayerInputService playerInputService;
 
     @Override
@@ -47,7 +47,7 @@ public class PutCounterOnOneTargetEffectHandler implements NormalEffectHandlerBe
         UUID chosenTargetId = entry.getTargetId();
         if (chosenTargetId != null) {
             if (legalTargets.contains(chosenTargetId)) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry,
+                simultaneousCounterSupport.putOn(gameData, entry,
                         gameQueryService.findPermanentById(gameData, chosenTargetId),
                         counterEffect.counterType(), 1);
             }
@@ -60,7 +60,7 @@ public class PutCounterOnOneTargetEffectHandler implements NormalEffectHandlerBe
 
         if (legalTargets.size() <= 1) {
             if (legalTargets.size() == 1) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry,
+                simultaneousCounterSupport.putOn(gameData, entry,
                         gameQueryService.findPermanentById(gameData, legalTargets.getFirst()),
                         counterEffect.counterType(), 1);
             }

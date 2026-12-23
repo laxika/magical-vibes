@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.UUID;
 public class CreateTokenWithAttachedCountCountersEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentControlSupport permanentControlSupport;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameQueryService gameQueryService;
 
     @Override
@@ -58,13 +59,10 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
             return;
         }
 
-        for (UUID createdId : createdIds) {
-            Permanent token = gameQueryService.findPermanentById(gameData, createdId);
-            if (token != null && !gameQueryService.cantHaveCounters(gameData, token)) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, entry, token, e.counterType(), counterAmount);
-            }
-        }
+        simultaneousCounterSupport.put(gameData, entry, createdIds.stream()
+                .map(createdId -> new ChoiceContext.PlannedCounters(createdId, e.counterType(), counterAmount,
+                        entry.getControllerId()))
+                .toList());
     }
 
     private int countAttachedAurasAndEquipment(GameData gameData, UUID sourceId, UUID excludedId) {

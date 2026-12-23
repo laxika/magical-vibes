@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +21,7 @@ import java.util.Objects;
 public class PutCountersOnOtherSharedTypeCreaturesWithExiledCardEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final SimultaneousCounterSupport simultaneousCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,9 +46,9 @@ public class PutCountersOnOtherSharedTypeCreaturesWithExiledCardEffectHandler im
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
                 .filter(permanent -> gameQueryService.shareCreatureType(gameData, exiledCardAsPermanent, permanent))
                 .toList();
-        for (Permanent permanent : matching) {
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, entry, permanent, e.counterType(), e.counterCount());
-        }
+        simultaneousCounterSupport.put(gameData, entry, matching.stream()
+                .map(permanent -> new ChoiceContext.PlannedCounters(permanent.getId(), e.counterType(),
+                        e.counterCount(), entry.getControllerId()))
+                .toList());
     }
 }
