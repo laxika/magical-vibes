@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.b.Backslide;
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
+import com.github.laxika.magicalvibes.cards.b.BreakOpen;
 import com.github.laxika.magicalvibes.cards.f.FathomSeer;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.cards.h.HoodedHydra;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.i.Ixidron;
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VesuvanShapeshifter.class, BenalishCavalry.class, FathomSeer.class, Island.class,
-        HoodedHydra.class, Ixidron.class, GlimpseTheUnthinkablePlaytest.class, Backslide.class})
+        HoodedHydra.class, Ixidron.class, GlimpseTheUnthinkablePlaytest.class, Backslide.class, BreakOpen.class, Humility.class})
 class VesuvanShapeshifterTest extends BaseCardTest {
 
     @Test
@@ -312,5 +314,22 @@ class VesuvanShapeshifterTest extends BaseCardTest {
 
         assertThat(shapeshifter.isFaceDown()).isTrue();
         assertThat(shapeshifter.getCard().getName()).isEqualTo("Vesuvan Shapeshifter");
+    }
+
+    @Test
+    @DisplayName("Turned face up while Humility removes its abilities, it offers no creature to copy")
+    void offersNoCopyUnderHumility() {
+        addCreatureReady(player2, new BenalishCavalry());
+        Permanent shapeshifter = faceDown(player2, new VesuvanShapeshifter());
+        harness.addToBattlefield(player1, new Humility());
+        harness.setHand(player1, List.of(new BreakOpen()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, shapeshifter.getId());
+
+        assertThat(shapeshifter.isFaceDown()).isFalse();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(shapeshifter.getCard().getName()).isEqualTo("Vesuvan Shapeshifter");
+        assertThat(gqs.getEffectivePower(gd, shapeshifter)).isEqualTo(1);
     }
 }

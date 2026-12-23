@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.b.BreakOpen;
 import com.github.laxika.magicalvibes.cards.b.BringLow;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -8,13 +9,14 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HoodedHydra.class, BringLow.class, HardenedScales.class})
+@CardUsed({HoodedHydra.class, BringLow.class, HardenedScales.class, BreakOpen.class, Humility.class})
 class HoodedHydraTest extends BaseCardTest {
 
     @Test
@@ -168,5 +170,19 @@ class HoodedHydraTest extends BaseCardTest {
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(6);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Turned face up while Humility removes its abilities, it gets no counters")
+    void getsNoCountersUnderHumility() {
+        Permanent hydra = faceDown(player2, new HoodedHydra());
+        harness.addToBattlefield(player1, new Humility());
+        harness.setHand(player1, List.of(new BreakOpen()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player1, 0, hydra.getId());
+
+        assertThat(hydra.isFaceDown()).isFalse();
+        assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 }

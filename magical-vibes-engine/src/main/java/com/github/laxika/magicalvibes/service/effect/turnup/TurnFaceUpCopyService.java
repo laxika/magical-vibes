@@ -65,7 +65,7 @@ public class TurnFaceUpCopyService {
         permanent.turnFaceUp();
         // An effect that turns up a creature that "has not been turned face up" is over for it (Illusionary Mask).
         permanent.setTurnsFaceUpOnDamageOrTap(false);
-        applyTurnFaceUpReplacements(gameData, controllerId, permanent, false);
+        applyTurnFaceUpReplacements(gameData, controllerId, permanent, false, 0);
         if (prepareChoice(gameData, permanent, controllerId, false)) {
             return;
         }
@@ -74,12 +74,17 @@ public class TurnFaceUpCopyService {
 
     /**
      * Begins the choice of what {@code source}, being turned face up, copies or enchants, if it has one;
-     * {@code paidTurnFaceUpCost} says whether its turn-face-up cost was paid.
+     * {@code paidTurnFaceUpCost} says whether its turn-face-up cost was paid. It has none when it has no abilities once
+     * it is face up (Humility): an "as this is turned face up" ability applies only if the permanent would have it then
+     * (CR 708.11).
      *
      * @return whether a choice began
      */
     public boolean prepareChoice(GameData gameData, Permanent source, UUID controllerId,
                                  boolean paidTurnFaceUpCost) {
+        if (gameQueryService.hasLostPrintedAbilities(gameData, source)) {
+            return false;
+        }
         if (source.getCard().getStaticEffects().stream()
                 .anyMatch(TurnFaceUpAttachAuraEffect.class::isInstance)) {
             List<UUID> hosts = new ArrayList<>();
@@ -151,7 +156,7 @@ public class TurnFaceUpCopyService {
                 addSourceCopyException(source, effect);
                 // The copied creature's "as this is turned face up" replacement applies to the
                 // permanent still being turned face up (Hooded Hydra copied by Vesuvan Shapeshifter).
-                applyTurnFaceUpReplacements(gameData, controllerId, source, paidTurnFaceUpCost);
+                applyTurnFaceUpReplacements(gameData, controllerId, source, paidTurnFaceUpCost, 0);
                 gameLogService.append(gameData,
                         GameLog.builder().ref(FaceDownVisibility.ref(gameData, source)).text(" becomes a copy of ")
                         .card(target.getCard()).text(".").build());
@@ -190,19 +195,29 @@ public class TurnFaceUpCopyService {
                 controllerId, xValue));
     }
 
-    private void applyTurnFaceUpReplacements(GameData gameData, UUID controllerId, Permanent permanent,
-                                             boolean paidTurnFaceUpCost) {
+    /**
+     * Puts the counters {@code permanent}'s "as this is turned face up" abilities give it as it is being turned face up
+     * (CR 614.1e), none when it has no abilities once it is face up (CR 708.11).
+     *
+     * @param paidTurnFaceUpCost whether its turn-face-up cost was paid
+     * @param xValue             the X paid to turn it face up, or 0
+     */
+    public void applyTurnFaceUpReplacements(GameData gameData, UUID controllerId, Permanent permanent,
+                                            boolean paidTurnFaceUpCost, int xValue) {
         List<TurnFaceUpReplacementEffect> replacements = permanent.getCard()
                 .getStaticEffects().stream()
                 .filter(TurnFaceUpReplacementEffect.class::isInstance)
                 .map(TurnFaceUpReplacementEffect.class::cast)
                 .toList();
+        if (replacements.isEmpty() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
+            return;
+        }
         for (TurnFaceUpReplacementEffect replacement : replacements) {
             if (!paidTurnFaceUpCost && !replacement.appliesWithoutPayingCost()) {
                 continue;
             }
             int counterCount = amountEvaluationService.evaluate(gameData, replacement.counterAmount(),
-                    AmountContext.forEnteringPermanent(controllerId, permanent, 0));
+                    AmountContext.forEnteringPermanent(controllerId, permanent, xValue));
             permanentCounterSupport.placeCounterOnPermanent(
                     gameData, null, permanent, replacement.counterType(), counterCount);
         }
@@ -240,7 +255,7 @@ public class TurnFaceUpCopyService {
                 .filter(PowerToughnessFormChoiceEffect.class::isInstance)
                 .map(PowerToughnessFormChoiceEffect.class::cast)
                 .findFirst().orElse(null);
-        if (effect == null) {
+        if (effect == null || gameQueryService.hasLostPrintedAbilities(gameData, source)) {
             return false;
         }
         playerInputService.beginPowerToughnessFormChoice(gameData, controllerId, source.getId(),

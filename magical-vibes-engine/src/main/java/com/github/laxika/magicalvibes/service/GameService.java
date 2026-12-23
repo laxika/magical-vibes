@@ -36,7 +36,6 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.TurnFaceUpReplacementEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
@@ -56,7 +55,6 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -139,8 +137,6 @@ public class GameService {
 
     private final AmountEvaluationService amountEvaluationService;
 
-    private final PermanentCounterSupport permanentCounterSupport;
-
     private final ETBTokenTargetService etbTokenTargetService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
@@ -162,7 +158,7 @@ public class GameService {
                        ManaChoiceNarrowingService manaChoiceNarrowingService,
                        CardRevealService cardRevealService, PredicateEvaluationService predicateEvaluationService,
                        AmountEvaluationService amountEvaluationService,
-                       PermanentCounterSupport permanentCounterSupport, ETBTokenTargetService etbTokenTargetService,
+                       ETBTokenTargetService etbTokenTargetService,
                        TriggeredAbilityQueueService triggeredAbilityQueueService,
                        CastingCostService castingCostService,
                        PotentialManaService potentialManaService,
@@ -183,7 +179,6 @@ public class GameService {
         this.cardRevealService = cardRevealService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.amountEvaluationService = amountEvaluationService;
-        this.permanentCounterSupport = permanentCounterSupport;
         this.etbTokenTargetService = etbTokenTargetService;
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.castingCostService = castingCostService;
@@ -203,7 +198,7 @@ public class GameService {
         this(gameQueryService, gameLogService, combatService, turnProgressionService,
                 interactionHandlerRegistry, spellCastingService, stackResolutionService,
                 abilityActivationService, mulliganService, gameOutcomeService, mutationCoordinator,
-                manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null, null);
+                manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null);
     }
 
     /**
@@ -1256,23 +1251,12 @@ public class GameService {
         permanent.turnFaceUp();
         // An effect that turns up a creature that "has not been turned face up" is over for it (Illusionary Mask).
         permanent.setTurnsFaceUpOnDamageOrTap(false);
-        List<TurnFaceUpReplacementEffect> replacements = permanent.getCard()
-                .getStaticEffects().stream()
-                .filter(TurnFaceUpReplacementEffect.class::isInstance)
-                .map(TurnFaceUpReplacementEffect.class::cast)
-                .toList();
-        for (TurnFaceUpReplacementEffect replacement : replacements) {
-            if (!paidTurnFaceUpCost && !replacement.appliesWithoutPayingCost()) {
-                continue;
+        if (turnFaceUpCopyService != null) {
+            turnFaceUpCopyService.applyTurnFaceUpReplacements(gameData, controllerId, permanent, paidTurnFaceUpCost,
+                    xValue != null ? xValue : 0);
+            if (turnFaceUpCopyService.prepareChoice(gameData, permanent, controllerId, paidTurnFaceUpCost)) {
+                return;
             }
-            int counterCount = amountEvaluationService.evaluate(gameData, replacement.counterAmount(),
-                    AmountContext.forEnteringPermanent(controllerId, permanent, xValue != null ? xValue : 0));
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, null, permanent, replacement.counterType(), counterCount);
-        }
-        if (turnFaceUpCopyService != null
-                && turnFaceUpCopyService.prepareChoice(gameData, permanent, controllerId, paidTurnFaceUpCost)) {
-            return;
         }
         gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is turned face up."));
 
