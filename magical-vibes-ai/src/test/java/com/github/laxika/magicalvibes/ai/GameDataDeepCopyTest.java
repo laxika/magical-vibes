@@ -2518,6 +2518,14 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps where the Runed Terror sequence goes on after added phases")
+    void deepCopyKeepsRunedTerrorPhaseBeforeAddedPhases() {
+        gd.runedTerrorPhaseEndBeforeAddedPhases = TurnStep.END_OF_COMBAT;
+
+        assertThat(gd.simulationCopy().runedTerrorPhaseEndBeforeAddedPhases).isEqualTo(TurnStep.END_OF_COMBAT);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps that players get priority in the current cleanup step")
     void deepCopyKeepsThatTheCleanupStepGivesPriority() {
         gd.cleanupStepGivesPriority = true;

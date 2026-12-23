@@ -224,6 +224,11 @@ public class GameData {
     public boolean runedTerrorPhaseSequenceActive;
     /** The player who began the current sequential phase cycle. */
     public UUID runedTerrorPhaseSequenceFirstPlayerId;
+    /**
+     * The last step of the active player's phase in the Runed Terror sequence while they take the phases an effect added
+     * after it (CR 500.8); {@code null} outside added phases.
+     */
+    public TurnStep runedTerrorPhaseEndBeforeAddedPhases;
     /** Whether a sequential beginning phase is currently performing its untap work. */
     public boolean runedTerrorSequentialUntapInProgress;
     /** Number of the active player's permanents that became untapped during the current untap step. */
@@ -7808,6 +7813,7 @@ public class GameData {
         tokenCreationReplacementUsedThisTurn.clear();
         playersAffectedByMeliraPoisonReplacementThisTurn.clear();
         upcomingPhases.clear();
+        runedTerrorPhaseEndBeforeAddedPhases = null;
         additionalCombatReturnActivePlayerId = null;
         additionalBeginningPhaseUntapInProgress = false;
         combatPhasesThisTurn = 0;
@@ -10282,6 +10288,7 @@ public class GameData {
         copy.previousTurnActivePlayerId = this.previousTurnActivePlayerId;
         copy.runedTerrorPhaseSequenceActive = this.runedTerrorPhaseSequenceActive;
         copy.runedTerrorPhaseSequenceFirstPlayerId = this.runedTerrorPhaseSequenceFirstPlayerId;
+        copy.runedTerrorPhaseEndBeforeAddedPhases = this.runedTerrorPhaseEndBeforeAddedPhases;
         copy.runedTerrorSequentialUntapInProgress = this.runedTerrorSequentialUntapInProgress;
         copy.monarchPlayerId = this.monarchPlayerId;
         copy.initiativePlayerId = this.initiativePlayerId;

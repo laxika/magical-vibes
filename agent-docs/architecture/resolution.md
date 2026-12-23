@@ -157,6 +157,11 @@ An "until end of turn" effect is a floating effect with `Duration.UNTIL_END_OF_T
 Owner: `DurationClock`, `EndOfTurnStateField`, `TurnCleanupService`.
 Why: an untracked store ends at another player's cleanup step.
 
+### Added phases come before the next player's share (CR 500.8)
+The active player takes the phases an effect added directly after their own phase, then the sequence goes on where it was.
+Owner: `TurnProgressionService.advanceRunedTerrorPhase`, `GameData.runedTerrorPhaseEndBeforeAddedPhases`.
+Why: the sequence's fixed order skipped every added phase.
+
 ### A partly used shield keeps its place
 Using part of a shield ("prevent the next 3 damage") replaces its floating effect with a reduced copy through `GameData.reduceShield` (`replaceFloatingEffect`), keeping its place and timestamp; several "can't go below" floors (`DamageLifeFloorEffect` floated on a player) are separate floating effects and the strongest applies.
 Owner: `GameData`, `GameQueryService`.

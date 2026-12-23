@@ -107,6 +107,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpel
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -155,6 +156,60 @@ class RunedTerrorTest extends BaseCardTest {
         harness.getGameService().advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Test
+    @DisplayName("An added combat phase comes directly after its player's combat, before the next player's")
+    void addedCombatPhaseComesBeforeTheNextPlayersCombat() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        PhaseFixtures.addCombatPhases(gd, 1);
+
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.END_STEP);
+    }
+
+    @Test
+    @DisplayName("Combat and main phases added after a player's first main phase come before the next player's first main phase")
+    void addedPhasesAfterTheFirstMainPhaseReturnToTheSequence() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        PhaseFixtures.addCombatMainPhasePairs(gd, 1);
+
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+        assertNextPhase(player2, TurnStep.PRECOMBAT_MAIN);
+        assertNextPhase(player1, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        assertNextPhase(player1, TurnStep.POSTCOMBAT_MAIN);
+    }
+
+    @Test
+    @DisplayName("An added upkeep step returns to the next player's phase")
+    void addedUpkeepStepReturnsToTheSequence() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.END_OF_COMBAT);
+        PhaseFixtures.addUpkeepSteps(gd, 1);
+
+        assertNextPhase(player1, TurnStep.UPKEEP);
+        assertNextPhase(player2, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    private void assertNextPhase(Player activePlayer, TurnStep firstStep) {
+        gs.advanceStep(gd);
+        assertThat(gd.currentStep).isEqualTo(firstStep);
+        assertThat(gd.activePlayerId).isEqualTo(activePlayer.getId());
     }
 
     @Test

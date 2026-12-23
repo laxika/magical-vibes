@@ -551,11 +551,11 @@ engine-wide refactor survey (domain state)
 
 **Problem.** Added phases are one ordered list, but steps added within a phase are still counters
 (`additionalUpkeepsRemaining`, `additionalEndStepsPending`), extra turns are parallel lists (`extraTurn*`), and Runed
-Terror's sequential phases (`runedTerror*`) go through their own switch in `TurnProgressionService`, which ignores the
-list of upcoming phases.
+Terror's sequential phases (`runedTerror*`) go through their own switch in `TurnProgressionService`, which only lets the
+active player take the added phases of the list directly after their own.
 
-**Why it matters.** A phase added while Runed Terror's effect is in force never happens, and each new way to add a step
-needs a new counter and branch.
+**Why it matters.** The list doesn't say whose phase an added phase follows while Runed Terror's effect is in force, and
+each new way to add a step needs a new counter and branch.
 
 **Proposed direction.** Let `UpcomingPhases` hold each player's share of a sequential phase as an entry of its own, keep
 added steps with the phase they belong to, and make an extra turn one record.

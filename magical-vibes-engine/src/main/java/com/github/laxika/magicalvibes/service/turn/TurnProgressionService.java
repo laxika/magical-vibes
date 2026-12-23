@@ -97,6 +97,7 @@ public class TurnProgressionService {
         if (!runedTerrorActive) {
             gameData.runedTerrorPhaseSequenceActive = false;
             gameData.runedTerrorPhaseSequenceFirstPlayerId = null;
+            gameData.runedTerrorPhaseEndBeforeAddedPhases = null;
         }
 
         // The mana pool drains at step boundaries, so nothing recorded before this point can
@@ -296,12 +297,17 @@ public class TurnProgressionService {
         return gameQueryService == null ? scan.get() : gameQueryService.withQueryScope(gameData, scan);
     }
 
+    /**
+     * Moves on to the next player's phase of the kind that just ended or, once every player has taken it, to the first
+     * player's next phase. The phases an effect added come directly after the active player's phase (CR 500.8), so that
+     * player takes them first, the way {@link #advanceStep} begins any added phase.
+     *
+     * @return whether the next step began; {@code false} leaves it to {@link #advanceStep}
+     */
     private boolean advanceRunedTerrorPhase(GameData gameData) {
-        if (gameData.currentStep != TurnStep.DRAW
-                && gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                && gameData.currentStep != TurnStep.END_OF_COMBAT
-                && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN
-                && gameData.currentStep != TurnStep.CLEANUP) {
+        TurnStep endedStep = gameData.currentStep;
+        if (endedStep == null || !gameData.upcomingPhases.endsWith(endedStep)
+                || endedStep == TurnStep.UPKEEP && gameData.additionalUpkeepsRemaining > 0) {
             return false;
         }
 
@@ -310,9 +316,24 @@ public class TurnProgressionService {
             gameData.runedTerrorPhaseSequenceFirstPlayerId = gameData.activePlayerId;
         }
 
+        if (endedStep == TurnStep.END_OF_COMBAT && gameData.additionalCombatReturnActivePlayerId != null) {
+            gameData.activePlayerId = gameData.additionalCombatReturnActivePlayerId;
+            gameData.additionalCombatReturnActivePlayerId = null;
+        }
+        if (gameData.upcomingPhases.isAddedPhaseNext()) {
+            if (gameData.runedTerrorPhaseEndBeforeAddedPhases == null) {
+                gameData.runedTerrorPhaseEndBeforeAddedPhases = endedStep;
+            }
+            return false;
+        }
+        if (gameData.runedTerrorPhaseEndBeforeAddedPhases != null) {
+            endedStep = gameData.runedTerrorPhaseEndBeforeAddedPhases;
+            gameData.runedTerrorPhaseEndBeforeAddedPhases = null;
+        }
+
         UUID firstPlayerId = gameData.runedTerrorPhaseSequenceFirstPlayerId;
         UUID nextPlayerId = nextPlayerInTurnOrder(gameData);
-        if (gameData.currentStep == TurnStep.CLEANUP && firstPlayerId.equals(nextPlayerId)) {
+        if (endedStep == TurnStep.CLEANUP && firstPlayerId.equals(nextPlayerId)) {
             advanceTurn(gameData);
             return true;
         }
@@ -320,7 +341,12 @@ public class TurnProgressionService {
         boolean phaseComplete = firstPlayerId.equals(nextPlayerId);
         turnCleanupService.attributeEndOfTurnStateToActivePlayer(gameData);
         gameData.activePlayerId = phaseComplete ? firstPlayerId : nextPlayerId;
-        TurnStep nextStep = nextRunedTerrorStep(gameData.currentStep, phaseComplete);
+        TurnStep nextStep = nextRunedTerrorStep(endedStep, phaseComplete);
+        if (phaseComplete) {
+            gameData.upcomingPhases.enterNext(endedStep);
+        } else {
+            gameData.upcomingPhases.repeatForNextPlayer();
+        }
         gameData.resetPriorityToActivePlayer();
         gameData.interaction.clearAwaitingInput();
         gameData.currentStep = nextStep;

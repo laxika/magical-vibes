@@ -81,6 +81,19 @@ public final class UpcomingPhases {
         return current.firstStep();
     }
 
+    /** Whether the next phase is one an effect added. */
+    public boolean isAddedPhaseNext() {
+        return !phases.isEmpty() && phases.getFirst().added();
+    }
+
+    /**
+     * Leaves the current phase for another player's phase of the same kind, as Runed Terror's effect has it: the phases
+     * to come stay as they are.
+     */
+    public void repeatForNextPlayer() {
+        current = null;
+    }
+
     /** Skips every phase before the end of the ending phase, as an effect that ends the turn does (CR 725.1d). */
     public void skipThroughEndingPhase() {
         current = null;
