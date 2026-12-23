@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.e.EnormousEnergyBlade;
 import com.github.laxika.magicalvibes.cards.a.ArmoredArmadillo;
 import com.github.laxika.magicalvibes.cards.l.LavaspurBoots;
 import com.github.laxika.magicalvibes.cards.m.MobileHomestead;
@@ -236,4 +238,19 @@ class OneLastJobTest extends BaseCardTest {
         harness.setGraveyard(player, List.of(cards));
     }
 
+    @Test
+    @CardUsed({OneLastJob.class, EnormousEnergyBlade.class, ArmoredArmadillo.class})
+    @DisplayName("An Equipment returned attached to a creature triggers its becomes-attached ability")
+    void returnedEquipmentBecomesAttached() {
+        Card blade = new EnormousEnergyBlade();
+        addToGraveyard(player1, blade);
+        Permanent creature = addCreatureReady(player1, new ArmoredArmadillo());
+
+        cast(new int[]{2}, List.of(blade.getId()), 4);
+        harness.handlePermanentChosen(player1, creature.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanent(player1, "Enormous Energy Blade").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(creature.isTapped()).isTrue();
+    }
 }

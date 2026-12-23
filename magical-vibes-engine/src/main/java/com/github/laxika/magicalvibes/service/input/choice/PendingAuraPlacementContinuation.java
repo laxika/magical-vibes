@@ -167,6 +167,7 @@ public class PendingAuraPlacementContinuation
                 battlefieldEntryService.putPermanentOntoBattlefield(gameData, auraControllerId, auraPerm);
             }
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, auraControllerId, auraCard, null, false);
+            equipSupport.notifyEquipmentAttached(gameData, auraPerm, null);
             if (auraGraveyardReturn != null) {
                 if (auraGraveyardReturn.grantHaste()) {
                     gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, auraPerm).renderPublic(),

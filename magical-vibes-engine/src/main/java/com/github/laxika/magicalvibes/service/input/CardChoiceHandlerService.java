@@ -513,14 +513,14 @@ public class CardChoiceHandlerService {
                 if (!exchangeSourceStillPresent) {
                     hand.add(cardIndex, card);
                 } else {
-                    boolean entered;
+                    Permanent entered;
                     if (returnSourceToHandId != null && targetId == null) {
-                        battlefieldEntryService.enterBattlefield(gameData, playerId, new Permanent(card));
-                        entered = true;
+                        entered = new Permanent(card);
+                        battlefieldEntryService.enterBattlefield(gameData, playerId, entered);
                     } else {
                         entered = resolveTargetedCardChoice(gameData, player, playerId, card, targetId);
                     }
-                    if (entered && returnSourceToHandId != null) {
+                    if (entered != null && returnSourceToHandId != null) {
                         Permanent source = gameQueryService.findPermanentById(gameData, returnSourceToHandId);
                         if (source != null) {
                             Card returnedCard = source.getCard();
@@ -529,6 +529,11 @@ public class CardChoiceHandlerService {
                                         GameLog.cardThen(returnedCard, " is returned to its owner's hand."));
                             }
                         }
+                    }
+                    // Both halves of an exchange have moved before an "as this Equipment becomes attached" ability asks
+                    // its question or a "becomes attached" ability triggers (CR 701.12e).
+                    if (entered != null) {
+                        equipSupport.notifyEquipmentAttached(gameData, entered, null);
                     }
                 }
             } else {
@@ -2040,12 +2045,16 @@ public class CardChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
-    private boolean resolveTargetedCardChoice(GameData gameData, Player player, UUID playerId, Card card, UUID targetId) {
+    /**
+     * Puts {@code card} onto the battlefield attached to the permanent {@code targetId} and returns the permanent it
+     * became, or returns the card to hand and answers {@code null} when that permanent is gone.
+     */
+    private Permanent resolveTargetedCardChoice(GameData gameData, Player player, UUID playerId, Card card, UUID targetId) {
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target != null) {
-            Permanent auraPerm = new Permanent(card);
-            auraPerm.setAttachedTo(target.getId());
-            battlefieldEntryService.enterBattlefield(gameData, playerId, auraPerm);
+            Permanent attached = new Permanent(card);
+            attached.setAttachedTo(target.getId());
+            battlefieldEntryService.enterBattlefield(gameData, playerId, attached);
 
             gameLogService.append(gameData, GameLog.builder()
                     .text(player.getUsername() + " puts ")
@@ -2055,13 +2064,13 @@ public class CardChoiceHandlerService {
                     .text(".")
                     .build());
             log.info("Game {} - {} puts {} onto the battlefield attached to {}", gameData.id, player.getUsername(), card.getName(), target.getCard().getName());
-            return true;
+            return attached;
         } else {
             gameData.addCardToHand(playerId, card);
             gameLogService.append(gameData,
                     GameLog.cardThen(card, " can't be attached (target left the battlefield)."));
             log.info("Game {} - Aura target gone, {} returned to hand", gameData.id, card.getName());
-            return false;
+            return null;
         }
     }
 

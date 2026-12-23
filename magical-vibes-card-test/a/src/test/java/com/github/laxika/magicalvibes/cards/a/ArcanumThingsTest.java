@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.p.PsychicPaper;
+import com.github.laxika.magicalvibes.cards.s.SanctuaryBlade;
 import com.github.laxika.magicalvibes.cards.e.EnormousEnergyBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KondasBanner;
@@ -224,5 +226,54 @@ class ArcanumThingsTest extends BaseCardTest {
     private void addSwapMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+    }
+
+    @Test
+    @CardUsed({ArcanumThings.class, SanctuaryBlade.class, GrizzlyBears.class})
+    @DisplayName("Sanctuary Blade attached by Equipment swap asks its as-attached choice after Arcanum Things returned to hand")
+    void swapAsksSanctuaryBladeChoice() {
+        Permanent creature = addCreature(new GrizzlyBears());
+        addEquipment(creature, new ArcanumThings());
+        harness.setHand(player1, List.of(new SanctuaryBlade()));
+        addSwapMana();
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Arcanum Things");
+        harness.assertNotOnBattlefield(player1, "Arcanum Things");
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(findPermanent(player1, "Sanctuary Blade").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(findPermanent(player1, "Sanctuary Blade").getChosenColor()).isEqualTo(com.github.laxika.magicalvibes.model.CardColor.RED);
+    }
+
+    @Test
+    @CardUsed({ArcanumThings.class, PsychicPaper.class, GrizzlyBears.class})
+    @DisplayName("Psychic Paper attached by Equipment swap asks its as-attached choice after Arcanum Things returned to hand")
+    void swapAsksPsychicPaperChoice() {
+        Permanent creature = addCreature(new GrizzlyBears());
+        addEquipment(creature, new ArcanumThings());
+        harness.setHand(player1, List.of(new PsychicPaper()));
+        addSwapMana();
+
+        harness.activateAbility(player1, 1, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Arcanum Things");
+        harness.assertNotOnBattlefield(player1, "Arcanum Things");
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleListChoice(player1, "Grizzly Bears");
+        harness.handleListChoice(player1, "GOBLIN");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(findPermanent(player1, "Psychic Paper").getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(gqs.hasEffectiveSubtype(gd, creature, com.github.laxika.magicalvibes.model.CardSubtype.GOBLIN)).isTrue();
     }
 }

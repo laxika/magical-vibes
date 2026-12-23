@@ -3001,37 +3001,6 @@ written from reading the code and had not been run when this was reported.
 
 ---
 
-## 390. An Equipment put onto the battlefield attached to a creature by Equipment swap doesn't trigger its "becomes attached" abilities
-
-**Found:** 2026-12-22, card review of MB2 272 (Arcanum Things).
-
-Arcanum Things (MB2 272) has "Equipment swap {2}{W}", which exchanges it with an Equipment card in its controller's hand
-and attaches the new Equipment to the creature it was attached to. CR 701.12e says that when a card in one zone is
-exchanged with a card in a different zone and either of them is attached to an object, that card stops being attached to
-that object and the other card becomes attached to that object. If the new Equipment is Enormous Energy Blade, its
-"Whenever this Equipment becomes attached to a creature, tap that creature" must therefore trigger and tap the creature.
-
-The engine puts the new Equipment onto the battlefield attached to the creature, but nothing triggers.
-EquipmentSwapEffectHandler.resolve begins a TargetedHandCardChoice, and
-CardChoiceHandlerService.resolveTargetedCardChoice answers it by setting attachedTo on the new permanent and calling
-BattlefieldEntryService.putPermanentOntoBattlefield. BattlefieldPlacementService.completePlacement emits an attachment
-event only for an Aura (AttachmentEvent.AuraAttached). For an Equipment the caller has to call
-AttachmentTriggers.equipmentBecameAttached, as BattlefieldEntryBatchSupport and LibraryChoiceHandlerService do, and this
-path doesn't. The "as this Equipment becomes attached to a creature" abilities (AsThisBecomesAttachedEffect, used by
-Sanctuary Blade among others) are applied in the same method, so they are skipped too.
-
-This is separate from the documented entry about enters abilities on the same path: calling
-handleCreatureEnteredBattlefield there would not by itself report the attachment.
-
-The likely fix is for resolveTargetedCardChoice to call equipSupport.notifyEquipmentAttached(gameData, permanent, null)
-after placing an Equipment. Any choice opened by an "as this becomes attached" ability must not stop the source
-Equipment from being returned to hand as part of the same exchange.
-
-The failing test is ArcanumThingsTest, "An Equipment attached by Equipment swap triggers its becomes-attached ability
-(CR 701.12e)". It was not run during the review; the defect was confirmed by reading the code.
-
----
-
 ## 394. Eloren Wilds doesn't trigger when the permanent tapped for mana was sacrificed to pay for that mana ability
 
 **Found:** 2026-12-22, card review of INV 320 (Archaeological Dig).
