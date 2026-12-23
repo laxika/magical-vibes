@@ -21,6 +21,6 @@ public class StolenGoods extends Card {
                 "Must target an opponent"
         )).addSpellEffect(ExileCardsFromTopUntilEffect.untilNonland(Subjects.targetPlayer()));
         addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(
-                Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).withoutPayingManaCost());
+                Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast().withoutPayingManaCost());
     }
 }

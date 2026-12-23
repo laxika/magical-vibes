@@ -26,6 +26,6 @@ public class PracticedScrollsmith extends Card {
                 ExileCardsEffect.oneTargetFromControllerGraveyard(new CardAllOfPredicate(List.of(
                         new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                         new CardNotPredicate(new CardTypePredicate(CardType.LAND))))),
-                AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE)));
+                AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast());
     }
 }

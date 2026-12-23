@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -62,6 +63,8 @@ public class HeistCardChoiceInteractionHandler
         exileService.exileCardFaceDown(gameData, interaction.libraryOwnerId(), chosen, null,
                 interaction.playerId());
         exileSupport.grantPlayWhileExiled(gameData, chosenId, interaction.playerId());
+        gameData.updateExilePlayPermission(chosenId,
+                granted -> CastingPermissionService.castOnly(chosen, granted));
         gameData.updateExilePlayPermission(chosenId, granted -> granted.withAnyManaType(true));
         gameLogService.append(gameData, GameLog.text(
                 gameData.playerIdToName.get(interaction.playerId()) + " heists a card from "

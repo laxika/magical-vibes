@@ -31,7 +31,7 @@ public class ThranduilsDecree extends Card {
                 new CounterSpellEffect(),
                 SequenceEffect.of(
                         new CounterSpellEffect(CounteredSpellDestination.EXILE),
-                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.COUNTER_SPELL))
+                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.COUNTER_SPELL)).mayOnlyCast()
                                 .withoutPayingManaCost())));
     }
 }

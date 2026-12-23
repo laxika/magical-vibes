@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -95,6 +96,8 @@ public class ExileBottomCardsToSourceEffectHandler implements NormalEffectHandle
                 if (permission.filter() == null || predicateEvaluationService.matchesCardPredicate(
                         card, permission.filter(), null, gameData)) {
                     gameData.grantExilePlayPermission(card.getId(), permittedPlayer, Duration.PERMANENT);
+                    gameData.updateExilePlayPermission(card.getId(),
+                            granted -> CastingPermissionService.playableAs(card, granted, permission));
                     if (permission.anyManaType()) {
                         gameData.updateExilePlayPermission(card.getId(),
                                 granted -> granted.withManaSpending(permission.manaSpending()));

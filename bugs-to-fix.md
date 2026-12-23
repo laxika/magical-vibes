@@ -85,18 +85,6 @@ can't pay library ninjutsu's mana still finds the card.
 
 ---
 
-## 7. An exile permission that only lets a card be cast still lets a land card be played
-
-**Found:** 2026-12-20, refactors entry 77 (stage 77b); reasoned from the code, no failing test yet.
-
-`CastingPermissionService.exileLandPlayPermitted` (used by `LandPlayLegality` for `playLandFromExile` and the exile
-view) accepts the same exile permissions the old `playLandFromExile` did. Some of them say only "you may cast that
-card" (e.g. Hostage Taker exiling Dryad Arbor), and a land is never cast (CR 305.1), so those must not allow a land
-play; only "play" permissions may. The fix audits each exile permission source's Oracle text, records whether it says
-"play" or "cast", and lets only "play" permissions admit a land, with a Hostage Taker / Dryad Arbor test.
-
----
-
 ## 8. "Cast spells as though they had flash" lets a creature land be played at instant speed
 
 **Found:** 2026-12-20, refactors entry 77 (stage 77b).
@@ -3058,32 +3046,6 @@ tapped". It was not run during the review; the defect was found by reading the c
 
 ---
 
-## 161. Airbending a land card with an Adventure doesn't let its owner cast the Adventure for {2}
-
-**Found:** 2026-12-22, card review of TLA 8 (Airbending Lesson).
-
-Airbending Lesson (TLA 8) says "Airbend target nonland permanent." CR 701.65a says that for each card exiled this way,
-for as long as it remains exiled, its owner may cast it by paying {2} rather than paying its mana cost. A land card with
-an Adventure, such as Zanarkand, Ancient Metropolis // Lasting Fayth, can't be cast as the land, but it can be cast as
-its Adventure: when casting an adventurer card as an Adventure, only the alternative characteristics are evaluated to
-see if it can be cast (CR 716.3a). Airbending Lesson can exile such a card while it is a face-down 2/2 creature (CR
-708.2a), and effects that airbend creatures, such as Avatar's Wrath, can exile it while it is an animated land.
-
-AirbendTargetPermanentEffectHandler.grantAirbentCast grants the permission only when !exiledCard.hasType(CardType.LAND),
-which looks only at the card's normal characteristics. The land card is exiled with no permission at all, so casting
-Lasting Fayth from exile is refused with "No permission to play this exiled card". Every card that airbends permanents
-shares this handler. This is separate from the Abstract Performance and Aetherflux Conduit entries, whose causes are in
-other classes.
-
-The likely fix is to use CastingPermissionService.castPermissionReaches in place of the land check, and to put
-CastingPermissionService.castOnlySpellFilter on the granted permission, so that the Adventure may be cast but the land
-still can't be played from exile.
-
-The failing test is AirbendingLessonTest, "The owner of an airbent face-down land card with an Adventure may cast the
-Adventure for {2} (CR 716.3a)". It has not been run yet.
-
----
-
 ## 163. An activated ability that distributes counters accepts targets that are assigned no counters, or no division at all
 
 **Found:** 2026-12-22, card review of DMU 192 (Ajani, Sleeper Agent).
@@ -4824,32 +4786,6 @@ the first loop that collects granting permanents use the same check.
 
 The failing test is AmorphousAxeTest, "Creature cards in the library don't become every creature type while the Axe is
 on the battlefield". It was written from reading the code and had not been run when this was reported.
-
----
-
-## 264. Aminatou's Augury doesn't let its controller cast the Adventure of an exiled land card
-
-**Found:** 2026-12-22, card review of CMM 73 (Aminatou's Augury).
-
-Aminatou's Augury (CMM 73) says "Until end of turn, for each nonland card type, you may cast a spell of that type from
-among the exiled cards without paying its mana cost." A land card with an Adventure, such as Zanarkand, Ancient
-Metropolis // Lasting Fayth, can't be cast as the land, but it can be cast as its Adventure, which is a sorcery spell:
-when casting an adventurer card as an Adventure, only the alternative characteristics are evaluated to see if it can be
-cast (CR 716.3a, 601.3e). Zanarkand's official rulings also say that effects letting a player cast a spell without
-paying its mana cost may be applied to the Adventure.
-
-AminatousAuguryChoiceInteractionHandler.begin grants the exile play permission only to cards for which
-card.hasType(CardType.LAND) is false, which looks only at the card's normal characteristics. If the land isn't put onto
-the battlefield, it stays in exile with no permission, and casting Lasting Fayth is refused with "No permission to play
-this exiled card". The Abstract Performance, Aetherflux Conduit and Airbending Lesson entries describe the same kind of
-gap in other classes; this handler is a separate place to fix.
-
-The likely fix is to use CastingPermissionService.castPermissionReaches in place of the land check, and to put
-CastingPermissionService.castOnlySpellFilter on the granted permission, so that the Adventure may be cast but the land
-still can't be played from exile. The one-spell-per-type check already judges the face being cast.
-
-The failing test is AminatousAuguryTest, "A land card with an Adventure can be cast as its Adventure for the sorcery
-type (CR 716.3a)". It has not been run yet; the defect was found by reading the code.
 
 ---
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -54,7 +55,8 @@ public class ExileOneFromTopCardsFaceDownWithSourceEffectHandler implements Norm
             exileService.exileCardFaceDown(gameData, controllerId, exiled, sourcePermanentId);
             if (exileEffect.castPermissionFilter() != null) {
                 gameData.grantExilePlayPermission(exiled.getId(), controllerId, Duration.PERMANENT);
-                gameData.updateExilePlayPermission(exiled.getId(), granted -> granted.withSpellFilter(exileEffect.castPermissionFilter()));
+                gameData.updateExilePlayPermission(exiled.getId(), granted -> granted.withSpellFilter(
+                        CastingPermissionService.castOnlySpellFilter(exiled, exileEffect.castPermissionFilter())));
             }
             gameLogService.append(gameData, GameLog.text(
                     result.playerName() + " exiles a card face down with " + entry.getCard().getName() + "."));

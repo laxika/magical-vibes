@@ -21,7 +21,7 @@ public class KheruSpellsnatcher extends Card {
         addTrigger(Triggers.turnedFaceUp(null, ObjectRelation.THIS),
                 SequenceEffect.of(
                         new CounterSpellEffect(CounteredSpellDestination.EXILE),
-                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.COUNTER_SPELL))
+                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.COUNTER_SPELL)).mayOnlyCast()
                                 .withoutPayingManaCost()));
     }
 }

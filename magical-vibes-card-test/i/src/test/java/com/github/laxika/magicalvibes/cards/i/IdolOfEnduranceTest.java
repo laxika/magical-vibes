@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.o.OnakkeOgre;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({IdolOfEndurance.class, OnakkeOgre.class, ColossalDreadmaw.class, Shock.class, WildwoodScourge.class})
+@CardUsed({IdolOfEndurance.class, OnakkeOgre.class, ColossalDreadmaw.class, Shock.class, WildwoodScourge.class, DryadArbor.class})
 class IdolOfEnduranceTest extends BaseCardTest {
 
     @Test
@@ -283,5 +284,20 @@ class IdolOfEnduranceTest extends BaseCardTest {
         int idolIndex = gd.playerBattlefields.get(player1.getId()).indexOf(idol);
         harness.activateAbility(player1, idolIndex, null, null);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The free cast doesn't let an exiled land creature be played (CR 305.1)")
+    void grantDoesNotPlayALandCreature() {
+        Permanent idol = addReadyIdol();
+        Card arbor = new DryadArbor();
+        gd.addToExile(player1.getId(), arbor, idol.getId());
+        addActivationMana();
+
+        activateIdol(idol);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, arbor.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(arbor.getId())).isNotNull();
     }
 }

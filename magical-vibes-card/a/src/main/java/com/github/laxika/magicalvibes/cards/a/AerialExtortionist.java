@@ -19,9 +19,9 @@ public class AerialExtortionist extends Card {
     public AerialExtortionist() {
         target(TargetFilters.nonlandPermanent(), 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new ExileTargetPermanentMayPlayWithOpponentTaxEffect(0))
+                        new ExileTargetPermanentMayPlayWithOpponentTaxEffect(0).mayOnlyCast())
                 .addTrigger(Triggers.dealsCombatDamageToPlayer(),
-                        new ExileTargetPermanentMayPlayWithOpponentTaxEffect(0));
+                        new ExileTargetPermanentMayPlayWithOpponentTaxEffect(0).mayOnlyCast());
 
         addTrigger(Triggers.opponentCastsSpell()
                         .withStackEntryFilter(new StackEntryNotPredicate(new StackEntryCastFromZonePredicate(Zone.HAND))),

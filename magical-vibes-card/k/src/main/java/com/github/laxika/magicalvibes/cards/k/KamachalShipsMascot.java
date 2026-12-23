@@ -29,6 +29,6 @@ public class KamachalShipsMascot extends Card {
                 CreateTokenEffect.ofTreasureToken(1),
                 ExileCardAtRandomEffect.fromLibrary(Subjects.triggeringPlayer(),
                         new CardManaValueEqualsEventValuePredicate()),
-                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))));
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()));
     }
 }

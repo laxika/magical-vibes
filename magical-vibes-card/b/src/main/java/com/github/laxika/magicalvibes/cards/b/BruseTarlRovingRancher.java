@@ -38,7 +38,7 @@ public class BruseTarlRovingRancher extends Card {
                         new CreateTokenEffect("Ox", 2, 2, CardColor.WHITE, List.of(CardSubtype.OX),
                                 Set.of(), Set.of())),
                 AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE,
-                        ExileCardsFromTopUntilEffect.NONLAND)));
+                        ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast());
         addTrigger(Triggers.enters(ObjectRelation.THIS), topCardEffect);
         addTrigger(Triggers.attacks(), topCardEffect);
     }

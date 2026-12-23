@@ -34,6 +34,6 @@ public class DjeruAndHazoret extends Card {
                 LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(new Fixed(6), new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSupertypePredicate(CardSupertype.LEGENDARY)))),
-                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).withoutPayingManaCost());
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast().withoutPayingManaCost());
     }
 }

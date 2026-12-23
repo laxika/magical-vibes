@@ -31,7 +31,7 @@ public class SerpentsSoulJar extends Card {
                 List.of(
                         new PayLifeCost(2),
                         new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(
-                                new CardTypePredicate(CardType.CREATURE), false)),
+                                new CardTypePredicate(CardType.CREATURE), false).mayOnlyCast()),
                 "{T}, Pay 2 life: Until end of turn, you may cast a creature spell from among cards "
                         + "exiled with this artifact."));
     }

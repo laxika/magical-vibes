@@ -14,7 +14,7 @@ public class ReleaseToTheWind extends Card {
     public ReleaseToTheWind() {
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(new ExileTargetPermanentEffect());
-        addSpellEffect(AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))
+        addSpellEffect(AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                 .withoutPayingManaCost()
                 .playableByOwner());
     }

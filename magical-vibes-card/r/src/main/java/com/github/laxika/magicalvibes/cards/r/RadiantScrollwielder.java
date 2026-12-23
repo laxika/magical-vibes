@@ -24,7 +24,7 @@ public class RadiantScrollwielder extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 ExileCardAtRandomEffect.fromGraveyard(Subjects.you(), new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
-                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                         .exilingInsteadOfGraveyard()));
     }
 }

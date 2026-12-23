@@ -22,7 +22,7 @@ public class MnemonicBetrayal extends Card {
     public MnemonicBetrayal() {
         addSpellEffect(new ExileCardsEffect(GraveyardExileScope.ALL_OPPONENTS));
         addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE,
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND))))
+                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)))).mayOnlyCast()
                 .withAnyManaType());
         addSpellEffect(RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
                         new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)))

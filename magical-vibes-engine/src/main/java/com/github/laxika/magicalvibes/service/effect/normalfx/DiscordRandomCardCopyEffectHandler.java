@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CatalogEntry;
@@ -82,6 +83,8 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
         exileService.exileCard(gameData, controllerId, copy);
         if (name.castName() == null) {
             exileSupport.grantPlayUntilOwnersNextEndStep(gameData, copy.getId(), controllerId);
+            gameData.updateExilePlayPermission(copy.getId(),
+                    granted -> CastingPermissionService.castOnly(copy, granted));
         } else {
             gameData.grantExilePlayPermission(copy.getId(), new ExilePlayPermissionEffect(controllerId)
                     .withSpellFilter(new CardNamedPredicate(name.castName())), null, controllerId,

@@ -17,6 +17,6 @@ public class TerritorialBruntar extends Card {
         addTrigger(Triggers.enters(Triggers.LAND, ObjectRelation.YOU_CONTROL), SequenceEffect.of(
                 ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
                 AllowPlayCardsFromExileEffect.thisTurn(
-                        Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND))));
+                        Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast()));
     }
 }

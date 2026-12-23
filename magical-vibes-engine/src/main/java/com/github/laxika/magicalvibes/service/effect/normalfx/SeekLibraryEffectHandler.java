@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -304,6 +305,8 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.ACTIVE_PLAYER
                     ? gameData.activePlayerId : exilerId;
             gameData.grantExilePlayPermission(card.getId(), permittedPlayer, Duration.PERMANENT);
+            gameData.updateExilePlayPermission(card.getId(),
+                    granted -> CastingPermissionService.playableAs(card, granted, permission));
             if (permission.anyManaType()) {
                 gameData.updateExilePlayPermission(card.getId(),
                         granted -> granted.withManaSpending(permission.manaSpending()));

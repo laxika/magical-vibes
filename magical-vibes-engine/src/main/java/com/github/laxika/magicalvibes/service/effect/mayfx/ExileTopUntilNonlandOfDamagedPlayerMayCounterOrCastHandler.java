@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -55,6 +56,8 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastHandler implemen
             if (exiled != null) {
                 UUID cardId = exiled.card().getId();
                 gameData.grantExilePlayPermission(cardId, ability.controllerId(), Duration.UNTIL_END_OF_TURN);
+                gameData.updateExilePlayPermission(cardId,
+                        granted -> CastingPermissionService.castOnly(exiled.card(), granted));
                 gameData.grantExileAnyManaType(cardId, Duration.UNTIL_END_OF_TURN);
 
             }

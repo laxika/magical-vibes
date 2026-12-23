@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -105,8 +106,8 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
 
     private void grantAirbentCast(GameData gameData, StackEntry entry, Card exiledCard) {
         UUID ownerId = gameQueryService.findExileOwnerById(gameData, exiledCard.getId());
-        if (ownerId != null && !exiledCard.hasType(CardType.LAND)) {
-            exileSupport.grantCastWhileExiledForGenericCost(gameData, exiledCard.getId(), ownerId, 2);
+        if (ownerId != null && CastingPermissionService.castPermissionReaches(exiledCard)) {
+            exileSupport.grantCastWhileExiledForGenericCost(gameData, exiledCard, ownerId, 2);
             String ownerName = gameData.playerIdToName.get(ownerId);
             gameLogService.append(gameData, GameLog.builder()
                     .card(exiledCard)
@@ -139,7 +140,7 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
         Card card = spell.getPhysicalCard();
         UUID ownerId = spell.getOwnerId();
         exileService.exileCard(gameData, ownerId, card);
-        exileSupport.grantCastWhileExiledForGenericCost(gameData, card.getId(), ownerId, 2);
+        exileSupport.grantCastWhileExiledForGenericCost(gameData, card, ownerId, 2);
         gameLogService.append(gameData, GameLog.cardTextCard(card, " is airbent by ", entry.getCard(), "."));
         log.info("Game {} - {} airbent the spell {}", gameData.id, entry.getCard().getName(), card.getName());
         return true;

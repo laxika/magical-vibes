@@ -28,7 +28,7 @@ public class LimitlessRekindling extends Card {
 
     public LimitlessRekindling() {
         addSpellEffect(ConjureCardsEffect.atRandomFrom(INSTANTS_AND_SORCERIES, ConjureDestination.intoExile()));
-        addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.CONJURE))
+        addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.CONJURE)).mayOnlyCast()
                 .withoutPayingManaCost());
         addTrigger(Triggers.youCastThisSpell(), CopyTriggeringSpellEffect.storm());
     }

@@ -59,7 +59,7 @@ public class UginEyeOfTheStorms extends Card {
                 -11,
                 List.of(
                         new SearchLibraryForCardsToExileWithSourceEffect(colorlessNonland),
-                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withoutPayingManaCost()
                 ),
                 "−11: Search your library for any number of colorless nonland cards, exile them, then shuffle. "

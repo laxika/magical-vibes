@@ -19,11 +19,11 @@ public class GalesRedirection extends Card {
                 null,
                 SequenceEffect.of(
                         new ExileTargetSpellEffect(),
-                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))
+                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withManaAsThoughAnyColor()),
                 SequenceEffect.of(
                         new ExileTargetSpellEffect(),
-                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))
+                        AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withoutPayingManaCost()),
                 null,
                 new Scaled(new TargetSpellManaValue(), -1),

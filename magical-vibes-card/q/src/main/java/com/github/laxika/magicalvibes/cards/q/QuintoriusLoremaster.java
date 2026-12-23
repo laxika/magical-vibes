@@ -45,7 +45,7 @@ public class QuintoriusLoremaster extends Card {
                 List.of(
                         new SacrificePermanentCost(new PermanentHasSubtypePredicate(CardSubtype.SPIRIT), "a Spirit"),
                         AllowCastCardsExiledWithSourceUntilEndOfTurnEffect.targeted(
-                                null, true, true)),
+                                null, true, true).mayOnlyCast()),
                 "{1}{R}{W}, {T}, Sacrifice a Spirit: Choose target card exiled with Quintorius. You may cast that card this turn without paying its mana cost."
         ));
     }

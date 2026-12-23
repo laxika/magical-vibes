@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
@@ -139,9 +140,10 @@ public class ExileSupport {
             }
             UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER
                     ? gameData.findExiledCard(exiledCard.getId()).ownerId() : sourceControllerId;
-            ExilePlayPermissionEffect granted = new ExilePlayPermissionEffect(permittedPlayer)
-                    .withManaSpending(permission.manaSpending())
-                    .withWithoutPayingManaCost(permission.withoutPayingManaCost());
+            ExilePlayPermissionEffect granted = CastingPermissionService.playableAs(exiledCard,
+                    new ExilePlayPermissionEffect(permittedPlayer)
+                            .withManaSpending(permission.manaSpending())
+                            .withWithoutPayingManaCost(permission.withoutPayingManaCost()), permission);
             gameData.grantExilePlayPermission(exiledCard.getId(), granted, null, permittedPlayer,
                     Duration.PERMANENT);
             return;
@@ -171,11 +173,11 @@ public class ExileSupport {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.PERMANENT);
     }
 
-    /** Grants an owner permission to cast a card from exile for a fixed generic alternative cost. */
-    public void grantCastWhileExiledForGenericCost(GameData gameData, UUID cardId, UUID ownerId,
-                                                   int genericCost) {
-        grantPlayWhileExiled(gameData, cardId, ownerId);
-        gameData.updateExilePlayPermission(cardId, granted -> granted.withWithoutPayingManaCost(true)
+    /** Grants an owner permission to cast, not play, a card from exile for a fixed generic alternative cost. */
+    public void grantCastWhileExiledForGenericCost(GameData gameData, Card card, UUID ownerId, int genericCost) {
+        grantPlayWhileExiled(gameData, card.getId(), ownerId);
+        gameData.updateExilePlayPermission(card.getId(), granted -> CastingPermissionService.castOnly(card, granted)
+                .withWithoutPayingManaCost(true)
                 .withCostModifier(new ExilePlayCostModifier(ownerId, null, genericCost)));
     }
 

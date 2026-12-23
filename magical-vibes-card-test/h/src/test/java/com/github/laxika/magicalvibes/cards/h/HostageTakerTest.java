@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.k.KazanduValley;
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.u.UnderwaterTunnelSlimyAquarium;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HostageTaker.class, GoblinPiker.class, LightningBolt.class, RodOfRuin.class, Unsummon.class, Hijack.class,
-        UnderwaterTunnelSlimyAquarium.class})
+        UnderwaterTunnelSlimyAquarium.class, DryadArbor.class, KazanduMammoth.class,
+        KazanduValley.class})
 class HostageTakerTest extends BaseCardTest {
 
     /**
@@ -341,5 +346,42 @@ class HostageTakerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getId().equals(exiledId));
+    }
+
+    @Test
+    @DisplayName("An exiled land creature can't be played, as the controller may only cast the card (CR 305.1)")
+    void exiledLandCreatureCannotBePlayed() {
+        harness.addToBattlefield(player2, new DryadArbor());
+        UUID arborId = harness.getPermanentId(player2, "Dryad Arbor");
+        castAndExileTarget(arborId);
+        Card arbor = gd.getPlayerExiledCards(player2.getId()).getFirst();
+        resetForFollowUpSpell();
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .noneMatch(view -> view.id().equals(arbor.getId()));
+        assertThatThrownBy(() -> harness.castFromExile(player1, arbor.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(arbor.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A modal double-faced card's land back can't be played, but its creature front can be cast")
+    void landBackOfExiledCreatureCannotBePlayed() {
+        harness.addToBattlefield(player2, new KazanduMammoth());
+        UUID mammothId = harness.getPermanentId(player2, "Kazandu Mammoth");
+        castAndExileTarget(mammothId);
+        Card mammoth = gd.getPlayerExiledCards(player2.getId()).getFirst();
+        resetForFollowUpSpell();
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
+                CastRequest.forCard(mammoth.getId()).xValue(1).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(mammoth.getId())).isNotNull();
+
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.castFromExile(player1, mammoth.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Kazandu Mammoth");
     }
 }

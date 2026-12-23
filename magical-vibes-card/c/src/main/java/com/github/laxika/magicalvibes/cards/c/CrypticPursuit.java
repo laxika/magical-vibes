@@ -35,6 +35,6 @@ public class CrypticPursuit extends Card {
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards(instantOrSorcery)),
                         AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(
-                                Subjects.cardsThisWay(StepKind.EXILE))));
+                                Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()));
     }
 }

@@ -37,7 +37,7 @@ public class NicolBolasGodPharaoh extends Card {
                 +2,
                 List.of(ExileCardsFromTopUntilEffect.untilNonland(Subjects.targetPlayer()),
                         AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE,
-                                ExileCardsFromTopUntilEffect.NONLAND)).withoutPayingManaCost()),
+                                ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast().withoutPayingManaCost()),
                 "+2: Target opponent exiles cards from the top of their library until they exile a "
                         + "nonland card. Until end of turn, you may cast that card without paying its mana cost.",
                 new PlayerPredicateTargetFilter(

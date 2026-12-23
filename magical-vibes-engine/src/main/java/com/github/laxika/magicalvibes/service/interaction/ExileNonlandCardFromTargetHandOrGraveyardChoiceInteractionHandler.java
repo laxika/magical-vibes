@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -71,7 +72,10 @@ public class ExileNonlandCardFromTargetHandOrGraveyardChoiceInteractionHandler
         }
         exileService.exileCard(gameData, targetPlayerId, chosenCard);
         if (interaction.grantPlayPermission()) {
+            Card exiledCard = chosenCard;
             gameData.grantExilePlayPermission(chosenCardId, interaction.playerId(), Duration.PERMANENT);
+            gameData.updateExilePlayPermission(chosenCardId,
+                    granted -> CastingPermissionService.castOnly(exiledCard, granted));
             gameData.updateExilePlayPermission(chosenCardId, granted -> granted.withManaSpending(
                     AnyManaSpending.of(true, interaction.manaAsThoughAnyColor())));
         }

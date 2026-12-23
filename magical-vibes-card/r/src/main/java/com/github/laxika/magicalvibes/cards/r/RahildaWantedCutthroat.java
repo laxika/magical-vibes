@@ -36,7 +36,7 @@ public class RahildaWantedCutthroat extends Card {
     static CardEffect exileNonlandCardAtRandom() {
         return SequenceEffect.of(
                 ExileCardAtRandomEffect.fromLibrary(Subjects.triggeringPlayer(), ExileCardsFromTopUntilEffect.NONLAND),
-                AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE))
+                AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                         .withManaAsThoughAnyColor()
                         .playableOnlyIf(new AnyOf(List.of(
                                 new AttackedWithCreaturesOfSubtypeThisTurn(1, CardSubtype.WOLF),

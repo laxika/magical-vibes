@@ -39,6 +39,6 @@ public class MazzyTrueswordPaladin extends Card {
                         ObjectRelation.YOU_CONTROL),
                 SequenceEffect.of(
                         ExileCardsEffect.cards(Subjects.triggeringCards()),
-                        AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE))));
+                        AllowPlayCardsFromExileEffect.untilEndOfYourNextTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()));
     }
 }

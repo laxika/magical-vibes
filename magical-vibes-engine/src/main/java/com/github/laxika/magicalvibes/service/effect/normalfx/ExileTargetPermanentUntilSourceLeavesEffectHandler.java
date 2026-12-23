@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -125,6 +126,8 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
                     }
                     if (e.controllerMayCastWithAnyMana() && gameData.findExiledCard(leavingCard.getId()) != null) {
                         gameData.grantExilePlayPermission(leavingCard.getId(), entry.getControllerId(), Duration.PERMANENT);
+                        gameData.updateExilePlayPermission(leavingCard.getId(),
+                                granted -> CastingPermissionService.castOnly(leavingCard, granted));
                         gameData.updateExilePlayPermission(leavingCard.getId(), granted -> granted.withAnyManaType(true));
                     }
                 }

@@ -16,7 +16,7 @@ public class DreamHarvest extends Card {
         addSpellEffect(SequenceEffect.of(
                 ExileCardsFromTopUntilEffect.untilTotalManaValue(Subjects.eachOpponent(), 5),
                 AllowPlayCardsFromExileEffect.thisTurn(
-                                Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND))
+                                Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast()
                         .withoutPayingManaCost()));
     }
 }

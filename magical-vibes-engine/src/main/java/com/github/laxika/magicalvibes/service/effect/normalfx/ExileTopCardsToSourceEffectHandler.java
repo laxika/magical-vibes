@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
@@ -193,9 +194,11 @@ public class ExileTopCardsToSourceEffectHandler implements NormalEffectHandlerBe
                     UUID permittedPlayer = permission.accessScope() == ExileAccessScope.EXILER
                             ? playerId : sourceControllerId;
                     boolean thisTurnOnly = permission.thisTurnOnly();
-                    gameData.grantExilePlayPermission(card.getId(), new ExilePlayPermissionEffect(permittedPlayer)
-                                    .withCondition(persistent.condition())
-                                    .withManaSpending(thisTurnOnly ? AnyManaSpending.NONE : permission.manaSpending()),
+                    gameData.grantExilePlayPermission(card.getId(), CastingPermissionService.playableAs(card,
+                                    new ExilePlayPermissionEffect(permittedPlayer)
+                                            .withCondition(persistent.condition())
+                                            .withManaSpending(thisTurnOnly
+                                                    ? AnyManaSpending.NONE : permission.manaSpending()), permission),
                             null, permittedPlayer, thisTurnOnly ? Duration.UNTIL_END_OF_TURN : Duration.PERMANENT);
                     if (thisTurnOnly) {
                         gameData.grantExileManaSpending(card.getId(), null, Duration.UNTIL_END_OF_TURN,

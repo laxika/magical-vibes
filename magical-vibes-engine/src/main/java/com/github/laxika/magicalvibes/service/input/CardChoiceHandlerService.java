@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -1758,6 +1759,8 @@ public class CardChoiceHandlerService {
                 if (revealedHandChoice.plot()) {
                     gameData.plottedCardIds.add(exiled.getId());
                     gameData.grantExilePlayPermission(exiled.getId(), targetPlayerId, Duration.PERMANENT);
+                    gameData.updateExilePlayPermission(exiled.getId(),
+                            granted -> CastingPermissionService.castOnly(exiled, granted));
                     gameData.setExilePlayWithoutPayingManaCost(exiled.getId(), true);
                     ActionEvents.plotted(gameData, targetPlayerId, exiled);
                 }
@@ -1774,7 +1777,10 @@ public class CardChoiceHandlerService {
                                 gameData, exiled.getId(), targetPlayerId, player.getId(),
                                 revealedHandChoice.exilePlayOpponentTax());
                     } else {
+                        // "You may cast that card for as long as it remains exiled" (Psychic Theft).
                         gameData.grantExilePlayPermission(exiled.getId(), player.getId(), Duration.PERMANENT);
+                        gameData.updateExilePlayPermission(exiled.getId(),
+                                granted -> CastingPermissionService.castOnly(exiled, granted));
                     }
                 }
                 if (revealedHandChoice.returnAtNextEndStep()) {
@@ -2135,6 +2141,8 @@ public class CardChoiceHandlerService {
         // "You may cast that card for as long as it remains exiled" (Ice Cauldron) — no expiry.
         if (imprintChoice.grantCastPermission()) {
             gameData.grantExilePlayPermission(card.getId(), playerId, Duration.PERMANENT);
+            gameData.updateExilePlayPermission(card.getId(),
+                    granted -> CastingPermissionService.castOnly(card, granted));
         }
 
         // Imprint on source permanent

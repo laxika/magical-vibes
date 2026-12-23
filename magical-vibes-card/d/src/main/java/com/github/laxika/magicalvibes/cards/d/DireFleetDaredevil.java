@@ -27,7 +27,7 @@ public class DireFleetDaredevil extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAnyOfPredicate(List.of(
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
-                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                         .withAnyManaType().exilingInsteadOfGraveyard());
     }
 }

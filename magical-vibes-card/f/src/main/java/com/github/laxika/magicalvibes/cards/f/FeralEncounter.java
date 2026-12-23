@@ -23,7 +23,7 @@ public class FeralEncounter extends Card {
     public FeralEncounter() {
         addSpellEffect(LookAtTopCardsEffect.mayExileOneRestOnBottomRandom(
                 new Fixed(5), new CardTypePredicate(CardType.CREATURE)));
-        addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)));
+        addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast());
 
         addSpellEffect(new RegisterDelayedBeginningOfCombatTriggerEffect(
                 List.of(

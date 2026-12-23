@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
  * @param countsLandPlayForOncePerTurn whether {@code oncePerTurn} also limits playing a land
  * @param asThoughAnyColor with {@code anyManaType}, the "as though it were mana of any color" wording: a {C} symbol
  *                         is still paid only with colorless mana (CR 107.4c)
+ * @param castOnly "you may cast ...": the permission casts spells and never plays a land (CR 305.1, 305.9)
  */
 public record AllowCastFromCardsExiledWithSourceEffect(
         boolean anyManaType,
@@ -63,8 +64,24 @@ public record AllowCastFromCardsExiledWithSourceEffect(
         boolean waterbendManaValue,
         CounterType entryCounterType,
         boolean oneShot, boolean payLifeEqualToManaValue, boolean notOwnedOnly,
-        boolean fetchCounterOnly, boolean countsLandPlayForOncePerTurn, boolean asThoughAnyColor)
+        boolean fetchCounterOnly, boolean countsLandPlayForOncePerTurn, boolean asThoughAnyColor, boolean castOnly)
         implements CardEffect {
+
+    public AllowCastFromCardsExiledWithSourceEffect(
+            boolean anyManaType, CardPredicate filter, boolean ownOnly, boolean controllerTurnOnly,
+            int additionalCounterCost, DynamicAmount manaValueLimit, boolean oncePerTurn,
+            boolean thisTurnOnly, boolean withoutPayingManaCost, ExileAccessScope accessScope,
+            boolean stashCounterOnly, boolean collectionCounterOnly,
+            boolean persistsAfterSourceLeaves, boolean grantsFlash, boolean waterbendManaValue,
+            CounterType entryCounterType, boolean oneShot, boolean payLifeEqualToManaValue,
+            boolean notOwnedOnly, boolean fetchCounterOnly, boolean countsLandPlayForOncePerTurn,
+            boolean asThoughAnyColor) {
+        this(anyManaType, filter, ownOnly, controllerTurnOnly, additionalCounterCost,
+                manaValueLimit, oncePerTurn, thisTurnOnly, withoutPayingManaCost, accessScope,
+                stashCounterOnly, collectionCounterOnly, persistsAfterSourceLeaves, grantsFlash,
+                waterbendManaValue, entryCounterType, oneShot, payLifeEqualToManaValue,
+                notOwnedOnly, fetchCounterOnly, countsLandPlayForOncePerTurn, asThoughAnyColor, false);
+    }
 
     public AllowCastFromCardsExiledWithSourceEffect(
             boolean anyManaType, CardPredicate filter, boolean ownOnly, boolean controllerTurnOnly,
@@ -218,7 +235,16 @@ public record AllowCastFromCardsExiledWithSourceEffect(
                 additionalCounterCost, manaValueLimit, oncePerTurn, thisTurnOnly, withoutPayingManaCost, accessScope,
                 stashCounterOnly, collectionCounterOnly, persistsAfterSourceLeaves, grantsFlash, waterbendManaValue,
                 entryCounterType, oneShot, payLifeEqualToManaValue, notOwnedOnly, fetchCounterOnly,
-                countsLandPlayForOncePerTurn, true);
+                countsLandPlayForOncePerTurn, true, castOnly);
+    }
+
+    /** "You may cast ...", not "play": a land is never played with this permission (CR 305.1, 305.9). */
+    public AllowCastFromCardsExiledWithSourceEffect mayOnlyCast() {
+        return new AllowCastFromCardsExiledWithSourceEffect(anyManaType, filter, ownOnly, controllerTurnOnly,
+                additionalCounterCost, manaValueLimit, oncePerTurn, thisTurnOnly, withoutPayingManaCost, accessScope,
+                stashCounterOnly, collectionCounterOnly, persistsAfterSourceLeaves, grantsFlash, waterbendManaValue,
+                entryCounterType, oneShot, payLifeEqualToManaValue, notOwnedOnly, fetchCounterOnly,
+                countsLandPlayForOncePerTurn, asThoughAnyColor, true);
     }
 
     /** How mana may be spent to cast a spell this way. */

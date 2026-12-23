@@ -112,7 +112,8 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
 
         if (cascade.deferCastUntilEndOfTurn()) {
             gameData.grantExileCastPermission(new GameData.ExileCastPermission(
-                    UUID.randomUUID(), entry.getSourcePermanentId(), controllerId, hit.getId(), true));
+                    UUID.randomUUID(), entry.getSourcePermanentId(), controllerId, hit.getId(), true,
+                    false, false, true));
             exiled.remove(hit);
             Collections.shuffle(exiled);
             exiled.forEach(card -> gameData.removeFromExile(card.getId()));

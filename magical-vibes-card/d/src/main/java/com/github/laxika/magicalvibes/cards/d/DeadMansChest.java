@@ -24,6 +24,6 @@ public class DeadMansChest extends Card {
                                 ExileTopCardOfOwnLibraryEffect.of(Subjects.ownerOf(Subjects.triggering()),
                                         new TriggeringPermanentPower()),
                                 AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE,
-                                        ExileCardsFromTopUntilEffect.NONLAND)).withAnyManaType()));
+                                        ExileCardsFromTopUntilEffect.NONLAND)).mayOnlyCast().withAnyManaType()));
     }
 }

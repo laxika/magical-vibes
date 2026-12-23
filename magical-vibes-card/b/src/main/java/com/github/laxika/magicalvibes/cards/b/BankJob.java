@@ -22,7 +22,7 @@ public class BankJob extends Card {
         addTrigger(Triggers.upkeep(ActivePlayer.YOU),
                 SequenceEffect.of(
                         new ExileBottomMatchingCardOfLibraryEffect(new CardTypePredicate(CardType.CREATURE)),
-                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)),
+                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast(),
                         RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
                                         new PutExiledCardsIntoOwnersGraveyardEffect(
                                                 Subjects.cardsThisWay(StepKind.EXILE)),

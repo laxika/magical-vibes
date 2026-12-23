@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -47,10 +48,11 @@ public class AminatousAuguryChoiceInteractionHandler
         gameData.registerExileSpellTypePermissionGroup(groupId);
         for (UUID cardId : exiledCardIds) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
-            if (exiled == null || exiled.card().hasType(CardType.LAND)) continue;
+            // A land card with an Adventure may be cast as that spell, but not played (CR 716.3a, 305.9).
+            if (exiled == null || !CastingPermissionService.castPermissionReaches(exiled.card())) continue;
             gameData.grantExilePlayPermission(cardId, playerId, Duration.UNTIL_END_OF_TURN);
-            gameData.updateExilePlayPermission(cardId, permission -> permission
-                    .withWithoutPayingManaCost(true).withGroupId(groupId));
+            gameData.updateExilePlayPermission(cardId, permission -> CastingPermissionService
+                    .castOnly(exiled.card(), permission).withWithoutPayingManaCost(true).withGroupId(groupId));
         }
         gameData.exilePlayPermissionGroupUsesRemaining.put(groupId, CardType.values().length);
         List<CardType> cardTypes = List.of();

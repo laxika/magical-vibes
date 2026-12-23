@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
@@ -76,6 +77,7 @@ import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -578,7 +580,10 @@ public class LibraryChoiceHandlerService
                                     granted -> granted.withManaSpending(librarySearch.exileManaSpending()));
                         }
                         if (librarySearch.exilePlayPermissionFilter() != null) {
-                            gameData.updateExilePlayPermission(chosenCard.getId(), granted -> granted.withSpellFilter(librarySearch.exilePlayPermissionFilter()));
+                            CardPredicate castFilter = CastingPermissionService.castOnlySpellFilter(
+                                    chosenCard, librarySearch.exilePlayPermissionFilter());
+                            gameData.updateExilePlayPermission(chosenCard.getId(),
+                                    granted -> granted.withSpellFilter(castFilter));
                         }
                     }
                 } else if (destination == LibrarySearchDestination.EXILE_IMPRINT) {
@@ -4894,7 +4899,7 @@ public class LibraryChoiceHandlerService
         // Cast from exile; the rest, and the card if it isn't cast, are put into the hand afterwards.
         List<UUID> rest = sourceCards.stream().map(Card::getId)
                 .filter(id -> !id.equals(chosenCard.getId())).toList();
-        castThroughSession(gameData, player, chosenCard, true, handOwnerId, Set.of(), 0,
+        castThroughSession(gameData, player, chosenCard, true, handOwnerId, faces, 0,
                 GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND, handOwnerId, null)
                         .withRestToHand(rest));
     }

@@ -1729,13 +1729,25 @@ public class GameData {
     public record ExileCastWildcardPermission(UUID grantId, UUID sourcePermanentId, UUID sourceCardId,
                                               UUID sourceCopyScopeId, UUID castingPlayerId, boolean ownOnly, CardPredicate filter,
                                               boolean withoutPayingManaCost,
-                                              boolean putOnBottomOfOwnersLibrary) implements CardEffect {}
+                                              boolean putOnBottomOfOwnersLibrary,
+                                              boolean castOnly) implements CardEffect {}
 
-    /** One source-linked, one-card cast grant created by a temporary activated ability. */
+    /**
+     * One source-linked, one-card cast grant created by a temporary activated ability. {@code castOnly} is "you may
+     * cast a spell", which plays no land (CR 305.1, 305.9), rather than "you may play a card".
+     */
     public record ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
                                       UUID cardId, boolean withoutPayingManaCost,
                                       boolean putOnBottomOfOwnersLibrary,
-                                      boolean payLifeEqualToManaValue) implements CardEffect {
+                                      boolean payLifeEqualToManaValue,
+                                      boolean castOnly) implements CardEffect {
+        public ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
+                                   UUID cardId, boolean withoutPayingManaCost,
+                                   boolean putOnBottomOfOwnersLibrary, boolean payLifeEqualToManaValue) {
+            this(grantId, sourcePermanentId, castingPlayerId, cardId, withoutPayingManaCost,
+                    putOnBottomOfOwnersLibrary, payLifeEqualToManaValue, false);
+        }
+
         public ExileCastPermission(UUID grantId, UUID sourcePermanentId, UUID castingPlayerId,
                                    UUID cardId, boolean withoutPayingManaCost) {
             this(grantId, sourcePermanentId, castingPlayerId, cardId, withoutPayingManaCost,

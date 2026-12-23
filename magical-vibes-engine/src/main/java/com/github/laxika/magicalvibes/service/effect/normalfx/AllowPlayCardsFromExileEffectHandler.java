@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExilePlayGrantBySource;
@@ -124,10 +126,10 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                 gameData.updateExilePlayPermission(cardId,
                         granted -> granted.withCondition(permission.playCondition()));
             }
-            if (permission.castOnly() && located.card().hasType(CardType.LAND)) {
+            if (permission.castOnly()) {
                 // A land card's Adventure may be cast, or the card face down; the land isn't played (CR 305.9, 601.3e).
-                gameData.updateExilePlayPermission(cardId, granted -> granted.withSpellFilter(
-                        CastingPermissionService.castOnlySpellFilter(located.card(), granted.spellFilter())));
+                gameData.updateExilePlayPermission(cardId,
+                        granted -> CastingPermissionService.castOnly(located.card(), granted));
             }
         }
         UUID groupId = null;
@@ -152,6 +154,8 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             gameData.grantExilePlayUntilEndOfTurnBySource(sourcePermanentId, new ExilePlayGrantBySource(
                     permission.cards(), new ExilePlayPermissionEffect(controllerId)
                     .withCondition(permission.playCondition())
+                    .withSpellFilter(permission.castOnly()
+                            ? new CardNotPredicate(new CardTypePredicate(CardType.LAND)) : null)
                     .withWithoutPayingManaCost(permission.freeCast())
                     .withManaSpending(permission.freeCast() ? AnyManaSpending.NONE : permission.manaSpending()),
                     entry.getCard() == null ? null : entry.getCard().getCopyScopeId()));

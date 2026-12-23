@@ -2272,6 +2272,8 @@ public class SpellCastingService {
         gameData.addToExile(playerId, card);
         gameData.plottedCardIds.add(card.getId());
         gameData.grantExilePlayPermission(card.getId(), playerId, Duration.PERMANENT);
+        gameData.updateExilePlayPermission(card.getId(),
+                granted -> CastingPermissionService.castOnly(card, granted));
         gameData.setExilePlayWithoutPayingManaCost(card.getId(), true);
         ActionEvents.plotted(gameData, playerId, card);
         // Plotting is a special action, not a resolution: the plotted card's "when this card becomes plotted"
@@ -9720,7 +9722,7 @@ public class SpellCastingService {
                 gameData, playerId, cardId, landCharacteristics, false);
         boolean collectionCounterPermission = !fromOutsideGame
                 && castingPermissionService.hasCollectionCounterPermission(gameData, playerId, cardId);
-        boolean sourceFreeCast = !fromOutsideGame
+        boolean sourceFreeCast = !fromOutsideGame && !directPermission
                 && castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
         payLandPlayCost(gameData, playerId, landCharacteristics);
         Zone sourceZone = fromOutsideGame ? Zone.OUTSIDE_GAME : gameData.exileCastZone(cardId);

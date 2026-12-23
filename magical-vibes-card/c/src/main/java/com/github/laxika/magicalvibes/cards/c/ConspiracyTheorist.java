@@ -34,7 +34,7 @@ public class ConspiracyTheorist extends Card {
                                 Subjects.triggeringCards(nonland),
                                 "one of the discarded nonland cards to exile"),
                         ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)),
-                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))),
+                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()),
                 "Exile one of the discarded nonland cards?"));
     }
 }

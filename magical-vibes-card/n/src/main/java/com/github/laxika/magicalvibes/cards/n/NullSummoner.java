@@ -35,6 +35,6 @@ public class NullSummoner extends Card {
         // exiled card, and mana of any type can be spent to cast that spell.
         addStaticEffect(new ConditionalEffect(
                 new GraveyardCardThreshold(7, null),
-                new AllowCastFromCardsExiledWithSourceEffect(true)));
+                new AllowCastFromCardsExiledWithSourceEffect(true).mayOnlyCast()));
     }
 }

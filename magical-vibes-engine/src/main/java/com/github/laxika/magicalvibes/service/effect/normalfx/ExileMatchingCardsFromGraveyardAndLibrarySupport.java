@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -110,5 +111,7 @@ public class ExileMatchingCardsFromGraveyardAndLibrarySupport {
 
     public static void grantCastPermission(GameData gameData, UUID controllerId, Card card) {
         gameData.grantExilePlayPermission(card.getId(), controllerId, Duration.UNTIL_END_OF_TURN);
+        gameData.updateExilePlayPermission(card.getId(),
+                granted -> CastingPermissionService.castOnly(card, granted));
     }
 }

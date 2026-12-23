@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -41,6 +42,8 @@ public class PlotExiledCardsEffectHandler implements NormalEffectHandlerBean {
             UUID ownerId = located.ownerId();
             gameData.plottedCardIds.add(card.getId());
             gameData.grantExilePlayPermission(card.getId(), ownerId, Duration.PERMANENT);
+            gameData.updateExilePlayPermission(card.getId(),
+                    granted -> CastingPermissionService.castOnly(card, granted));
             gameData.setExilePlayWithoutPayingManaCost(card.getId(), true);
             ActionEvents.plotted(gameData, ownerId, card);
             gameLogService.append(gameData, gameData.isExiledFaceDown(card.getId())

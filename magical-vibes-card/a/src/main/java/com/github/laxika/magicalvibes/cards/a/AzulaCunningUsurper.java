@@ -35,6 +35,6 @@ public class AzulaCunningUsurper extends Card {
                                 "a nonland card to exile").by(Subjects.targetPlayerDeclaredElsewhere()),
                         ExileCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
-                true, null, false, true, 0, null, false, false, false, false, true));
+                true, null, false, true, 0, null, false, false, false, false, true).mayOnlyCast());
     }
 }

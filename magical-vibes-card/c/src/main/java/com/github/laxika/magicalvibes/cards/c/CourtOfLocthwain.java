@@ -36,7 +36,7 @@ public class CourtOfLocthwain extends Card {
                         new ConditionalEffect(
                                 new ControllerIsMonarch(),
                                 new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(
-                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)), true))));
+                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)), true).mayOnlyCast())));
 
         addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(
                 true, null, false, false, 0, null, false, false, false, true));

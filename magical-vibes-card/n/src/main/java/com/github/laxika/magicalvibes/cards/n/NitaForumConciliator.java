@@ -39,7 +39,7 @@ public class NitaForumConciliator extends Card {
                         SacrificePermanentCost.anotherCreature(),
                         ExileCardsEffect.oneTargetFromOpponentGraveyard(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
-                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE))
+                        AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast()
                                 .withAnyManaType().exilingInsteadOfGraveyard()
                 ),
                 "{2}, Sacrifice another creature: Exile target instant or sorcery card from an "

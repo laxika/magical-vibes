@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
@@ -1855,6 +1856,8 @@ public class StackResolutionService {
         exileService.exileCard(gameData, ownerId, physicalCard);
         gameData.plottedCardIds.add(physicalCard.getId());
         gameData.grantExilePlayPermission(physicalCard.getId(), ownerId, Duration.PERMANENT);
+        gameData.updateExilePlayPermission(physicalCard.getId(),
+                granted -> CastingPermissionService.castOnly(physicalCard, granted));
         gameData.setExilePlayWithoutPayingManaCost(physicalCard.getId(), true);
         ActionEvents.plotted(gameData, ownerId, physicalCard);
         gameLogService.append(gameData, GameLog.cardThen(physicalCard, " becomes plotted."));

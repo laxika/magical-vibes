@@ -1816,6 +1816,58 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("A temporary source permission that says only \"cast\" plays no land, one that says \"play\" does (CR 305.1)")
+        void castOnlyTemporaryPermissionPlaysNoLand() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            UUID sourcePermanentId = UUID.randomUUID();
+            gd.addToExile(player1Id, land, sourcePermanentId);
+            gd.grantExileCastPermission(new GameData.ExileCastPermission(UUID.randomUUID(), sourcePermanentId,
+                    player1Id, land.getId(), true, false, false, true));
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isFalse();
+
+            gd.grantExileCastPermission(new GameData.ExileCastPermission(UUID.randomUUID(), sourcePermanentId,
+                    player1Id, land.getId(), true));
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Collection counters let a land be played unless their permission says only \"cast\"")
+        void castOnlyCollectionPermissionPlaysNoLand() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            gd.addToExileWithCollectionCounter(player2Id, land, player1Id);
+            Card castOnly = new Card();
+            castOnly.addStaticEffect(AllowCastFromCardsExiledWithSourceEffect.forCollectionCounters(true)
+                    .mayOnlyCast());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(castOnly));
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isFalse();
+
+            Card evelyn = new Card();
+            evelyn.addStaticEffect(AllowCastFromCardsExiledWithSourceEffect.forCollectionCounters(true));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(evelyn));
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Casting only from a modal double-faced card with a land back face adds the nonland filter")
+        void castOnlyFilterKeepsALandBackFaceFromBeingPlayed() {
+            Card back = new Card();
+            back.setType(CardType.LAND);
+            Card front = new Card();
+            front.setType(CardType.CREATURE);
+            front.setModalDoubleFaced(true);
+            front.setBackFaceCard(back);
+
+            assertThat(CastingPermissionService.castOnlySpellFilter(front, null))
+                    .isEqualTo(new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
+        }
+
+        @Test
         @DisplayName("A permission's spell filter judges the face cast")
         void spellFilterJudgesTheFaceCast() {
             Card card = adventurerLand();

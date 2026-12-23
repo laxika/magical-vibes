@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -24,7 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DraugrNecromancer.class, Doomskar.class, Forest.class, Frogify.class, GrizzlyBears.class, Shock.class})
+@CardUsed({DraugrNecromancer.class, Doomskar.class, Forest.class, Frogify.class, GrizzlyBears.class, Shock.class, DryadArbor.class})
 class DraugrNecromancerTest extends BaseCardTest {
 
     @Test
@@ -295,5 +296,18 @@ class DraugrNecromancerTest extends BaseCardTest {
         card.setToughness(1);
         card.setToken(true);
         return card;
+    }
+
+    @Test
+    @DisplayName("An ice-counter land creature card can't be played, as only spells may be cast (CR 305.1)")
+    void cannotPlayAnIceCounterLandCreature() {
+        UUID arborId = destroyOpponentCreature(new DryadArbor());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, arborId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(arborId)).isNotNull();
     }
 }

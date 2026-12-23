@@ -33,6 +33,6 @@ public class IntrepidPaleontologist extends Card {
                 new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE),
                         new CardSubtypePredicate(CardSubtype.DINOSAUR))),
-                CounterType.FINALITY));
+                CounterType.FINALITY).mayOnlyCast());
     }
 }

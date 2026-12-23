@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
+import com.github.laxika.magicalvibes.cards.k.KazanduValley;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CourtOfLocthwain.class, Forest.class, GrizzlyBears.class})
+@CardUsed({CourtOfLocthwain.class, Forest.class, GrizzlyBears.class, KazanduMammoth.class,
+        KazanduValley.class})
 class CourtOfLocthwainTest extends BaseCardTest {
 
     @Test
@@ -74,6 +78,27 @@ class CourtOfLocthwainTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.castFromExile(player1, exiled.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Playing an exiled card's land back face doesn't use up the monarch's free cast (CR 305.1)")
+    void playingALandDoesNotUseTheFreeCast() {
+        Permanent court = castCourt();
+        Card mammoth = new KazanduMammoth();
+        Card bears = new GrizzlyBears();
+        gd.addToExile(player2.getId(), bears, court.getId());
+        harness.setLibrary(player2, List.of(mammoth));
+
+        resolveUpkeep(court);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(mammoth.getId()).xValue(1).build());
+        harness.assertOnBattlefield(player1, "Kazandu Valley");
+
+        harness.castFromExile(player1, bears.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

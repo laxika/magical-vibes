@@ -57,14 +57,14 @@ public class AllowCastCardsExiledWithSourceUntilEndOfTurnEffectHandler implement
             gameData.grantExileCastWildcardPermission(new GameData.ExileCastWildcardPermission(
                     grantId, sourcePermanentId, entry.getCard().getId(), entry.getCard().getCopyScopeId(),
                     entry.getControllerId(), e.ownOnly(), e.filter(), e.withoutPayingManaCost(),
-                    e.putOnBottomOfOwnersLibrary()));
+                    e.putOnBottomOfOwnersLibrary(), e.castOnly()));
         } else if (matchingEntries.isEmpty()) {
             return;
         }
         for (ExiledCardEntry matchingEntry : matchingEntries) {
             gameData.grantExileCastPermission(new GameData.ExileCastPermission(
                     grantId, sourcePermanentId, entry.getControllerId(), matchingEntry.card().getId(),
-                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary()));
+                    e.withoutPayingManaCost(), e.putOnBottomOfOwnersLibrary(), false, e.castOnly()));
         }
 
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())

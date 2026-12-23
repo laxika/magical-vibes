@@ -41,6 +41,6 @@ public class DawnhandDissident extends Card {
                 true,
                 true,
                 3
-        ));
+        ).mayOnlyCast());
     }
 }

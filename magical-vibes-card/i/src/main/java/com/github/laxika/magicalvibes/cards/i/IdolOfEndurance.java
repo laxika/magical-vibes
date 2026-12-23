@@ -29,7 +29,7 @@ public class IdolOfEndurance extends Card {
                 true,
                 "{1}{W}",
                 List.of(new AllowCastCardsExiledWithSourceUntilEndOfTurnEffect(
-                        new CardTypePredicate(CardType.CREATURE), true)),
+                        new CardTypePredicate(CardType.CREATURE), true).mayOnlyCast()),
                 "{1}{W}, {T}: Until end of turn, you may cast a creature spell from among cards exiled "
                         + "with this artifact without paying its mana cost."
         ));
