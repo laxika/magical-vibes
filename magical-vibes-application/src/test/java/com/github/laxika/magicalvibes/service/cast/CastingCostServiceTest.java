@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
@@ -39,6 +40,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
@@ -326,6 +328,9 @@ class CastingCostServiceTest {
 
             assertThat(svc.getCastCostModifier(gd, player1Id, spell)).isZero();
             assertThat(svc.getBuybackCostModifier(gd, player1Id, spell)).isEqualTo(-2);
+            assertThat(svc.buybackManaCost(gd, player1Id, spell, new BuybackEffect("{3}"))).isEqualTo("{1}");
+            assertThat(new ManaCost(svc.buybackManaCost(gd, player1Id, spell, new BuybackEffect("{1}{W}")))
+                    .getManaValue()).isEqualTo(1);
         }
 
         @Test

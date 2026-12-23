@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.cards.w.WildGuess;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.cards.a.AerialBoost;
+import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Omniscience.class, TimberpackWolf.class, Divination.class, VolcanicGeyser.class, WildGuess.class,
         AberrantManawurm.class, BonecrusherGiant.class, BurstLightning.class, Capsize.class, GitaxianProbe.class,
-        GrizzlyBears.class})
+        GrizzlyBears.class, ThornOfAmethyst.class, AerialBoost.class})
 class OmniscienceTest extends BaseCardTest {
 
     @Nested
@@ -382,5 +384,25 @@ class OmniscienceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Convoke pays the cost increase of a spell cast free, but no more than it")
+    void convokePaysIncreaseOfFreeCast() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.addToBattlefield(player2, new ThornOfAmethyst());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent helper = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AerialBoost()));
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0, List.of(target.getId()),
+                List.of(target.getId(), helper.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(helper.isTapped()).isFalse();
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()), List.of(helper.getId()));
+
+        assertThat(helper.isTapped()).isTrue();
+        assertThat(gd.stack).hasSize(1);
     }
 }

@@ -987,9 +987,9 @@ public class GameData {
      */
     public UUID pendingDividedDamageTargetId;
     /**
-     * Generic cost reduction left over after the cast spell's own mana cost was paid (its generic
-     * part cannot go below zero). The kicker or offspring payment made next applies it to its own
-     * generic cost, since reductions apply to the spell's total cost.
+     * The generic cost reduction the mana the cast in progress has paid had no room for. A part of the spell's total
+     * cost paid after it (a kicker with {X}, a kicker or buyback paid beside an alternative cost) takes it off its own
+     * generic mana, since a reduction comes off the spell's total cost once (CR 601.2f).
      */
     public int unusedSpellCostReduction;
 
@@ -1008,7 +1008,8 @@ public class GameData {
 
     /**
      * Mana of the spell's other cost components that count toward a minimum-total-cost effect (Trinisphere):
-     * a paid buyback cost adds to the total cost, while a Phyrexian symbol paid with life subtracts from it.
+     * the additional costs paid with mana (kicker, buyback, escalate) add to the total cost, while a Phyrexian symbol
+     * paid with life subtracts from it.
      * 0 when no cast is in progress.
      */
     public int castCostMinimumManaOffset() {

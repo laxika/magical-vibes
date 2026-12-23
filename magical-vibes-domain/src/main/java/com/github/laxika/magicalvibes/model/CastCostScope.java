@@ -22,8 +22,9 @@ public final class CastCostScope {
      */
     public UUID flashSurchargeCardId;
     /**
-     * Mana of the spell's other cost components that count toward a minimum-total-cost effect (Trinisphere): a paid
-     * buyback cost adds to the total cost, while a Phyrexian symbol paid with life subtracts from it.
+     * Mana of the spell's other cost components that count toward a minimum-total-cost effect (Trinisphere): the
+     * additional costs paid with mana (kicker, buyback, escalate) add to the total cost, while a Phyrexian symbol paid
+     * with life subtracts from it.
      */
     public int minimumManaOffset;
     /** The cards of the permanents the cast sacrifices to reduce its cost. */

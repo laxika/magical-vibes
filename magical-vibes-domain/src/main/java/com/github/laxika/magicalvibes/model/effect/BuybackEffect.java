@@ -75,6 +75,12 @@ public record BuybackEffect(String cost, PermanentPredicate sacrificePredicate, 
         }
     }
 
+    /** This buyback without its mana component, for casts that pay that mana with the spell's total cost. */
+    public BuybackEffect withoutManaCost() {
+        return new BuybackEffect(null, sacrificePredicate, sacrificeCount, sacrificeDescription, discardCount,
+                randomDiscard, lifeCost);
+    }
+
     public boolean hasManaCost() {
         return cost != null && !cost.isEmpty();
     }

@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.w.WhispersOfTheMuse;
 import com.github.laxika.magicalvibes.cards.f.FelhideBrawler;
 import com.github.laxika.magicalvibes.cards.r.Ragemonger;
+import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -35,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Trinisphere.class, CrazedGoblin.class, DarksteelIngot.class, Ragemonger.class,
-        FelhideBrawler.class, DeepAnalysis.class, WhispersOfTheMuse.class, GitaxianProbe.class})
+        FelhideBrawler.class, DeepAnalysis.class, WhispersOfTheMuse.class, GitaxianProbe.class, FountainOfYouth.class, ThievingSkydiver.class, TearAsunder.class})
 class TrinisphereTest extends BaseCardTest {
 
     @Test
@@ -169,6 +171,40 @@ class TrinisphereTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("The mana of a kicker counts toward the three")
+    void kickerManaCountsTowardMinimum() {
+        harness.addToBattlefield(player1, new Trinisphere());
+        harness.setHand(player1, List.of(new TearAsunder()));
+        // {1}{G} with kicker {1}{B}.
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castKickedInstant(player1, 0, harness.getPermanentId(player1, "Trinisphere"));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("The mana of a kicker with {X} counts toward the three")
+    void kickerXCountsTowardMinimum() {
+        var trinisphere = harness.addToBattlefieldAndReturn(player1, new Trinisphere());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        harness.setHand(player1, List.of(new ThievingSkydiver()));
+        // {1}{U} with kicker {X}, X = 1.
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        harness.castKickedCreatureForX(player1, 0, 1, target.getId());
+
+        assertThat(trinisphere.isTapped()).isFalse();
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

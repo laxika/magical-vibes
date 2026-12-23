@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermane
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -870,26 +871,23 @@ public class CastingCostService {
     }
 
     /**
-     * Net generic-mana adjustment to an optional buyback cost paid while casting {@code card}.
-     * Positive means more expensive, negative means cheaper.
+     * The generic mana {@code card}'s buyback cost itself changes by (Memory Crystal), positive when it costs more. The
+     * changes to the spell's cost aren't in it: they apply once, to the total cost the buyback is a part of (CR 601.2f).
      */
     public int getBuybackCostModifier(GameData gameData, UUID playerId, Card card) {
-        return getBuybackCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId));
+        CostModificationContext context = new CostModificationContext(gameData, playerId, card);
+        return buildCostModifierSnapshot(gameData, playerId).modifiers().stream()
+                .mapToInt(modifier -> modifier.handler().modifyBuybackCost(
+                        context, modifier.effect(), modifier.source()))
+                .sum();
     }
 
-    public int getBuybackCostModifier(GameData gameData, UUID playerId, Card card,
-                                      CostModifierSnapshot snapshot) {
-        CostModificationContext context = new CostModificationContext(gameData, playerId, card);
-        int delta = 0;
-        for (CollectedCostModifier modifier : snapshot.modifiers()) {
-            delta += modifier.handler().modifyBuybackCost(context, modifier.effect(), modifier.source());
-        }
-        // CR 601.2f: reductions come off the total cost, which includes the optional buyback cost. The
-        // spell's own generic mana absorbs a reduction first; only the excess reaches the buyback.
-        int spellModifier = getCastCostModifier(gameData, playerId, card, snapshot, false);
-        ManaCost ownManaCost = gameData.manaCostOf(card);
-        int printedGeneric = ownManaCost == null ? 0 : ownManaCost.getGenericCost();
-        return delta + Math.min(0, spellModifier + printedGeneric);
+    /** The mana {@code buyback}, {@code card}'s, adds to its total cost, the changes to buyback costs applied. */
+    public String buybackManaCost(GameData gameData, UUID playerId, Card card, BuybackEffect buyback) {
+        ManaCost cost = new ManaCost(buyback.cost());
+        int change = getBuybackCostModifier(gameData, playerId, card);
+        return (change < 0 ? cost.reducedBy(new ManaCost("{" + -change + "}"))
+                : cost.increasedBy(new ManaCost("{" + change + "}"))).toManaCostString();
     }
 
     /**

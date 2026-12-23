@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.h.HeartlessSummoning;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -306,5 +307,23 @@ class ThievingSkydiverTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
         }
+    }
+
+    @Test
+    @CardUsed({HeartlessSummoning.class})
+    @DisplayName("A reduction the mana cost has no room for comes off the kicker's X")
+    void unusedReductionComesOffKickerX() {
+        harness.addToBattlefield(player1, new HeartlessSummoning());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        harness.setHand(player1, List.of(new ThievingSkydiver()));
+        // {1}{U} with X = 3 costs {4}{U}, reduced to {2}{U}.
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        harness.castKickedCreatureForX(player1, 0, 3, target.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

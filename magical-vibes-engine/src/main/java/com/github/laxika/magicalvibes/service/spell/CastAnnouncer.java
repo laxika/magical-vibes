@@ -2361,18 +2361,16 @@ public class CastAnnouncer {
             return true;
         }
         CastSource source = gameData.castSourceOf(playerId);
-        String paid = paidMana(gameData, face, kicked, source, physicalCard.getId()) + buyback.cost();
         Card costed = costed(physicalCard, face);
-        int spellModifier = castingCostService.getCastCostModifier(gameData, playerId, costed, 0, zone);
-        // The buyback's own cost changes, without the spell's reduction its generic mana couldn't absorb, which the
-        // spell's modifier already takes off the total here (CR 601.2f).
-        ManaCost ownManaCost = gameData.manaCostOf(face);
-        int buybackModifier = castingCostService.getBuybackCostModifier(gameData, playerId, face)
-                - Math.min(0, castingCostService.getCastCostModifier(gameData, playerId, face)
-                + (ownManaCost == null ? 0 : ownManaCost.getGenericCost()));
+        // The total cost is the mana the cast pays with the buyback's, then every cost change once (CR 601.2f).
+        String paid = paidMana(gameData, face, kicked, source, physicalCard.getId())
+                + castingCostService.buybackManaCost(gameData, playerId, face, buyback);
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, costed,
+                new ManaCost(paid));
+        int change = castingCostService.getTotalCostChange(gameData, playerId, costed, 0, zone, kicked, false, paid, 0);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(paid).canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
-                face, kicked, source == null ? null : source.resolution()), 0, spellModifier + buybackModifier);
+        return cost.canPay(potential, castCostQuestions.spendContext(gameData, playerId, potential,
+                face, kicked, source == null ? null : source.resolution()), 0, change);
     }
 
     /**
