@@ -654,7 +654,6 @@ public class CombatDamageService {
             toxicByController.forEach((controllerId, amount) -> lifeSupport.applyPoisonCounters(
                     gameData, playerId, amount, "Combat damage", controllerId));
         });
-        updateMonarchFromCombatDamage(gameData, state, defenderId);
         state.combatDamageDealtToPlayer.forEach((source, damage) -> {
             if (damage > 0 && gameData.isCommander(source.getOriginalCard().getId())) {
                 gameData.commanderDamageReceived.computeIfAbsent(
