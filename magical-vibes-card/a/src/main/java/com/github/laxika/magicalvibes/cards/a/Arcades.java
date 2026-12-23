@@ -24,7 +24,7 @@ public class Arcades extends Card {
                         new PermanentAllOfPredicate(List.of(
                                 Triggers.CREATURE,
                                 new PermanentHasKeywordPredicate(Keyword.DEFENDER))),
-                        ObjectRelation.ANOTHER_YOU_CONTROL),
+                        ObjectRelation.YOU_CONTROL),
                 new DrawCardEffect(1));
         addStaticEffect(new AssignCombatDamageWithToughnessEffect(
                         Subjects.creaturesYouControl(),
