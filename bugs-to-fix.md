@@ -2302,33 +2302,6 @@ order reverses". It was written from reading the code and has not been run.
 
 ---
 
-## 98. Convoke rejects creatures tapped to pay for a cost increase because its excess check ignores cost modifiers
-
-**Found:** 2026-12-22, card review of MOM 2 (Aerial Boost).
-
-Convoke lets a player tap an untapped creature for each colored and each generic mana in the spell's total cost (CR
-702.51a), and it applies only after that total cost is determined (CR 702.51b). The total cost includes cost increases
-and reductions (CR 601.2f). With Thorn of Amethyst on the battlefield, Aerial Boost costs {2}{W}, so its caster may tap
-three white creatures and pay no mana.
-
-The engine refuses that cast with "Cannot convoke more creatures than the spell's total cost".
-SpellCastingService.collectConvokeContributions checks for an excess creature by removing each contribution in turn and
-testing whether the others alone pay the cost. The cost it tests is the card's own mana cost plus extraCost, and
-SpellCastingService.assist fills extraCost only with a paid kicker or buyback cost. The increase from Thorn of Amethyst,
-Thalia, Guardian of Thraben or a similar effect is missing, so two creatures appear to pay {1}{W} and the third is
-treated as excess. CastCostQuestions.convoke does include the cost modifier when it offers creatures, so the engine can
-offer or automatically choose a set of creatures that the payment then rejects. The same check also covers improvise and
-every other convoke spell without {X}. For the same reason it does not notice an excess creature when the spell's cost
-has been reduced.
-
-The likely fix is to pass the cast's full generic cost modifier, the one the later mana payment uses, into
-collectConvokeContributions from assist, so that both the choice of colors and the excess check work on the locked-in
-total cost.
-
-The failing test is AerialBoostTest, "Convoke can pay a cost increase as well as the mana cost".
-
----
-
 ## 99. A keyword granted by an "as long as" static boost, such as Aerial Engineer's flying, survives a later effect that removes that keyword
 
 **Found:** 2026-12-22, card review of M19 211 (Aerial Engineer).
@@ -4158,57 +4131,6 @@ for the word "another".
 
 The failing test is AjanisChosenTest, "Triggers for its own entry when it enters as an enchantment". It was not run
 during the review; the defect was confirmed by reading the code.
-
----
-
-## 169. A spell that costs less if it targets something can't be cast for free, for an alternative price or with convoke when its target doesn't earn the reduction
-
-**Found:** 2026-12-22, card review of SOS 6 (Ajani's Response).
-
-Ajani's Response costs {3} less to cast if it targets a tapped creature, but it can target any creature. With an
-untapped target it simply gets no reduction. Its controller may still cast it without paying its mana cost, which is an
-alternative cost paid rather than the mana cost (CR 118.9), and if it has convoke they may tap creatures for mana in its
-total cost (CR 702.51a).
-
-The engine refuses those casts with "Not enough mana — target does not qualify for cost reduction". SpellCastingService
-runs an extra check just before payment, for any spell with a ModifyOwnCastCostForTargetingEffect reduction whose chosen
-targets give no generic reduction. That check asks whether the printed mana cost plus cost modifiers can be paid from
-the floating mana pool alone. It is skipped only when usingAlternateCost is true, and that flag is false for a free cast
-given by a permanent such as Omniscience, for a free play from exile or the library, and for a battlefield alternative
-cost, all of which are carried in chosenBattlefieldAlternativeManaCost. It also ignores the convoke and improvise
-contributions already collected by assist, and the delve and other reductions that the real payment subtracts. With
-Omniscience and no mana, or with Wand of the Worldsoul's convoke, four mana and one creature to tap, a legal cast at an
-untapped creature is therefore rejected.
-
-The likely fix is to make this check price the spell the way paySpellManaCost does, using the replacement mana cost, the
-assistance contributions and all the reductions. Alternatively it can be dropped in favor of the payment's own refusal,
-if that still reverses the whole cast.
-
-The failing tests are AjanisResponseTest, "Can be cast without paying its mana cost when it targets an untapped
-creature" and "Convoke can help pay the full cost when it targets an untapped creature".
-
----
-
-## 170. Tapping a spell's own target for convoke wrongly gives the spell its "costs less if it targets a tapped creature" reduction
-
-**Found:** 2026-12-22, card review of SOS 6 (Ajani's Response).
-
-Ajani's Response costs {3} less to cast if it targets a tapped creature. The total cost of a spell is determined and
-locked in before it is paid, and later changes have no effect on it (CR 601.2f). Convoke applies only after that total
-cost is determined (CR 702.51b). If the spell has convoke, targets an untapped creature its controller controls, and
-that same creature is tapped for convoke, the spell must still cost the full {4}{W}.
-
-The engine charges only {1}{W}. SpellCastingService calls assist before it prices the target-based reduction for
-payment, and assist taps the convoke creatures at once through CastAssistanceTaps.tap. The later payment step then calls
-CastingCostService.computeTargetBasedCostReduction, which sees the target as tapped and returns 3. With four white mana
-floating and the target tapped for convoke, three mana is left over instead of none. Creatures tapped for improvise or
-conspire go through the same early tap, so they can change the price in the same way.
-
-The likely fix is to compute the target-based reduction once, in checkTotalCost before assist taps anything, and to
-carry that value in TotalCost to the payment instead of computing it again.
-
-The failing test is AjanisResponseTest, "Tapping the target for convoke doesn't reduce the cost that was already
-determined".
 
 ---
 

@@ -59,7 +59,7 @@ class LuminousRebukeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, untappedCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("cost reduction");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

@@ -67,6 +67,8 @@ class AjanisResponseTest extends BaseCardTest {
 
         assertThat(convokeCreature.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        // Increment triggers on the four mana spent and resolves first.
+        harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Hungry Graffalon");
     }
@@ -84,6 +86,8 @@ class AjanisResponseTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        // Increment triggers on the four mana spent and resolves first.
+        harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Hungry Graffalon");
     }
@@ -140,7 +144,7 @@ class AjanisResponseTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, untappedCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("target does not qualify");
+                .hasMessageContaining("Not enough mana");
 
         // The rejected cast returns the card to hand without consuming mana.
         GameData gd = harness.getGameData();
@@ -207,7 +211,7 @@ class AjanisResponseTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, untappedCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("cost reduction");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

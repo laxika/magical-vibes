@@ -99,6 +99,30 @@ class AerialBoostTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({ArcaneMelee.class})
+    @DisplayName("A creature can't be tapped for mana a cost reduction already took off the total cost")
+    void convokeCannotPayForReducedMana() {
+        harness.addToBattlefield(player1, new ArcaneMelee());
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
+        Permanent helper = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
+        harness.setHand(player1, List.of(new AerialBoost()));
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0, List.of(target.getId()),
+                List.of(target.getId(), helper.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Cannot convoke more creatures");
+
+        assertThat(target.isTapped()).isFalse();
+        assertThat(helper.isTapped()).isFalse();
+        harness.assertInHand(player1, "Aerial Boost");
+
+        harness.castInstantWithConvoke(player1, 0, List.of(target.getId()), List.of(helper.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Summoning-sick creatures, including the target, can convoke the whole cost")
     void convokesUsingSummoningSickCreaturesIncludingTheTargetWithoutMana() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AlabasterHostSanctifier());
