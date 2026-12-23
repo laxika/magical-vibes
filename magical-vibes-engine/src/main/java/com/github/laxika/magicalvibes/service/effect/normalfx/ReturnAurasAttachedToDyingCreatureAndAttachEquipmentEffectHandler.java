@@ -83,9 +83,11 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
             return;
         }
 
+        // The Auras return together, then the Equipment are attached together (CR 608.2f): each set is judged before any
+        // of it moves, so protection one of them grants doesn't stop another.
         Set<UUID> selected = new LinkedHashSet<>(selectedIds);
         List<Permanent> entered = new ArrayList<>();
-        for (UUID auraCardId : context.auraCardIds()) {
+        for (UUID auraCardId : legalAuraCardIds(gameData, controllerId, target, context.auraCardIds())) {
             if (selected.contains(auraCardId)) {
                 returnAura(gameData, controllerId, auraCardId, target, entered);
             }
@@ -104,12 +106,19 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
             }
             return;
         }
-        for (UUID equipmentPermanentId : context.equipmentPermanentIds()) {
-            if (selected.contains(equipmentPermanentId)) {
-                attachEquipment(gameData, equipmentPermanentId, target);
-            }
+        List<EquipSupport.Attachment> legalEquipment =
+                legalEquipmentIds(gameData, target, context.equipmentPermanentIds()).stream()
+                        .filter(selected::contains)
+                        .map(id -> new EquipSupport.Attachment(gameQueryService.findPermanentById(gameData, id),
+                                target.getId()))
+                        .toList();
+        for (EquipSupport.Attachment moved : equipSupport.attachTogether(gameData, legalEquipment)) {
+            Permanent equipment = moved.attachment();
+            gameLogService.append(gameData,
+                    GameLog.cardTextCard(equipment.getCard(), " is now attached to ", target.getCard(), "."));
+            log.info("Game {} - {} attached to {}", gameData.id,
+                    equipment.getCard().getName(), target.getCard().getName());
         }
-        creatureControlService.recomputeControl(gameData, target);
     }
 
     private List<UUID> legalAuraCardIds(GameData gameData, UUID controllerId, Permanent target,
@@ -140,8 +149,7 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
     private void returnAura(GameData gameData, UUID controllerId, UUID auraCardId, Permanent target,
                             List<Permanent> entered) {
         Card aura = findCard(gameData, controllerId, auraCardId);
-        if (aura == null || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, aura, Zone.GRAVEYARD)
-                || !auraAttachmentService.canEnchant(gameData, aura, controllerId, target)) {
+        if (aura == null) {
             return;
         }
 
@@ -166,19 +174,6 @@ public class ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
                 .build());
         log.info("Game {} - {} returns from the graveyard attached to {}", gameData.id,
                 aura.getName(), target.getCard().getName());
-    }
-
-    private void attachEquipment(GameData gameData, UUID equipmentPermanentId, Permanent target) {
-        Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentPermanentId);
-        if (equipment == null
-                || !equipSupport.attachEquipment(gameData, equipment, target)) {
-            return;
-        }
-
-        gameLogService.append(gameData,
-                GameLog.cardTextCard(equipment.getCard(), " is now attached to ", target.getCard(), "."));
-        log.info("Game {} - {} attached to {}", gameData.id,
-                equipment.getCard().getName(), target.getCard().getName());
     }
 
     private Card findCard(GameData gameData, UUID controllerId, UUID cardId) {

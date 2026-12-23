@@ -30,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -90,15 +89,16 @@ class AttachSourceEquipmentToTargetCreatureEffectHandlerTest {
         void judgesEveryPairBeforeAttaching() {
             when(equipSupport.canAttach(gd, sword, firstToken)).thenReturn(true);
             when(equipSupport.canAttach(gd, axe, secondToken)).thenReturn(true);
-            when(equipSupport.attach(eq(gd), any(), any())).thenReturn(true);
+            when(equipSupport.attachTogether(eq(gd), any())).thenAnswer(invocation -> invocation.getArgument(1));
 
             handler.resolve(gd, entry, attach);
 
             InOrder order = inOrder(equipSupport);
             order.verify(equipSupport).canAttach(gd, sword, firstToken);
             order.verify(equipSupport).canAttach(gd, axe, secondToken);
-            order.verify(equipSupport).attach(gd, sword, firstToken.getId());
-            order.verify(equipSupport).attach(gd, axe, secondToken.getId());
+            order.verify(equipSupport).attachTogether(gd, List.of(
+                    new EquipSupport.Attachment(sword, firstToken.getId()),
+                    new EquipSupport.Attachment(axe, secondToken.getId())));
             assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds())
                     .containsExactly(sword.getId(), axe.getId());
         }
@@ -108,11 +108,12 @@ class AttachSourceEquipmentToTargetCreatureEffectHandlerTest {
         void illegalPairDoesNotMove() {
             when(equipSupport.canAttach(gd, sword, firstToken)).thenReturn(true);
             when(equipSupport.canAttach(gd, axe, secondToken)).thenReturn(false);
-            when(equipSupport.attach(gd, sword, firstToken.getId())).thenReturn(true);
+            when(equipSupport.attachTogether(eq(gd), any())).thenAnswer(invocation -> invocation.getArgument(1));
 
             handler.resolve(gd, entry, attach);
 
-            verify(equipSupport, never()).attach(gd, axe, secondToken.getId());
+            verify(equipSupport).attachTogether(gd,
+                    List.of(new EquipSupport.Attachment(sword, firstToken.getId())));
             assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds())
                     .containsExactly(sword.getId());
         }
@@ -145,11 +146,11 @@ class AttachSourceEquipmentToTargetCreatureEffectHandlerTest {
         @DisplayName("An Aura that could enchant the chosen graveyard card is attached to it")
         void attachesToTheCard() {
             when(equipSupport.canAttachToGraveyardCard(gd, aura, instant)).thenReturn(true);
-            when(equipSupport.attach(gd, aura, instant.getId())).thenReturn(true);
+            when(equipSupport.attachTogether(eq(gd), any())).thenAnswer(invocation -> invocation.getArgument(1));
 
             handler.resolve(gd, entry, attach);
 
-            verify(equipSupport).attach(gd, aura, instant.getId());
+            verify(equipSupport).attachTogether(gd, List.of(new EquipSupport.Attachment(aura, instant.getId())));
             assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds())
                     .containsExactly(aura.getId());
         }
@@ -161,7 +162,7 @@ class AttachSourceEquipmentToTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, attach);
 
-            verify(equipSupport, never()).attach(any(), any(), any());
+            verify(equipSupport).attachTogether(gd, List.of());
             assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds()).isEmpty();
         }
     }

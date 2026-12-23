@@ -201,12 +201,18 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
 
-    /** Inventory Management: choose the creature for one selected Aura or Equipment. */
+    /**
+     * Inventory Management: choose the creature for one selected Aura or Equipment. {@code placedAttachmentIds} and
+     * {@code placedCreatureIds} are the pairs already chosen, attached together once every creature is chosen.
+     */
     record InventoryManagementAttachment(UUID controllerId, UUID attachmentId,
-                                         List<UUID> remainingAttachmentIds)
+                                         List<UUID> remainingAttachmentIds,
+                                         List<UUID> placedAttachmentIds, List<UUID> placedCreatureIds)
             implements PermanentChoiceContext {
         public InventoryManagementAttachment {
             remainingAttachmentIds = List.copyOf(remainingAttachmentIds);
+            placedAttachmentIds = List.copyOf(placedAttachmentIds);
+            placedCreatureIds = List.copyOf(placedCreatureIds);
         }
     }
 

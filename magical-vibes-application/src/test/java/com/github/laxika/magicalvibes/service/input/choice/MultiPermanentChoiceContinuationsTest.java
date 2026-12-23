@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler;
@@ -385,7 +384,7 @@ class MultiPermanentChoiceContinuationsTest {
             playerInputService = mock(PlayerInputService.class);
             unattachHandler = mock(ChooseEquipmentToUnattachEffectHandler.class);
             InventoryManagementEffectHandler inventoryManagement = new InventoryManagementEffectHandler(
-                    gameQueryService, mock(DurationClock.class), playerInputService, mock(AuraAttachmentService.class),
+                    gameQueryService, playerInputService, mock(AuraAttachmentService.class),
                     mock(EquipSupport.class), gameLogService, inputCompletionService);
             registry = new ChoiceContinuationRegistry(() -> inputCompletionService,
                     () -> mock(PermanentChoiceHandlerService.class),

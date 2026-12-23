@@ -164,7 +164,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - A card that left a zone and came back is a new object (CR 400.7): returns, delayed returns and "that card" check the card's stay
   (CR 603.7c). Card subjects do this; a handler with its own lookup must too.
 - Permanents one instruction moves leave or enter as one event (CR 603.10a, 608.2e); several players choose in APNAP order, then act:
-  collect the choices in the choice context, then act once (leave batch or departure batch); composed,
+  collect the choices in the choice context, then act once (leave batch or departure batch). The same holds for control
+  (`CreatureControlService.applyControlEffects`, one `ControlGrant` per permanent, or `exchangeControl`; never a loop of
+  `applyControlEffect`, CR 603.10d) and for attaching (judge every pair, then `EquipSupport.attachTogether`). Composed,
   `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
   (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`;
   `.eachChoosesOneTheyDontControl` among those another player controls, `.offeringEachOnce()` for "that hasn't been chosen this

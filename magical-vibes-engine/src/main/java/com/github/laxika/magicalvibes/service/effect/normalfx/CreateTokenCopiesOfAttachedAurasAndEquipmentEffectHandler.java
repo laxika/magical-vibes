@@ -87,6 +87,8 @@ public class CreateTokenCopiesOfAttachedAurasAndEquipmentEffectHandler implement
         if (host == null) {
             return;
         }
+        // Every Equipment copy is judged before any is attached: they are attached together (CR 608.2f).
+        List<EquipSupport.Attachment> equipment = new ArrayList<>();
         for (Permanent token : tokens) {
             Permanent copy = gameQueryService.findPermanentById(gameData, token.getId());
             if (copy == null) {
@@ -96,11 +98,12 @@ public class CreateTokenCopiesOfAttachedAurasAndEquipmentEffectHandler implement
                 if (hostId.equals(copy.getAttachedTo())) {
                     logAttachment(gameData, copy, host);
                 }
-            } else if (gameQueryService.hasEffectiveSubtype(gameData, copy, CardSubtype.EQUIPMENT)) {
-                if (equipSupport.attachEquipment(gameData, copy, host)) {
-                    logAttachment(gameData, copy, host);
-                }
+            } else if (equipSupport.canAttachEquipment(gameData, copy, host)) {
+                equipment.add(new EquipSupport.Attachment(copy, hostId));
             }
+        }
+        for (EquipSupport.Attachment moved : equipSupport.attachTogether(gameData, equipment)) {
+            logAttachment(gameData, moved.attachment(), host);
         }
     }
 

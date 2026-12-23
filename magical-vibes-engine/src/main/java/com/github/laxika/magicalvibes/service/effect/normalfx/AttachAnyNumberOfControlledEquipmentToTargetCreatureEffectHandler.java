@@ -89,15 +89,18 @@ public class AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler
             return;
         }
 
+        // Every one is judged before any moves, so protection one of them grants doesn't stop another (CR 608.2f).
+        List<EquipSupport.Attachment> legal = new ArrayList<>();
         for (UUID equipmentId : equipmentIds) {
             Permanent equipment = gameQueryService.findPermanentById(gameData, equipmentId);
-            if (equipment == null
-                    || !controllerId.equals(gameQueryService.findPermanentController(gameData, equipment.getId()))
-                    || creature.getId().equals(equipment.getAttachedTo())
-                    || !equipSupport.attachEquipment(gameData, equipment, creature)) {
-                continue;
+            if (equipment != null
+                    && controllerId.equals(gameQueryService.findPermanentController(gameData, equipment.getId()))
+                    && equipSupport.canAttachEquipment(gameData, equipment, creature)) {
+                legal.add(new EquipSupport.Attachment(equipment, creature.getId()));
             }
-
+        }
+        for (EquipSupport.Attachment moved : equipSupport.attachTogether(gameData, legal)) {
+            Permanent equipment = moved.attachment();
             gameLogService.append(gameData,
                     GameLog.cardTextCard(equipment.getCard(), " is now attached to ", creature.getCard(), "."));
             log.info("Game {} - {} attached to {}", gameData.id,

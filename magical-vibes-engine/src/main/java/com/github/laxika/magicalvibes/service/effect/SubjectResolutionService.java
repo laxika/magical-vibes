@@ -3790,7 +3790,7 @@ public class SubjectResolutionService {
     }
 
     /** The players in APNAP order (CR 101.4): the active player, then the others in turn order. */
-    private static List<UUID> apnapOrder(GameData gameData) {
+    public static List<UUID> apnapOrder(GameData gameData) {
         List<UUID> seats = List.copyOf(gameData.orderedPlayerIds);
         int active = gameData.activePlayerId == null ? -1 : seats.indexOf(gameData.activePlayerId);
         if (active <= 0) {

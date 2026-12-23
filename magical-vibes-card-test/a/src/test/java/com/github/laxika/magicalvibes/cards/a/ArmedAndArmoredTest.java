@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.e.Embercleave;
+import com.github.laxika.magicalvibes.cards.s.SwordOfFireAndIce;
 import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.f.FearlessLiberator;
@@ -178,5 +180,24 @@ class ArmedAndArmoredTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0);
+    }
+
+    @Test
+    @CardUsed({ArmedAndArmored.class, FearlessLiberator.class, SwordOfFireAndIce.class, Embercleave.class})
+    @DisplayName("Attaches the chosen Equipment at once, so protection one grants doesn't keep another on its previous creature")
+    void attachesChosenEquipmentSimultaneously() {
+        Permanent dwarf = addCreatureReady(player1, new FearlessLiberator());
+        Permanent otherDwarf = addCreatureReady(player1, new FearlessLiberator());
+        Permanent sword = harness.addToBattlefieldAndReturn(player1, new SwordOfFireAndIce());
+        Permanent embercleave = harness.addToBattlefieldAndReturn(player1, new Embercleave());
+        embercleave.setAttachedTo(otherDwarf.getId());
+
+        cast();
+        harness.handlePermanentChosen(player1, dwarf.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sword.getId(), embercleave.getId()));
+
+        assertThat(sword.getAttachedTo()).isEqualTo(dwarf.getId());
+        // The Dwarf's protection from red then unattached the red Embercleave (CR 704.5n).
+        assertThat(embercleave.getAttachedTo()).isNull();
     }
 }

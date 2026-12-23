@@ -2660,34 +2660,6 @@ cast again". It was not run during the review; the defect was confirmed by readi
 
 ---
 
-## 452. Attaching several Equipment with one instruction moves them one at a time, so protection granted by the first keeps a later one on its previous creature.
-
-**Found:** 2026-12-22, card review of FIC 336 (Armory Automaton).
-
-Armory Automaton (FIC 336, C16 51) says "Whenever this creature enters or attacks, you may attach any number of target
-Equipment to it." This is one action taken on several objects, which is in most cases processed simultaneously (CR
-608.2f). Whether each Equipment can be attached must therefore be judged before any of them moves. If Sword of Fire and
-Ice and the red Embercleave are both targeted while Embercleave is attached to another creature, both become attached to
-the Automaton. The Automaton then has protection from red, so Embercleave becomes unattached as a state-based action and
-remains on the battlefield (CR 702.16d, 704.5n). It must not still be attached to its previous creature.
-
-The engine attaches the Equipment one after another. AttachSourceEquipmentToTargetCreatureEffectHandler.resolve loops
-over the attachments and calls EquipSupport.canAttach and then EquipSupport.attach for each before going on to the next.
-Once the Sword is attached, GameQueryService.hasProtectionFromSource finds protection from red on the Automaton, so
-canAttach refuses Embercleave and the loop skips it. Embercleave stays on its previous creature, which keeps the bonus.
-If Embercleave is processed first, it does move and is then unattached, so the result depends on the order of the
-targets. Other cards that attach a set of Equipment or Auras to one permanent or player through this handler use the
-same loop.
-
-The likely fix is to do what attachEachToItsHost in the same class already does: first collect every attachment that can
-legally be attached to the host, then attach all of them. The attachToCard method has the same check-and-move loop and
-should be changed in the same way.
-
-The failing test is ArmoryAutomatonTest, "Attaches all targeted Equipment at once, so protection granted by one doesn't
-keep another on its previous creature". It was added from reading the code and has not been run locally.
-
----
-
 ## 456. A creature put onto the battlefield attacking from hand doesn't trigger "enters attacking" abilities when its controller has a choice of what it attacks
 
 **Found:** 2026-12-22, card review of MAT 16 (Arni Metalbrow).

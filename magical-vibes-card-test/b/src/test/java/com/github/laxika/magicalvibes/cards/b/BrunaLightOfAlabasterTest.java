@@ -260,4 +260,27 @@ class BrunaLightOfAlabasterTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bruna);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bruna);
     }
+
+    @Test
+    @DisplayName("Auras are attached at once, so protection one grants doesn't keep another where it was")
+    void protectionFromOneAuraDoesNotStopAnother() {
+        Permanent bruna = addBruna();
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent ward = harness.addToBattlefieldAndReturn(player2, new WhiteWard());
+        ward.setAttachedTo(bears.getId());
+        Permanent moved = harness.addToBattlefieldAndReturn(player2, new HolyStrength());
+        moved.setAttachedTo(addCreatureReady(player2, new GrizzlyBears()).getId());
+        HolyStrength fromHand = new HolyStrength();
+        harness.setHand(player1, List.of(fromHand));
+
+        attackWithBruna();
+        harness.handleMultipleCardsChosen(player1,
+                List.of(ward.getCard().getId(), moved.getCard().getId(), fromHand.getId()));
+
+        assertThat(ward.getAttachedTo()).isEqualTo(bruna.getId());
+        // Both white Auras reached Bruna, whose protection from white then put them into the graveyard (CR 704.5m).
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(moved.getCard());
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(fromHand);
+    }
 }

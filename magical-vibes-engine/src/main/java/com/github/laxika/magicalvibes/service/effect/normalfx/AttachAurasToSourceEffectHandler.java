@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchS
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +42,6 @@ import java.util.UUID;
 public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final DurationClock durationClock;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final AuraAttachmentService auraAttachmentService;
@@ -86,8 +84,9 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
 
     /**
      * Move every chosen attachment onto the host: battlefield attachments are reattached, while
-     * graveyard and hand cards enter the battlefield already attached. Picks are applied in
-     * as one event, with timestamps ordered by the active player and then the other players.
+     * graveyard and hand cards enter the battlefield already attached. All of them are attached by one
+     * instruction (CR 608.2f), so each is judged before any moves: protection one of them grants the
+     * host doesn't stop another.
      */
     public void completeChoice(GameData gameData, List<UUID> chosenCardIds,
             PendingInteraction.AttachAurasChoice interaction) {
@@ -98,33 +97,33 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
 
         Set<UUID> chosen = new LinkedHashSet<>(chosenCardIds);
         UUID controllerId = interaction.playerId();
-        List<UUID> battlefieldChoices = new ArrayList<>();
-        List<UUID> activePlayerOrder = new ArrayList<>(gameData.orderedPlayerIds);
-        int activeIndex = activePlayerOrder.indexOf(gameData.activePlayerId);
-        if (activeIndex >= 0) {
-            java.util.Collections.rotate(activePlayerOrder, -activeIndex);
-        }
-        for (UUID attachmentControllerId : activePlayerOrder) {
-            for (UUID cardId : interaction.validCardIds()) {
-                Permanent attachment = findAttachmentPermanent(gameData, cardId);
-                if (chosen.contains(cardId) && attachment != null
-                        && attachmentControllerId.equals(gameQueryService.findPermanentController(gameData, attachment.getId()))
-                        && canAttach(gameData, attachment, attachmentControllerId, host)) {
-                    battlefieldChoices.add(cardId);
+        List<EquipSupport.Attachment> reattached = new ArrayList<>();
+        List<UUID> enteringIds = new ArrayList<>();
+        for (UUID cardId : interaction.validCardIds()) {
+            if (!chosen.contains(cardId)) {
+                continue;
+            }
+            Permanent attachment = findAttachmentPermanent(gameData, cardId);
+            if (attachment == null) {
+                if (canEnterAttached(gameData, host, controllerId, cardId)) {
+                    enteringIds.add(cardId);
                 }
+            } else if (host != null && canAttach(gameData, attachment,
+                    gameQueryService.findPermanentController(gameData, attachment.getId()), host)) {
+                reattached.add(new EquipSupport.Attachment(attachment, host.getId()));
             }
         }
-        boolean movedAny = false;
-        for (UUID cardId : battlefieldChoices) {
-            movedAny |= attachFromBattlefield(gameData, host, cardId, true);
+        for (EquipSupport.Attachment moved : equipSupport.attachTogether(gameData, reattached)) {
+            gameLogService.append(gameData,
+                    GameLog.cardTextCard(moved.attachment().getCard(), " is now attached to ", host.getCard(), "."));
+            log.info("Game {} - {} reattached to {}", gameData.id, moved.attachment().getCard().getName(),
+                    host.getCard().getName());
         }
+        boolean movedAny = false;
         List<Permanent> entered = new ArrayList<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
-            for (UUID cardId : interaction.validCardIds()) {
-                if (!chosen.contains(cardId) || findAttachmentPermanent(gameData, cardId) != null) {
-                    continue;
-                }
+            for (UUID cardId : enteringIds) {
                 movedAny |= attachFromGraveyard(gameData, host, controllerId, cardId, entered)
                         || attachFromHand(gameData, host, controllerId, cardId, entered);
             }
@@ -133,7 +132,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         }
 
         if (movedAny && host != null) {
-            // A control Aura (e.g. Control Magic) that moved grants control of the host to its controller.
+            // A control Aura (e.g. Control Magic) that entered grants control of the host to its controller.
             creatureControlService.recomputeControl(gameData, host);
         }
         battlefieldEntryBatchSupport.processEntries(gameData, entered);
@@ -177,36 +176,21 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
         }
     }
 
-    private boolean attachFromBattlefield(GameData gameData, Permanent host, UUID cardId, boolean attachmentWasLegal) {
-        Permanent attachment = findAttachmentPermanent(gameData, cardId);
-        if (attachment == null) {
-            return false;
+    /** Whether the card is in the controller's graveyard or hand and could enter attached to the host. */
+    private boolean canEnterAttached(GameData gameData, Permanent host, UUID controllerId, UUID cardId) {
+        Card card = findCard(gameData.playerGraveyards.get(controllerId), cardId);
+        if (card == null) {
+            card = findCard(gameData.playerHands.get(controllerId), cardId);
         }
-        UUID attachmentControllerId = gameQueryService.findPermanentController(gameData, attachment.getId());
-        if (!attachmentWasLegal && !canAttach(gameData, attachment, attachmentControllerId, host)) {
-            return false;
-        }
-        if (attachment.getCard().isAura()) {
-            durationClock.sourceUnattached(gameData, attachment.getId());
-            attachment.setAttachedTo(host.getId());
-            // CR 613.7e: an Aura receives a new timestamp each time it becomes attached.
-            attachment.setTimestamp(gameData.nextTimestamp());
-        } else if (!equipSupport.attachEquipment(gameData, attachment, host)) {
-            return false;
-        }
-        gameLogService.append(gameData,
-                GameLog.cardTextCard(attachment.getCard(), " is now attached to ", host.getCard(), "."));
-        log.info("Game {} - {} reattached to {}", gameData.id, attachment.getCard().getName(),
-                host.getCard().getName());
-        return true;
+        return card != null && (host != null || isEquipment(card))
+                && (!card.isAura() || auraAttachmentService.canEnchant(gameData, card, controllerId, host));
     }
 
     private boolean attachFromGraveyard(GameData gameData, Permanent host, UUID controllerId, UUID cardId,
                                         List<Permanent> entered) {
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         Card card = findCard(graveyard, cardId);
-        if (card == null || (host == null && !isEquipment(card)) || (card.isAura()
-                && !auraAttachmentService.canEnchant(gameData, card, controllerId, host))) {
+        if (card == null) {
             return false;
         }
         graveyardService.beginGraveyardLeaveBatch(gameData);
@@ -224,8 +208,7 @@ public class AttachAurasToSourceEffectHandler implements NormalEffectHandlerBean
                                    List<Permanent> entered) {
         List<Card> hand = gameData.playerHands.get(controllerId);
         Card card = findCard(hand, cardId);
-        if (card == null || (host == null && !isEquipment(card)) || (card.isAura()
-                && !auraAttachmentService.canEnchant(gameData, card, controllerId, host))) {
+        if (card == null) {
             return false;
         }
         hand.remove(card);

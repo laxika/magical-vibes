@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.e.Embercleave;
+import com.github.laxika.magicalvibes.cards.s.SwordOfFireAndIce;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.b.BludgeonBrawl;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -234,5 +236,27 @@ class InventoryManagementTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(stone.getAttachedTo()).isEqualTo(creature.getId());
+    }
+
+    @Test
+    @CardUsed({InventoryManagement.class, GrizzlyBears.class, SwordOfFireAndIce.class, Embercleave.class})
+    @DisplayName("Attaches everything at once after every creature is chosen, so protection one grants doesn't stop another")
+    void attachesEverythingSimultaneously() {
+        Permanent host = addCreature(player1);
+        Permanent previousHost = addCreature(player1);
+        Permanent sword = harness.addToBattlefieldAndReturn(player1, new SwordOfFireAndIce());
+        Permanent embercleave = addEquipment(player1, new Embercleave(), previousHost);
+
+        castInventoryManagement();
+        harness.handleMultiplePermanentsChosen(player1, List.of(sword.getId(), embercleave.getId()));
+        harness.handlePermanentChosen(player1, host.getId());
+
+        assertThat(sword.getAttachedTo()).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(host.getId());
+        harness.handlePermanentChosen(player1, host.getId());
+
+        assertThat(sword.getAttachedTo()).isEqualTo(host.getId());
+        assertThat(embercleave.getAttachedTo()).isNull();
     }
 }

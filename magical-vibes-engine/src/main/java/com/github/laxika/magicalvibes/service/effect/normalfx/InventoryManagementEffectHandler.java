@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +31,6 @@ import java.util.UUID;
 public class InventoryManagementEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final DurationClock durationClock;
     private final PlayerInputService playerInputService;
     private final AuraAttachmentService auraAttachmentService;
     private final EquipSupport equipSupport;
@@ -69,36 +66,34 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
      */
     public void completeAttachmentSelection(GameData gameData, UUID controllerId,
                                              List<UUID> attachmentIds) {
-        askCreatureForNextAttachment(gameData, controllerId, attachmentIds);
+        askCreatureForNextAttachment(gameData, controllerId, attachmentIds, List.of(), List.of());
     }
 
     /**
-     * Attaches the attachment to the chosen creature when both are still the controller's and it may legally go there,
-     * then asks about the next attachment, or ends the answer when none is left.
+     * Notes the creature chosen for the attachment, then asks about the next attachment. Once none is left, attaches
+     * them all at the same time (CR 608.2f) and ends the answer.
      */
     public void completeCreatureChoice(GameData gameData, UUID creatureId,
                                        PermanentChoiceContext.InventoryManagementAttachment context) {
-        Permanent attachment = gameQueryService.findPermanentById(gameData, context.attachmentId());
-        Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-        UUID controllerId = context.controllerId();
+        List<UUID> placedAttachments = new ArrayList<>(context.placedAttachmentIds());
+        List<UUID> placedCreatures = new ArrayList<>(context.placedCreatureIds());
+        placedAttachments.add(context.attachmentId());
+        placedCreatures.add(creatureId);
 
-        if (attachment != null && creature != null
-                && controllerId.equals(gameQueryService.findPermanentController(gameData, attachment.getId()))
-                && controllerId.equals(gameQueryService.findPermanentController(gameData, creature.getId()))
-                && gameQueryService.isCreature(gameData, creature)) {
-            attachIfLegal(gameData, attachment, creature, controllerId);
-        }
-
-        if (!askCreatureForNextAttachment(gameData, controllerId, context.remainingAttachmentIds())) {
+        if (!askCreatureForNextAttachment(gameData, context.controllerId(), context.remainingAttachmentIds(),
+                placedAttachments, placedCreatures)) {
+            attachPlaced(gameData, context.controllerId(), placedAttachments, placedCreatures);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         }
     }
 
     /**
      * Asks for the creature the first of {@code attachmentIds} that is still on the battlefield and can go on a
-     * creature the controller controls is attached to, skipping the others; returns whether it asked.
+     * creature the controller controls is attached to, skipping the others; returns whether it asked. The placed pairs
+     * are the earlier answers, carried on to the last.
      */
-    private boolean askCreatureForNextAttachment(GameData gameData, UUID controllerId, List<UUID> attachmentIds) {
+    private boolean askCreatureForNextAttachment(GameData gameData, UUID controllerId, List<UUID> attachmentIds,
+                                                 List<UUID> placedAttachmentIds, List<UUID> placedCreatureIds) {
         for (int i = 0; i < attachmentIds.size(); i++) {
             Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentIds.get(i));
             if (attachment == null) {
@@ -111,7 +106,8 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
             gameData.interaction.setPermanentChoiceContext(
                     new PermanentChoiceContext.InventoryManagementAttachment(
                             controllerId, attachment.getId(),
-                            List.copyOf(attachmentIds.subList(i + 1, attachmentIds.size()))));
+                            attachmentIds.subList(i + 1, attachmentIds.size()),
+                            placedAttachmentIds, placedCreatureIds));
             playerInputService.beginPermanentChoice(
                     gameData,
                     controllerId,
@@ -121,6 +117,30 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
             return true;
         }
         return false;
+    }
+
+    /**
+     * Attaches the chosen pairs that are both still the controller's and legal, every pair judged before any moves:
+     * protection one attachment grants a creature doesn't stop another.
+     */
+    private void attachPlaced(GameData gameData, UUID controllerId, List<UUID> attachmentIds,
+                              List<UUID> creatureIds) {
+        List<EquipSupport.Attachment> legal = new ArrayList<>();
+        for (int i = 0; i < attachmentIds.size(); i++) {
+            Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentIds.get(i));
+            Permanent creature = gameQueryService.findPermanentById(gameData, creatureIds.get(i));
+            if (attachment != null && creature != null
+                    && controllerId.equals(gameQueryService.findPermanentController(gameData, attachment.getId()))
+                    && controllerId.equals(gameQueryService.findPermanentController(gameData, creature.getId()))
+                    && gameQueryService.isCreature(gameData, creature)
+                    && canAttach(gameData, attachment, creature, controllerId)) {
+                legal.add(new EquipSupport.Attachment(attachment, creature.getId()));
+            }
+        }
+        for (EquipSupport.Attachment moved : equipSupport.attachTogether(gameData, legal)) {
+            logAttachment(gameData, moved.attachment(),
+                    gameQueryService.findPermanentById(gameData, moved.hostId()));
+        }
     }
 
     private List<UUID> controlledAttachmentIds(GameData gameData, UUID controllerId) {
@@ -155,24 +175,6 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
             return auraAttachmentService.canEnchant(gameData, attachment.getCard(), controllerId, creature);
         }
         return equipSupport.canAttachEquipment(gameData, attachment, creature);
-    }
-
-    private void attachIfLegal(GameData gameData, Permanent attachment, Permanent creature,
-                               UUID controllerId) {
-        if (!canAttach(gameData, attachment, creature, controllerId)
-                || creature.getId().equals(attachment.getAttachedTo())) {
-            return;
-        }
-
-        if (attachment.getCard().isAura()) {
-            durationClock.sourceUnattached(gameData, attachment.getId());
-            attachment.setAttachedTo(creature.getId());
-            attachment.setTimestamp(gameData.nextTimestamp());
-            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(attachment, creature.getId()));
-            logAttachment(gameData, attachment, creature);
-        } else if (equipSupport.attachEquipment(gameData, attachment, creature)) {
-            logAttachment(gameData, attachment, creature);
-        }
     }
 
     private void logAttachment(GameData gameData, Permanent attachment, Permanent creature) {

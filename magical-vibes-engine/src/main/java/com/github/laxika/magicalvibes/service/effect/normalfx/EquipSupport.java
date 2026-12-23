@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -19,12 +20,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Shared equip and attach helpers. {@link #canAttach} and {@link #attach} are the attach verb's legality and move for
- * any Aura, Equipment or Fortification (CR 701.3); the {@code canAttachEquipment} forms are the Equipment part.
+ * any Aura, Equipment or Fortification (CR 701.3), {@link #attachTogether} the move of all that one instruction
+ * attaches; the {@code canAttachEquipment} forms are the Equipment part.
  */
 @Slf4j
 @Component
@@ -172,31 +176,61 @@ public class EquipSupport {
                 && auraAttachmentService.canEnchantPlayer(gameData, attachment.getCard(), controllerId, playerId);
     }
 
-    /**
-     * Attaches {@code attachment}, which {@link #canAttach} or {@link #canAttachToPlayer} allowed, to the object or
-     * player {@code hostId}: nothing happens when it is already attached there (CR 701.3b); otherwise the effects that
-     * last while it stays attached end, it gets a new timestamp (CR 613.7e), its unattach and "becomes attached" events
-     * occur, and control is recomputed when it carries a control effect. Returns whether it moved.
-     */
+    /** An Aura, Equipment or Fortification and the object or player it is attached to. */
+    public record Attachment(Permanent attachment, UUID hostId) {
+    }
+
+    /** {@link #attachTogether} for one attachment; returns whether it moved. */
     public boolean attach(GameData gameData, Permanent attachment, UUID hostId) {
-        UUID oldAttachedTo = attachment.getAttachedTo();
-        if (hostId.equals(oldAttachedTo)) {
-            return false;
+        return !attachTogether(gameData, List.of(new Attachment(attachment, hostId))).isEmpty();
+    }
+
+    /**
+     * Attaches everything one instruction attaches at the same time (CR 608.2f). The caller has judged every pair with
+     * {@link #canAttach} or {@link #canAttachToPlayer} before calling, so what one of them grants the host doesn't stop
+     * another; one that is illegal afterwards is left to the state-based actions (CR 704.5m, 704.5n). One already
+     * attached to its host doesn't move (CR 701.3b). For the others the effects that last while they stay attached end
+     * and they get new timestamps (CR 613.7e), in APNAP order of their controllers and in the given order within one
+     * player's (CR 613.7m). Once all have moved, their unattach and "becomes attached" events occur, and control is
+     * recomputed when one carries a control effect. Returns those that moved.
+     */
+    public List<Attachment> attachTogether(GameData gameData, List<Attachment> attachments) {
+        record Move(Attachment attachment, UUID oldAttachedTo) {
         }
-        boolean endedControl = durationClock.sourceUnattached(gameData, attachment.getId()).stream()
-                .anyMatch(FloatingContinuousEffect::isControlEffect);
-        attachment.setAttachedTo(hostId);
-        attachment.setTimestamp(gameData.nextTimestamp());
-        if (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.EQUIPMENT)) {
-            applySacrificeOnUnattachIfNeeded(gameData, attachment, oldAttachedTo, hostId);
-            notifyEquipmentAttached(gameData, attachment, oldAttachedTo);
-        } else if (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.AURA)) {
-            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(attachment, hostId));
+        List<Attachment> ordered = new ArrayList<>(attachments);
+        if (ordered.size() > 1) {
+            List<UUID> apnap = SubjectResolutionService.apnapOrder(gameData);
+            ordered.sort(Comparator.comparingInt(pair -> apnap.indexOf(gameData.findControllerOf(pair.attachment()))));
         }
-        if (endedControl || attachment.getCard().getStaticEffects().stream()
-                .anyMatch(ControlEnchantedCreatureEffect.class::isInstance)) {
+        List<Move> moves = new ArrayList<>();
+        boolean controlAffected = false;
+        for (Attachment pair : ordered) {
+            Permanent attachment = pair.attachment();
+            UUID oldAttachedTo = attachment.getAttachedTo();
+            if (pair.hostId().equals(oldAttachedTo)) {
+                continue;
+            }
+            controlAffected |= durationClock.sourceUnattached(gameData, attachment.getId()).stream()
+                    .anyMatch(FloatingContinuousEffect::isControlEffect)
+                    || attachment.getCard().getStaticEffects().stream()
+                    .anyMatch(ControlEnchantedCreatureEffect.class::isInstance);
+            attachment.setAttachedTo(pair.hostId());
+            attachment.setTimestamp(gameData.nextTimestamp());
+            moves.add(new Move(pair, oldAttachedTo));
+        }
+        for (Move move : moves) {
+            Permanent attachment = move.attachment().attachment();
+            UUID hostId = move.attachment().hostId();
+            if (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.EQUIPMENT)) {
+                applySacrificeOnUnattachIfNeeded(gameData, attachment, move.oldAttachedTo(), hostId);
+                notifyEquipmentAttached(gameData, attachment, move.oldAttachedTo());
+            } else if (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.AURA)) {
+                gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(attachment, hostId));
+            }
+        }
+        if (controlAffected) {
             creatureControlService.reconcileControl(gameData);
         }
-        return true;
+        return moves.stream().map(Move::attachment).toList();
     }
 }

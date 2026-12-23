@@ -72,4 +72,30 @@ class EquipSupportTest extends BaseCardTest {
             assertThat(equipSupport.canAttachToGraveyardCard(gd, pacifism, instant)).isFalse();
         }
     }
+
+    @Nested
+    @DisplayName("Attaching several at once")
+    class AttachTogether {
+
+        @Test
+        @DisplayName("Timestamps go in APNAP order of the attachments' controllers and what is already attached stays")
+        void timestampsInApnapOrder() {
+            harness.forceActivePlayer(player1);
+            Permanent host = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent opposing = harness.addToBattlefieldAndReturn(player2, new Pacifism());
+            Permanent own = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+            Permanent there = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+            there.setAttachedTo(host.getId());
+            long before = there.getTimestamp();
+
+            List<EquipSupport.Attachment> moved = equipSupport.attachTogether(gd, List.of(
+                    new EquipSupport.Attachment(opposing, host.getId()),
+                    new EquipSupport.Attachment(there, host.getId()),
+                    new EquipSupport.Attachment(own, host.getId())));
+
+            assertThat(moved).extracting(EquipSupport.Attachment::attachment).containsExactly(own, opposing);
+            assertThat(own.getTimestamp()).isLessThan(opposing.getTimestamp());
+            assertThat(there.getTimestamp()).isEqualTo(before);
+        }
+    }
 }

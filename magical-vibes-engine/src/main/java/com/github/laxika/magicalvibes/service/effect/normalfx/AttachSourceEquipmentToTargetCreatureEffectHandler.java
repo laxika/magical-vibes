@@ -24,17 +24,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * The attach verb: attaches the effect's Auras, Equipment and Fortifications to its host permanent or player, all named
  * by {@link SubjectResolutionService}. One that can't be attached to the host stays where it is, and one already
  * attached to it doesn't move but still counts as attached for the reflexive continuation (CR 701.3b); the legality
- * and the move are {@link EquipSupport#canAttach} and {@link EquipSupport#attach} (a new timestamp, CR 613.7e, the
- * unattach and "becomes attached" events, control recomputed). Records {@link StepKind#ATTACH}: the attachments that
- * moved and their controllers. Each chosen to its own host ({@link AttachSourceEquipmentToTargetCreatureEffect#eachToItsHost()})
- * reads the hosts from the CHOOSE step's choices ({@link StepOutcome.Choice#forId()}) and judges every pair before
- * moving any, so they are attached at the same time. A card host ({@link AttachSourceEquipmentToTargetCreatureEffect#cardHost()})
+ * and the move are {@link EquipSupport#canAttach} and {@link EquipSupport#attachTogether}: every attachment is judged
+ * before any moves, so they are attached at the same time (CR 608.2f). Records {@link StepKind#ATTACH}: the attachments
+ * that moved and their controllers. Each chosen to its own host ({@link AttachSourceEquipmentToTargetCreatureEffect#eachToItsHost()})
+ * reads the hosts from the CHOOSE step's choices ({@link StepOutcome.Choice#forId()}). A card host ({@link AttachSourceEquipmentToTargetCreatureEffect#cardHost()})
  * is the first card its subject names in a graveyard, each Aura attached only if it could enchant that card
  * ({@link EquipSupport#canAttachToGraveyardCard}).
  */
@@ -95,26 +95,18 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
             }
         }
 
-        boolean attached = false;
-        List<UUID> moved = new ArrayList<>();
-        List<UUID> controllers = new ArrayList<>();
+        // Every one is judged before any moves, so protection one of them grants doesn't stop another (CR 608.2f).
+        UUID hostId = host != null ? host.getId() : playerHostId;
+        List<EquipSupport.Attachment> legal = new ArrayList<>();
         for (Permanent attachment : attachments) {
-            boolean legal = host != null
-                    ? equipSupport.canAttach(gameData, attachment, host)
-                    : equipSupport.canAttachToPlayer(gameData, attachment, playerHostId);
-            if (!legal) {
-                continue;
+            if (host != null ? equipSupport.canAttach(gameData, attachment, host)
+                    : equipSupport.canAttachToPlayer(gameData, attachment, playerHostId)) {
+                legal.add(new EquipSupport.Attachment(attachment, hostId));
             }
-            attached = true;
-            UUID hostId = host != null ? host.getId() : playerHostId;
-            if (!equipSupport.attach(gameData, attachment, hostId)) {
-                continue;
-            }
-            moved.add(attachment.getId());
-            UUID controllerId = gameData.findControllerOf(attachment);
-            if (controllerId != null) {
-                controllers.add(controllerId);
-            }
+        }
+        boolean attached = !legal.isEmpty();
+        for (EquipSupport.Attachment pair : attachAndRecord(gameData, entry, legal)) {
+            Permanent attachment = pair.attachment();
             if (host != null) {
                 gameLogService.append(gameData,
                         GameLog.cardTextCard(attachment.getCard(), " is now attached to ", host.getCard(), "."));
@@ -125,8 +117,6 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
             log.info("Game {} - {} attached to {} via {}", gameData.id, attachment.getCard().getName(), hostId,
                     entry.getCard().getName());
         }
-        entry.recordStep(StepKind.ATTACH, moved.isEmpty() ? StepOutcome.NONE
-                : StepOutcome.ofObjects(moved, controllers));
 
         if (attached && attachEffect.thenEffect() != null) {
             int effectIndex = findEffectIndex(entry, effect);
@@ -152,23 +142,15 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
         if (card == null) {
             return;
         }
-        List<UUID> moved = new ArrayList<>();
-        List<UUID> controllers = new ArrayList<>();
-        for (Permanent attachment : attachments) {
-            if (!equipSupport.canAttachToGraveyardCard(gameData, attachment, card)
-                    || !equipSupport.attach(gameData, attachment, card.getId())) {
-                continue;
-            }
-            moved.add(attachment.getId());
-            UUID controllerId = gameData.findControllerOf(attachment);
-            if (controllerId != null) {
-                controllers.add(controllerId);
-            }
+        List<EquipSupport.Attachment> legal = attachments.stream()
+                .filter(attachment -> equipSupport.canAttachToGraveyardCard(gameData, attachment, card))
+                .map(attachment -> new EquipSupport.Attachment(attachment, card.getId()))
+                .toList();
+        for (EquipSupport.Attachment pair : attachAndRecord(gameData, entry, legal)) {
+            Permanent attachment = pair.attachment();
             gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, attachment))
                     .text(" is now attached to ").card(card).text(" in a graveyard.").build());
         }
-        entry.recordStep(StepKind.ATTACH, moved.isEmpty() ? StepOutcome.NONE
-                : StepOutcome.ofObjects(moved, controllers));
     }
 
     /**
@@ -176,7 +158,7 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
      * legal (CR 701.3a) is found first, then all of them are attached.
      */
     private void attachEachToItsHost(GameData gameData, StackEntry entry) {
-        List<Permanent[]> pairs = new ArrayList<>();
+        List<EquipSupport.Attachment> legal = new ArrayList<>();
         for (StepOutcome.Choice choice : entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()) {
             if (choice.forId() == null) {
                 continue;
@@ -184,29 +166,31 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
             Permanent attachment = gameQueryService.findPermanentById(gameData, choice.objectId());
             Permanent host = gameQueryService.findPermanentById(gameData, choice.forId());
             if (attachment != null && host != null && equipSupport.canAttach(gameData, attachment, host)) {
-                pairs.add(new Permanent[]{attachment, host});
+                legal.add(new EquipSupport.Attachment(attachment, host.getId()));
             }
         }
-        List<UUID> moved = new ArrayList<>();
-        List<UUID> controllers = new ArrayList<>();
-        for (Permanent[] pair : pairs) {
-            Permanent attachment = pair[0];
-            Permanent host = pair[1];
-            if (!equipSupport.attach(gameData, attachment, host.getId())) {
-                continue;
-            }
-            moved.add(attachment.getId());
-            UUID controllerId = gameData.findControllerOf(attachment);
-            if (controllerId != null) {
-                controllers.add(controllerId);
-            }
+        for (EquipSupport.Attachment pair : attachAndRecord(gameData, entry, legal)) {
+            Permanent attachment = pair.attachment();
+            Permanent host = gameQueryService.findPermanentById(gameData, pair.hostId());
             gameLogService.append(gameData,
                     GameLog.cardTextCard(attachment.getCard(), " is now attached to ", host.getCard(), "."));
             log.info("Game {} - {} attached to {} via {}", gameData.id, attachment.getCard().getName(),
                     host.getId(), entry.getCard().getName());
         }
+    }
+
+    /**
+     * Attaches the pairs, each already judged legal, as one event ({@link EquipSupport#attachTogether}) and records the
+     * attachments that moved and their controllers as the ATTACH step; returns those that moved.
+     */
+    private List<EquipSupport.Attachment> attachAndRecord(GameData gameData, StackEntry entry,
+                                                          List<EquipSupport.Attachment> legal) {
+        List<EquipSupport.Attachment> attached = equipSupport.attachTogether(gameData, legal);
+        List<Permanent> moved = attached.stream().map(EquipSupport.Attachment::attachment).toList();
+        List<UUID> controllers = moved.stream().map(gameData::findControllerOf).filter(Objects::nonNull).toList();
         entry.recordStep(StepKind.ATTACH, moved.isEmpty() ? StepOutcome.NONE
-                : StepOutcome.ofObjects(moved, controllers));
+                : StepOutcome.ofObjects(moved.stream().map(Permanent::getId).toList(), controllers));
+        return attached;
     }
 
     private int findEffectIndex(StackEntry entry, CardEffect effect) {
