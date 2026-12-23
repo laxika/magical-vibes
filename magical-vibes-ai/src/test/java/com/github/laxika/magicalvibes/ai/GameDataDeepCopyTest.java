@@ -1795,6 +1795,15 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("A permanent's copy keeps who put it onto the battlefield")
+    void permanentCopyKeepsWhoPutItOntoTheBattlefield() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        entering.setPutOntoBattlefieldBy(player2.getId());
+
+        assertThat(new Permanent(entering).getPutOntoBattlefieldBy()).isEqualTo(player2.getId());
+    }
+
+    @Test
     @DisplayName("Deep copy gives an open choice of what an entering creature attacks its own entering permanent")
     void deepCopyCopiesEntryAttackTargetEnteringPermanent() {
         Permanent entering = new Permanent(new GrizzlyBears());

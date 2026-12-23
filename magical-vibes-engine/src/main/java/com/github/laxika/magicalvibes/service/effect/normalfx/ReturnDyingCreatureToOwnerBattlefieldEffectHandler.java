@@ -90,13 +90,15 @@ public class ReturnDyingCreatureToOwnerBattlefieldEffectHandler implements Norma
             permanent.tap();
         }
         permanent.setEnteredFromGraveyardOwnerId(ownerId);
+        permanent.setPutOntoBattlefieldBy(entry.getControllerId());
         if (aura) {
             // An Aura card (one that died animated) enters attached to what its controller chooses, or stays in the
             // graveyard with nothing to enchant (CR 303.4f, 303.4g).
             addSubtypeOverride(gameData, entry, returnEffect, cardToReturn, permanent);
             battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(battlefieldControllerId,
                     ownerId, cardToReturn, Zone.GRAVEYARD, null, null, permanent, List.of(), permanent.isTapped(),
-                    PutCardsOntoBattlefieldEffect.EnteringAs.NOTHING_ELSE, null, null)));
+                    PutCardsOntoBattlefieldEffect.EnteringAs.NOTHING_ELSE, null, null)
+                    .putBy(entry.getControllerId())));
             return;
         }
         battlefieldEntryService.putPermanentOntoBattlefield(

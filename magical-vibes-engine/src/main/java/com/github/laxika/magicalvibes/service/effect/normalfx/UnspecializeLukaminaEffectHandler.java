@@ -76,6 +76,7 @@ public class UnspecializeLukaminaEffectHandler implements NormalEffectHandlerBea
         Permanent permanent = new Permanent(unspecialized);
         permanent.tap();
         permanent.setEnteredFromGraveyardOwnerId(ownerId);
+        permanent.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent, enterTappedTypes);
 
         String playerName = gameData.playerIdToName.get(ownerId);

@@ -114,6 +114,7 @@ public class SpecializeKarlachEffectHandler implements NormalEffectHandlerBean {
         gameData.grantPerpetualAbility(returnedCard.getId(), StaticAbility.of(new CantBlockEffect()));
         Permanent returned = new Permanent(returnedCard);
         returned.setEnteredFromGraveyardOwnerId(ownerId);
+        returned.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(
                 gameData, ownerId, returned,
                 battlefieldEntryService.snapshotEnterTappedTypes(gameData));

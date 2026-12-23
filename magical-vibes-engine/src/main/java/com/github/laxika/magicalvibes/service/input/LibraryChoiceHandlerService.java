@@ -647,6 +647,7 @@ public class LibraryChoiceHandlerService
                         gameData.addEffectOnPermanent(null, null, battlefieldControllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.PERMANENT);
                     }
                     if (toBattlefieldTapped) perm.tap();
+                    perm.setPutOntoBattlefieldBy(playerId);
                     Runnable placeCard = () -> battlefieldEntryService.putPermanentOntoBattlefield(
                             gameData, battlefieldControllerId, perm,
                             battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of(), enterWithCounters);
@@ -3030,6 +3031,7 @@ public class LibraryChoiceHandlerService
                 gameData.addEffectOnPermanent(null, null, puttingPlayerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.PERMANENT);
             }
             if (tapped) perm.tap();
+            perm.setPutOntoBattlefieldBy(puttingPlayerId);
             Runnable placeCard = () -> battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, ownerId, perm, enterTappedTypes, batch, enterWithCounters);
             if (puttingPlayerId.equals(ownerId)) {

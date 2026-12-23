@@ -591,7 +591,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 && (flickered.card().isAura()
                 || flickered.card().getStaticEffects()
                 .stream().anyMatch(com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect.class::isInstance))) {
-            returnAuraBatch(gameData, List.of(flickered));
+            returnAuraBatch(gameData, entry.getControllerId(), List.of(flickered));
             return;
         }
         Runnable afterEntry = placeAfterImmediateExile(gameData, entry, e, flickered,
@@ -617,7 +617,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 && returning.stream().anyMatch(flickered -> flickered.card().isAura()
                 || flickered.card().getStaticEffects()
                 .stream().anyMatch(com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect.class::isInstance))) {
-            returnAuraBatch(gameData, returning);
+            returnAuraBatch(gameData, entry.getControllerId(), returning);
             return;
         }
         List<Permanent> simultaneous = returning.stream().map(flickered -> new Permanent(flickered.card())).toList();
@@ -642,12 +642,12 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                 .forEach(flickered -> applyImmediateBonus(gameData, entry, effect, flickered.card(), true));
     }
 
-    private void returnAuraBatch(GameData gameData, List<FlickeredPermanent> returning) {
+    private void returnAuraBatch(GameData gameData, UUID puttingPlayerId, List<FlickeredPermanent> returning) {
         List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> cards = returning.stream()
                 .filter(flickered -> !flickered.card().isToken())
                 .map(flickered -> new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
                         flickered.returnControllerId(), flickered.ownerId(), flickered.card(),
-                        com.github.laxika.magicalvibes.model.Zone.EXILE, null))
+                        com.github.laxika.magicalvibes.model.Zone.EXILE, null).putBy(puttingPlayerId))
                 .toList();
         battlefieldEntryBatchSupport.begin(gameData, cards);
     }
@@ -697,6 +697,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         if (e.returnTapped()) {
             returned.tap();
         }
+        returned.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, returnControllerId, returned,
                 enterTappedTypes, simultaneous);
         if (e.returnUnderController() && !returnControllerId.equals(ownerId)) {

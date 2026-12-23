@@ -129,7 +129,8 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
                     .withTapped(returnEffect.enterTapped())
                     .withEntering(PutCardsOntoBattlefieldEffect.EnteringAs.NOTHING_ELSE)
                     .withReturnRiders(GraveyardReturnRiders.of(returnEffect))
-                    .recordingReturn();
+                    .recordingReturn()
+                    .putBy(entry.getControllerId());
             if (returnEffect.enterFaceDown()) {
                 // Turned face down before it enters, so nothing its card says about entering applies (CR 708.3).
                 Permanent faceDown = new Permanent(card, Zone.EXILE);

@@ -398,36 +398,6 @@ The failing test is in AetherSnapTest: "Exiles nontoken creatures that Intangibl
 
 ---
 
-## 137. A creature put onto the battlefield from an opponent's graveyard isn't recorded as having entered from a graveyard
-
-**Found:** 2026-12-22, card review of WWK 48 (Agadeem Occultist).
-
-Agadeem Occultist (WWK 48) puts target creature card from an opponent's graveyard onto the battlefield under your
-control. Breathless Knight says "Whenever this creature or another creature you control enters, if that creature entered
-from a graveyard or you cast it from a graveyard, put a +1/+1 counter on this creature." All permanents on the
-battlefield are checked for matching enters-the-battlefield triggers when a permanent enters (CR 603.6a), and the
-intervening "if" condition is true here (CR 603.4), so Breathless Knight must trigger and get a counter.
-
-The engine doesn't trigger it. PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler.resolve gets the permanent from
-GraveyardReturnSupport.stealFromOpponentGraveyard. That method delegates to stealFromGraveyard, which creates it with
-new Permanent(targetCard) and sets neither enteredFromZone nor enteredFromGraveyardOwnerId. The handler doesn't set them
-either. PredicateEvaluationService evaluates PermanentEnteredOrCastFromZonePredicate for the graveyard by asking whether
-enteredFromGraveyardOwnerId is set, so the condition is false. The other graveyard return paths, such as
-GraveyardReturnSupport.putCardOntoBattlefield, do set both fields.
-
-Other cards using PutCardFromOpponentGraveyardOntoBattlefieldEffect, such as Ashen Powder, Geth, Lord of the Vault and
-Ink-Eyes, Servant of Oni, go through the same code. So does ReturnDyingOpponentCreatureUnderYourControlEffectHandler,
-which also calls stealFromGraveyard. Watchers that use the same predicate, such as Twilight Diviner, read the same
-missing field.
-
-The likely fix is for GraveyardReturnSupport.stealFromGraveyard to call setEnteredFromZone(Zone.GRAVEYARD) and
-setEnteredFromGraveyardOwnerId(graveyardOwnerId) on the permanent it creates, before it is placed.
-
-The failing test is AgadeemOccultistTest, "The creature it puts onto the battlefield counts as having entered from a
-graveyard". It has not been run yet.
-
----
-
 ## 148. Dies and leaves-the-battlefield triggers that ask whether the permanent was a token ignore creatures made tokens by Intangible Vibes
 
 **Found:** 2026-12-22, card review of SPM 49 (Agent Venom).
@@ -1192,71 +1162,6 @@ untap restriction itself should stay as it is.
 
 The failing test is ArbalestEliteTest, "The ability doesn't exert the Elite, so it doesn't trigger "whenever you exert a
 creature"".
-
----
-
-## 376. Arboria credits a permanent put onto the battlefield to the player it enters under instead of the player who put it there
-
-**Found:** 2026-12-22, card review of LEG 174 (Arboria).
-
-Arboria (LEG 174, ME3 113, DMR 149) says "Creatures can't attack a player unless that player cast a spell or put a
-nontoken permanent onto the battlefield during their last turn." Its official ruling of 2022-12-08 says that the effect
-cares who put a permanent onto the battlefield, as opposed to under whose control it entered. The controller of a spell
-or ability follows its instructions (CR 608.2c), and an effect can have a player put an object onto the battlefield
-under another player's control (CR 110.2a). So a player who activates Eldrazi Displacer during their own turn to exile
-an opponent's creature and return it under its owner's control has put a nontoken permanent onto the battlefield, and
-the creature's owner has not.
-
-BattlefieldPlacementService.completePlacement takes puttingPlayerId from BattlefieldEntryRequest.controllerId() and
-passes it to GameData.recordNontokenPermanentPutOntoBattlefield. That request holds the player the effect has the
-permanent enter under, not the player who follows the instruction. FlickerEffectHandler.placeAfterImmediateExile, for
-example, passes the owner as the return controller. If the Displacer's controller returns an opponent's creature during
-their own turn, nothing is recorded for them, and Arboria wrongly keeps protecting them. If an opponent returns the
-active player's creature during that player's turn, the active player is recorded as having acted, and Arboria wrongly
-lets creatures attack them.
-
-The likely fix is to carry the player who puts the permanent onto the battlefield separately from the player it enters
-under, in BattlefieldEntryRequest and BattlefieldEntryCard. It would be the controller of the resolving spell or ability
-by default, the player playing the land for a land play, and the named player when the effect instructs a particular
-player to put the permanent. completePlacement should pass that player to recordNontokenPermanentPutOntoBattlefield. The
-token owner it also derives from puttingPlayerId should keep its present meaning.
-
-The failing tests are ArboriaTest, "A player who returned an opponent's creature to the battlefield under its owner's
-control can be attacked" and "A player whose creature an opponent returned to the battlefield during their last turn
-can't be attacked". They were added in the card review and have not been run there.
-
----
-
-## 413. A permanent returned by persist, undying and several other graveyard returns doesn't count as having entered from a graveyard for its own "if it entered from your graveyard" ability
-
-**Found:** 2026-12-22, card review of M21 88 (Archfiend's Vessel).
-
-Archfiend's Vessel (M21 88) says "When this creature enters, if it entered from your graveyard or you cast it from your
-graveyard, exile it. If you do, create a 5/5 black Demon creature token with flying." Undying returns the permanent from
-the graveyard to the battlefield under its owner's control (CR 702.93a), and persist does the same with a -1/-1 counter
-(CR 702.79a). If the Vessel's owner controls it when it returns this way, it entered from their graveyard, so the
-intervening "if" condition is true (CR 603.4) and the ability must trigger.
-
-The engine doesn't trigger it. PersistReturnEffectHandler.resolve, which handles both keywords, creates the permanent
-with new Permanent(card) and calls setEnteredFromGraveyardOwnerId, but never sets enteredFromZone.
-BattlefieldEntryService.putPermanentOntoBattlefield doesn't fill it in either. The EnteredFromZone case of
-ConditionEvaluationService requires getEnteredFromZone() to be the graveyard before it compares the graveyard's owner,
-so the condition is false and the Vessel stays on the battlefield without a Demon.
-
-Other paths set only the owner in the same way: ReturnDyingCreatureToOwnerBattlefieldEffectHandler, the battlefield
-destination in GraveyardChoiceHandlerService, TargetOpponentChoosesCardFromGraveyardEffectHandler,
-PutTargetCreatureCardFromControllerGraveyardUnderTargetPlayerEffectHandler and
-PutRandomCreatureFromRandomGraveyardOntoBattlefieldAndDealManaValueDamageEffectHandler. Phyrexian Dragon Engine uses the
-same condition and is affected too. This differs from entry 137, where GraveyardReturnSupport.stealFromGraveyard sets
-neither field: here the owner is recorded, so PermanentEnteredOrCastFromZonePredicate works and only the EnteredFromZone
-condition fails.
-
-The likely fix is to create these permanents with new Permanent(card, Zone.GRAVEYARD), or to have
-Permanent.setEnteredFromGraveyardOwnerId also set enteredFromZone to the graveyard when the owner isn't null, so that
-the two fields can't disagree.
-
-The failing test is ArchfiendsVesselTest, "Returning it from your graveyard with undying exiles it and creates a Demon".
-It was not run during the review; the defect was confirmed by reading the code.
 
 ---
 

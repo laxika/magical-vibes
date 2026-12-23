@@ -289,6 +289,7 @@ public class BattlefieldPlacementService {
     }
 
     public void place(GameData gameData, BattlefieldEntryRequest entry) {
+        recordGraveyardOwner(gameData, entry);
         if (keepCardThatCantEnter(gameData, entry)) return;
         // Whoever it enters under is settled first (CR 616.1b), and makes every choice about how it enters.
         BattlefieldEntryRequest request = entry.withControllerId(
@@ -580,7 +581,8 @@ public class BattlefieldPlacementService {
             enteredSinceTurnEnded.add(permanent.getCard().getId());
             enteredSinceTurnEnded.add(permanent.getOriginalCard().getId());
         }
-        gameData.recordNontokenPermanentPutOntoBattlefield(puttingPlayerId, permanent.getCard());
+        gameData.recordNontokenPermanentPutOntoBattlefield(permanent.getPutOntoBattlefieldBy() != null
+                ? permanent.getPutOntoBattlefieldBy() : puttingPlayerId, permanent.getCard());
         // Delayed "sacrifice this token at the beginning of the next end step" (Choreographed Sparks).
         if (permanent.getCard().isSacrificeAtEndStep()
                 || gameData.spellsSacrificedAtEndStepOnEntry.remove(permanent.getCard().getId())) {

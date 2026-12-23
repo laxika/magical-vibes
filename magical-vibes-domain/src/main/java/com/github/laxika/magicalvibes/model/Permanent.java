@@ -346,7 +346,10 @@ public class Permanent {
     /** When this permanent entered the battlefield from a graveyard, the ID of the player whose graveyard
      *  it came from; {@code null} otherwise. Read during the entering creature's ETB processing to fire
      *  "whenever a creature enters from your graveyard" triggers (e.g. Flayer of the Hatebound). */
-    @Setter private UUID enteredFromGraveyardOwnerId;
+    private UUID enteredFromGraveyardOwnerId;
+    /** The player who put this permanent onto the battlefield, when that isn't the player it was to enter under: an
+     *  effect you control returned it "under its owner's control" (CR 110.2a). {@code null} for any other entry. */
+    @Setter private UUID putOntoBattlefieldBy;
     /** True when this permanent entered the battlefield from exile via a delayed return (flicker,
      *  Obzedat, Ghost Council). Like a token copy or a reanimated creature it never went through
      *  cast-time target selection, so a mandatory targeted ETB must choose its target as the
@@ -467,6 +470,14 @@ public class Permanent {
     /** The player who paid this permanent's motivate cost, or null if it has not been motivated. Motivation belongs to that
      *  player: after control changes it no longer applies to the new controller. Permanent state; never cleared by {@link #resetModifiers()}. */
     @Setter private UUID motivatedByPlayerId;
+
+    /** Records whose graveyard it entered from, which also makes the graveyard the zone it entered from. */
+    public void setEnteredFromGraveyardOwnerId(UUID graveyardOwnerId) {
+        enteredFromGraveyardOwnerId = graveyardOwnerId;
+        if (graveyardOwnerId != null) {
+            enteredFromZone = Zone.GRAVEYARD;
+        }
+    }
 
     public boolean isMotivated() {
         return motivatedByPlayerId != null;
@@ -714,6 +725,7 @@ public class Permanent {
         this.loyaltyActivationsThisTurn = source.loyaltyActivationsThisTurn;
         this.protectorPlayerId = source.protectorPlayerId;
         this.enteredFromGraveyardOwnerId = source.enteredFromGraveyardOwnerId;
+        this.putOntoBattlefieldBy = source.putOntoBattlefieldBy;
         this.enteredFromExile = source.enteredFromExile;
         this.returnedWhenSourceLeftId = source.returnedWhenSourceLeftId;
         this.linkedExileSourceId = source.linkedExileSourceId;

@@ -204,4 +204,18 @@ class ArchfiendsVesselTest extends BaseCardTest {
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 19);
     }
+
+    @Test
+    @DisplayName("Returned by an opponent's effect from your graveyard under their control, it creates no Demon")
+    void reanimatedByAnOpponentCreatesNoDemon() {
+        ArchfiendsVessel vessel = new ArchfiendsVessel();
+        harness.setGraveyard(player2, List.of(vessel));
+        harness.setHand(player1, List.of(new RiseFromTheGrave()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        harness.castAndResolveSorcery(player1, 0, vessel.getId());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Archfiend's Vessel");
+        assertThat(countPermanents(player1, "Demon")).isZero();
+    }
 }

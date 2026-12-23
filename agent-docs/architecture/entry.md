@@ -126,6 +126,16 @@ A return that says the permanent "is" or "has" a characteristic sets it before t
 Owner: `GraveyardReturnSupport`, `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler`.
 Why: Brilliance Unleashed's returned Sol Ring enters as a creature (False Floor taps it); Tune Up's Vehicle does not.
 
+### Placement records who owns, who put and where from
+A permanent placed under a player who doesn't own it gets its ownership record and layer 2 control effect as it is placed, whatever put it there (Gather Specimens and Crafty Cutpurse included); no handler adds its own. An uncast permanent from a graveyard gets that graveyard's owner (CR 400.3), so build it with `new Permanent(card, Zone.GRAVEYARD)`. A return "under its owner's control" names the player who put it (`Permanent.putOntoBattlefieldBy`, `BattlefieldEntryCard.putBy`); otherwise the player it enters under did.
+Owner: `BattlefieldPlacementService.completePlacement`, `GameData.keepUnderNonOwnersControl`.
+Why: a creature Gather Specimens took went back or died to the wrong player, and Arboria blamed the owner for an opponent's flicker.
+
+### A keyword a permanent can't have is not given as it enters (CR 113.11)
+Riot's haste and `EnterWithAbilityEffect` keywords leave out what it can't have as it enters, so nothing appears when the restriction ends.
+Owner: `BattlefieldPlacementService.grantKeywordOnEntry`, `GainableAbilities.keywordsAsEntering`.
+Why: the grant was stored and showed up later.
+
 ### Entry-time effects travel with the request
 Reanimation with counters passes `EnterWithCountersEffect` in the `BattlefieldEntryRequest`; echo registration and a static `ChooseOpponentGainsControlOfSourceEffect` (choosing the entering controller) run during placement.
 Owner: `BattlefieldPlacementService`.

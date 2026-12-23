@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -308,6 +309,51 @@ class BattlefieldPlacementServiceTest {
         assertThat(entering.getChosenPlayerIds()).containsExactly(opponentId);
         assertThat(entering.getAsEntersPlayerChooserId()).isEqualTo(player1Id);
         assertThat(gd.stack).isEmpty();
+    }
+
+    private Permanent creatureOwnedBy(UUID ownerId, Zone enteredFrom) {
+        Card card = new Card();
+        card.setName("Creature");
+        card.setType(CardType.CREATURE);
+        card.setOwnerId(ownerId);
+        return new Permanent(card, enteredFrom);
+    }
+
+    @Test
+    @DisplayName("A permanent entering under a player who doesn't own it stays theirs and remembers its owner")
+    void entryUnderANonOwnerIsRecorded() {
+        UUID ownerId = UUID.randomUUID();
+        Permanent entering = creatureOwnedBy(ownerId, Zone.LIBRARY);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(gd.stolenCreatures).containsEntry(entering.getId(), ownerId);
+        assertThat(gd.deriveControllerOf(entering.getId())).isEqualTo(player1Id);
+    }
+
+    @Test
+    @DisplayName("A permanent entering under its owner has no control effect to record")
+    void entryUnderTheOwnerRecordsNothing() {
+        Permanent entering = creatureOwnedBy(player1Id, Zone.LIBRARY);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(gd.stolenCreatures).isEmpty();
+        assertThat(gd.floatingEffects).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A permanent put from a graveyard records its owner's graveyard; one from elsewhere records none")
+    void entryFromAGraveyardRecordsWhoseItWas() {
+        UUID ownerId = UUID.randomUUID();
+        Permanent fromGraveyard = creatureOwnedBy(ownerId, Zone.GRAVEYARD);
+        Permanent fromLibrary = creatureOwnedBy(ownerId, Zone.LIBRARY);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, fromGraveyard);
+        putPermanentOntoBattlefield(service, gd, player1Id, fromLibrary);
+
+        assertThat(fromGraveyard.getEnteredFromGraveyardOwnerId()).isEqualTo(ownerId);
+        assertThat(fromLibrary.getEnteredFromGraveyardOwnerId()).isNull();
     }
 
     @Test

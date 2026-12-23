@@ -50,6 +50,7 @@ public class ReturnSourceCardFromExileToBattlefieldEffectHandler implements Norm
             permanent.tap();
         }
         UUID ownerId = exiled.ownerId();
+        permanent.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent);
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(ownerId) + " returns ", card,

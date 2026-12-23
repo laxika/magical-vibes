@@ -117,6 +117,7 @@ public class ExileAndReturnTransformedService {
             UUID returnControllerId = !underControllerControl
                     ? card.getOwnerId() != null ? card.getOwnerId() : controllerId
                     : abilityControllerId != null ? abilityControllerId : controllerId;
+            returning.setPutOntoBattlefieldBy(abilityControllerId);
             battlefieldEntryService.putPermanentOntoBattlefield(
                     gameData, returnControllerId, returning, enterTappedTypes, List.copyOf(entered));
             if (gameQueryService.findPermanentById(gameData, returning.getId()) == null) continue;
@@ -154,12 +155,12 @@ public class ExileAndReturnTransformedService {
         gameData.addToExile(ownerId, originalCard);
         gameData.removeFromExile(originalCard.getId());
 
-        Permanent newPerm = new Permanent(originalCard);
+        Permanent newPerm = new Permanent(originalCard, Zone.EXILE);
         newPerm.setCard(transformedFace);
         newPerm.setTransformed(true);
         newPerm.setSummoningSick(true);
         newPerm.setCastFromZone(Zone.GRAVEYARD);
-        newPerm.setEnteredFromGraveyardOwnerId(ownerId);
+        newPerm.setPutOntoBattlefieldBy(entry.getControllerId());
         if (enterWithCounter != null) {
             newPerm.enterWithCounters(enterWithCounter, 1);
         }

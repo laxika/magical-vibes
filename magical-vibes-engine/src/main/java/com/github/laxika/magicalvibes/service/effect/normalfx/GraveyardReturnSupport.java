@@ -263,7 +263,7 @@ public class GraveyardReturnSupport {
             }
 
             permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-            Permanent attachedPermanent = new Permanent(targetCard);
+            Permanent attachedPermanent = new Permanent(targetCard, Zone.GRAVEYARD);
             attachedPermanent.setAttachedTo(sourcePermanent.getId());
             battlefieldEntryService.enterBattlefield(gameData, controllerId, attachedPermanent);
             gameLogService.append(gameData, GameLog.builder().card(targetCard)
@@ -1296,7 +1296,8 @@ public class GraveyardReturnSupport {
                 entering.add(new BattlefieldEntryCard(recipientId, graveyardOwnerId, card, Zone.GRAVEYARD, null)
                         .withTapped(effect.enterTapped())
                         .withEntering(attacking)
-                        .withReturnRiders(riders));
+                        .withReturnRiders(riders)
+                        .putBy(controllerId));
             }
         });
         battlefieldEntryBatchSupport.begin(gameData, entering);
@@ -2049,9 +2050,6 @@ public class GraveyardReturnSupport {
             permanent.tap();
         }
         permanent.setEnteredFromZone(originZone);
-        if (originZone == Zone.GRAVEYARD) {
-            permanent.setEnteredFromGraveyardOwnerId(controllerId);
-        }
         if (enterAttacking) {
             // Its controller chooses what it attacks as it enters (CR 508.4).
             permanent.enterAttacking(true);
@@ -2533,7 +2531,8 @@ public class GraveyardReturnSupport {
         }
 
         permanentRemovalService.removeCardFromGraveyardById(gameData, targetCard.getId());
-        Permanent permanent = new Permanent(targetCard);
+        Permanent permanent = new Permanent(targetCard, Zone.GRAVEYARD);
+        permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
         return new StolenCreatureResult(permanent, targetCard, graveyardOwnerId);
     }
 

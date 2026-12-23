@@ -121,7 +121,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
         enterTogether(gameData, effect, cardsToReturn.stream()
                 .map(graveyardCard -> new BattlefieldEntryCard(
                         effect.underOwnersControl() ? graveyardCard.ownerId() : controllerId,
-                        graveyardCard.ownerId(), graveyardCard.card(), Zone.GRAVEYARD, null))
+                        graveyardCard.ownerId(), graveyardCard.card(), Zone.GRAVEYARD, null).putBy(controllerId))
                 .toList());
     }
 
@@ -331,7 +331,8 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
         UUID battlefieldControllerId = effect.underOwnersControl() ? graveyardOwnerId : entry.getControllerId();
         enterTogether(gameData, effect, battlefieldCards.stream()
                 .map(card -> new BattlefieldEntryCard(
-                        battlefieldControllerId, graveyardOwnerId, card, Zone.GRAVEYARD, null))
+                        battlefieldControllerId, graveyardOwnerId, card, Zone.GRAVEYARD, null)
+                        .putBy(entry.getControllerId()))
                 .toList());
     }
 

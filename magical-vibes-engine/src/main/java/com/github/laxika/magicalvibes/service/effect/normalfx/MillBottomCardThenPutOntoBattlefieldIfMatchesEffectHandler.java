@@ -91,7 +91,7 @@ public class MillBottomCardThenPutOntoBattlefieldIfMatchesEffectHandler implemen
             return;
         }
         UUID ownerId = exiled.ownerId();
-        Permanent permanent = new Permanent(card);
+        Permanent permanent = new Permanent(card, Zone.EXILE);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent);
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(ownerId) + " returns ", card,

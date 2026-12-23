@@ -54,11 +54,11 @@ public class PersistReturnEffectHandler implements NormalEffectHandlerBean {
                         gameData.id, entry.getCard().getName(), keyword);
                 continue;
             }
-            returnCard(gameData, dieReturn, keyword, card, ownerId);
+            returnCard(gameData, entry, dieReturn, keyword, card, ownerId);
         }
     }
 
-    private void returnCard(GameData gameData, PersistReturnEffect dieReturn, String keyword, Card card, UUID ownerId) {
+    private void returnCard(GameData gameData, StackEntry entry, PersistReturnEffect dieReturn, String keyword, Card card, UUID ownerId) {
         // Grafdigger's Cage etc.: creature cards in graveyards can't enter the battlefield, so the
         // return does nothing and the card stays in the graveyard.
         if (graveyardReturnSupport.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
@@ -78,6 +78,7 @@ public class PersistReturnEffectHandler implements NormalEffectHandlerBean {
         CounterType counterType = dieReturn.counterType();
         permanent.enterWithCounters(counterType, 1);
         permanent.setEnteredFromGraveyardOwnerId(ownerId);
+        permanent.setPutOntoBattlefieldBy(entry.getControllerId());
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent, enterTappedTypes);
 
         int counters = permanent.getCounterCount(counterType);
