@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AncientKavu;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PaintersServant;
+import com.github.laxika.magicalvibes.cards.w.WurmcoilEngine;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,7 +16,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BarrageTyrant.class, BronzeSable.class, GrizzlyBears.class})
+@CardUsed({BarrageTyrant.class, BronzeSable.class, GrizzlyBears.class, BenthicInfiltrator.class,
+        WurmcoilEngine.class, AncientKavu.class, PaintersServant.class})
 class BarrageTyrantTest extends BaseCardTest {
 
     @Test
@@ -127,5 +132,76 @@ class BarrageTyrantTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(source);
         assertThat(source.getMarkedDamage()).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A sacrificed creature with negative power makes the ability deal no damage")
+    void negativePowerDealsNoDamage() {
+        addCreatureReady(player1, new BarrageTyrant());
+        Permanent infiltrator = addCreatureReady(player1, new BenthicInfiltrator());
+        infiltrator.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
+        harness.setLife(player2, 20);
+        addManaForAbility();
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.assertInGraveyard(player1, "Benthic Infiltrator");
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 20);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(WurmcoilEngine.class)
+    @DisplayName("The sacrificed creature's lifelink gains no life because Barrage Tyrant deals the damage")
+    void sacrificedCreaturesLifelinkDoesNotApply() {
+        addCreatureReady(player1, new BarrageTyrant());
+        addCreatureReady(player1, new WurmcoilEngine());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        addManaForAbility();
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.assertInGraveyard(player1, "Wurmcoil Engine");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 14);
+        harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @CardUsed(AncientKavu.class)
+    @DisplayName("A red creature can be sacrificed once an effect has made it colorless")
+    void canSacrificeCreatureMadeColorless() {
+        addCreatureReady(player1, new BarrageTyrant());
+        addCreatureReady(player1, new AncientKavu());
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 1, null, null);
+        harness.passBothPriorities();
+        addManaForAbility();
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.assertInGraveyard(player1, "Ancient Kavu");
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @CardUsed(PaintersServant.class)
+    @DisplayName("A devoid creature that an effect made blue cannot be sacrificed")
+    void cannotSacrificeDevoidCreatureGivenAColor() {
+        addCreatureReady(player1, new BarrageTyrant());
+        addCreatureReady(player1, new BenthicInfiltrator());
+        Permanent servant = harness.addToBattlefieldAndReturn(player1, new PaintersServant());
+        servant.setChosenColor(CardColor.BLUE);
+        addManaForAbility();
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertOnBattlefield(player1, "Benthic Infiltrator");
     }
 }
