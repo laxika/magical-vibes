@@ -13685,33 +13685,6 @@ code.
 
 ---
 
-## 564. Aven Mimeomancer makes a creature 3/1 with flying again even when no feather counter was put on it, if it already has an older feather counter
-
-**Found:** 2026-12-23, card review of ARB 2 (Aven Mimeomancer).
-
-Aven Mimeomancer says "you may put a feather counter on target creature. If you do, that creature has base power and
-toughness 3/1 and has flying for as long as it has a feather counter on it." The second sentence applies only if this
-resolution put a feather counter on the creature. Replacement effects may modify an instruction as it is followed (CR
-608.2c), and a replaced event never happens (CR 614.6). When an opponent controls Vorinclex, Monstrous Raider, the one
-counter is halved and rounded down to zero, so no counter is put and no new effect may start.
-
-The engine starts one anyway when the creature already has a feather counter from an earlier upkeep. The card is a
-MayEffect around SequenceEffect.of(PutCountersEffect, GrantBaseStatsToCounterBearersEffect), with nothing linking the
-second step to the first. GrantBaseStatsToCounterBearersEffectHandler.resolve only checks that the target's current
-count of the counter type is above zero and that it can have counters, so the older counter satisfies it. The new
-floating effects get a later timestamp and are applied last (CR 613.7). They therefore override an effect that began
-after the older counter was put, such as Snakeform: the creature becomes 3/1 with flying instead of staying 1/1 without
-abilities.
-
-The likely fix is to wrap the GrantBaseStatsToCounterBearersEffect step in AvenMimeomancer in a ConditionalEffect on
-HappenedThisWay(StepKind.PUT_COUNTERS), as Wishing Well and Craig Boone, Novac Guard do. PutCountersEffectHandler
-already records how many counters were really put in that step.
-
-The failing test is AvenMimeomancerTest, "When an opponent's Vorinclex reduces the new feather counter to zero, an older
-feather counter doesn't let the effect apply again". It was not run locally.
-
----
-
 ## 566. "The same name as that spell" ignores that the triggering spell has all card names
 
 **Found:** 2026-12-23, card review of ODY 9 (Aven Shrine).

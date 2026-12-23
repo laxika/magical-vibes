@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.GrantBaseStatsToCounterBearersEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -26,7 +29,9 @@ public class AvenMimeomancer extends Card {
         )).addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(
                 com.github.laxika.magicalvibes.model.effect.SequenceEffect.of(
                         new PutCountersEffect(CounterType.FEATHER),
-                        new GrantBaseStatsToCounterBearersEffect(CounterType.FEATHER, 3, 1, Set.of(Keyword.FLYING))),
+                        new ConditionalEffect(new HappenedThisWay(StepKind.PUT_COUNTERS),
+                                new GrantBaseStatsToCounterBearersEffect(CounterType.FEATHER, 3, 1,
+                                        Set.of(Keyword.FLYING)))),
                 "Put a feather counter on target creature?"
         ));
     }
