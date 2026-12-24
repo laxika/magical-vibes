@@ -4,11 +4,13 @@ import com.github.laxika.magicalvibes.cards.c.CanyonWildcat;
 import com.github.laxika.magicalvibes.cards.c.Chill;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GiantCrab;
+import com.github.laxika.magicalvibes.cards.i.InnerFlameAcolyte;
 import com.github.laxika.magicalvibes.cards.k.Krakilin;
 import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -267,5 +269,25 @@ class AlurenTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Canyon Wildcat");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({Aluren.class, InnerFlameAcolyte.class})
+    @DisplayName("Aluren does not allow casting a creature for its evoke cost during combat, but does for free")
+    void evokeCannotUseAlurensFlashPermission() {
+        Permanent aluren = harness.addToBattlefieldAndReturn(player1, new Aluren());
+        InnerFlameAcolyte acolyte = new InnerFlameAcolyte();
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(acolyte));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castCreatureWithEvoke(player1, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).contains(acolyte);
+
+        harness.castNaming(HandAlternativeCost.freeCastId(aluren.getId()), () -> harness.castCreature(player1, 0));
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }
 }

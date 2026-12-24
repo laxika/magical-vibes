@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.DisturbCast;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Retrace;
@@ -1059,7 +1060,7 @@ public class CastingPermissionService {
 
         boolean isInstantSpeed = card.hasType(CardType.INSTANT)
                 || cardHasFlash(gameData, card)
-                || hasFlashGrantForCard(gameData, playerId, card, includeAlternativeCostFlash)
+                || hasFlashGrantForCard(gameData, playerId, card, includeAlternativeCostFlash, xValue)
                 || (fromLibraryTop && hasTopLibraryFlashGrant(gameData, playerId, card))
                 || grantsItselfFlashTiming(card)
                 || hasMetFlashCastCondition(gameData, playerId, card, xValue)
@@ -1171,6 +1172,20 @@ public class CastingPermissionService {
                 && !hasFlashGrantForCard(gameData, playerId, card)
                 && !grantsItselfFlashTiming(card)
                 && !hasMetFlashCastCondition(gameData, playerId, card);
+    }
+
+    /**
+     * True when all that lets {@code card} be cast right now is a flash permission that comes with casting it without
+     * paying its mana cost (Aluren), which a cast paying an alternative cost can't use (CR 118.9a).
+     */
+    public boolean flashTimingRequiresFreeCast(GameData gameData, UUID playerId, Card card) {
+        boolean activePlayer = playerId.equals(gameData.activePlayerId);
+        boolean mainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
+        return canCastWithTiming(gameData, playerId, card, activePlayer, mainPhase, gameData.stack.isEmpty(),
+                false, 0, true)
+                && !canCastWithTiming(gameData, playerId, card, activePlayer, mainPhase, gameData.stack.isEmpty(),
+                false, 0, false);
     }
 
     /**
@@ -1402,12 +1417,26 @@ public class CastingPermissionService {
                         land, grant.effect().filter(), null, gameData, playerId));
     }
 
+    /**
+     * Whether a cast of {@code card}, with {@code xValue} chosen, may still use the "without paying its mana cost" of
+     * {@code sourceId}, whose "as though it had flash" comes with it (Aluren): not once it announced its mana cost, an
+     * alternative cost or another permanent's free cast (CR 118.9a, 601.2b), and not with an X other than 0, the only
+     * one a spell cast without paying its mana cost has (CR 107.3b).
+     */
+    private static boolean mayUseFreeCastOf(GameData gameData, UUID sourceId, Card card, int xValue) {
+        String announced = gameData.announcedAlternativeCostId;
+        ManaCost manaCost = gameData.manaCostOf(card);
+        return (announced == null || HandAlternativeCost.FREE_CAST_ID.equals(announced)
+                || HandAlternativeCost.freeCastId(sourceId).equals(announced))
+                && (xValue == 0 || manaCost == null || !manaCost.hasX());
+    }
+
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card) {
-        return hasFlashGrantForCard(gameData, playerId, card, true);
+        return hasFlashGrantForCard(gameData, playerId, card, true, 0);
     }
 
     private boolean hasFlashGrantForCard(GameData gameData, UUID playerId, Card card,
-                                          boolean includeAlternativeCostFlash) {
+                                          boolean includeAlternativeCostFlash, int xValue) {
         if (gameData.hasFloatingEffectOnPlayer(playerId, GrantFlashToSpellsThisTurnEffect.class)) return true;
         if (gameData.floatingEffectsOnPlayer(playerId, GrantFlashToCardTypeThisTurnEffect.class).stream()
                 .anyMatch(fe -> predicateEvaluationService.matchesCardPredicate(card,
@@ -1439,7 +1468,8 @@ public class CastingPermissionService {
                         return true;
                     }
                     if (resolved instanceof GrantFlashToCardTypeEffect grant
-                            && (includeAlternativeCostFlash || !grant.alternativeCostOnly())
+                            && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
+                            && mayUseFreeCastOf(gameData, perm.getId(), card, xValue))
                             && !gameQueryService.hasLostAllAbilities(gameData, perm)
                             && (grant.appliesToAllPlayers() || ownerId.equals(playerId))
                             && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
@@ -1454,7 +1484,8 @@ public class CastingPermissionService {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof GrantFlashToCardTypeEffect grant
-                            && (includeAlternativeCostFlash || !grant.alternativeCostOnly())
+                            && (!grant.alternativeCostOnly() || includeAlternativeCostFlash
+                            && mayUseFreeCastOf(gameData, planar.getId(), card, xValue))
                             && (grant.appliesToAllPlayers() || Objects.equals(planarControllerId, playerId))
                             && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
                         return true;

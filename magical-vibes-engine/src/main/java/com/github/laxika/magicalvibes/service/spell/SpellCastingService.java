@@ -3645,6 +3645,14 @@ public class SpellCastingService {
                 && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))) {
             throw new IllegalStateException("Card is not playable");
         }
+        // Nor does the flash that comes with a permanent's "without paying their mana costs" (Aluren) come with one.
+        if (!resolutionCast && chosenAlternativeCost != null
+                && !(castSource instanceof CastSource.LibraryTop
+                && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))
+                && castingPermissionService.flashTimingRequiresFreeCast(
+                gameData, playerId, handEarly.get(cardIndex))) {
+            throw new IllegalStateException("Card is not playable");
+        }
         // The card's own "as though it had flash if you pay {N} more" adds {N} to whatever cost the cast pays when it is
         // what lets the card be cast now (CR 601.2f).
         if (!resolutionCast && !castingFaceDown
