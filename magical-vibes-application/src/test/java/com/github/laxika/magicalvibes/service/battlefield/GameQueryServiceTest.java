@@ -2567,58 +2567,6 @@ class GameQueryServiceTest {
         }
     }
 
-    // ===== cantBeTargetedBySpellColor =====
-
-    @Nested
-    @DisplayName("cantBeTargetedBySpellColor")
-    class CantBeTargetedBySpellColor {
-
-        @Test
-        @DisplayName("returns false by default")
-        void returnsFalseByDefault() {
-            Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.BLUE)).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns false for null spell color")
-        void returnsFalseForNullColor() {
-            Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Karplusan Strider", 3, 4, CardColor.GREEN, TargetingRestrictionEffect.fromSpellColors(EnumSet.of(CardColor.BLUE, CardColor.BLACK))));
-
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, null)).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns true when matching color protection exists")
-        void returnsTrueWithMatchingColor() {
-            Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Karplusan Strider", 3, 4, CardColor.GREEN, TargetingRestrictionEffect.fromSpellColors(EnumSet.of(CardColor.BLUE, CardColor.BLACK))));
-
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.BLUE)).isTrue();
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.BLACK)).isTrue();
-        }
-
-        @Test
-        @DisplayName("returns false for non-matching color")
-        void returnsFalseForNonMatchingColor() {
-            Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Karplusan Strider", 3, 4, CardColor.GREEN, TargetingRestrictionEffect.fromSpellColors(EnumSet.of(CardColor.BLUE, CardColor.BLACK))));
-
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.RED)).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns true when granted by static effect from another permanent")
-        void returnsTrueWhenGrantedByStaticEffect() {
-            addLordWithHandler(player1Id,
-                    (ctx, eff, acc) -> acc.addGrantedEffect(
-                            TargetingRestrictionEffect.fromSpellColors(EnumSet.of(CardColor.BLUE))));
-            Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.BLUE)).isTrue();
-            assertThat(gqs.cantBeTargetedBySpellColor(gd, perm, CardColor.RED)).isFalse();
-        }
-    }
-
     // ===== playerHasShroud =====
 
     @Nested
@@ -4041,10 +3989,12 @@ class GameQueryServiceTest {
 
             assertThat(gqs.cantBeSacrificed(gd, creature)).isTrue();
             assertThat(gqs.cantBecomeSuspected(gd, creature)).isTrue();
-            assertThat(gqs.cantBeTargetedByAnySpell(gd, creature)).isTrue();
+            assertThat(gqs.hasAttachedPermanentRestriction(gd, creature,
+                    TargetingRestrictionEffect.class::isInstance)).isTrue();
             assertThat(gqs.cantBeSacrificed(gd, aura)).isFalse();
             assertThat(gqs.cantBecomeSuspected(gd, aura)).isFalse();
-            assertThat(gqs.cantBeTargetedByAnySpell(gd, aura)).isFalse();
+            assertThat(gqs.hasAttachedPermanentRestriction(gd, aura,
+                    TargetingRestrictionEffect.class::isInstance)).isFalse();
         }
 
         @Test

@@ -404,7 +404,7 @@ Then do all of:
   @ValidatesTarget(YourNewEffect.class)
   public void validateYourNewEffect(TargetValidationContext ctx, YourNewEffect effect) { ... }
   ```
-  Use `TargetValidationService` helper methods: `requireTarget()`, `requireBattlefieldTarget()`, `requireCreature()`, `checkProtection()`, `requireTargetPlayer()`.
+  Use `TargetValidationService` helper methods: `requireTarget()`, `requireBattlefieldTarget()`, `requireCreature()`, `requireTargetPlayer()`. Shroud, hexproof, protection and "can't be the target of" are not theirs: `TargetabilityService` answers those for every target.
 - If the effect fits an AI-scored family, implement the matching **capability interface** in `model/effect/` (`DamageDealingEffect`, `RemovalEffect`, `ManaProducingEffect`, `CardDrawingEffect`, `LifeGainEffect`, `TokenCreatingEffect`, `CreatureBoostEffect`, `StaticCreatureBoostEffect`, `KeywordGrantingEffect`, `ControlStealingEffect`, `CounterSpellingEffect`, `RegenerationEffect`) so the AI reads a FACT about it instead of `instanceof`-ing the concrete type. Implementations return existing record components — purely additive. See `EFFECTS_QUICK_REFERENCE.md` § "Capability / marker interfaces". Do not reach for a new concrete-effect `instanceof` outside `service/effect/**` / `service/validate/**` — it is unenforced now, but still the pattern these interfaces replace.
 - Add test coverage for normal path + invalid/fizzle path if applicable
 

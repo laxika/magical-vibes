@@ -1031,7 +1031,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
   `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect` (a quality of only types also covers spells and cards
   off the battlefield, CR 702.16a), `PlayerHasProtectionEffect` +
-  `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`.
+  `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`; what they do to targeting is `TargetabilityService` alone.
 - Mana: `ReplaceLandManaWithColorEffect` (`GameQueryService.landManaColorReplacements`), `AddManaOfTypeProducedByTappedPermanentEffect`,
   `AwardPersistentManaEffect`, `AwardAnyColorManaEffect(DynamicAmount)`, `AwardManaToActivePlayerEffect.to`, `ArtifactManaSpentToCast`.
 - Players and turns: `SkipDrawStepEffect(SkipStepOrPhaseKind, PlayerSubject)`, `SkipDrawsEffect`, `SetControllerMaximumHandSizeEffect`,

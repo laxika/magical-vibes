@@ -30,9 +30,9 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         Permanent tam = addCreatureReady(player1, new TamMindfulFirstYear());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasHexproofFromColor(gd, tam, CardColor.GREEN)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.GREEN)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLUE)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(tam, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -50,13 +50,13 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, bears))
                 .containsExactlyInAnyOrder(
                         CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN);
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.BLUE)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLUE)).isFalse();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         bears.resetModifiers();
 
         assertThat(gqs.getEffectiveColors(gd, bears)).containsExactly(CardColor.GREEN);
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.BLUE)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -79,7 +79,7 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         addCreatureReady(player1, new TamMindfulFirstYear());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.GREEN)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -106,7 +106,7 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, tam)).containsExactlyInAnyOrder(
                 CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN);
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasHexproofFromColor(gd, tam, color)).isFalse();
+            assertThat(harness.opponentsInstantCanTarget(tam, color)).isTrue();
         }
     }
 
@@ -144,7 +144,7 @@ class TamMindfulFirstYearTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, bears)).containsExactlyInAnyOrder(
                 CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN);
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasHexproofFromColor(gd, bears, color)).isFalse();
+            assertThat(harness.opponentsInstantCanTarget(bears, color)).isTrue();
         }
     }
 

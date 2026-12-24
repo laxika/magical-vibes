@@ -79,7 +79,7 @@ class SungoldSentinelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.RED)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.RED)).isFalse();
 
         Permanent redBlocker = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
         sentinel.setAttacking(true);
@@ -151,8 +151,8 @@ class SungoldSentinelTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.WHITE)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -180,7 +180,7 @@ class SungoldSentinelTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.RED)).isTrue();
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
         sentinel.setAttacking(true);
         harness.forceActivePlayer(player1);
@@ -227,9 +227,9 @@ class SungoldSentinelTest extends BaseCardTest {
             harness.handleListChoice(player1, color);
         }
 
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.RED)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, sentinel, CardColor.GREEN)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.WHITE)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sentinel, CardColor.GREEN)).isTrue();
 
         Permanent redBlocker = harness.addToBattlefieldAndReturn(player2, new FestivalCrasher());
         Permanent whiteBlocker = harness.addToBattlefieldAndReturn(player2, new SavannahLions());

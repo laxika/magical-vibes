@@ -172,8 +172,8 @@ class BleedingEffectTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HEXPROOF)).isFalse();
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, bears, CardColor.WHITE)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLACK)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(bears, CardColor.WHITE)).isTrue();
     }
 
     private void advanceToCombatAndResolve(Player activePlayer) {

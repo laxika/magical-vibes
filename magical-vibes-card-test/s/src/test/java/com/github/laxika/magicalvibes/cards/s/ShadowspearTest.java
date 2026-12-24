@@ -170,13 +170,13 @@ class ShadowspearTest extends BaseCardTest {
         Permanent knight = harness.addToBattlefieldAndReturn(player2, new KnightOfGrace());
         Permanent sphinx = harness.addToBattlefieldAndReturn(player2, new SphinxOfTheGuildpact());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasHexproofFromMonocolored(gd, sphinx)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(knight, CardColor.BLACK)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(sphinx, CardColor.RED)).isFalse();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasHexproofFromMonocolored(gd, sphinx)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(knight, CardColor.BLACK)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(sphinx, CardColor.RED)).isTrue();
     }
 }

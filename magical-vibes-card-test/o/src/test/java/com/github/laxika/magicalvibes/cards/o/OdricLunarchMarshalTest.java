@@ -210,12 +210,12 @@ class OdricLunarchMarshalTest extends BaseCardTest {
     void sharesHexproofFromInstantsWithoutGrantingUnrestrictedHexproof() {
         Permanent odric = harness.addToBattlefieldAndReturn(player1, new OdricLunarchMarshal());
         Permanent elenda = harness.addToBattlefieldAndReturn(player1, new ElendaSaintOfDusk());
-        assertThat(gqs.hasHexproofFromCardType(gd, elenda, CardType.INSTANT, player2.getId())).isTrue();
+        assertThat(harness.opponentsSpellCanTarget(elenda, CardType.INSTANT)).isFalse();
 
         advanceToCombatAndResolve(player1);
 
-        assertThat(gqs.hasHexproofFromCardType(gd, odric, CardType.INSTANT, player2.getId())).isTrue();
-        assertThat(gqs.hasHexproofFromCardType(gd, odric, CardType.SORCERY, player2.getId())).isFalse();
+        assertThat(harness.opponentsSpellCanTarget(odric, CardType.INSTANT)).isFalse();
+        assertThat(harness.opponentsSpellCanTarget(odric, CardType.SORCERY)).isTrue();
         assertThat(gqs.hasKeyword(gd, odric, Keyword.HEXPROOF)).isFalse();
     }
 }

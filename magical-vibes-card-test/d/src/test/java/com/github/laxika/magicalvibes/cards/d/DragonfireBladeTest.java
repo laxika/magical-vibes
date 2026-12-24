@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.q.QasaliAmbusher;
 import com.github.laxika.magicalvibes.cards.r.RafiqOfTheMany;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -31,7 +32,7 @@ class DragonfireBladeTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasHexproofFromMonocolored(gd, creature)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(creature, CardColor.RED)).isFalse();
 
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -159,9 +160,9 @@ class DragonfireBladeTest extends BaseCardTest {
         assertThat(blade.getAttachedTo()).isEqualTo(second.getId());
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(2);
-        assertThat(gqs.hasHexproofFromMonocolored(gd, first)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(first, CardColor.RED)).isTrue();
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(4);
-        assertThat(gqs.hasHexproofFromMonocolored(gd, second)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(second, CardColor.RED)).isFalse();
     }
 }

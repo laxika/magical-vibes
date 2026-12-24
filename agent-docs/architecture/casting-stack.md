@@ -397,6 +397,11 @@ A spell or ability copy with a retarget prompt waits in `GameData.stagedCopies`;
 Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 
+### Whether something can be targeted at all has one answer (CR 702.11, 702.16b, 702.18a)
+Casting, activating, triggers, resolution, the target lists and the AI all ask `TargetabilityService.reason` (a permanent) or `playerReason` (a player) for shroud, hexproof, protection, "can't be the target of" and Peace Talks. The question's other half is a `TargetSource`: a spell with the face it was cast as, or an ability with the object that has it (CR 113.7), so an ability an Aura grants is judged by the enchanted creature, and a source that left as it last existed (CR 113.7a). A sweep over many targets builds the source once. Whether the target is of the kind the text asks for (its filters and target specs) is a separate question.
+Owner: `TargetabilityService`, `TargetSource`.
+Why: the same rule kept in several places answered differently when choosing and when resolving.
+
 ### New targets for an activated or triggered ability are judged from its stack entry (CR 115.7, 707.10c)
 Every path that offers new targets for an ability or a copy of one asks `computeNewTargetsForAbility`, which carries the entry's X and chosen mode and reads the source from the battlefield, and collects every kind of target through `ValidTargetsResponse.allTargetIds` (cards in exile and graveyards too).
 Owner: `ValidTargetService.computeNewTargetsForAbility`.

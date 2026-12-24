@@ -64,7 +64,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.TOXIC)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, target, CardColor.RED)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(target, CardColor.RED)).isFalse();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
 
         Permanent blocker = addCreatureReady(player2, new RagingGoblin());
@@ -93,7 +93,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.TOXIC)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -194,7 +194,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.TOXIC)).isFalse();
-        assertThat(gqs.hasHexproofFromColor(gd, target, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(target, CardColor.RED)).isTrue();
         target.setAttacking(true);
         harness.forceActivePlayer(player1);
         harness.resolveCombatDamage();
@@ -269,7 +269,7 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
                 .containsExactlyInAnyOrder("WHITE", "BLUE", "BLACK", "RED", "GREEN");
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasHexproofFromColor(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(target, CardColor.BLACK)).isFalse();
         assertThat(gd.chosenSpellColor).isNull();
     }
 }

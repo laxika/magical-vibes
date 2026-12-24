@@ -246,8 +246,8 @@ class SoulflayerTest extends BaseCardTest {
 
         Permanent soulflayer = findPermanent(player1, "Soulflayer");
         assertThat(gqs.hasKeyword(gd, soulflayer, Keyword.FIRST_STRIKE)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, soulflayer, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, soulflayer, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(soulflayer, CardColor.BLACK)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(soulflayer, CardColor.RED)).isTrue();
         assertThat(gqs.hasKeyword(gd, soulflayer, Keyword.HEXPROOF)).isFalse();
     }
 }

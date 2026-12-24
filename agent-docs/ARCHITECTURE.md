@@ -83,7 +83,7 @@ application → engine, websocket, ai (config @Imports)
   Phyrexian mana for both the live AI and the simulator. The AI judges a mana payment as the engine does: `AiManaManager` takes what
   it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`. Which
   permanents the AI may target is the engine's `ValidTargetService` (`AiTargetSelector` picks targets through it;
-  removal scoring and Hard's blocker removal ask `SpellEvaluator.canTargetWithRemoval`) — never hand-rolled keyword
+  removal scoring and Hard's blocker removal ask `SpellEvaluator.removalTargets`) — never hand-rolled keyword
   checks; a warded target's cost is `TriggerIndex.wardCosts`.
 - **`magical-vibes-webservice`**: `GameMessageHandler` adapts wire messages to `GameService`
   calls and routes login, lobby, draft and deck messages. Owns the JPA entities and repositories.

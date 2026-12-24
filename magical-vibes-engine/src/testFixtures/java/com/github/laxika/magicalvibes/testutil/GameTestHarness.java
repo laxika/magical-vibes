@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -3561,6 +3562,23 @@ public class GameTestHarness {
 
     public TargetValidationService getTargetValidationService() {
         return targetValidationService;
+    }
+
+    /** Whether an instant of {@code colors} an opponent of the permanent's controller casts could target it. */
+    public boolean opponentsInstantCanTarget(Permanent target, CardColor... colors) {
+        return opponentsSpellCanTarget(target, CardType.INSTANT, colors);
+    }
+
+    /** As {@link #opponentsInstantCanTarget}, for a spell of card type {@code type}. */
+    public boolean opponentsSpellCanTarget(Permanent target, CardType type, CardColor... colors) {
+        Card spell = new Card();
+        spell.setName("Test Spell");
+        spell.setType(type);
+        spell.setColors(List.of(colors));
+        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
+        UUID opponentId = controllerId.equals(player1.getId()) ? player2.getId() : player1.getId();
+        return staticTargetabilityService.reason(gameData, target,
+                staticTargetabilityService.spell(gameData, spell, opponentId)).isEmpty();
     }
 
     public TargetLegalityService getTargetLegalityService() {

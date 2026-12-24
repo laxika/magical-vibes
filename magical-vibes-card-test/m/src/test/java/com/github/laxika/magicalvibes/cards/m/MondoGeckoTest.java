@@ -42,7 +42,7 @@ class MondoGeckoTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gqs.getEffectiveColors(gd, mondo)).containsExactly(CardColor.RED);
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -66,7 +66,7 @@ class MondoGeckoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveColors(gd, mondo)).containsExactly(CardColor.BLUE);
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -108,9 +108,9 @@ class MondoGeckoTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         assertThat(gqs.getEffectiveColors(gd, mondo)).containsExactly(CardColor.GREEN);
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.BLUE)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.GREEN)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.BLUE)).isTrue();
     }
 
     @Test

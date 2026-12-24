@@ -1057,8 +1057,7 @@ What stayed: the player branch (`canTargetPlayers`), which `validateSpec` genuin
 a player target for a creature-only divided-damage effect passes `validateSpec` because
 `demandsPermanentTarget` is false for a distributing effect and `findPermanentById` then returns
 null — and `requireBattlefieldTarget`, which is the only thing enforcing that a non-player `targetId`
-is actually on the battlefield. `checkProtection` is also redundant (the spec is `harmful`, and
-`validateSpec` calls it) but was left alone as out of scope.
+is actually on the battlefield.
 
 `GameQueryService` is no longer a dependency of `DamageTargetValidators`.
 
@@ -1301,7 +1300,7 @@ watcher *is* the damaged permanent, so "whenever this is dealt damage" is correc
 
 ## Do not regress these
 
-- `TargetSpec.harmful` drives `checkProtection` (CR 702.16b). The imprint exile (now
+- `TargetSpec.harmful` says the effect harms its target; protection stops every targeting, asked of `TargetabilityService` (CR 702.16b). The imprint exile (now
   `ExileTargetPermanentEffect().imprintedOnSource()`) is `harmful`, not `benign` — this was fixed in commit `9b8147333`.
 - `RedirectNextDamageEffect` derives harmfulness from `destinationRole == TARGET` (CR 702.16b), set
   in commit `9933614c2`. Its declared target is a genuine record component; so is

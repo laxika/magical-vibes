@@ -169,11 +169,11 @@ class ArchetypeOfEnduranceTest extends BaseCardTest {
 
         giveMondoHexproofFromRed();
         assertThat(gqs.getEffectiveColors(gd, mondo)).containsExactly(CardColor.RED);
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(archetype);
 
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -181,13 +181,13 @@ class ArchetypeOfEnduranceTest extends BaseCardTest {
     void earlierHexproofFromColorResumes() {
         Permanent mondo = addCreatureReady(player2, new MondoGecko());
         giveMondoHexproofFromRed();
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isFalse();
 
         Permanent archetype = addCreatureReady(player1, new ArchetypeOfEndurance());
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isFalse();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(archetype);
-        assertThat(gqs.hasHexproofFromColor(gd, mondo, CardColor.RED)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(mondo, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -203,8 +203,8 @@ class ArchetypeOfEnduranceTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(archetype);
 
-        assertThat(gqs.hasHexproofFromColor(gd, odric, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasHexproofFromColor(gd, knight, CardColor.BLACK)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(odric, CardColor.BLACK)).isTrue();
+        assertThat(harness.opponentsInstantCanTarget(knight, CardColor.BLACK)).isFalse();
     }
 
     private void giveMondoHexproofFromRed() {

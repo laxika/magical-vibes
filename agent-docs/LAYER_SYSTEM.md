@@ -547,8 +547,8 @@ away and blocks every grant of it in the pass, older or newer, even after the pe
 A resolving effect gives a permanent only what it can gain (`GainableAbilities`, asked by every handler that creates a keyword
 grant): it creates no floating effect for the rest, which therefore never appears once the restriction ends.
 "Hexproof from [quality]" (a hexproof-like `TargetingRestrictionEffect`) is a hexproof ability (CR 702.11d): losing hexproof, being unable to
-have it and "as though it didn't have hexproof" apply to it too (CR 702.11e). Readers ask
-`GameQueryService.hexproofVariants` / `opponentHexproofLifted`; hexproof itself is always `Keyword.HEXPROOF`.
+have it and "as though it didn't have hexproof" apply to it too (CR 702.11e). Targeting asks
+`TargetabilityService`, which reads them through `GameQueryService.hexproofVariants`; hexproof itself is always `Keyword.HEXPROOF`.
 A suspected permanent's menace and "can't block" (CR 701.60c) are layer-6 grants with the timestamp at which it became suspected
 (`Permanent.becomeSuspected`), so a later loss of all abilities removes them and an earlier one doesn't. Readers ask the layered state
 (`computeStaticBonus(...).grantedEffects()`, `grantedActivatedAbilities()`, `losesAllAbilities()`,

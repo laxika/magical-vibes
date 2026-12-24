@@ -98,3 +98,28 @@ batch for permanents, and hold the event until the answer for cards from other z
 `PermanentRemovalService.leave` skips the replacement for `Destination.Unplaced` (`stack()`, `outsideGame()`). The effect replaces every
 way of leaving but exile (CR 614.6), so an unearthed Spellmorph permanent cast from the battlefield, or one an effect removes from the game,
 should be exiled. For the stack that also needs an answer to what happens to the cast. A card a subgame takes from the main game needs its own look.
+
+---
+
+## 681. Grand Ossuary's counters are targeted as if the dying creature's controller controlled the ability
+
+**Found:** 2026-12-24, while targeting got one check.
+
+"Whenever a creature dies, its controller distributes a number of +1/+1 counters equal to its power among any number of target
+creatures they control" is an ability of the plane, so the planar controller controls it, though the dying creature's controller
+chooses its targets. Hexproof stops what an *opponent of the permanent's controller* controls (CR 702.11b), so an opposing planar
+controller's Ossuary can't target a hexproof creature. The engine judges the targets by the distributing player instead, both
+where they are offered (`StackedDividedDamageTriggerService.validTargets` passes `choosingPlayerId`) and on resolution
+(`DistributeCountersAmongCreaturesOnDeathEffectHandler`), so such a creature can be chosen.
+
+**Likely fix:** hand `TriggerTargetCollector` the ability's controller beside the choosing player and build the target source from
+it; the handler reads the entry's controller. No ruling of the plane speaks of hexproof.
+
+---
+
+## 682. Curse of Leeches takes and gives one life too few in its own test
+
+**Found:** 2026-12-24, in a card test run of the targeting refactor; it fails at 1220e847821 as well
+
+`CurseOfLeechesTest.enchantedPlayerLosesLifeAndControllerGainsLifeOnUpkeep` expects a life total of 21 and gets 20: the upkeep
+ability seems not to resolve, or not to trigger. Not investigated. Check first whether the card or the test is wrong.

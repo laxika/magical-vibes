@@ -591,7 +591,7 @@ class AutumnsVeilTest extends BaseCardTest {
     private Set<CardColor> colorsOfSpellsThatCantTarget(Player player) {
         Permanent creature = addCreature(player);
         return java.util.Arrays.stream(CardColor.values())
-                .filter(color -> gqs.cantBeTargetedBySpellColor(gd, creature, color, player.getId()))
+                .filter(color -> !harness.opponentsInstantCanTarget(creature, color))
                 .collect(java.util.stream.Collectors.toSet());
     }
 

@@ -12,8 +12,7 @@ import java.util.Objects;
  * more than two players (required-by-multiplayer.md entry 7).
  *
  * <p>As a static ability it is its controller's; floated, it is the player's it is on. Read by
- * {@code GameQueryService.ignoresOpponentPlayerHexproof} / {@code ignoresOpponentPermanentHexproof} /
- * {@code ignoresOpponentCreatureHexproof}.
+ * {@code TargetabilityService}.
  *
  * @param opponents  whether the opponents themselves can be targeted as though they didn't have hexproof
  * @param permanents which of the opponents' permanents it covers
