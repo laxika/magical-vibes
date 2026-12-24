@@ -4,9 +4,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 
 import java.util.ArrayList;
@@ -46,6 +46,7 @@ public final class TestDepartures {
     }
 
     private static void move(GameData gameData, DepartureIntent intent, DepartureService.Hooks hooks) {
+        Destination destination = intent.destination();
         for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
             for (Permanent permanent : List.copyOf(battlefield.getValue())) {
                 if (!permanent.getId().equals(intent.permanentId())) {
@@ -53,24 +54,24 @@ public final class TestDepartures {
                 }
                 UUID ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), battlefield.getKey());
                 DepartureSnapshot snapshot = new DepartureSnapshot(new Permanent(permanent), battlefield.getKey(),
-                        false, Map.of(), List.of());
+                        ownerId, false, Map.of(), List.of(), null);
                 battlefield.getValue().remove(permanent);
-                Zone zone = intent.destination().zone();
                 for (Card card : permanent.cardsLeavingBattlefield()) {
                     if (!card.isToken()) {
-                        place(gameData, zone, ownerId, card);
+                        place(gameData, destination, ownerId, card);
                     }
                 }
-                hooks.afterEach().departed(intent, permanent, snapshot, zone);
+                hooks.afterEach().departed(intent, permanent, snapshot, destination.zone());
             }
         }
     }
 
-    private static void place(GameData gameData, Zone zone, UUID ownerId, Card card) {
-        switch (zone) {
+    private static void place(GameData gameData, Destination destination, UUID ownerId, Card card) {
+        switch (destination.zone()) {
             case HAND -> gameData.playerHands.getOrDefault(ownerId, new ArrayList<>()).add(card);
             case LIBRARY -> gameData.playerDecks.getOrDefault(ownerId, new ArrayList<>()).add(card);
-            case EXILE -> gameData.addToExile(ownerId, card);
+            case EXILE -> gameData.addToExile(ownerId, card,
+                    destination instanceof Destination.Exile exile ? exile.exiledWithId() : null);
             case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(ownerId, new ArrayList<>()).add(card);
             default -> { }
         }

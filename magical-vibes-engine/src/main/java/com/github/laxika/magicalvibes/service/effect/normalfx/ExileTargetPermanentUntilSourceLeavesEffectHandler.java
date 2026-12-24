@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -20,7 +25,9 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +41,7 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -80,74 +88,66 @@ public class ExileTargetPermanentUntilSourceLeavesEffectHandler implements Norma
 
         Permanent source = sourcePermanent;
         UUID sourceId = sourcePermanentId;
-        permanentRemovalService.removeTogether(gameData, named,
-                () -> exileUntilSourceLeaves(gameData, entry, e, named, source, sourceId));
+        // Each as it was before any of them left (CR 608.2h).
+        Map<UUID, LastKnownCardStats> lastKnown = new HashMap<>();
+        for (Permanent target : named) {
+            LastKnownCardStats stats = ExileTargetPermanentEffectHandler.asLastKnown(gameData, gameQueryService, target);
+            lastKnown.put(target.getId(), stats);
+            entry.getLastKnownPermanentPowers().put(target.getId(), stats.power());
+        }
+        departureService.departNow(gameData, DepartureBatch.moving(named, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        exiledUntilSourceLeaves(gameData, entry, e, target, snapshot, lastKnown.get(target.getId()),
+                                source, sourceId);
+                    }
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
-    private void exileUntilSourceLeaves(GameData gameData, StackEntry entry,
-                                        ExileTargetPermanentUntilSourceLeavesEffect e, List<Permanent> named,
-                                        Permanent sourcePermanent, UUID sourcePermanentId) {
-        for (Permanent target : named) {
-            if (gameQueryService.findPermanentById(gameData, target.getId()) == null) {
-                continue;
-            }
+    private void exiledUntilSourceLeaves(GameData gameData, StackEntry entry,
+                                         ExileTargetPermanentUntilSourceLeavesEffect e, Permanent target,
+                                         DepartureSnapshot snapshot, LastKnownCardStats lastKnown,
+                                         Permanent sourcePermanent, UUID sourcePermanentId) {
+        Card card = target.getOriginalCard();
+        if (e.imprint() && sourcePermanent != null) {
+            gameData.setImprintedCard(sourcePermanent.getCard(), card);
+        }
 
-            Card card = target.getOriginalCard();
-            UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-            UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
+        gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled by ", entry.getCard(), "."));
+        log.info("Game {} - {} exiles {} until it leaves the battlefield",
+                gameData.id, entry.getCard().getName(), card.getName());
 
-            entry.getLastKnownPermanentPowers().put(target.getId(),
-                    gameQueryService.getEffectivePower(gameData, target));
-            List<Card> leavingCards = List.copyOf(target.cardsLeavingBattlefield());
-            List<Card> cardsExiled = ExileTargetPermanentEffectHandler.leavingCards(target);
-            LastKnownCardStats lastKnown = new LastKnownCardStats(target.getId(),
-                    gameQueryService.getEffectivePower(gameData, target),
-                    gameQueryService.getEffectiveToughness(gameData, target),
-                    gameQueryService.getPermanentManaValue(gameData, target),
-                    gameQueryService.namesOf(gameData, target), targetControllerId);
-            if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
-                continue;
-            }
-
-            if (e.imprint() && sourcePermanent != null) {
-                gameData.setImprintedCard(sourcePermanent.getCard(), card);
-            }
-
-            gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled by ", entry.getCard(), "."));
-            log.info("Game {} - {} exiles {} until it leaves the battlefield",
-                    gameData.id, entry.getCard().getName(), card.getName());
-
-            if (!card.isToken() && sourcePermanent != null) {
-                // CR 713.8: a melded permanent leaving the battlefield puts both of its cards into the
-                // zone, so each card that left returns separately.
-                for (Card leavingCard : leavingCards) {
-                    var exiledEntry = gameData.findExiledCard(leavingCard.getId());
-                    if (exiledEntry != null && exiledEntry.sourcePermanentId() == null) {
-                        gameData.associateExiledCardWithSource(leavingCard.getId(), sourcePermanentId);
-                    }
-                    gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
-                            new PendingExileReturn(leavingCard, ownerId)
-                                    .throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
-                    if (e.imprint()) {
-                        // "All abilities of the exiled card" of an imprint reads only what this exile exiled
-                        // (CR 607.2a).
-                        gameData.linkExiledCardToAbility(leavingCard.getId(), CardSubject.ExiledWithSource.IMPRINT);
-                    }
-                    if (e.controllerMayCastWithAnyMana() && gameData.findExiledCard(leavingCard.getId()) != null) {
-                        gameData.grantExilePlayPermission(leavingCard.getId(), entry.getControllerId(), Duration.PERMANENT);
-                        gameData.updateExilePlayPermission(leavingCard.getId(),
-                                granted -> CastingPermissionService.castOnly(leavingCard, granted));
-                        gameData.updateExilePlayPermission(leavingCard.getId(), granted -> granted.withAnyManaType(true));
-                    }
+        if (!card.isToken() && sourcePermanent != null) {
+            // CR 713.8: a melded permanent leaving the battlefield puts both of its cards into the
+            // zone, so each card that left returns separately.
+            for (Card leavingCard : target.cardsLeavingBattlefield()) {
+                var exiledEntry = gameData.findExiledCard(leavingCard.getId());
+                if (exiledEntry != null && exiledEntry.sourcePermanentId() == null) {
+                    gameData.associateExiledCardWithSource(leavingCard.getId(), sourcePermanentId);
+                }
+                gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
+                        new PendingExileReturn(leavingCard, snapshot.ownerId())
+                                .throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
+                if (e.imprint()) {
+                    // "All abilities of the exiled card" of an imprint reads only what this exile exiled
+                    // (CR 607.2a).
+                    gameData.linkExiledCardToAbility(leavingCard.getId(), CardSubject.ExiledWithSource.IMPRINT);
+                }
+                if (e.controllerMayCastWithAnyMana() && gameData.findExiledCard(leavingCard.getId()) != null) {
+                    gameData.grantExilePlayPermission(leavingCard.getId(), entry.getControllerId(), Duration.PERMANENT);
+                    gameData.updateExilePlayPermission(leavingCard.getId(),
+                            granted -> CastingPermissionService.castOnly(leavingCard, granted));
+                    gameData.updateExilePlayPermission(leavingCard.getId(), granted -> granted.withAnyManaType(true));
                 }
             }
-            List<MovedCard> moved = new ArrayList<>();
-            ExileTargetPermanentEffectHandler.addMovedCards(gameData, target.getId(), cardsExiled, moved);
-            entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(target.getId()),
-                    targetControllerId == null ? List.of() : List.of(targetControllerId), moved)
-                    .withLastKnownPermanents(List.of(lastKnown)));
         }
+        List<MovedCard> moved = new ArrayList<>();
+        ExileTargetPermanentEffectHandler.addMovedCards(gameData, target.getId(),
+                ExileTargetPermanentEffectHandler.leavingCards(target), moved);
+        entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(target.getId()),
+                List.of(snapshot.controllerId()), moved)
+                .withLastKnownPermanents(List.of(lastKnown)));
     }
 }

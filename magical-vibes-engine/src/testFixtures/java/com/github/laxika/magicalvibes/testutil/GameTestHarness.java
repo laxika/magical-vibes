@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -105,6 +107,7 @@ public class GameTestHarness {
     private static GameSetupService staticGameSetupService;
     private static LegendRuleService staticLegendRuleService;
     private static PermanentRemovalService staticPermanentRemovalService;
+    private static DepartureService staticDepartureService;
     private static RulesEventPipeline staticRulesEventPipeline;
     private static StackResolutionService staticStackResolutionService;
     private static DrawService staticDrawService;
@@ -148,6 +151,7 @@ public class GameTestHarness {
         staticGameSetupService = context.getBean(GameSetupService.class);
         staticLegendRuleService = context.getBean(LegendRuleService.class);
         staticPermanentRemovalService = context.getBean(PermanentRemovalService.class);
+        staticDepartureService = context.getBean(DepartureService.class);
         staticRulesEventPipeline = context.getBean(RulesEventPipeline.class);
         staticStackResolutionService = context.getBean(StackResolutionService.class);
         staticDrawService = context.getBean(DrawService.class);
@@ -209,6 +213,7 @@ public class GameTestHarness {
     private final FakeConnection conn2;
     private final LegendRuleService legendRuleService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final StackResolutionService stackResolutionService;
     private final DrawService drawService;
     private final PlayerInputService playerInputService;
@@ -254,6 +259,7 @@ public class GameTestHarness {
         gameSetupService = staticGameSetupService;
         legendRuleService = staticLegendRuleService;
         permanentRemovalService = staticPermanentRemovalService;
+        departureService = staticDepartureService;
         stackResolutionService = staticStackResolutionService;
         drawService = staticDrawService;
         playerInputService = staticPlayerInputService;
@@ -474,6 +480,11 @@ public class GameTestHarness {
      */
     public void inMutationScope(Runnable serviceCall) {
         mutationCoordinator.mutate(gameData, serviceCall);
+    }
+
+    /** Performs {@code batch} at once, as a resolving effect does: everything it moves leaves in one event. */
+    public void depart(DepartureBatch batch) {
+        inMutationScope(() -> departureService.departNow(gameData, batch, DepartureService.Hooks.NONE));
     }
 
     /**

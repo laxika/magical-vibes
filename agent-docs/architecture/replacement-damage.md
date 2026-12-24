@@ -175,7 +175,7 @@ Owner: `StackResolutionService` (`resolvingSpellReplacementOptions`), `Graveyard
 Why: a marking order (first trigger wins) must not decide which replacement applies.
 
 ### Departures are batches, asked before anything leaves
-New code builds a `DepartureBatch` and calls `depart` / `departNow`, never a legacy wrapper (`LegacyDepartureWrapperRatchetTest`); questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
+Whatever the zone, a permanent leaves through a `DepartureBatch` whose `DepartureIntent`s name a `Destination`, by `depart` / `departNow`; `removePermanentTo…` is a batch of one that can't stop for an answer. Anything done per permanent (its log, a delayed return) goes into `Hooks.afterEach`, which says where it really went; questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
 Owner: `DepartureService`.
 Why: permanents of one event leave together, each with its chosen replacement.
 

@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreaturesUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -38,6 +42,7 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final ExileService exileService;
     @Autowired @Lazy private EffectHandlerRegistry effectHandlerRegistry;
     @Autowired @Lazy private TargetLegalityService targetLegalityService;
@@ -94,27 +99,28 @@ public class ExileTargetCreaturesUntilSourceLeavesEffectHandler implements Norma
             }
         }
 
-        permanentRemovalService.removeTogether(gameData, legalPermanents, () -> {
-            legalPermanents.forEach(target -> exileFromBattlefield(gameData, entry, e, sourcePermanentId, target));
+        gameData.beginSimultaneousEventBatch();
+        try {
+            departureService.departNow(gameData, DepartureBatch.moving(legalPermanents, Destination.exile()),
+                    DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                        if (leftFor == Zone.EXILE) {
+                            returnWithSource(gameData, entry, e, sourcePermanentId, target, snapshot.ownerId());
+                        }
+                    }));
             legalGraveyardCards.forEach(target -> exileFromGraveyard(gameData, entry, e, sourcePermanentId, target));
-        });
+        } finally {
+            gameData.endSimultaneousEventBatch();
+        }
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
-    private void exileFromBattlefield(GameData gameData, StackEntry entry,
-            ExileTargetCreaturesUntilSourceLeavesEffect e, UUID sourcePermanentId, Permanent permanent) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        UUID ownerId = gameData.stolenCreatures.getOrDefault(permanent.getId(), controllerId);
-        // A melded or merged permanent leaves as several cards, and each of them is returned (CR 713.8c, 731.3c).
-        List<Card> leavingCards = List.copyOf(permanent.cardsLeavingBattlefield());
-
-        if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
-            return;
-        }
+    private void returnWithSource(GameData gameData, StackEntry entry, ExileTargetCreaturesUntilSourceLeavesEffect e,
+                                  UUID sourcePermanentId, Permanent permanent, UUID ownerId) {
         gameLogService.append(gameData, GameLog.cardTextCard(permanent.getOriginalCard(), " is exiled by ",
                 entry.getCard(), "."));
 
-        for (Card card : leavingCards) {
+        // A melded or merged permanent left as several cards, and each of them is returned (CR 713.8c, 731.3c).
+        for (Card card : permanent.cardsLeavingBattlefield()) {
             // A token that leaves the battlefield ceases to exist (CR 111.7) — nothing to return.
             if (sourcePermanentId != null && !card.isToken()) {
                 registerReturn(gameData, e, sourcePermanentId, card, ownerId);

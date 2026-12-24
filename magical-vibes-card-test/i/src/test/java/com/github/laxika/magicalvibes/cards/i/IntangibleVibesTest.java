@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.w.WakeTheReflections;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -140,12 +142,10 @@ class IntangibleVibesTest extends BaseCardTest {
     void creatureLeavingTogetherWithVibesLeavesAsAToken() {
         Permanent vibes = harness.addToBattlefieldAndReturn(player1, new IntangibleVibes());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        var removal = harness.getPermanentRemovalService();
 
-        removal.performSimultaneousRemovals(gd, List.of(vibes, bears), () -> {
-            removal.destroyPermanentToGraveyard(gd, vibes);
-            removal.destroyPermanentToGraveyard(gd, bears);
-        });
+        harness.depart(DepartureBatch.of(List.of(
+                DepartureIntent.destroy(vibes.getId(), false),
+                DepartureIntent.destroy(bears.getId(), false))));
 
         assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).singleElement()
                 .matches(DepartureHistory::wasToken);

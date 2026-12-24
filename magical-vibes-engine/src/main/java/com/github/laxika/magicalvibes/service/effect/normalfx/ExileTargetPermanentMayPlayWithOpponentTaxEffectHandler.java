@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -27,6 +31,7 @@ public class ExileTargetPermanentMayPlayWithOpponentTaxEffectHandler implements 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final ExileSupport exileSupport;
 
     @Override
@@ -48,44 +53,43 @@ public class ExileTargetPermanentMayPlayWithOpponentTaxEffectHandler implements 
                 .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, targets, () -> {
-            for (Permanent target : targets) {
-                // A melded or merged permanent is exiled as several cards, each of which its owner may play (CR 713.8c,
-                // 731.3c).
-                List<Card> exiledCards = target.cardsLeavingBattlefield();
-                permanentRemovalService.removePermanentToExile(gameData, target);
-
-                for (Card exiledCard : exiledCards) {
-                    UUID ownerId = gameQueryService.findExileOwnerById(gameData, exiledCard.getId());
-                    if (ownerId != null) {
-                        if (exile.opponentTax() > 0) {
-                            exileSupport.grantPlayWhileExiledWithOpponentTax(
-                                    gameData, exiledCard.getId(), ownerId, entry.getControllerId(), exile.opponentTax());
-                        } else {
-                            exileSupport.grantPlayWhileExiled(gameData, exiledCard.getId(), ownerId);
-                        }
-                        if (exile.castOnly()) {
-                            gameData.updateExilePlayPermission(exiledCard.getId(),
-                                    granted -> CastingPermissionService.castOnly(exiledCard, granted));
-                        }
-                        String ownerName = gameData.playerIdToName.get(ownerId);
-                        String permissionText = (exile.castOnly() ? " may cast it" : " may play it") + " for as long as it remains exiled";
-                        if (exile.opponentTax() > 0) {
-                            permissionText += "; opponents pay {" + exile.opponentTax()
-                                    + "} more to cast it this way";
-                        }
-                        gameLogService.append(gameData, GameLog.builder()
-                                .card(exiledCard)
-                                .text(" is exiled - " + ownerName + permissionText + ".")
-                                .build());
-                    } else {
-                        gameLogService.append(gameData, GameLog.cardThen(exiledCard, " is exiled."));
+        departureService.departNow(gameData, DepartureBatch.moving(targets, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
                     }
-                    log.info("Game {} - {} exiled by {} (owner may play while exiled)",
-                            gameData.id, exiledCard.getName(), entry.getCard().getName());
-                }
-            }
-        });
+                    // A melded or merged permanent is exiled as several cards, each of which its owner may play
+                    // (CR 713.8c, 731.3c).
+                    for (Card exiledCard : target.cardsLeavingBattlefield()) {
+                        UUID ownerId = gameQueryService.findExileOwnerById(gameData, exiledCard.getId());
+                        if (ownerId != null) {
+                            if (exile.opponentTax() > 0) {
+                                exileSupport.grantPlayWhileExiledWithOpponentTax(
+                                        gameData, exiledCard.getId(), ownerId, entry.getControllerId(), exile.opponentTax());
+                            } else {
+                                exileSupport.grantPlayWhileExiled(gameData, exiledCard.getId(), ownerId);
+                            }
+                            if (exile.castOnly()) {
+                                gameData.updateExilePlayPermission(exiledCard.getId(),
+                                        granted -> CastingPermissionService.castOnly(exiledCard, granted));
+                            }
+                            String ownerName = gameData.playerIdToName.get(ownerId);
+                            String permissionText = (exile.castOnly() ? " may cast it" : " may play it") + " for as long as it remains exiled";
+                            if (exile.opponentTax() > 0) {
+                                permissionText += "; opponents pay {" + exile.opponentTax()
+                                        + "} more to cast it this way";
+                            }
+                            gameLogService.append(gameData, GameLog.builder()
+                                    .card(exiledCard)
+                                    .text(" is exiled - " + ownerName + permissionText + ".")
+                                    .build());
+                        } else {
+                            gameLogService.append(gameData, GameLog.cardThen(exiledCard, " is exiled."));
+                        }
+                        log.info("Game {} - {} exiled by {} (owner may play while exiled)",
+                                gameData.id, exiledCard.getName(), entry.getCard().getName());
+                    }
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

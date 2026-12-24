@@ -1,14 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilOpponentBecomesMonarchEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +32,7 @@ public class ExileTargetPermanentUntilOpponentBecomesMonarchEffectHandler
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,25 +55,21 @@ public class ExileTargetPermanentUntilOpponentBecomesMonarchEffectHandler
                 .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, targets, () -> {
-            for (Permanent target : targets) {
-                Card card = target.getOriginalCard();
-                UUID targetControllerId = gameQueryService.findPermanentController(gameData, target.getId());
-                UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
-                List<Card> leavingCards = target.cardsLeavingBattlefield();
-                if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
-                    continue;
-                }
-
-                for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
-                    gameData.addExileReturnOnOpponentBecomesMonarch(controllerId, exileReturn);
-                }
-                gameLogService.append(gameData, GameLog.cardTextCard(
-                        card, " is exiled by ", entry.getCard(), " until an opponent becomes the monarch."));
-                log.info("Game {} - {} exiles {} until an opponent becomes the monarch",
-                        gameData.id, entry.getCard().getName(), card.getName());
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(targets, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
+                    }
+                    for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(
+                            target.cardsLeavingBattlefield(), snapshot.ownerId())) {
+                        gameData.addExileReturnOnOpponentBecomesMonarch(controllerId, exileReturn);
+                    }
+                    Card card = target.getOriginalCard();
+                    gameLogService.append(gameData, GameLog.cardTextCard(
+                            card, " is exiled by ", entry.getCard(), " until an opponent becomes the monarch."));
+                    log.info("Game {} - {} exiles {} until an opponent becomes the monarch",
+                            gameData.id, entry.getCard().getName(), card.getName());
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

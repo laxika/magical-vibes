@@ -835,21 +835,6 @@ public class DepartureService {
         return batch.withStage(DepartureStage.REPORT);
     }
 
-    /** What each of {@code permanents} still on the battlefield looks like right now, before they leave together. */
-    List<DepartureSnapshot> snapshots(GameData gameData, List<Permanent> permanents) {
-        return gameQueryService.withQueryScope(gameData, () -> {
-            List<DepartureSnapshot> taken = new ArrayList<>();
-            for (Permanent permanent : permanents) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                if (controllerId != null) {
-                    taken.add(snapshot(gameData, new Departing(null, permanent, controllerId),
-                            LastKnownInformation.combatOpponents(gameData, permanent)));
-                }
-            }
-            return taken;
-        });
-    }
-
     private DepartureSnapshot snapshot(GameData gameData, Departing departing, Set<UUID> combatOpponentIds) {
         Permanent permanent = departing.permanent();
         Permanent lastKnown = new Permanent(permanent);
@@ -876,7 +861,8 @@ public class DepartureService {
                         permanent.getId())
                 .toDepartedAttachments();
         boolean creature = gameQueryService.isCreature(gameData, permanent);
-        return new DepartureSnapshot(lastKnown, departing.controllerId(), creature, Map.of(
+        return new DepartureSnapshot(lastKnown, departing.controllerId(),
+                gameData.defaultControllerOf(permanent.getId()), creature, Map.of(
                 Keyword.PERSIST, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.PERSIST),
                 Keyword.UNDYING, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.UNDYING)),
                 grantedAbilities, attachments);

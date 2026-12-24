@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
@@ -199,11 +201,7 @@ class TerrorOfThePeaksTest extends BaseCardTest {
 
         // The Marshal and the 4/4 Giant leave as one event, the Marshal first in the batch's own order.
         Permanent giant = findPermanent(player1, "Hill Giant");
-        var removal = harness.getPermanentRemovalService();
-        removal.removeTogether(gd, List.of(marshal, giant), () -> {
-            removal.removePermanentToGraveyard(gd, marshal);
-            removal.removePermanentToGraveyard(gd, giant);
-        });
+        harness.depart(DepartureBatch.moving(List.of(marshal, giant), Destination.graveyard()));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Hill Giant");

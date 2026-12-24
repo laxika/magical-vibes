@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.LeavingComponents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -132,7 +131,6 @@ public class PermanentRemovalService {
 
     private final GraveyardService graveyardService;
     private final BattlefieldEntryService battlefieldEntryService;
-    private GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
     private final DamagePreventionService damagePreventionService;
     private final AuraAttachmentService auraAttachmentService;
     private final GameQueryService gameQueryService;
@@ -159,7 +157,6 @@ public class PermanentRemovalService {
 
     public PermanentRemovalService(GraveyardService graveyardService,
                                    BattlefieldEntryService battlefieldEntryService,
-                                   @Lazy GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
                                    DamagePreventionService damagePreventionService,
                                    AuraAttachmentService auraAttachmentService,
                                    GameQueryService gameQueryService,
@@ -176,7 +173,6 @@ public class PermanentRemovalService {
                                    VisualCueService visualCueService) {
         this.graveyardService = graveyardService;
         this.battlefieldEntryService = battlefieldEntryService;
-        this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
         this.damagePreventionService = damagePreventionService;
         this.auraAttachmentService = auraAttachmentService;
         this.gameQueryService = gameQueryService;
@@ -255,7 +251,7 @@ public class PermanentRemovalService {
 
     /** Puts {@code target} into its owner's graveyard; returns whether it left the battlefield, wherever it went. */
     public boolean removePermanentToGraveyard(GameData gameData, Permanent target) {
-        return departWithin(gameData, target, new DepartureIntent(target.getId(), DepartureCause.OTHER));
+        return departAlone(gameData, new DepartureIntent(target.getId(), DepartureCause.OTHER)) != null;
     }
 
     /**
@@ -275,47 +271,6 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Runs {@code removal}, which moves {@code permanents} off the battlefield, as one event (CR 603.2c): one leave
-     * batch when two or more leave, judged as they all were immediately before it ({@link #performSimultaneousRemovals}),
-     * so each one's leave abilities see the others leave and none is judged after an earlier one is gone
-     * (CR 603.10a). For a resolving effect's own loop of single-permanent removals.
-     */
-    public void removeTogether(GameData gameData, List<Permanent> permanents, Runnable removal) {
-        boolean together = permanents.size() > 1;
-        if (together) {
-            beginPermanentLeaveBatch(gameData);
-        }
-        try {
-            performSimultaneousRemovals(gameData, permanents, removal);
-        } finally {
-            if (together) {
-                endPermanentLeaveBatch(gameData);
-            }
-        }
-    }
-
-    /** Preserves battlefield information while a simultaneous group of removals is performed. */
-    public void performSimultaneousRemovals(GameData gameData, List<Permanent> permanents, Runnable removal) {
-        beginDeathReplacementChoiceBatch(gameData);
-        holdExileReturns(gameData);
-        // One occurrence (CR 603.2c): its zone changes are matched against triggers as it ends, while the snapshots
-        // still show what left together (CR 603.10a).
-        gameData.rulesEvents.beginBatch();
-        Map<UUID, DepartureSnapshot> enclosing = Map.copyOf(gameData.leavingTogether);
-        try {
-            departureService.snapshots(gameData, permanents).forEach(snapshot ->
-                    gameData.leavingTogether.put(snapshot.permanentId(), snapshot));
-            removal.run();
-        } finally {
-            gameData.rulesEvents.endBatch();
-            gameData.leavingTogether.clear();
-            gameData.leavingTogether.putAll(enclosing);
-            endDeathReplacementChoiceBatch(gameData);
-            releaseExileReturns(gameData);
-        }
-    }
-
-    /**
      * Its controller sacrifices {@code target} (CR 701.21a) as a one-permanent {@link DepartureBatch}, and has
      * sacrificed a permanent ({@link ActionEvents#sacrificed}) when it left.
      *
@@ -324,42 +279,11 @@ public class PermanentRemovalService {
     public boolean sacrificePermanentToGraveyard(GameData gameData, Permanent target) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
         DepartureIntent intent = DepartureIntent.sacrifice(target.getId());
-        boolean removed = departWithin(gameData, target, intent);
+        boolean removed = departAlone(gameData, intent) != null;
         if (removed) {
             ActionEvents.sacrificed(gameData, controllerId, target.getCard());
         }
         return removed;
-    }
-
-    /**
-     * Whether a legacy wrapper's removal of {@code target} can be a {@link DepartureBatch} of its own. It can't
-     * inside an enclosing group of simultaneous removals, whose snapshots and batched death triggers belong to that
-     * group; while another departure batch is pending, which it would otherwise drop; or when {@code target} is not
-     * the permanent on the battlefield (a stale copy), which the batch would find by id. Those removals stay on the
-     * older inline path, which is what the batch performs for its one intent anyway.
-     */
-    private boolean departsAlone(GameData gameData, Permanent target, DepartureIntent intent) {
-        if (!gameData.leavingTogether.isEmpty()) {
-            return false;
-        }
-        DepartureBatch pending = gameData.pendingDepartureBatch;
-        if (pending != null && (pending.isAwaitingAnswer() || pending.isStateBased()
-                || pending.isOwnedByResolutionStep() || !pending.intents().equals(List.of(intent)))) {
-            return false;
-        }
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield != null && battlefield.stream().anyMatch(permanent -> permanent == target)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Performs {@code intent} as a batch of its own, or inside the group of removals {@code target} is leaving in. */
-    private boolean departWithin(GameData gameData, Permanent target, DepartureIntent intent) {
-        return (departsAlone(gameData, target, intent)
-                ? departAlone(gameData, intent) : depart(gameData, target, intent, null)) != null;
     }
 
     /**
@@ -427,13 +351,13 @@ public class PermanentRemovalService {
      * applied destruction-specific replacement checks such as indestructible and regeneration.
      */
     public boolean destroyPermanentToGraveyard(GameData gameData, Permanent target) {
-        return departWithin(gameData, target, DepartureIntent.destroyAfterDestructionReplacements(target.getId()));
+        return departAlone(gameData, DepartureIntent.destroyAfterDestructionReplacements(target.getId())) != null;
     }
 
     /** Moves a permanent into an explicitly named player's graveyard, retaining normal removal processing. */
     public boolean removePermanentToPlayerGraveyard(GameData gameData, Permanent target, UUID destinationPlayerId) {
-        return departWithin(gameData, target, new DepartureIntent(target.getId(), DepartureCause.OTHER,
-                new Destination.Graveyard(destinationPlayerId)));
+        return departAlone(gameData, new DepartureIntent(target.getId(), DepartureCause.OTHER,
+                new Destination.Graveyard(destinationPlayerId))) != null;
     }
 
     /**
@@ -651,18 +575,11 @@ public class PermanentRemovalService {
     private DeathLookBack lookBackAtDeath(GameData gameData, Permanent target) {
         // CR 603.10a: a permanent that dies in the same batch as the effect giving it its creature type
         // (e.g. an Aura that animates the land it enchants) was still a creature when the batch began.
-        boolean wasCreature = gameData.leftAsCreature(target.getId())
-                || gameQueryService.isCreature(gameData, target);
+        DepartureSnapshot dying = gameData.leavingTogether.get(target.getId());
+        boolean wasCreature = dying.creature();
         boolean wasLand = gameQueryService.isLand(gameData, target);
-        DepartureSnapshot dyingSnapshot = gameData.leavingTogether.get(target.getId());
-        int dyingPowerAtDeath = wasCreature
-                ? dyingSnapshot != null && dyingSnapshot.creature()
-                ? dyingSnapshot.power() : gameQueryService.getEffectivePower(gameData, target)
-                : 0;
-        int dyingToughnessAtDeath = wasCreature
-                ? dyingSnapshot != null && dyingSnapshot.permanent().getLastKnownToughness() != null
-                ? dyingSnapshot.permanent().getLastKnownToughness() : gameQueryService.getEffectiveToughness(gameData, target)
-                : 0;
+        int dyingPowerAtDeath = wasCreature ? dying.power() : 0;
+        int dyingToughnessAtDeath = wasCreature ? dying.permanent().getLastKnownToughness() : 0;
         List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
         Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
                 ? effectiveCreatureSubtypesAtDeath(gameData, target)
@@ -1096,20 +1013,18 @@ public class PermanentRemovalService {
      * before the first member of a simultaneous event left the battlefield.
      */
     private List<TriggeredAbility> grantedZoneChangeAbilities(GameData gameData, Permanent permanent) {
-        DepartureSnapshot snapshot = gameData.leavingTogether.get(permanent.getId());
-        return snapshot != null ? snapshot.grantedZoneChangeAbilities()
-                : grantedTriggeredAbilitySupport.grantedZoneChangeAbilities(gameData, permanent);
+        return gameData.leavingTogether.get(permanent.getId()).grantedZoneChangeAbilities();
     }
 
-    /** {@code permanent} as it was before the event it is leaving in, or {@code null} when it has no snapshot. */
+    /** {@code permanent} as it was before the event it is leaving in. */
     private static Permanent snapshotOfLeaving(GameData gameData, Permanent permanent) {
-        DepartureSnapshot leaving = gameData.leavingTogether.get(permanent.getId());
-        return leaving == null ? null : leaving.permanent();
+        return gameData.leavingTogether.get(permanent.getId()).permanent();
     }
 
     private Set<CardSubtype> effectiveCreatureSubtypesAtDeath(GameData gameData, Permanent permanent) {
-        Permanent leaving = snapshotOfLeaving(gameData, permanent);
-        Permanent subtypeSource = leaving != null ? leaving : permanent;
+        // Its death replacements are also looked for before it leaves, when there is no snapshot yet.
+        DepartureSnapshot leaving = gameData.leavingTogether.get(permanent.getId());
+        Permanent subtypeSource = leaving != null ? leaving.permanent() : permanent;
         return gameQueryService.withQueryScope(gameData, () -> {
             Set<CardSubtype> subtypes = new java.util.HashSet<>(
                     gameQueryService.effectiveCreatureSubtypes(gameData, subtypeSource));
@@ -1302,43 +1217,6 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Finds a card that has already left the battlefield and shuffles it into its owner's library.
-     * This is used by triggered abilities whose source may leave before resolution.
-     */
-    public boolean shuffleCardIntoOwnerLibrary(GameData gameData, Card card, UUID fallbackOwnerId) {
-        if (card == null || isToken(gameData, card)) {
-            return false;
-        }
-        UUID ownerId = card.getOwnerId() != null ? card.getOwnerId() : fallbackOwnerId;
-        List<Card> library = ownerId == null ? null : gameData.playerDecks.get(ownerId);
-        if (library == null) {
-            return false;
-        }
-
-        boolean removed = false;
-        for (List<Card> zone : gameData.playerDecks.values()) {
-            removed |= zone.removeIf(candidate -> candidate.getId().equals(card.getId()));
-        }
-        for (List<Card> zone : gameData.playerHands.values()) {
-            removed |= zone.removeIf(candidate -> candidate.getId().equals(card.getId()));
-        }
-        for (List<Card> zone : gameData.playerGraveyards.values()) {
-            removed |= zone.removeIf(candidate -> candidate.getId().equals(card.getId()));
-        }
-        for (List<Card> zone : gameData.playerCommandZones.values()) {
-            removed |= zone.removeIf(candidate -> candidate.getId().equals(card.getId()));
-        }
-        removed |= gameData.removeFromExile(card.getId());
-        if (!removed) {
-            return false;
-        }
-
-        library.add(card);
-        LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
-        return true;
-    }
-
-    /**
      * Removes all auras whose enchanted permanent is no longer on the battlefield. An Aura whose move to the
      * graveyard has a CR 616.1 question ({@link #hasDeathReplacementQuestion}) stays: it can't be asked here, so
      * the state-based check puts it into the graveyard in its departure batch (CR 704.5m), which asks first.
@@ -1438,9 +1316,6 @@ public class PermanentRemovalService {
      */
     private boolean destroyPermanent(GameData gameData, Permanent target, boolean cannotBeRegenerated,
                                      boolean cleanUpAttachments) {
-        if (gameData.leavingTogether.containsKey(target.getId())) {
-            return destroyPermanentInEnclosingBatch(gameData, target, cannotBeRegenerated, cleanUpAttachments);
-        }
         boolean[] destroyed = {false};
         departureService.departNow(gameData,
                 DepartureBatch.of(List.of(DepartureIntent.destroy(target.getId(), cannotBeRegenerated))),
@@ -1453,33 +1328,6 @@ public class PermanentRemovalService {
             removeOrphanedAuras(gameData);
         }
         return destroyed[0];
-    }
-
-    /**
-     * A permanent another group of simultaneous removals has already snapshotted: it is destroyed inside that
-     * group, whose batched death triggers belong to it, so it can't be a batch of its own.
-     */
-    private boolean destroyPermanentInEnclosingBatch(GameData gameData, Permanent target, boolean cannotBeRegenerated,
-                                                     boolean cleanUpAttachments) {
-        if (gameQueryService.cantBeAffectedByOwnEffects(
-                gameData, target, gameData.causingControllerId())) {
-            return false;
-        }
-        if (gameQueryService.hasKeyword(gameData, target, Keyword.INDESTRUCTIBLE)) {
-            gameLogService.append(gameData, GameLog.isIndestructible(target.getCard()));
-            return false;
-        }
-        if (damagePreventionService.replaceDestructionWithShieldCounter(gameData, target)) {
-            return false;
-        }
-        if (graveyardService.tryReplaceDestruction(gameData, target, !cannotBeRegenerated)) {
-            return false;
-        }
-        depart(gameData, target, DepartureIntent.destroyAfterDestructionReplacements(target.getId()), null);
-        if (cleanUpAttachments) {
-            removeOrphanedAuras(gameData);
-        }
-        return true;
     }
 
     /**
@@ -1706,8 +1554,7 @@ public class PermanentRemovalService {
 
     private boolean hadPrintedAbilitiesBeforeRemoval(GameData gameData, Permanent permanent) {
         Permanent snapshot = snapshotOfLeaving(gameData, permanent);
-        return snapshot == null ? !gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                : !snapshot.isFaceDown() && !gameData.losesAllAbilitiesByEffect(snapshot);
+        return !snapshot.isFaceDown() && !gameData.losesAllAbilitiesByEffect(snapshot);
     }
 
     private void recordLostPrintedAbilityWatchersBeforeLeave(GameData gameData, Permanent target) {
@@ -1753,11 +1600,8 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Emits a leave-the-battlefield visual cue for {@code target} when {@code removed} and it is
-     * really gone, never while a replacement choice still holds it on the battlefield. Cosmetic: it
-     * returns {@code removed} unchanged. Replacements that send it elsewhere keep the cue of the
-     * original event (a destroyed creature exiled instead is still {@code DESTROYED}), because each
-     * public entry point emits once and the replacement reroutes call non-emitting variants.
+     * Emits the visual cue of what {@code intent} did to {@code target}, which has left. Replacements that send it
+     * elsewhere keep the cue of the original event: a destroyed creature exiled instead is still {@code DESTROYED}.
      */
     private void emitLeaveCue(GameData gameData, Permanent target, DepartureIntent intent) {
         VisualCueType type = switch (intent.destination()) {
@@ -1798,34 +1642,17 @@ public class PermanentRemovalService {
                 Permanent removalSnapshot = snapshotOfLeaving(gameData, target);
                 boolean hadPrintedAbilities = hadPrintedAbilitiesBeforeRemoval(gameData, target);
                 recordLostPrintedAbilityWatchersBeforeLeave(gameData, target);
-                if (removalSnapshot != null && removalSnapshot.getLastKnownPower() != null
-                        && removalSnapshot.getLastKnownToughness() != null) {
-                    // As it was before anything left in the same event (CR 603.10a, 608.2h).
-                    target.setLastKnownPower(removalSnapshot.getLastKnownPower());
-                    target.setLastKnownToughness(removalSnapshot.getLastKnownToughness());
-                    target.setLastKnownStationPowerBonus(removalSnapshot.getLastKnownStationPowerBonus());
-                } else {
-                    LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, target, target);
-                }
-                target.setLastKnownColors(removalSnapshot != null
-                        ? gameData.colorsOf(removalSnapshot.getCard())
-                        : Set.copyOf(gameQueryService.getEffectiveColors(gameData, target)));
+                // As it was before anything left in the same event (CR 603.10a, 608.2h), which keywords that shape
+                // damage it deals afterwards included: one an attachment granted, not one a counter couldn't give it.
+                target.setLastKnownPower(removalSnapshot.getLastKnownPower());
+                target.setLastKnownToughness(removalSnapshot.getLastKnownToughness());
+                target.setLastKnownStationPowerBonus(removalSnapshot.getLastKnownStationPowerBonus());
+                target.setLastKnownColors(gameData.colorsOf(removalSnapshot.getCard()));
                 rememberAttachmentsOfDepartingPermanent(gameData, target);
                 recordLastKnownAttachmentCounts(gameData, target);
-                // Which of the keywords that shape damage it deals afterwards it had, as it was before anything left in
-                // the same event (CR 608.2h): one an attachment granted, not one a counter couldn't give it.
-                if (removalSnapshot != null && removalSnapshot.getLastKnownKeywords() != null) {
-                    target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
-                } else {
-                    LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, target, target);
-                }
-                if (removalSnapshot != null && removalSnapshot.getLastKnownCombatOpponentIds() != null) {
-                    target.setLastKnownCombatOpponentIds(removalSnapshot.getLastKnownCombatOpponentIds());
-                } else {
-                    LastKnownInformation.recordCombatOpponents(gameData, target, target);
-                }
-                Card lastKnownCard = removalSnapshot != null ? removalSnapshot.getCard()
-                        : snapshotEffectivePermanentCard(gameData, target);
+                target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
+                target.setLastKnownCombatOpponentIds(removalSnapshot.getLastKnownCombatOpponentIds());
+                Card lastKnownCard = removalSnapshot.getCard();
                 Set<CardType> lastKnownCardTypes = EnumSet.noneOf(CardType.class);
                 lastKnownCardTypes.addAll(lastKnownCard.getAdditionalTypes());
                 if (lastKnownCard.getType() != null) {
@@ -2033,7 +1860,7 @@ public class PermanentRemovalService {
         departureSnapshot.setLastKnownSupertypes(Set.copyOf(gameData.supertypesOf(lastKnownCard)));
         departureSnapshot.setLastKnownCard(lastKnownCard);
         departureSnapshot.setLastKnownToken(isToken(gameData, target.getOriginalCard()));
-        emitDeparture(gameData, target, departureSnapshot, lastKnownCard, controllerId, destination,
+        emitDeparture(gameData, target, controllerId, destination,
                 grantedZoneChangeAbilities, deathTriggersSuppressed);
         gameData.departedPermanentSnapshots.put(target.getCard().getId(), departureSnapshot);
         gameData.departedPermanentSnapshots.put(target.getOriginalCard().getId(), departureSnapshot);
@@ -2073,22 +1900,14 @@ public class PermanentRemovalService {
 
     /**
      * Emits the zone change of {@code target} leaving the battlefield for {@code destination}. Its snapshot is the
-     * one {@link DepartureService} took before a simultaneous batch left, when there is one (CR 603.10a), and
-     * otherwise {@code departureSnapshot} with the effective card it left as. {@code grantedZoneChangeAbilities} are the
+     * one {@link DepartureService} took before its batch left (CR 603.10a). {@code grantedZoneChangeAbilities} are the
      * "when this dies" abilities other permanents granted it just before it left, and
      * {@code deathTriggersSuppressed} whether a Hushbringer-like effect kept its death from causing triggers.
      */
-    private void emitDeparture(GameData gameData, Permanent target, Permanent departureSnapshot, Card lastKnownCard,
-                               UUID controllerId, Zone destination, List<TriggeredAbility> grantedZoneChangeAbilities,
+    private void emitDeparture(GameData gameData, Permanent target, UUID controllerId, Zone destination,
+                               List<TriggeredAbility> grantedZoneChangeAbilities,
                                boolean deathTriggersSuppressed) {
-        Permanent batchSnapshot = snapshotOfLeaving(gameData, target);
-        Permanent lastKnown;
-        if (batchSnapshot != null) {
-            lastKnown = new Permanent(batchSnapshot);
-        } else {
-            lastKnown = new Permanent(departureSnapshot);
-            lastKnown.setCard(lastKnownCard);
-        }
+        Permanent lastKnown = new Permanent(snapshotOfLeaving(gameData, target));
         // A creature a continuous effect made a token leaves as one (CR 111.7), though its card isn't one.
         lastKnown.setLastKnownToken(lastKnown.isLastKnownToken() || isToken(gameData, target.getOriginalCard()));
         // The permanents that dealt it damage this turn, as recorded per damaging permanent too, for "whenever a
@@ -2677,10 +2496,7 @@ public class PermanentRemovalService {
 
     private int triggerKeywordInstancesAtDeath(GameData gameData, Permanent permanent, Keyword keyword) {
         DepartureSnapshot leaving = gameData.leavingTogether.get(permanent.getId());
-        if (leaving != null) {
-            return leaving.triggerKeywordInstances().getOrDefault(keyword, 0);
-        }
-        return gameQueryService.triggerKeywordInstances(gameData, permanent, keyword);
+        return leaving.triggerKeywordInstances().getOrDefault(keyword, 0);
     }
 
     private void collectUndyingTrigger(GameData gameData, Permanent dyingPermanent, UUID controllerId,
@@ -3090,8 +2906,7 @@ public class PermanentRemovalService {
     private boolean markDynamicToken(GameData gameData, Permanent target) {
         Permanent batchSnapshot = snapshotOfLeaving(gameData, target);
         if (target.isMergedByMutation() || target.getCard().isToken()
-                || (batchSnapshot == null || !batchSnapshot.isLastKnownToken())
-                && !gameQueryService.isToken(gameData, target)) {
+                || !batchSnapshot.isLastKnownToken() && !gameQueryService.isToken(gameData, target)) {
             return false;
         }
         for (Card leaving : target.cardsLeavingBattlefield()) {

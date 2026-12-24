@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsEventValuePredicate;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
@@ -978,11 +980,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent pacifism = attach(player1, new Pacifism(), bears);
             StackEntry entry = entry(player1, null, pacifism.getId());
-            var removal = harness.getPermanentRemovalService();
-            removal.removeTogether(gd, List.of(bears, pacifism), () -> {
-                removal.removePermanentToGraveyard(gd, bears);
-                removal.removePermanentToGraveyard(gd, pacifism);
-            });
+            harness.depart(DepartureBatch.moving(List.of(bears, pacifism), Destination.graveyard()));
 
             assertThat(subjects.permanentIds(gd, entry, EFFECT, attached())).containsExactly(bears.getId());
         }

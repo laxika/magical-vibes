@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.a.ArmoryMice;
 import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -153,11 +155,7 @@ class NevaStalkedByNightmaresTest extends BaseCardTest {
         Permanent neva = harness.addToBattlefieldAndReturn(player1, new NevaStalkedByNightmares());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new UpTheBeanstalk());
         harness.setLibrary(player1, List.of(new Forest()));
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(neva, enchantment), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, neva);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, enchantment);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(neva, enchantment), Destination.graveyard()));
 
         harness.passBothPriorities();
 

@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.b.BoundInGold;
 import com.github.laxika.magicalvibes.cards.g.GoldveinPick;
 import com.github.laxika.magicalvibes.cards.i.ImmersturmRaider;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -222,12 +224,10 @@ class KollTheForgemasterTest extends BaseCardTest {
         attachAura(creature);
         Permanent aura = findPermanent(player1, "Bound in Gold");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(aura, koll, creature), () -> {
-                    harness.getPermanentRemovalService().tryDestroyPermanent(gd, aura);
-                    harness.getPermanentRemovalService().tryDestroyPermanent(gd, koll);
-                    harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature);
-                }));
+        harness.depart(DepartureBatch.of(List.of(
+                DepartureIntent.destroy(aura.getId(), false),
+                DepartureIntent.destroy(koll.getId(), false),
+                DepartureIntent.destroy(creature.getId(), false))));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Axgard Cavalry");
@@ -243,11 +243,9 @@ class KollTheForgemasterTest extends BaseCardTest {
         attachEquipment(creature);
         Permanent equipment = findPermanent(player1, "Goldvein Pick");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(equipment, creature), () -> {
-                    harness.getPermanentRemovalService().tryDestroyPermanent(gd, equipment);
-                    harness.getPermanentRemovalService().tryDestroyPermanent(gd, creature);
-                }));
+        harness.depart(DepartureBatch.of(List.of(
+                DepartureIntent.destroy(equipment.getId(), false),
+                DepartureIntent.destroy(creature.getId(), false))));
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Axgard Cavalry");

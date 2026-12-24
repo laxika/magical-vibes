@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
@@ -48,7 +50,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,22 +79,22 @@ class PermanentRemovalServiceTest {
     }
 
     @Test
-    @DisplayName("Removing several permanents together snapshots all of them inside one leave batch")
-    void removeTogetherSnapshotsAllInsideOneLeaveBatch() {
+    @DisplayName("Permanents of one batch are all snapshotted inside one leave batch while each leaves")
+    void batchSnapshotsAllInsideOneLeaveBatch() {
         Permanent first = addPermanent(player1Id, createEnchantment("First"));
         Permanent second = addPermanent(player1Id, createEnchantment("Second"));
-        when(gameQueryService.findPermanentController(gd, first.getId())).thenReturn(player1Id);
-        when(gameQueryService.findPermanentController(gd, second.getId())).thenReturn(player1Id);
-        List<UUID> snapshotted = new java.util.ArrayList<>();
-        int[] depth = {0};
+        List<Set<UUID>> snapshotted = new java.util.ArrayList<>();
+        List<Integer> depths = new java.util.ArrayList<>();
 
-        prs.removeTogether(gd, List.of(first, second), () -> {
-            snapshotted.addAll(gd.leavingTogether.keySet());
-            depth[0] = gd.permanentLeaveNotificationDepth;
-        });
+        departureService.departNow(gd, DepartureBatch.moving(List.of(first, second), Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    snapshotted.add(Set.copyOf(gd.leavingTogether.keySet()));
+                    depths.add(gd.permanentLeaveNotificationDepth);
+                }));
 
-        assertThat(snapshotted).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThat(depth[0]).isEqualTo(1);
+        Set<UUID> both = Set.of(first.getId(), second.getId());
+        assertThat(snapshotted).containsExactly(both, both);
+        assertThat(depths).containsExactly(1, 1);
         assertThat(gd.leavingTogether).isEmpty();
         assertThat(gd.permanentLeaveNotificationDepth).isZero();
     }
@@ -217,6 +218,7 @@ class PermanentRemovalServiceTest {
 
     @InjectMocks
     private PermanentRemovalService prs;
+    private DepartureService departureService;
 
     private GameData gd;
     private UUID player1Id;
@@ -239,9 +241,9 @@ class PermanentRemovalServiceTest {
                 battlefieldEntryBatchSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "durationClock",
                 new DurationClock(null, gameQueryService, phasingService));
-        org.springframework.test.util.ReflectionTestUtils.setField(prs, "departureService",
-                new DepartureService(gameQueryService, prs, graveyardService, grantedTriggeredAbilitySupport,
-                        gameLogService));
+        departureService = new DepartureService(gameQueryService, prs, graveyardService,
+                grantedTriggeredAbilitySupport, gameLogService);
+        org.springframework.test.util.ReflectionTestUtils.setField(prs, "departureService", departureService);
         // The stack door puts a delayed ability on the stack (its own routes are TriggeredAbilityStackServiceTest's).
         org.springframework.test.util.ReflectionTestUtils.setField(prs, "triggeredAbilityStackService",
                 triggeredAbilityStackService);
@@ -627,12 +629,9 @@ class PermanentRemovalServiceTest {
             gd.addExileReturnOnPermanentLeave(first.getId(), new PendingExileReturn(firstExiled, player2Id));
             gd.addExileReturnOnPermanentLeave(second.getId(), new PendingExileReturn(secondExiled, player2Id));
 
-            prs.removeTogether(gd, List.of(first, second), () -> {
-                prs.removePermanentToHand(gd, first);
-                verifyNoInteractions(battlefieldEntryBatchSupport);
-                prs.removePermanentToHand(gd, second);
-                verifyNoInteractions(battlefieldEntryBatchSupport);
-            });
+            departureService.departNow(gd, DepartureBatch.moving(List.of(first, second), Destination.hand()),
+                    DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) ->
+                            verifyNoInteractions(battlefieldEntryBatchSupport)));
 
             verifyReturnedTogether(firstExiled, secondExiled);
             assertThat(gd.exileReturnHoldDepth).isZero();
@@ -645,11 +644,11 @@ class PermanentRemovalServiceTest {
             Permanent source = addPermanent(player1Id, createEnchantment("Source"));
             Card exiledCard = createCreature("Grizzly Bears");
 
-            prs.removeTogether(gd, List.of(source), () -> {
-                prs.removePermanentToHand(gd, source);
-                gd.addToExile(player2Id, exiledCard);
-                gd.addExileReturnOnPermanentLeave(source.getId(), new PendingExileReturn(exiledCard, player2Id));
-            });
+            departureService.departNow(gd, DepartureBatch.moving(List.of(source), Destination.hand()),
+                    DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                        gd.addToExile(player2Id, exiledCard);
+                        gd.addExileReturnOnPermanentLeave(source.getId(), new PendingExileReturn(exiledCard, player2Id));
+                    }));
 
             verifyReturnedTogether(exiledCard);
         }

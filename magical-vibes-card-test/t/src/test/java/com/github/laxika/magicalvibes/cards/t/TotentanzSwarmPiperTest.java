@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.r.RagingBattleMouse;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -166,11 +169,7 @@ class TotentanzSwarmPiperTest extends BaseCardTest {
         Permanent totentanz = addCreatureReady(player1, new TotentanzSwarmPiper());
         Permanent mouse = addCreatureReady(player1, new RagingBattleMouse());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .performSimultaneousRemovals(gd, java.util.List.of(totentanz, mouse), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, totentanz);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, mouse);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(totentanz, mouse), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Rat")).hasSize(2);

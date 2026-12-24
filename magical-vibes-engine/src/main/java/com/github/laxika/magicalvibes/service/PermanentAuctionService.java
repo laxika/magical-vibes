@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -8,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -38,6 +42,7 @@ import java.util.UUID;
 public class PermanentAuctionService {
 
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
     private final GameMutationCoordinator mutationCoordinator;
@@ -51,6 +56,7 @@ public class PermanentAuctionService {
     // @Lazy mirrors ExileSupport: the completion epilogue resumes effect resolution, which reaches
     // this service again through the effect-handler registry.
     public PermanentAuctionService(PermanentRemovalService permanentRemovalService,
+                                   DepartureService departureService,
                                    BattlefieldEntryService battlefieldEntryService,
                                    GameLogService gameLogService,
                                    GameMutationCoordinator mutationCoordinator,
@@ -61,6 +67,7 @@ public class PermanentAuctionService {
                                    CreatureControlService creatureControlService,
                                    BattlefieldEntryBatchSupport battlefieldEntryBatchSupport) {
         this.permanentRemovalService = permanentRemovalService;
+        this.departureService = departureService;
         this.battlefieldEntryService = battlefieldEntryService;
         this.gameLogService = gameLogService;
         this.mutationCoordinator = mutationCoordinator;
@@ -84,17 +91,15 @@ public class PermanentAuctionService {
         });
 
         List<Card> pool = new ArrayList<>();
-        permanentRemovalService.removeTogether(gameData, toExile, () -> {
-            for (Permanent perm : toExile) {
-                List<Card> cards = perm.cardsLeavingBattlefield();
-                if (permanentRemovalService.removePermanentToExile(gameData, perm)) {
-                    for (Card card : cards) {
-                        pool.add(card);
-                        gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+        departureService.departNow(gameData, DepartureBatch.moving(toExile, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        for (Card card : permanent.cardsLeavingBattlefield()) {
+                            pool.add(card);
+                            gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
+                        }
                     }
-                }
-            }
-        });
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
 
         if (pool.isEmpty()) {

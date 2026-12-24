@@ -1,15 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTokensCreatedWithSourceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,6 +34,7 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
 
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -71,13 +76,12 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
                 .filter(permanent -> trackedTokenIds.contains(permanent.getId()))
                 .forEach(tokens::add));
 
-        permanentRemovalService.removeTogether(gameData, tokens, () -> {
-            for (Permanent token : tokens) {
-                if (permanentRemovalService.removePermanentToExile(gameData, token)) {
-                    gameLogService.append(gameData, GameLog.cardThen(token.getCard(), " is exiled."));
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(tokens, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, token, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        gameLogService.append(gameData, GameLog.cardThen(token.getCard(), " is exiled."));
+                    }
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

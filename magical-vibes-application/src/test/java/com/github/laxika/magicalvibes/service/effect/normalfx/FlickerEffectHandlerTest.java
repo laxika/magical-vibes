@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -87,6 +91,7 @@ class FlickerEffectHandlerTest {
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
+    private final DepartureService departureService = TestDepartures.moving();
     private FlickerEffectHandler handler;
 
     @BeforeEach
@@ -109,7 +114,7 @@ class FlickerEffectHandlerTest {
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         handler = new FlickerEffectHandler(gameQueryService,
-                gameLogService, permanentRemovalService, battlefieldEntryService,
+                gameLogService, permanentRemovalService, departureService, battlefieldEntryService,
                 drawService, amountEvaluationService, graveyardReturnSupport, grantKeywordEffectHandler,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.input.PlayerInputService.class),
                 cloneService, battlefieldEntryBatchSupport,
@@ -118,18 +123,16 @@ class FlickerEffectHandlerTest {
                         predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class)),
                 permanentCounterSupport);
-        org.mockito.Mockito.lenient().doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(2).run();
-            return null;
-        }).when(permanentRemovalService).removeTogether(any(), any(), any());
-        // The mocked removal exiles what it is handed, so an immediate flicker finds the card to return.
-        org.mockito.Mockito.lenient().when(permanentRemovalService.removePermanentToExile(any(), any()))
-                .thenAnswer(invocation -> {
-                    Permanent permanent = invocation.getArgument(1);
-                    gd.playerBattlefields.values().forEach(battlefield -> battlefield.remove(permanent));
-                    permanent.cardsLeavingBattlefield().forEach(card -> gd.addToExile(player1Id, card));
-                    return true;
-                });
+    }
+
+    private Permanent onBattlefield(Card card) {
+        Permanent permanent = new Permanent(card);
+        gd.playerBattlefields.get(player1Id).add(permanent);
+        return permanent;
+    }
+
+    private List<Permanent> onBattlefield() {
+        return gd.playerBattlefields.values().stream().flatMap(List::stream).toList();
     }
 
     private Card createCreatureCard(String name) {
@@ -152,9 +155,8 @@ class FlickerEffectHandlerTest {
     @Test
     @DisplayName("Global delayed flicker exiles matching permanents from every battlefield and returns each under its owner's control")
     void globalDelayedFlickerExilesEveryBattlefield() {
-        Permanent first = new Permanent(createCreatureCard("Grizzly Bears"));
+        Permanent first = onBattlefield(createCreatureCard("Grizzly Bears"));
         Permanent second = new Permanent(createCreatureCard("Llanowar Elves"));
-        gd.playerBattlefields.get(player1Id).add(first);
         gd.playerBattlefields.get(player2Id).add(second);
 
         when(predicateEvaluationService.matchesPermanentPredicate(
@@ -172,9 +174,10 @@ class FlickerEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        verify(permanentRemovalService).removePermanentToExile(gd, first);
-        verify(permanentRemovalService).removePermanentToExile(gd, second);
-        verify(permanentRemovalService).removeTogether(eq(gd), eq(List.of(first, second)), any());
+        assertThat(onBattlefield()).doesNotContain(first);
+        assertThat(onBattlefield()).doesNotContain(second);
+        verify(departureService).departNow(eq(gd),
+                eq(DepartureBatch.moving(List.of(first, second), Destination.exile())), any());
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                 .singleElement()
                 .satisfies(pending -> {
@@ -191,7 +194,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Adds an end step only when the flicker resolves during the first end step")
         void addsEndStepOnlyDuringFirstEndStep() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Y'shtola Rhul");
             FlickerEffect effect = FlickerEffect.flickerTargetWithAdditionalEndStep();
             StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
@@ -210,7 +213,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Does not add an end step when the flicker resolves during an additional end step")
         void doesNotAddEndStepDuringAdditionalEndStep() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Y'shtola Rhul");
             FlickerEffect effect = FlickerEffect.flickerTargetWithAdditionalEndStep();
             StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
@@ -234,7 +237,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Applies return-time keyword grants to the new permanent")
         void appliesReturnKeywords() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Justiciar's Portal");
             FlickerEffect effect = FlickerEffect.flickerTargetWithKeywords(Set.of(Keyword.FIRST_STRIKE));
             StackEntry entry = new StackEntry(
@@ -253,7 +256,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Returns the permanent tapped when requested")
         void returnsTapped() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Ojutai Exemplars");
             FlickerEffect effect = new FlickerEffect(
                     Subjects.target(), null, ReturnTiming.IMMEDIATE, TurnStep.END_STEP,
@@ -276,10 +279,10 @@ class FlickerEffectHandlerTest {
         @DisplayName("Returns a copy-on-entry permanent flickered together with the source through the entry batch")
         void returnsCopyOnEntryOfAGroupThroughTheEntryBatch() {
             Card sourceCard = createCreatureCard("Fortune");
-            Permanent source = new Permanent(sourceCard);
+            Permanent source = onBattlefield(sourceCard);
             Card cloneCard = createCreatureCard("Clone");
             cloneCard.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
-            Permanent clone = new Permanent(cloneCard);
+            Permanent clone = onBattlefield(cloneCard);
             gd.playerBattlefields.get(player1Id).addAll(List.of(source, clone));
             FlickerEffect effect = FlickerEffect.flickerTarget().withSubject(Subjects.allOf(Subjects.source(),
                     Subjects.thisWay(com.github.laxika.magicalvibes.model.StepKind.CHOOSE)));
@@ -305,7 +308,7 @@ class FlickerEffectHandlerTest {
         void preparesCopyOnEntryBeforeSelfReturn() {
             Card targetCard = createCreatureCard("Clone");
             targetCard.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
-            Permanent target = new Permanent(targetCard);
+            Permanent target = onBattlefield(targetCard);
             Card sourceCard = createCreatureCard("Flicker");
             FlickerEffect effect = new FlickerEffect(
                     Subjects.source(), null, ReturnTiming.IMMEDIATE, TurnStep.END_STEP,
@@ -329,7 +332,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Returns a self-flickered permanent face down and processes face-down ETB triggers")
         void returnsSelfFaceDown() {
-            Permanent target = new Permanent(createCreatureCard("Shorecrasher Elemental"));
+            Permanent target = onBattlefield(createCreatureCard("Shorecrasher Elemental"));
             Card sourceCard = createCreatureCard("Shorecrasher Elemental");
             FlickerEffect effect = FlickerEffect.flickerSelfFaceDown();
             StackEntry entry = new StackEntry(
@@ -365,7 +368,7 @@ class FlickerEffectHandlerTest {
         @DisplayName("Exiles target permanent and adds a pending exile return")
         void exilesAndSchedulesReturn() {
             Card targetCard = createCreatureCard("Grizzly Bears");
-            Permanent target = new Permanent(targetCard);
+            Permanent target = onBattlefield(targetCard);
             Card sourceCard = createCreatureCard("Glimmerpoint Stag");
 
             StackEntry entry = createEntry(sourceCard, player1Id, target.getId());
@@ -375,7 +378,7 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-            verify(permanentRemovalService).removePermanentToExile(gd, target);
+            assertThat(onBattlefield()).doesNotContain(target);
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .anyMatch(per -> per.card().getName().equals("Grizzly Bears")
                             && per.put().controller() == null);
@@ -384,8 +387,8 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Exiles all targets and batches same-owner returns")
         void exilesAllTargetsAndBatchesSameOwnerReturns() {
-            Permanent first = new Permanent(createCreatureCard("Grizzly Bears"));
-            Permanent second = new Permanent(createCreatureCard("Llanowar Elves"));
+            Permanent first = onBattlefield(createCreatureCard("Grizzly Bears"));
+            Permanent second = onBattlefield(createCreatureCard("Llanowar Elves"));
             Card sourceCard = createCreatureCard("Morningtide's Light");
             FlickerEffect effect = FlickerEffect.exileTargetReturnAtEndStep(true);
             StackEntry entry = new StackEntry(
@@ -399,8 +402,8 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToExile(gd, first);
-            verify(permanentRemovalService).removePermanentToExile(gd, second);
+            assertThat(onBattlefield()).doesNotContain(first);
+            assertThat(onBattlefield()).doesNotContain(second);
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .singleElement()
                     .satisfies(pending -> {
@@ -414,7 +417,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Returns a creature with an additional +1/+1 counter and a planeswalker with an additional loyalty counter")
         void preservesTypeSpecificReturnCounters() {
-            Permanent target = new Permanent(createPlaneswalkerCard("Jace Beleren"));
+            Permanent target = onBattlefield(createPlaneswalkerCard("Jace Beleren"));
             Card sourceCard = createCreatureCard("Semester's End");
             FlickerEffect effect = FlickerEffect.exileTargetReturnAtEndStepWithPlusOnePlusOneAndLoyaltyCounters(1);
             StackEntry entry = new StackEntry(
@@ -438,7 +441,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Returns the card with each of several kinds of keyword counter")
         void preservesMultipleKeywordCounters() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Gilraen, Dúnedain Protector");
             FlickerEffect effect = FlickerEffect.exileTargetReturnAtEndStepWithCounters(
                     Map.of(CounterType.VIGILANCE, 1, CounterType.LIFELINK, 1));
@@ -471,7 +474,7 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-            verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+            verify(departureService, never()).departNow(any(), argThat(batch -> !batch.intents().isEmpty()), any());
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).isEmpty();
         }
 
@@ -479,7 +482,7 @@ class FlickerEffectHandlerTest {
         @DisplayName("Stolen creature returns under its owner's control, not its controller's")
         void stolenCreatureUsesOriginalOwner() {
             Card targetCard = createCreatureCard("Grizzly Bears");
-            Permanent target = new Permanent(targetCard);
+            Permanent target = onBattlefield(targetCard);
             Card sourceCard = createCreatureCard("Glimmerpoint Stag");
 
             gd.stolenCreatures.put(target.getId(), player2Id);
@@ -500,7 +503,7 @@ class FlickerEffectHandlerTest {
         @DisplayName("Logs exile and return message")
         void logsExileAndReturn() {
             Card targetCard = createCreatureCard("Grizzly Bears");
-            Permanent target = new Permanent(targetCard);
+            Permanent target = onBattlefield(targetCard);
             Card sourceCard = createCreatureCard("Glimmerpoint Stag");
 
             StackEntry entry = createEntry(sourceCard, player1Id, target.getId());
@@ -521,7 +524,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Adds a counter when the permanent returns under the effect controller")
         void addsCounterForControllerReturn() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Hallowed Respite");
             FlickerEffect effect = FlickerEffect.flickerTargetWithControllerConditionalCounterOrTap();
             StackEntry entry = new StackEntry(
@@ -544,7 +547,7 @@ class FlickerEffectHandlerTest {
         @Test
         @DisplayName("Taps the permanent when it returns under another player's control")
         void tapsForOpponentReturn() {
-            Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
+            Permanent target = onBattlefield(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Hallowed Respite");
             FlickerEffect effect = FlickerEffect.flickerTargetWithControllerConditionalCounterOrTap();
             StackEntry entry = new StackEntry(
@@ -578,11 +581,15 @@ class FlickerEffectHandlerTest {
         @DisplayName("Exiles self and makes a delayed return under its controller's control")
         void exilesSelfAndSchedulesReturn() {
             Card sourceCard = createCreatureCard("Argent Sphinx");
-            Permanent source = new Permanent(sourceCard);
+            Permanent source = onBattlefield(sourceCard);
 
             StackEntry entry = createEntry(sourceCard, player1Id, source.getId());
 
             when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            when(permanentRemovalService.removePermanentToExile(gd, source)).thenAnswer(invocation -> {
+                gd.addToExile(player1Id, sourceCard);
+                return true;
+            });
 
             handler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
@@ -604,7 +611,7 @@ class FlickerEffectHandlerTest {
 
             handler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-            verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+            verify(departureService, never()).departNow(any(), argThat(batch -> !batch.intents().isEmpty()), any());
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).isEmpty();
         }
 
@@ -612,7 +619,7 @@ class FlickerEffectHandlerTest {
         @DisplayName("Logs exile and return message")
         void logsExileAndReturn() {
             Card sourceCard = createCreatureCard("Argent Sphinx");
-            Permanent source = new Permanent(sourceCard);
+            Permanent source = onBattlefield(sourceCard);
 
             StackEntry entry = createEntry(sourceCard, player1Id, source.getId());
 

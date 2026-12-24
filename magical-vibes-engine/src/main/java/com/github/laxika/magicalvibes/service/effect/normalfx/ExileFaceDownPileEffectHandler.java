@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect.Perma
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -48,6 +50,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final ExileService exileService;
     private final PlayerInputService playerInputService;
@@ -143,20 +146,18 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
         if (permanents.isEmpty()) {
             return cards;
         }
-        permanentRemovalService.removeTogether(gameData, permanents, () -> {
-            for (Permanent permanent : permanents) {
-                List<Card> leaving = List.copyOf(permanent.cardsLeavingBattlefield());
-                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exileFaceDown())) {
-                    continue;
-                }
-                for (Card card : leaving) {
-                    ExiledCardEntry exiled = card.isToken() ? null : gameData.findExiledCard(card.getId());
-                    if (exiled != null) {
-                        cards.add(exiled.card());
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.exileFaceDown()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
                     }
-                }
-            }
-        });
+                    for (Card card : permanent.cardsLeavingBattlefield()) {
+                        ExiledCardEntry exiled = card.isToken() ? null : gameData.findExiledCard(card.getId());
+                        if (exiled != null) {
+                            cards.add(exiled.card());
+                        }
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         return cards;
     }

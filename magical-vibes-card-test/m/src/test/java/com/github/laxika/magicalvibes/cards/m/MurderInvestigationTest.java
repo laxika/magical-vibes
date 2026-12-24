@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
@@ -176,11 +178,9 @@ class MurderInvestigationTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new MurderInvestigation());
         aura.setAttachedTo(creature.getId());
-        var removal = harness.getPermanentRemovalService();
-        harness.inMutationScope(() -> removal.performSimultaneousRemovals(gd, List.of(aura, creature), () -> {
-            removal.destroyPermanentToGraveyard(gd, aura);
-            removal.destroyPermanentToGraveyard(gd, creature);
-        }));
+        harness.depart(DepartureBatch.of(List.of(
+                DepartureIntent.destroy(aura.getId(), false),
+                DepartureIntent.destroy(creature.getId(), false))));
         harness.runStateBasedActions();
         harness.passBothPriorities();
 

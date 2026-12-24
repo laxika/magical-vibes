@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -63,11 +65,7 @@ class EtchedFamiliarTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(first, second), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(first, second), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(14);

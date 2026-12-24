@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -35,6 +36,7 @@ public class ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffectHandler
 
     private final GameQueryService gameQueryService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final RevealUntilCardPredicateRestOnBottomRandomEffectHandler revealHandler;
@@ -100,15 +102,14 @@ public class ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffectHandler
                     gameQueryService.getEffectiveCardTypes(gameData, target)));
         }
         List<Replacement> exiled = new ArrayList<>();
-        permanentRemovalService.performSimultaneousRemovals(gameData, targets, () -> {
-            for (int i = 0; i < targets.size(); i++) {
-                Permanent target = targets.get(i);
-                if (permanentRemovalService.removePermanentToExile(gameData, target)) {
-                    exiled.add(snapshots.get(i));
-                    gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is exiled."));
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(targets, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, target, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        snapshots.stream().filter(replacement -> replacement.permanentId().equals(target.getId()))
+                                .forEach(exiled::add);
+                        gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is exiled."));
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         List<UUID> playerOrder = new ArrayList<>(gameData.orderedPlayerIds);
         int activeIndex = playerOrder.indexOf(gameData.activePlayerId);

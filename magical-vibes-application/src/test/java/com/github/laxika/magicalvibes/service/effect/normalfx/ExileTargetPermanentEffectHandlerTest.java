@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -17,7 +19,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import org.mockito.InOrder;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -42,7 +44,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -67,15 +68,11 @@ class ExileTargetPermanentEffectHandlerTest {
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
+    private final DepartureService departureService = TestDepartures.moving();
     private ExileTargetPermanentEffectHandler exileTargetPermanentHandler;
 
     @BeforeEach
     void setUp() {
-        // The removals run inside the one leave event, as the real service runs them.
-        lenient().doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(2).run();
-            return null;
-        }).when(permanentRemovalService).removeTogether(any(), any(), any());
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -94,9 +91,13 @@ class ExileTargetPermanentEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        exileTargetPermanentHandler = new ExileTargetPermanentEffectHandler(gameQueryService, gameLogService, permanentRemovalService, destructionSupport,
+        exileTargetPermanentHandler = new ExileTargetPermanentEffectHandler(gameQueryService, gameLogService, permanentRemovalService, departureService, destructionSupport,
                 subjectResolutionService, exileSupport);
 
+    }
+
+    private List<Permanent> onBattlefield() {
+        return gd.playerBattlefields.values().stream().flatMap(List::stream).toList();
     }
 
     // ===== Helper methods =====
@@ -169,7 +170,7 @@ class ExileTargetPermanentEffectHandlerTest {
             @DisplayName("Exiles target permanent and logs the exile")
             void exilesTargetPermanent() {
                 Card targetCard = createCard("Spellbook");
-                Permanent target = new Permanent(targetCard);
+                Permanent target = addPermanent(player2Id, targetCard);
                 Card sourceCard = createCard("Revoke Existence");
 
                 StackEntry entry = createSingleTargetEntry(sourceCard, player1Id, target.getId());
@@ -178,7 +179,7 @@ class ExileTargetPermanentEffectHandlerTest {
 
                 exileTargetPermanentHandler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-                verify(permanentRemovalService).removePermanentToExile(gd, target);
+                assertThat(onBattlefield()).doesNotContain(target);
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Spellbook is exiled.")));
                 verify(permanentRemovalService).removeOrphanedAuras(gd);
             }
@@ -195,7 +196,7 @@ class ExileTargetPermanentEffectHandlerTest {
 
                 exileTargetPermanentHandler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-                verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+                verify(departureService, never()).departNow(any(), argThat(batch -> !batch.intents().isEmpty()), any());
                 verify(permanentRemovalService).removeOrphanedAuras(gd);
             }
 
@@ -204,9 +205,9 @@ class ExileTargetPermanentEffectHandlerTest {
             @DisplayName("Exiles two target artifacts as one leave event")
             void exilesTwoTargetArtifacts() {
                 Card targetCard1 = createCard("Spellbook");
-                Permanent target1 = new Permanent(targetCard1);
+                Permanent target1 = addPermanent(player2Id, targetCard1);
                 Card targetCard2 = createCard("Spellbook");
-                Permanent target2 = new Permanent(targetCard2);
+                Permanent target2 = addPermanent(player2Id, targetCard2);
                 Card sourceCard = createCard("Into the Core");
 
                 StackEntry entry = createMultiTargetEntry(sourceCard, player1Id,
@@ -217,9 +218,9 @@ class ExileTargetPermanentEffectHandlerTest {
 
                 exileTargetPermanentHandler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-                verify(permanentRemovalService).removeTogether(eq(gd), eq(List.of(target1, target2)), any());
-                verify(permanentRemovalService).removePermanentToExile(gd, target1);
-                verify(permanentRemovalService).removePermanentToExile(gd, target2);
+                verify(departureService).departNow(eq(gd), eq(DepartureBatch.moving(List.of(target1, target2), Destination.exile())), any());
+                assertThat(onBattlefield()).doesNotContain(target1);
+                assertThat(onBattlefield()).doesNotContain(target2);
                 verify(gameLogService, times(2)).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Spellbook is exiled.")));
                 verify(permanentRemovalService).removeOrphanedAuras(gd);
             }
@@ -229,7 +230,7 @@ class ExileTargetPermanentEffectHandlerTest {
             void skipsRemovedTargets() {
                 UUID removedId = UUID.randomUUID();
                 Card targetCard = createCard("Spellbook");
-                Permanent target2 = new Permanent(targetCard);
+                Permanent target2 = addPermanent(player2Id, targetCard);
                 Card sourceCard = createCard("Into the Core");
 
                 StackEntry entry = createMultiTargetEntry(sourceCard, player1Id,
@@ -240,7 +241,7 @@ class ExileTargetPermanentEffectHandlerTest {
 
                 exileTargetPermanentHandler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-                verify(permanentRemovalService).removePermanentToExile(gd, target2);
+                assertThat(onBattlefield()).doesNotContain(target2);
                 verify(permanentRemovalService).removeOrphanedAuras(gd);
             }
 
@@ -252,7 +253,7 @@ class ExileTargetPermanentEffectHandlerTest {
 
                 exileTargetPermanentHandler.resolve(gd, entry, entry.getEffectsToResolve().getFirst());
 
-                verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+                verify(departureService, never()).departNow(any(), argThat(batch -> !batch.intents().isEmpty()), any());
                 verify(permanentRemovalService).removeOrphanedAuras(gd);
             }
 
@@ -271,14 +272,11 @@ class ExileTargetPermanentEffectHandlerTest {
                 .thenReturn(List.of(target.getId()));
         when(gameQueryService.findPermanentController(gd, source.getId())).thenReturn(player1Id);
         when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-        when(permanentRemovalService.removePermanentToExile(eq(gd), any())).thenReturn(true);
 
         exileTargetPermanentHandler.resolve(gd, entry, effect);
 
-        InOrder order = inOrder(permanentRemovalService);
-        order.verify(permanentRemovalService).removeTogether(eq(gd), eq(List.of(source, target)), any());
-        order.verify(permanentRemovalService).removePermanentToExile(gd, source);
-        order.verify(permanentRemovalService).removePermanentToExile(gd, target);
+        verify(departureService).departNow(eq(gd),
+                eq(DepartureBatch.moving(List.of(source, target), Destination.exile())), any());
         assertThat(entry.lastKnownPermanentController(target.getId())).isEqualTo(player2Id);
     }
 
@@ -290,11 +288,11 @@ class ExileTargetPermanentEffectHandlerTest {
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                 "The Foretold Soldier", List.of(effect), null, source.getId());
         when(subjectResolutionService.permanents(gd, entry, effect, effect.subject())).thenReturn(List.of(source));
-        when(permanentRemovalService.removePermanentTo(gd, source, Destination.exileFaceDown())).thenReturn(true);
 
         exileTargetPermanentHandler.resolve(gd, entry, effect);
 
-        verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+        verify(departureService).departNow(eq(gd),
+                eq(DepartureBatch.moving(List.of(source), Destination.exileFaceDown())), any());
         verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) ->
                 e.plainText().equals("The Foretold Soldier is exiled face down.")));
         assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
@@ -323,13 +321,6 @@ class ExileTargetPermanentEffectHandlerTest {
             lenient().when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
         }
 
-        private void stubExileWithSource(UUID sourceId) {
-            when(permanentRemovalService.removePermanentTo(gd, target, Destination.exiledWith(sourceId))).thenAnswer(inv -> {
-                gd.addToExile(player2Id, targetCard, sourceId);
-                return true;
-            });
-        }
-
         private StackEntry entry(Card sourceCard, ExileTargetPermanentEffect effect, UUID sourceId) {
             return new StackEntry(StackEntryType.ACTIVATED_ABILITY, sourceCard, player1Id, sourceCard.getName(),
                     List.of(effect), target.getId(), sourceId);
@@ -339,7 +330,6 @@ class ExileTargetPermanentEffectHandlerTest {
         @DisplayName("Exiles the target with the source permanent")
         void exilesWithSource() {
             Permanent source = addPermanent(player1Id, createCard("Karn Liberated"));
-            stubExileWithSource(source.getId());
             var effect = new ExileTargetPermanentEffect().withSource();
             StackEntry entry = entry(source.getCard(), effect, source.getId());
 
@@ -354,7 +344,6 @@ class ExileTargetPermanentEffectHandlerTest {
         @DisplayName("Links to the permanent of the entry's card when the entry names no source permanent")
         void fallsBackToSourceCardPermanent() {
             Permanent source = addPermanent(player1Id, createCard("Karn Liberated"));
-            stubExileWithSource(source.getId());
             var effect = new ExileTargetPermanentEffect().withSource();
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                     "Karn Liberated", List.of(effect), 0, target.getId(), null);
@@ -368,7 +357,6 @@ class ExileTargetPermanentEffectHandlerTest {
         @DisplayName("Records the ability link on the exiled card")
         void recordsAbilityLink() {
             Permanent source = addPermanent(player1Id, createCard("Dark Impostor"));
-            stubExileWithSource(source.getId());
             var effect = new ExileTargetPermanentEffect().withSource("printed-exile");
 
             exileTargetPermanentHandler.resolve(gd, entry(source.getCard(), effect, source.getId()), effect);
@@ -381,7 +369,6 @@ class ExileTargetPermanentEffectHandlerTest {
         void imprintsOnSource() {
             Permanent source = addPermanent(player1Id, createCard("Exclusion Ritual"));
             lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
-            stubExileWithSource(source.getId());
             var effect = new ExileTargetPermanentEffect().imprintedOnSource();
 
             exileTargetPermanentHandler.resolve(gd, entry(source.getCard(), effect, source.getId()), effect);
@@ -402,7 +389,7 @@ class ExileTargetPermanentEffectHandlerTest {
 
             exileTargetPermanentHandler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToExile(gd, target);
+            assertThat(onBattlefield()).doesNotContain(target);
             assertThat(gd.getImprintedCard(sourceCard)).isNull();
         }
 
@@ -411,7 +398,6 @@ class ExileTargetPermanentEffectHandlerTest {
         void doesNotImprintWhenSourceLeft() {
             Card sourceCard = createCard("Exclusion Ritual");
             UUID departedSourceId = UUID.randomUUID();
-            stubExileWithSource(departedSourceId);
             var effect = new ExileTargetPermanentEffect().imprintedOnSource();
 
             exileTargetPermanentHandler.resolve(gd, entry(sourceCard, effect, departedSourceId), effect);
@@ -429,14 +415,13 @@ class ExileTargetPermanentEffectHandlerTest {
             lenient().when(gameQueryService.findPermanentById(gd, token.getId())).thenReturn(token);
             Permanent source = addPermanent(player1Id, createCard("Exclusion Ritual"));
             lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
-            when(permanentRemovalService.removePermanentTo(gd, token, Destination.exiledWith(source.getId()))).thenReturn(true);
             var effect = new ExileTargetPermanentEffect().imprintedOnSource();
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                     "Exclusion Ritual", List.of(effect), token.getId(), source.getId());
 
             exileTargetPermanentHandler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentTo(gd, token, Destination.exiledWith(source.getId()));
+            assertThat(onBattlefield()).doesNotContain(token);
             assertThat(gd.getImprintedCard(source.getCard())).isNull();
         }
 
@@ -444,7 +429,6 @@ class ExileTargetPermanentEffectHandlerTest {
         @DisplayName("Exiles what an earlier step chose with the source permanent")
         void exilesChosenPermanentsWithSource() {
             Permanent source = addPermanent(player1Id, createCard("Sothera, the Supervoid"));
-            stubExileWithSource(source.getId());
             var effect = new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)).withSource();
             StackEntry entry = entry(source.getCard(), effect, source.getId());
             when(subjectResolutionService.permanents(gd, entry, effect, effect.subject())).thenReturn(List.of(target));

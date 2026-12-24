@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.FrogButler;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -72,13 +74,8 @@ class SuperShredderTest extends BaseCardTest {
         Permanent shredder = harness.addToBattlefieldAndReturn(player1, new SuperShredder());
         Permanent firstForest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent secondForest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        var removal = harness.getPermanentRemovalService();
 
-        harness.inMutationScope(() -> removal.performSimultaneousRemovals(
-                gd, List.of(firstForest, secondForest), () -> {
-                    removal.removePermanentToGraveyard(gd, firstForest);
-                    removal.removePermanentToGraveyard(gd, secondForest);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(firstForest, secondForest), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(shredder.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -99,13 +96,8 @@ class SuperShredderTest extends BaseCardTest {
     void triggersForOtherPermanentsLeavingSimultaneouslyWithIt() {
         Permanent shredder = harness.addToBattlefieldAndReturn(player1, new SuperShredder());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        var removal = harness.getPermanentRemovalService();
 
-        harness.inMutationScope(() -> removal.performSimultaneousRemovals(
-                gd, List.of(shredder, forest), () -> {
-                    removal.removePermanentToGraveyard(gd, shredder);
-                    removal.removePermanentToGraveyard(gd, forest);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(shredder, forest), Destination.graveyard()));
 
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();

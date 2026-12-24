@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,11 +26,7 @@ class SeerOfStolenSightTest extends BaseCardTest {
         Card topCard = new Forest();
         harness.setLibrary(player1, List.of(topCard));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(creature, artifact), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, artifact);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(creature, artifact), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();

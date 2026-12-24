@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -153,11 +155,7 @@ class TheOozeTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(ooze, creature), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, ooze);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(ooze, creature), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Mutagen")).hasSize(2);

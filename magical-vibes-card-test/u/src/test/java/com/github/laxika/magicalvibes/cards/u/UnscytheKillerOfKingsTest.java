@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.w.WallOfDenial;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -198,12 +201,9 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
         assertThat(blocker.getMarkedDamage()).isEqualTo(5);
         assertThat(gd.stack).isEmpty();
 
-        var removal = harness.getPermanentRemovalService();
-        harness.inMutationScope(() -> removal.performSimultaneousRemovals(
-                gd, java.util.List.of(equipment, blocker), () -> {
-                    removal.destroyPermanentToGraveyard(gd, equipment);
-                    removal.destroyPermanentToGraveyard(gd, blocker);
-                }));
+        harness.depart(DepartureBatch.of(List.of(
+                DepartureIntent.destroy(equipment.getId(), false),
+                DepartureIntent.destroy(blocker.getId(), false))));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();

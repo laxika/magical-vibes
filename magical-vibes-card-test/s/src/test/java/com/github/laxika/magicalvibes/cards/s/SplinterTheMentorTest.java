@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -97,13 +99,7 @@ class SplinterTheMentorTest extends BaseCardTest {
         Permanent splinter = harness.addToBattlefieldAndReturn(player1, new SplinterTheMentor());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> {
-            var removal = harness.getPermanentRemovalService();
-            removal.performSimultaneousRemovals(gd, List.of(splinter, creature), () -> {
-                removal.removePermanentToGraveyard(gd, splinter);
-                removal.removePermanentToGraveyard(gd, creature);
-            });
-        });
+        harness.depart(DepartureBatch.moving(List.of(splinter, creature), Destination.graveyard()));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Mutagen")).hasSize(2);

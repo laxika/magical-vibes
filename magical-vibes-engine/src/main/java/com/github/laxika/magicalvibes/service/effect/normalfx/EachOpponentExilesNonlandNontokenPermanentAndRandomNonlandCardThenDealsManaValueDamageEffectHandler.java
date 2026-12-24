@@ -2,14 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenDealsManaValueDamageEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -40,6 +44,7 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
     private final GameOutcomeService gameOutcomeService;
     private final GameQueryService gameQueryService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -59,16 +64,18 @@ public class EachOpponentExilesNonlandNontokenPermanentAndRandomNonlandCardThenD
         opponents.forEach(opponentId -> exiledManaValue.put(opponentId, 0));
 
         String sourceName = entry.getCard().getName();
-        permanentRemovalService.removeTogether(gameData, chosen, () -> {
-            for (Permanent permanent : chosen) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                if (controllerId != null && exiledManaValue.containsKey(controllerId)) {
-                    // The exiled card is the card that was on the battlefield, not the copy it was impersonating.
-                    exiledManaValue.merge(controllerId, gameData.manaValueOf(permanent.getOriginalCard()), Integer::sum);
-                    exileSupport.exilePermanentAndLog(gameData, permanent, sourceName);
-                }
-            }
-        });
+        List<Permanent> exiling = chosen.stream().filter(permanent -> exiledManaValue.containsKey(
+                gameQueryService.findPermanentController(gameData, permanent.getId()))).toList();
+        departureService.departNow(gameData, DepartureBatch.moving(exiling, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        // The exiled card is the card that was on the battlefield, not the copy it was impersonating.
+                        exiledManaValue.merge(snapshot.controllerId(),
+                                gameData.manaValueOf(permanent.getOriginalCard()), Integer::sum);
+                        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
+                    }
+                }));
+        permanentRemovalService.removeOrphanedAuras(gameData);
 
         for (UUID opponentId : opponents) {
             Card randomNonland = exileRandomNonlandCard(gameData, opponentId);

@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardNames;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -16,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect.Find;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -43,6 +46,7 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final ExileService exileService;
     private final LibrarySearchSupport librarySearchSupport;
     private final PlayerInteractionSupport playerInteractionSupport;
@@ -244,25 +248,22 @@ public class ExileCardsWithSameNameEffectHandler implements NormalEffectHandlerB
         if (permanents.isEmpty()) {
             return;
         }
-        permanentRemovalService.removeTogether(gameData, permanents, () -> {
-            for (Permanent permanent : permanents) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                List<Card> cards = List.copyOf(permanent.cardsLeavingBattlefield());
-                if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {
-                    continue;
-                }
-                List<MovedCard> moved = new ArrayList<>();
-                for (Card card : cards) {
-                    var exiled = card.isToken() ? null : gameData.findExiledCard(card.getId());
-                    if (exiled != null) {
-                        moved.add(new MovedCard(permanent.getId(), card.getId(), Zone.EXILE, exiled.ownerId()));
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
                     }
-                }
-                entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(permanent.getId()),
-                        controllerId == null ? List.of() : List.of(controllerId), moved));
-                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
-            }
-        });
+                    List<MovedCard> moved = new ArrayList<>();
+                    for (Card card : permanent.cardsLeavingBattlefield()) {
+                        var exiled = card.isToken() ? null : gameData.findExiledCard(card.getId());
+                        if (exiled != null) {
+                            moved.add(new MovedCard(permanent.getId(), card.getId(), Zone.EXILE, exiled.ownerId()));
+                        }
+                    }
+                    entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(permanent.getId()),
+                            List.of(snapshot.controllerId()), moved));
+                    gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 

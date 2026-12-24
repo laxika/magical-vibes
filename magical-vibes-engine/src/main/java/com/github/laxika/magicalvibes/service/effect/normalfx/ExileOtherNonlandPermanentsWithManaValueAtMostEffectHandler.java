@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileOtherNonlandPermanentsWithManaValueAtMostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -31,6 +35,7 @@ public class ExileOtherNonlandPermanentsWithManaValueAtMostEffectHandler
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final AmountEvaluationService amountEvaluationService;
 
     @Override
@@ -62,15 +67,14 @@ public class ExileOtherNonlandPermanentsWithManaValueAtMostEffectHandler
         });
 
         // One instruction, one event (CR 603.2c, 603.10a).
-        permanentRemovalService.removeTogether(gameData, toExile, () -> {
-            for (Permanent permanent : toExile) {
-                if (permanentRemovalService.removePermanentToExile(gameData, permanent)) {
-                    gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
-                    log.info("Game {} - {} is exiled by {}",
-                            gameData.id, permanent.getCard().getName(), entry.getCard().getName());
-                }
-            }
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(toExile, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
+                        log.info("Game {} - {} is exiled by {}",
+                                gameData.id, permanent.getCard().getName(), entry.getCard().getName());
+                    }
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

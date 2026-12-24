@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.b.BoggartShenanigans;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GoblinGrappler;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -206,11 +208,7 @@ class SkirkDrillSergeantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstGoblin, secondGoblin));
         harness.addMana(player1, ManaColor.RED, 6);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(sergeant, grappler), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, sergeant);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, grappler);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(sergeant, grappler), Destination.graveyard()));
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();

@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -85,13 +87,7 @@ class FlamingFistOfficerTest extends BaseCardTest {
         Permanent firstOfficer = addCreatureReady(player1, new FlamingFistOfficer());
         Permanent secondOfficer = addCreatureReady(player1, new FlamingFistOfficer());
 
-        harness.inMutationScope(() -> {
-            var removal = harness.getPermanentRemovalService();
-            removal.performSimultaneousRemovals(gd, List.of(firstOfficer, secondOfficer), () -> {
-                removal.removePermanentToGraveyard(gd, firstOfficer);
-                removal.removePermanentToGraveyard(gd, secondOfficer);
-            });
-        });
+        harness.depart(DepartureBatch.moving(List.of(firstOfficer, secondOfficer), Destination.graveyard()));
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();

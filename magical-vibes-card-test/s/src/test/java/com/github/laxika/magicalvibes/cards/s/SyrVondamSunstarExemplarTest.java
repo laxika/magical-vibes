@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.Hylderblade;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -214,9 +216,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new IntrepidTenderfoot());
         List<Permanent> creatures = List.of(vondam, first, second);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, creatures, () -> creatures.forEach(creature ->
-                        harness.getPermanentRemovalService().removePermanentToExile(gd, creature))));
+        harness.depart(DepartureBatch.moving(creatures, Destination.exile()));
         resolveAllTriggers();
 
         harness.assertLife(player1, 22);
@@ -232,9 +232,7 @@ class SyrVondamSunstarExemplarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IntrepidTenderfoot());
         List<Permanent> creatures = List.of(vondam, first, second);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, creatures, () -> creatures.forEach(creature ->
-                        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature))));
+        harness.depart(DepartureBatch.moving(creatures, Destination.graveyard()));
         resolveAllTriggers();
 
         harness.assertLife(player1, 22);

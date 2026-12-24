@@ -1,17 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfPermanentsUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -32,6 +34,7 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
     private final PredicateEvaluationService predicateEvaluationService;
     private final PlayerInputService playerInputService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
 
     @Override
@@ -78,26 +81,19 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, chosen, () -> {
-            for (Permanent permanent : chosen) {
-                UUID permanentId = permanent.getId();
-                Card card = permanent.getOriginalCard();
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanentId);
-                UUID ownerId = card.getOwnerId() != null
-                        ? card.getOwnerId() : gameData.stolenCreatures.getOrDefault(permanentId, controllerId);
-                List<Card> leavingCards = permanent.cardsLeavingBattlefield();
-
-                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exiledWith(sourcePermanentId))) {
-                    continue;
-                }
-                gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));
-                if (sourcePermanentId != null) {
-                    for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
-                        gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
+        departureService.departNow(gameData, DepartureBatch.moving(chosen, Destination.exiledWith(sourcePermanentId)),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
                     }
-                }
-            }
-        });
+                    gameLogService.append(gameData, GameLog.cardThen(permanent.getOriginalCard(), " is exiled."));
+                    if (sourcePermanentId != null) {
+                        for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(
+                                permanent.cardsLeavingBattlefield(), snapshot.ownerId())) {
+                            gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn);
+                        }
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 }

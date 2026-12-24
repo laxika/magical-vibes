@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.t.TheForetoldSoldier;
@@ -347,10 +349,7 @@ class AthreosShroudVeiledTest extends BaseCardTest {
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         hart.setCounterCount(CounterType.COIN, 1);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removeTogether(gd, List.of(athreos, hart), () -> {
-            harness.getPermanentRemovalService().removePermanentToExile(gd, athreos);
-            harness.getPermanentRemovalService().removePermanentToExile(gd, hart);
-        }));
+        harness.depart(DepartureBatch.moving(List.of(athreos, hart), Destination.exile()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Burnished Hart");

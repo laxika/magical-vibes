@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
@@ -41,6 +45,7 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final SubjectResolutionService subjectResolutionService;
     private final ExileSupport exileSupport;
     private final ExileService exileService;
@@ -82,20 +87,12 @@ public class AirbendTargetPermanentEffectHandler implements NormalEffectHandlerB
             return false;
         }
         List<Card> exiledCards = new ArrayList<>();
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
-            gameData.runAsSingleCardExileBatch(() -> permanentRemovalService.performSimultaneousRemovals(
-                    gameData, permanents, () -> {
-                        for (Permanent permanent : permanents) {
-                            List<Card> leaving = new ArrayList<>(permanent.cardsLeavingBattlefield());
-                            if (permanentRemovalService.removePermanentToExile(gameData, permanent)) {
-                                exiledCards.addAll(leaving);
-                            }
-                        }
-                    }));
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        exiledCards.addAll(permanent.cardsLeavingBattlefield());
+                    }
+                }));
         permanentRemovalService.removeOrphanedAuras(gameData);
         for (Card exiledCard : exiledCards) {
             grantAirbentCast(gameData, entry, exiledCard);

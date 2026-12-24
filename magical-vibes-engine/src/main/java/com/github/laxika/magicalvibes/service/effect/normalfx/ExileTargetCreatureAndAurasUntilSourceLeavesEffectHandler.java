@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -13,9 +14,11 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PendingExileReturns;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureAndAurasUntilSourceLeavesEffect;
@@ -53,6 +56,7 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -81,24 +85,22 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
         List<Permanent> leaving = new ArrayList<>(attachedAuras);
         leaving.add(target);
         AtomicBoolean targetExiled = new AtomicBoolean();
-        permanentRemovalService.removeTogether(gameData, leaving, () -> {
-            for (Permanent aura : attachedAuras) {
-                List<Card> auraCards = aura.cardsLeavingBattlefield();
-                if (auraCards.isEmpty()) {
-                    continue;
-                }
-                UUID trackingSourceId = targetIsToken ? null : sourcePermanentId;
-                if (!permanentRemovalService.removePermanentTo(gameData, aura, Destination.exiledWith(trackingSourceId))) {
-                    continue;
-                }
-                additionalCards.addAll(auraCards);
-                if (!targetIsToken) {
-                    auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
-                }
-            }
-            targetExiled.set(permanentRemovalService.removePermanentTo(
-                    gameData, target, Destination.exiledWith(targetIsToken ? null : sourcePermanentId)));
-        });
+        departureService.departNow(gameData, DepartureBatch.moving(leaving,
+                        Destination.exiledWith(targetIsToken ? null : sourcePermanentId)),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
+                    }
+                    if (permanent == target) {
+                        targetExiled.set(true);
+                        return;
+                    }
+                    List<Card> auraCards = permanent.cardsLeavingBattlefield();
+                    additionalCards.addAll(auraCards);
+                    if (!targetIsToken) {
+                        auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
+                    }
+                }));
         if (!targetExiled.get()) {
             return;
         }

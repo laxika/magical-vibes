@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.FadeFromHistory;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -89,11 +91,7 @@ class SlagstoneRefineryTest extends BaseCardTest {
     void seesAnotherArtifactDuringSimultaneousExile() {
         Permanent refinery = harness.addToBattlefieldAndReturn(player1, new SlagstoneRefinery());
         Permanent otherRefinery = harness.addToBattlefieldAndReturn(player1, new SlagstoneRefinery());
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(refinery, otherRefinery), () -> {
-                    harness.getPermanentRemovalService().removePermanentToExile(gd, refinery);
-                    harness.getPermanentRemovalService().removePermanentToExile(gd, otherRefinery);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(refinery, otherRefinery), Destination.exile()));
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Powerstone")).isEqualTo(4);

@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.i.IchorWellspring;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -142,11 +144,7 @@ class ScrapTrawlerTest extends BaseCardTest {
         Permanent trawler = addCreatureReady(player1, new ScrapTrawler());
         Permanent otherArtifact = addCreatureReady(player1, new Ornithopter());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(trawler, otherArtifact), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, trawler);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, otherArtifact);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(trawler, otherArtifact), Destination.graveyard()));
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =

@@ -1,16 +1,19 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -35,6 +38,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -73,31 +77,23 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
             }
         });
 
-        permanentRemovalService.removeTogether(gameData, toExile, () -> {
-            for (Permanent perm : toExile) {
-                Card card = perm.getOriginalCard();
-                UUID controllerId = gameQueryService.findPermanentController(gameData, perm.getId());
-                UUID ownerId = gameData.stolenCreatures.getOrDefault(perm.getId(), controllerId);
-
-                List<Card> leavingCards = perm.cardsLeavingBattlefield();
-                if (sourcePermanentId != null) {
-                    permanentRemovalService.removePermanentTo(gameData, perm, Destination.exiledWith(sourcePermanentId));
-                } else {
-                    permanentRemovalService.removePermanentToExile(gameData, perm);
-                }
-
-                gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled by ", entry.getCard(), "."));
-                log.info("Game {} - {} exiles {} until it leaves the battlefield",
-                        gameData.id, entry.getCard().getName(), card.getName());
-
-                if (sourcePermanentId != null) {
-                    for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(leavingCards, ownerId)) {
-                        gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn
-                                .tapped(e.returnTapped()).throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
+        departureService.departNow(gameData, DepartureBatch.moving(toExile, Destination.exiledWith(sourcePermanentId)),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != Zone.EXILE) {
+                        return;
                     }
-                }
-            }
-        });
+                    Card card = permanent.getOriginalCard();
+                    gameLogService.append(gameData, GameLog.cardTextCard(card, " is exiled by ", entry.getCard(), "."));
+                    log.info("Game {} - {} exiles {} until it leaves the battlefield",
+                            gameData.id, entry.getCard().getName(), card.getName());
+                    if (sourcePermanentId != null) {
+                        for (PendingExileReturn exileReturn : PendingExileReturn.ofEach(
+                                permanent.cardsLeavingBattlefield(), snapshot.ownerId())) {
+                            gameData.addExileReturnOnPermanentLeave(sourcePermanentId, exileReturn
+                                    .tapped(e.returnTapped()).throughLeavesAbility(e.returnsOnSourceLeavesTrigger()));
+                        }
+                    }
+                }));
 
         permanentRemovalService.removeOrphanedAuras(gameData);
     }

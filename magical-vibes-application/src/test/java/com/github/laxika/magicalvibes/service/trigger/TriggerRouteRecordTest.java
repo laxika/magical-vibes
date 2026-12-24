@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.trigger;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Destination;
@@ -1646,9 +1647,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         () -> Triggers.exiledWhileActivatingCraftAbility(ObjectRelation.THIS), CardType.CREATURE,
                         (test, cards) -> {
                             for (Permanent permanent : test.fixtureCreatures(cards)) {
-                                test.removal(removal -> removal.depart(test.gd, permanent,
-                                        new DepartureIntent(permanent.getId(), DepartureCause.CRAFT,
-                                                Destination.exiledWith(permanent.getId())), null));
+                                test.mainPhaseOf(test.player1);
+                                test.harness.depart(DepartureBatch.of(List.of(new DepartureIntent(permanent.getId(),
+                                        DepartureCause.CRAFT, Destination.exiledWith(permanent.getId())))));
                                 test.answerAll();
                             }
                         }),

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -41,6 +43,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final DestructionSupport destructionSupport;
     private final SubjectResolutionService subjectResolutionService;
     private final ExileSupport exileSupport;
@@ -59,8 +62,6 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
             exileSubject(gameData, entry, exile);
             return;
         }
-        List<UUID> exiled = new java.util.ArrayList<>();
-        List<UUID> exiledControllers = new java.util.ArrayList<>();
         // Multi-target / optional group: exile each chosen target for this effect's group
         // (targetsForEffect). An empty group ("any number" / "up to N" with none chosen) exiles
         // nothing — do not fall back to List.of(null) when targetId is unset.
@@ -86,57 +87,12 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 targets.add(target);
             }
         }
-        UUID linkedSourceId = exile.sourceLink() == null ? null : sourcePermanentId(gameData, entry);
-        List<UUID> tokenControllers = new java.util.ArrayList<>();
-        List<MovedCard> moved = new java.util.ArrayList<>();
-        List<LastKnownCardStats> known = new java.util.ArrayList<>();
-        // Every target as it was before any of them left (CR 608.2h), for later steps of the same resolution.
-        java.util.Map<UUID, LastKnownCardStats> lastKnown = new java.util.HashMap<>();
-        for (Permanent target : targets) {
-            UUID targetId = target.getId();
-            UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
-            if (controllerId != null) {
-                entry.getRemovedPermanentControllers().put(targetId, controllerId);
-            }
-            entry.rememberLastKnownPermanentCard(targetId, target.getCard());
-            entry.getLastKnownPermanentPowers().put(targetId, gameQueryService.getEffectivePower(gameData, target));
-            entry.getLastKnownPermanentToughnesses().put(targetId,
-                    gameQueryService.getEffectiveToughness(gameData, target));
-            lastKnown.put(targetId, asLastKnown(gameData, target));
-        }
-        exileTogether(gameData, targets, false, () -> {
-            for (Permanent target : targets) {
-                UUID targetId = target.getId();
-                UUID controllerId = entry.getRemovedPermanentControllers().get(targetId);
-                List<Card> cards = leavingCards(target);
-                boolean removed = linkedSourceId == null
-                        ? remove(gameData, exile, target)
-                        : permanentRemovalService.removePermanentTo(gameData, target, Destination.exiledWith(linkedSourceId));
-                if (removed) {
-                    if (linkedSourceId != null) {
-                        linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, target, cards);
-                    }
-                    exiled.add(targetId);
-                    known.add(lastKnown.get(targetId));
-                    if (controllerId != null) {
-                        exiledControllers.add(controllerId);
-                    }
-                    addMovedCards(gameData, targetId, cards, moved);
-                }
-                gameLogService.append(gameData, GameLog.cardThen(target.getCard(), exiledText(exile)));
-                log.info("Game {} - {} is exiled by {}",
-                        gameData.id, target.getCard().getName(), entry.getCard().getName());
-
-                // Create a token for the exiled permanent's controller if specified
-                if (exile.tokenForController() != null && controllerId != null) {
-                    tokenControllers.add(controllerId);
-                }
-            }
-        });
-
-        entry.recordStep(StepKind.EXILE,
-                StepOutcome.ofObjects(exiled, exiledControllers, moved).withLastKnownPermanents(known));
-        permanentRemovalService.removeOrphanedAuras(gameData);
+        // Create a token for each exiled permanent's controller if specified
+        List<UUID> tokenControllers = exile.tokenForController() == null ? List.of() : targets.stream()
+                .map(target -> gameQueryService.findPermanentController(gameData, target.getId()))
+                .filter(java.util.Objects::nonNull).toList();
+        exileTogether(gameData, entry, exile, targets,
+                targets.stream().map(Permanent::getId).collect(java.util.stream.Collectors.toSet()));
         for (UUID controllerId : tokenControllers) {
             destructionSupport.createTokenForPlayer(gameData, controllerId, exile.tokenForController(),
                     FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard().getSetCode());
@@ -190,10 +146,6 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
      * controller and last-known card and power for later steps, as the target path does.
      */
     private void exileSubject(GameData gameData, StackEntry entry, ExileTargetPermanentEffect exile) {
-        List<UUID> exiled = new java.util.ArrayList<>();
-        List<UUID> exiledControllers = new java.util.ArrayList<>();
-        List<MovedCard> moved = new java.util.ArrayList<>();
-        List<LastKnownCardStats> known = new java.util.ArrayList<>();
         List<Permanent> named = subjectResolutionService.permanents(gameData, entry, exile, exile.subject());
         java.util.Set<UUID> targeted = new java.util.HashSet<>();
         if (exile.subject() instanceof PermanentSubject.AllOf allOf) {
@@ -203,29 +155,63 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 }
             }
         }
-        // Each as it was before any of them left (CR 608.2h).
-        named.forEach(permanent -> known.add(asLastKnown(gameData, permanent)));
-        exileTogether(gameData, named, exile.subject().isSet(),
-                () -> exileNamed(gameData, entry, exile, named, targeted, exiled, exiledControllers, moved));
-        known.removeIf(lastKnown -> !exiled.contains(lastKnown.cardId()));
+        exileTogether(gameData, entry, exile, named, targeted);
+    }
+
+    /**
+     * Exiles {@code permanents} as one event and records the step, with each as it was before any of them left
+     * (CR 608.2h). Those in {@code targetedIds} also keep their controller and last-known card, power and toughness on
+     * the entry for later steps.
+     */
+    private void exileTogether(GameData gameData, StackEntry entry, ExileTargetPermanentEffect exile,
+                               List<Permanent> permanents, java.util.Set<UUID> targetedIds) {
+        java.util.Map<UUID, LastKnownCardStats> lastKnown = new java.util.HashMap<>();
+        for (Permanent permanent : permanents) {
+            UUID permanentId = permanent.getId();
+            LastKnownCardStats stats = asLastKnown(gameData, gameQueryService, permanent);
+            lastKnown.put(permanentId, stats);
+            if (targetedIds.contains(permanentId)) {
+                if (stats.controllerId() != null) {
+                    entry.getRemovedPermanentControllers().put(permanentId, stats.controllerId());
+                }
+                entry.rememberLastKnownPermanentCard(permanentId, permanent.getCard());
+                entry.getLastKnownPermanentPowers().put(permanentId, stats.power());
+                entry.getLastKnownPermanentToughnesses().put(permanentId, stats.toughness());
+            }
+        }
+        UUID linkedSourceId = exile.sourceLink() == null ? null : sourcePermanentId(gameData, entry);
+        List<UUID> exiled = new java.util.ArrayList<>();
+        List<UUID> exiledControllers = new java.util.ArrayList<>();
+        List<MovedCard> moved = new java.util.ArrayList<>();
+        List<LastKnownCardStats> known = new java.util.ArrayList<>();
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, destination(exile, linkedSourceId)),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor != intent.destination().zone()) {
+                        return;
+                    }
+                    log.info("Game {} - {} is exiled by {}",
+                            gameData.id, permanent.getCard().getName(), entry.getCard().getName());
+                    if (exile.outsideGame()) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(permanent.getCard(), " is removed from the game."));
+                        return;
+                    }
+                    List<Card> cards = leavingCards(permanent);
+                    if (linkedSourceId != null) {
+                        linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, permanent, cards);
+                    }
+                    gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), exiledText(exile)));
+                    exiled.add(permanent.getId());
+                    exiledControllers.add(snapshot.controllerId());
+                    known.add(lastKnown.get(permanent.getId()));
+                    addMovedCards(gameData, permanent.getId(), cards, moved);
+                }));
         entry.recordStep(StepKind.EXILE,
                 StepOutcome.ofObjects(exiled, exiledControllers, moved).withLastKnownPermanents(known));
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
-    /**
-     * Runs {@code removal}, which moves {@code permanents}: two or more, or a set ("exile all creatures"), leave as
-     * one event ({@link PermanentRemovalService#removeTogether}).
-     */
-    private void exileTogether(GameData gameData, List<Permanent> permanents, boolean set, Runnable removal) {
-        if (permanents.size() > 1 || set) {
-            permanentRemovalService.removeTogether(gameData, permanents, removal);
-        } else {
-            removal.run();
-        }
-    }
-
-    private LastKnownCardStats asLastKnown(GameData gameData, Permanent permanent) {
+    static LastKnownCardStats asLastKnown(GameData gameData, GameQueryService gameQueryService, Permanent permanent) {
         return new LastKnownCardStats(permanent.getId(), gameQueryService.getEffectivePower(gameData, permanent),
                 gameQueryService.getEffectiveToughness(gameData, permanent),
                 gameQueryService.getPermanentManaValue(gameData, permanent),
@@ -233,54 +219,15 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 gameQueryService.findPermanentController(gameData, permanent.getId()));
     }
 
-    private void exileNamed(GameData gameData, StackEntry entry, ExileTargetPermanentEffect exile,
-                            List<Permanent> named, java.util.Set<UUID> targeted, List<UUID> exiled,
-                            List<UUID> exiledControllers, List<MovedCard> moved) {
-        UUID linkedSourceId = exile.sourceLink() == null ? null : sourcePermanentId(gameData, entry);
-        for (Permanent permanent : named) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (targeted.contains(permanent.getId())) {
-                if (controllerId != null) {
-                    entry.getRemovedPermanentControllers().put(permanent.getId(), controllerId);
-                }
-                entry.rememberLastKnownPermanentCard(permanent.getId(), permanent.getCard());
-                entry.getLastKnownPermanentPowers().put(permanent.getId(),
-                        gameQueryService.getEffectivePower(gameData, permanent));
-                entry.getLastKnownPermanentToughnesses().put(permanent.getId(),
-                        gameQueryService.getEffectiveToughness(gameData, permanent));
-            }
-            if (exile.outsideGame()) {
-                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.outsideGame())) {
-                    continue;
-                }
-                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
-            } else {
-                List<Card> cards = leavingCards(permanent);
-                if (linkedSourceId == null
-                        ? !remove(gameData, exile, permanent)
-                        : !permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exiledWith(linkedSourceId))) {
-                    continue;
-                }
-                if (linkedSourceId != null) {
-                    linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, permanent, cards);
-                }
-                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), exiledText(exile)));
-                exiled.add(permanent.getId());
-                addMovedCards(gameData, permanent.getId(), cards, moved);
-                if (controllerId != null) {
-                    exiledControllers.add(controllerId);
-                }
-            }
-            log.info("Game {} - {} is exiled by {}",
-                    gameData.id, permanent.getCard().getName(), entry.getCard().getName());
+    /** Where "exile", "exile it face down" (CR 406.3), "exile it with this" or "remove it from the game" sends it. */
+    private static Destination destination(ExileTargetPermanentEffect exile, UUID linkedSourceId) {
+        if (exile.outsideGame()) {
+            return Destination.outsideGame();
         }
-    }
-
-    /** Exiles {@code permanent} unlinked to the source, face down for "exile it face down" (CR 406.3). */
-    private boolean remove(GameData gameData, ExileTargetPermanentEffect exile, Permanent permanent) {
-        return exile.exiledFaceDown()
-                ? permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exileFaceDown())
-                : permanentRemovalService.removePermanentToExile(gameData, permanent);
+        if (linkedSourceId != null) {
+            return Destination.exiledWith(linkedSourceId);
+        }
+        return exile.exiledFaceDown() ? Destination.exileFaceDown() : Destination.exile();
     }
 
     private static String exiledText(ExileTargetPermanentEffect exile) {

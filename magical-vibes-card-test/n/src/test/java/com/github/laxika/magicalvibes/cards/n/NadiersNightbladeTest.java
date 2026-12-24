@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -104,12 +106,7 @@ class NadiersNightbladeTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().performSimultaneousRemovals(
-                gd, List.of(nightblade, first, second), () -> {
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, nightblade);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, first);
-                    harness.getPermanentRemovalService().removePermanentToGraveyard(gd, second);
-                }));
+        harness.depart(DepartureBatch.moving(List.of(nightblade, first, second), Destination.graveyard()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

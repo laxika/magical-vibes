@@ -4,12 +4,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
@@ -29,6 +32,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PendingExileReturns;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -77,6 +81,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final DrawService drawService;
     private final AmountEvaluationService amountEvaluationService;
@@ -478,11 +483,12 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
      */
     private Set<Permanent> exileTogether(GameData gameData, List<Permanent> permanents) {
         Set<Permanent> exiled = new LinkedHashSet<>();
-        permanentRemovalService.removeTogether(gameData, permanents, () -> permanents.forEach(permanent -> {
-            if (permanentRemovalService.removePermanentToExile(gameData, permanent)) {
-                exiled.add(permanent);
-            }
-        }));
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.exile()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.EXILE) {
+                        exiled.add(permanent);
+                    }
+                }));
         return exiled;
     }
 

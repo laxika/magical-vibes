@@ -81,17 +81,13 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         Set<UUID> libraries = new LinkedHashSet<>(setOwners(gameData, entry, effect, subject));
         List<UUID> controllers = new ArrayList<>();
         List<UUID> owners = new ArrayList<>();
-        Map<UUID, UUID> ownerIds = new LinkedHashMap<>();
         Map<UUID, GameText> names = new HashMap<>();
-        Map<UUID, List<Card>> cards = new HashMap<>();
         for (Permanent permanent : permanents) {
-            ownerIds.put(permanent.getId(), gameData.defaultControllerOf(permanent.getId()));
             names.put(permanent.getId(), GameText.of(FaceDownVisibility.ref(gameData, permanent)));
-            cards.put(permanent.getId(), List.copyOf(permanent.cardsLeavingBattlefield()));
         }
         departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.libraryToShuffle()),
                 DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
-                    UUID ownerId = ownerIds.get(permanent.getId());
+                    UUID ownerId = snapshot.ownerId();
                     entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
                     // Its owner shuffles even when it was exiled instead (CR 701.24c).
                     libraries.add(ownerId);
@@ -100,7 +96,7 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                     if (leftFor != Zone.LIBRARY) {
                         return;
                     }
-                    intoLibraries.addAll(cardsInLibraries(gameData, permanent.getId(), cards.get(permanent.getId())));
+                    intoLibraries.addAll(cardsInLibraries(gameData, permanent.getId(), permanent.cardsLeavingBattlefield()));
                     shuffledIn.merge(ownerId, 1, Integer::sum);
                     shuffledIds.add(permanent.getId());
                     GameText name = names.get(permanent.getId());

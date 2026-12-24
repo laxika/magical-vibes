@@ -233,11 +233,11 @@ type is wired up; a type with no source listed is declared but not yet emitted.
 
 | Type | Meaning | Source | Target | Amount | Emitted from |
 |---|---|---|---|---|---|
-| `DESTROYED` | A permanent was destroyed by a spell or ability. | The destroying spell/ability | Permanent | — | `PermanentRemovalService.destroyPermanentToGraveyard` (also reached by `tryDestroyPermanent`) |
-| `SACRIFICED` | A permanent was sacrificed. | The spell/ability that made it be sacrificed, if any | Permanent | — | `PermanentRemovalService.sacrificePermanentToGraveyard` |
-| `EXILED` | A permanent was exiled from the battlefield. | The exiling spell/ability, if any | Permanent | — | `PermanentRemovalService.removePermanentToExile` (every public variant) |
-| `RETURNED_TO_HAND` | A permanent was returned to its owner's hand. | The bouncing spell/ability, if any | Permanent | — | `PermanentRemovalService.removePermanentToHand` |
-| `DIED` | A permanent was put into a graveyard from the battlefield other than by destroy or sacrifice (state-based actions: lethal damage, 0 toughness/loyalty, legend rule, orphaned Auras). | none | Permanent | — | `PermanentRemovalService.destroyPermanentByStateBasedAction`, `removePermanentToGraveyard`, `removeOrphanedAuras`, `enforceAttachmentLegality` |
+| `DESTROYED` | A permanent was destroyed by a spell or ability. | The destroying spell/ability | Permanent | — | `PermanentRemovalService.depart`, for an intent whose cause is `DESTROY` |
+| `SACRIFICED` | A permanent was sacrificed. | The spell/ability that made it be sacrificed, if any | Permanent | — | `PermanentRemovalService.depart`, for an intent whose cause is `SACRIFICE` |
+| `EXILED` | A permanent was exiled from the battlefield. | The exiling spell/ability, if any | Permanent | — | `PermanentRemovalService.depart`, for any exile `Destination` |
+| `RETURNED_TO_HAND` | A permanent was returned to its owner's hand. | The bouncing spell/ability, if any | Permanent | — | `PermanentRemovalService.depart`, for `Destination.hand()` |
+| `DIED` | A permanent was put into a graveyard from the battlefield other than by destroy or sacrifice (state-based actions: lethal damage, 0 toughness/loyalty, legend rule, orphaned Auras). | none | Permanent | — | `PermanentRemovalService.depart`, for any other move to a graveyard; `removeOrphanedAuras`, `enforceAttachmentLegality` |
 | `DAMAGE_TO_PERMANENT` | Damage was dealt to a permanent. | The damage source | Permanent | Damage dealt, after prevention and replacement | `DamageSupport.finishPermanentDamage` |
 | `DAMAGE_TO_PLAYER` | Damage was dealt to a player. | The damage source | Player | Damage dealt, after prevention and replacement | `DamageSupport.finishPlayerDamage` |
 | `SPELL_CAST` | A spell was cast (put onto the stack). | The spell | Its first player, first permanent and first spell (`targetCardId`, the spell's stack id) target | — | `SpellEvents.cast` (every cast path reaches it through `SpellCastFinalizer`) |
@@ -315,21 +315,15 @@ and only when it is really gone from the battlefield afterwards:
 
 - **The cue names the event, not the final zone.** A destroyed creature that a replacement exiles
   (Rest in Peace, Kalitas) or sends to its hand or library is still `DESTROYED`; a bounce that is
-  replaced by exile is still `RETURNED_TO_HAND`. The replacement reroutes inside the service call
-  non-emitting private variants, so nothing is emitted twice.
+  replaced by exile is still `RETURNED_TO_HAND`. `PermanentRemovalService.depart` shows it once,
+  whatever replaced the move.
 - **Pending replacement choices emit nothing.** When competing death replacements open a
   `DeathExileReplacementChoice` (or a "may put it on top of its library" prompt), the permanent
-  stays put and no cue goes out. `resolveDeathExileReplacementChoice` emits the cue once the
-  removal resumes, with the type from the choice's destroy/sacrifice flags. A declined "may"
-  library replacement (`removePermanentToGraveyardAfterDecliningLibraryReplacement`) has lost its
-  cause and emits `DIED`; an accepted one goes to the library and emits nothing.
+  stays put and no cue goes out until it is answered and the permanent leaves.
 - **Survivors emit nothing**: indestructible, regeneration, shield counters and other destruction
   replacements return before anything moves.
 - **Not covered:** moves to the library, command zone, stack (spellmorph) and outside the game
-  have no cue type. Some engine sacrifices bypass `sacrificePermanentToGraveyard` (Saga
-  sacrifice, "sacrifice unless you pay" with no mana cost, an Aura sacrificed to make its
-  creature indestructible, same-name sacrifice on entry) and call the plain `removePermanentToGraveyard`, so they show as
-  `DIED`.
+  have no cue type.
 - **Target only by id.** The cue never names the permanent that left, so a face-down permanent's
   cue reveals nothing; the client already knows the id from `PermanentView`.
 
