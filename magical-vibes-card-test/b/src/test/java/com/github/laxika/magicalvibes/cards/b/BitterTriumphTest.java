@@ -10,11 +10,11 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +25,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BitterTriumph.class, FutureSight.class, Forest.class, QuintoriusKand.class, ArmoredKincaller.class, Plains.class})
 class BitterTriumphTest extends BaseCardTest {
@@ -207,20 +206,33 @@ class BitterTriumphTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Greys out paying 3 life while its caster has less than 3 life")
+        @DisplayName("Asks for the card to discard, not how to pay, while its caster has less than 3 life")
         void lifeUnpayableBelowAmount() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
             harness.setLife(player1, 2);
             harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
 
-            assertThat(harness.publishedHand(player1).getFirst().additionalCostAlternatives())
-                    .extracting(AdditionalCostAlternativeView::kind, AdditionalCostAlternativeView::label,
-                            AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
-                            tuple(Kind.PAY_LIFE, "Pay 3 life", false));
+            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
+
+            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
         }
 
         @Test
-        @DisplayName("Announcing the published life side pays 3 life and keeps the card that could be discarded")
+        @DisplayName("Offers discarding a card or paying 3 life with 3 life")
+        void lifePayableAtAmount() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
+            harness.setLife(player1, 3);
+            harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
+
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay 3 life");
+        }
+
+        @Test
+        @DisplayName("Announcing the life side pays 3 life and keeps the card that could be discarded")
         void announcedLifeSidePaysLife() {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
             harness.setLife(player1, 20);
@@ -228,7 +240,7 @@ class BitterTriumphTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 2);
 
             gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                    .announce(publishedKey(Kind.PAY_LIFE)).build());
+                    .announce(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1)).build());
             harness.passBothPriorities();
 
             harness.assertLife(player1, 17);
@@ -245,16 +257,11 @@ class BitterTriumphTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 2);
 
             assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                    .announce(publishedKey(Kind.DISCARD)).build()))
+                    .announce(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0)).build()))
                     .isInstanceOf(IllegalStateException.class);
             harness.assertLife(player1, 20);
             assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
             harness.assertOnBattlefield(player2, "Armored Kincaller");
-        }
-
-        private CostKey publishedKey(Kind kind) {
-            return harness.publishedHand(player1).getFirst().additionalCostAlternatives().stream()
-                    .filter(alternative -> alternative.kind() == kind).findFirst().orElseThrow().key();
         }
     }
 }

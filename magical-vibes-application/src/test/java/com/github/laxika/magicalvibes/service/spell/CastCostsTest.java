@@ -99,11 +99,16 @@ class CastCostsTest {
         }
     };
 
+    /** The choices of a cast announcing its kicker and its buyback. */
+    private static CastCosts.CastChoices offering(HandAlternativeCost alternativeCost, CastSource source) {
+        return new CastCosts.CastChoices(alternativeCost, source, true, true);
+    }
+
     @Test
     @DisplayName("A card with no optional costs lists nothing for a cast from hand")
     void listsNothingForHandCast() {
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                CastCosts.CastChoices.offering(null, null))).isEmpty();
+                offering(null, null))).isEmpty();
     }
 
     @Test
@@ -115,7 +120,7 @@ class CastCostsTest {
                 new DiscardCardCastingCost())));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
-                CastCosts.CastChoices.offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
+                offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
                         GraveyardCastPermission.Kind.FLASHBACK.id())));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key)
@@ -137,7 +142,7 @@ class CastCostsTest {
                 ExileNCardsFromGraveyardCastingCost.anyNumberWithCardTypes(4))));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
-                CastCosts.CastChoices.offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
+                offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
                         GraveyardCastPermission.Kind.FLASHBACK.id())));
 
         assertThat(parts).extracting(CastCosts.PayableCost::action)
@@ -154,7 +159,7 @@ class CastCostsTest {
         Card spell = graveyardCard(ownerId, null);
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, ownerId, spell,
-                CastCosts.CastChoices.offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
+                offering(null, new CastSource.Graveyard(ownerId, spell.getId(),
                         GraveyardCastPermission.Kind.RETRACE.id())));
 
         assertThat(parts).singleElement().satisfies(part -> {
@@ -187,7 +192,7 @@ class CastCostsTest {
                 .thenReturn(OptionalInt.of(1));
 
         List<CastCosts.PayableCost> parts = castCosts(permissions).payableCosts(gameData, playerId, card,
-                CastCosts.CastChoices.offering(null, new CastSource.Exile(card.getId(), Zone.EXILE)));
+                offering(null, new CastSource.Exile(card.getId(), Zone.EXILE)));
 
         assertThat(parts).singleElement().satisfies(part -> {
             assertThat(part.key()).isEqualTo(CostKey.permission(0));
@@ -273,8 +278,6 @@ class CastCostsTest {
                     assertThat(part.count()).isEqualTo(2);
                 });
         assertThat(castCosts.optionalCosts(gameData, card, false, false, List.of())).isEmpty();
-        assertThat(castCosts.optionalCosts(gameData, card, false, false, null)).singleElement()
-                .satisfies(part -> assertThat(part.count()).isZero());
     }
 
     @Test
@@ -732,14 +735,14 @@ class CastCostsTest {
         CastingCostService costs = costsImposingSacrifices(2);
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, CastCosts.CastChoices.offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.IMPOSED_SACRIFICE);
         assertThat(parts.getFirst().action()).isEqualTo(CostAction.SACRIFICE);
         assertThat(parts.getFirst().count()).isEqualTo(2);
         assertThat(parts.getFirst().permanents()).isEqualTo(Takes.ANY);
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                CastCosts.CastChoices.offering(null, null))).isEmpty();
+                offering(null, null))).isEmpty();
     }
 
     @Test
@@ -750,7 +753,7 @@ class CastCostsTest {
                 .thenReturn(List.of(2, 3));
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, CastCosts.CastChoices.offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(
                 CostKey.of(CostKey.Group.CASUALTY, 0), CostKey.of(CostKey.Group.CASUALTY, 1));
@@ -769,7 +772,7 @@ class CastCostsTest {
         card.setKeywords(Set.of(Keyword.CONSPIRE));
 
         List<CastCosts.PayableCost> parts = new CastCosts(null, ADDITIONAL_COSTS, costs)
-                .payableCosts(gameData, UUID.randomUUID(), card, CastCosts.CastChoices.offering(null, null));
+                .payableCosts(gameData, UUID.randomUUID(), card, offering(null, null));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(
                 CostKey.of(CostKey.Group.CONSPIRE, 0), CostKey.of(CostKey.Group.CONSPIRE, 1));
@@ -788,7 +791,7 @@ class CastCostsTest {
                 spliceCard(new SacrificePermanentsCost(2, new PermanentIsLandPredicate())))));
 
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, playerId, card,
-                CastCosts.CastChoices.offering(null, null));
+                offering(null, null));
 
         assertThat(parts).extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.SPLICE_REVEAL,
                 CostKey.of(CostKey.Group.SPLICE, 1), CostKey.of(CostKey.Group.SPLICE, 2));
@@ -803,13 +806,13 @@ class CastCostsTest {
         UUID playerId = UUID.randomUUID();
         card.setType(CardType.SORCERY);
 
-        assertThat(castCosts(null).payableCosts(gameData, playerId, card, CastCosts.CastChoices.offering(null, null)))
+        assertThat(castCosts(null).payableCosts(gameData, playerId, card, offering(null, null)))
                 .extracting(CastCosts.PayableCost::key).containsExactly(CastCosts.SPLICE_REVEAL);
 
         Card creature = new Card();
         creature.setType(CardType.CREATURE);
         assertThat(castCosts(null).payableCosts(gameData, playerId, creature,
-                CastCosts.CastChoices.offering(null, null))).isEmpty();
+                offering(null, null))).isEmpty();
     }
 
     @Test
@@ -827,7 +830,7 @@ class CastCostsTest {
         sacrificeCard.addStaticEffect(sacrificing);
         gameData.playerHands.put(playerId, new ArrayList<>(List.of(card, returnCard, sacrificeCard)));
         List<CastCosts.PayableCost> parts = castCosts(null).payableCosts(gameData, playerId, card,
-                CastCosts.CastChoices.offering(null, null));
+                offering(null, null));
         UUID land = UUID.randomUUID();
         UUID otherLand = UUID.randomUUID();
         List<SpliceEffect> revealed = List.of(sacrificing, returning);

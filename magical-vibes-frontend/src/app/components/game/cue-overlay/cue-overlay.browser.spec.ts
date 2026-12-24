@@ -20,16 +20,12 @@ function card(id: string, name: string): Card {
   return {
     id, name, type: 'CREATURE', additionalTypes: [], supertypes: [], subtypes: [], cardText: null,
     manaCost: '{1}{G}', power: 2, toughness: 2, keywords: [], setCode: null,
-    collectorNumber: null, color: 'GREEN', colors: ['GREEN'], needsTarget: false, needsSpellTarget: false,
-    activatedAbilities: [], loyalty: null, hasConvoke: false, hasPhyrexianMana: false, phyrexianManaCount: 0,
-    token: false, watermark: null, hasAlternateCastingCost: false, alternateCostLifePayment: 0,
-    alternateCostSacrificeCount: 0, alternateCostTapCount: 0, alternateCostReturnCount: 0,
-    alternateCostManaCost: null, alternateCostExileHandCount: 0, alternateCostExileHandLabel: null,
-    additionalBeholdSubtype: null, additionalBeholdCount: 0, additionalBeholdFlashbackOnly: false,
-    additionalBeholdChosenCreatureType: false, graveyardActivatedAbilities: [], transformable: false,
-    kickerCost: null, kickerRequiresTap: false, kickerRequiresReturn: false, buybackCost: null,
-    modalChoicesRequired: 0, modalChoicesMax: 0, modalOptional: false, modalOptions: null,
-    exileCastCounterCost: 0, prepareSpell: null
+    collectorNumber: null, color: 'GREEN', colors: ['GREEN'],
+    activatedAbilities: [], loyalty: null,
+    token: false, watermark: null, hasAlternateCastingCost: false,
+    alternateCostManaCost: null,
+    graveyardActivatedAbilities: [],
+    prepareSpell: null
   };
 }
 

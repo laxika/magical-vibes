@@ -81,8 +81,8 @@ import java.util.function.Predicate;
 
 /**
  * The one list of the costs a cast may name objects for, each under the {@link CostKey} a {@link CostPayment} names it
- * by: the cast path validates the payments of a cast against it before anything is paid, and the card view publishes
- * it for the client to echo the keys back.
+ * by: the cast path validates the payments of a cast against it before anything is paid, and the cast session asks its
+ * caster for the objects of each.
  *
  * <p>Listed: the {@link CostKey.Group#ADDITIONAL} costs of the spell's own additional costs
  * ({@link #additionalCosts}), the {@link CostKey.Group#KICKER}, {@link CostKey.Group#BUYBACK} and
@@ -150,28 +150,19 @@ public class CastCosts {
      * ({@code alternativeCost}: the one it names, or the only one a forced cast pays; {@code null} when none), where it
      * is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand or the command zone),
      * whether it announces its kicker and its buyback, and the payments of its repeatable costs it announces, one entry
-     * per payment ({@code repeatedPayments}: {@code null} offers every payment option, as a view does).
+     * per payment ({@code repeatedPayments}).
      */
     public record CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked, boolean buyback,
                               List<String> repeatedPayments) {
 
         public CastChoices {
-            repeatedPayments = repeatedPayments == null ? null : List.copyOf(repeatedPayments);
+            repeatedPayments = List.copyOf(repeatedPayments);
         }
 
         /** The choices of a cast announcing no repeatable cost's payment. */
         public CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked,
                            boolean buyback) {
             this(alternativeCost, source, kicked, buyback, List.of());
-        }
-
-        /**
-         * The choices of a cast that might be made: the alternative cost or the source named, every optional cost
-         * announced and every repeatable payment option offered, as a view offers each cost a cast could name objects
-         * for.
-         */
-        public static CastChoices offering(HandAlternativeCost alternativeCost, CastSource source) {
-            return new CastChoices(alternativeCost, source, true, true, null);
         }
     }
 
@@ -514,8 +505,8 @@ public class CastCosts {
      *   <li>{@link CostKey.Group#BUYBACK}, when {@code buyback}: its sacrifice and its chosen discards (CR 702.27a);
      *       a random discard names none;</li>
      *   <li>{@link CostKey.Group#REPEATED}: one part per payment option of its repeatable costs (squad, CR 702.157a),
-     *       at the option's position among them as the card view offers them, for an option whose payments take hand
-     *       or graveyard cards and that {@code repeatedPayments} pays (every one when it is {@code null}), its count
+     *       at the option's position among them, for an option whose payments take hand
+     *       or graveyard cards and that {@code repeatedPayments} pays, its count
      *       the cards a payment takes times the payments announced.</li>
      * </ul>
      */
@@ -580,7 +571,7 @@ public class CastCosts {
 
     /**
      * The {@link CostKey.Group#REPEATED} parts of {@code face}'s repeatable costs, its printed ones then those
-     * perpetually granted to it, their payment options merged as the card view offers them: one option per mana cost
+     * perpetually granted to it, their payment options merged: one option per mana cost
      * and the cards each payment takes.
      */
     private static List<PayableCost> repeatedCosts(GameData gameData, Card face, List<String> repeatedPayments) {
@@ -608,7 +599,7 @@ public class CastCosts {
         }
         List<RepeatedOption> options = List.copyOf(merged.values());
         int[] payments = new int[options.size()];
-        for (String payment : repeatedPayments == null ? List.<String>of() : repeatedPayments) {
+        for (String payment : repeatedPayments) {
             for (int i = 0; i < options.size(); i++) {
                 if (options.get(i).manaCost().equals(payment) && payments[i] < options.get(i).maxPayments()) {
                     payments[i]++;
@@ -619,8 +610,8 @@ public class CastCosts {
         List<PayableCost> parts = new ArrayList<>();
         for (int i = 0; i < options.size(); i++) {
             RepeatedOption option = options.get(i);
-            if (option.graveyardCardsPerPayment() == 0 && option.handCardsPerPayment() == 0
-                    || repeatedPayments != null && payments[i] == 0) {
+            if (payments[i] == 0
+                    || option.graveyardCardsPerPayment() == 0 && option.handCardsPerPayment() == 0) {
                 continue;
             }
             CostKey key = CostKey.repeated(i);

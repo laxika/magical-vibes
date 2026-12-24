@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatur
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -284,20 +283,6 @@ class AdditionalSpellCostServiceTest {
                     .hasMessageContaining("no such alternative");
         }
 
-        @Test
-        @DisplayName("Each side is offered under the key of its cost's position and its side, mana and life too")
-        void offeredSidesCarryTheirKey() {
-            card.addCastingCost(new PayLifeCost(1));
-            card.addCastingCost(discardOrMana);
-
-            assertThat(svc.castCostAlternatives(gd, UUID.randomUUID(), card))
-                    .extracting(CastCostAlternative::kind, CastCostAlternative::key)
-                    .containsExactly(
-                            tuple(CastCostAlternative.Kind.DISCARD,
-                                    CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0)),
-                            tuple(CastCostAlternative.Kind.PAY_MANA,
-                                    CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 1)));
-        }
     }
 
     @Nested

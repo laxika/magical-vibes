@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +17,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({SoulsOfTheLost.class, GrizzlyBears.class, Shock.class, Swamp.class})
 class SoulsOfTheLostTest extends BaseCardTest {
@@ -169,17 +169,17 @@ class SoulsOfTheLostTest extends BaseCardTest {
         void offersDiscardOrPermanentSacrifice() {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
-            harness.setHand(player1, List.of(new SoulsOfTheLost(), new Shock()));
+            SoulsOfTheLost souls = new SoulsOfTheLost();
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(souls, shock));
+            harness.addMana(player1, ManaColor.BLACK, 2);
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            List<CostCandidates> sides = harness.costCandidates(player1, souls);
+            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
-                            tuple(Kind.SACRIFICE, "Sacrifice a permanent", true));
-            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
-            assertThat(alternatives.get(1).permanentIds()).containsExactlyInAnyOrder(bears.getId(), swamp.getId());
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Sacrifice a permanent");
+            assertThat(sides.get(0).cards()).containsExactly(shock);
+            assertThat(sides.get(1).permanents()).containsExactlyInAnyOrder(bears.getId(), swamp.getId());
         }
     }
 }

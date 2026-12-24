@@ -15,9 +15,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +28,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({DisruptionProtocol.class, GrizzlyBears.class, ScrabblingClaws.class,
         GoblinElectromancer.class, IronApprentice.class})
@@ -208,23 +206,21 @@ class DisruptionProtocolTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Offers tapping one of its caster's untapped artifacts or paying {1}")
-        void offersTapOrMana() {
+        @DisplayName("Tapping takes one of its caster's untapped artifacts")
+        void tapsAnUntappedArtifactOfItsCaster() {
             Permanent untapped = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
             Permanent tapped = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
             tapped.tap();
             harness.addToBattlefield(player2, new ScrabblingClaws());
             harness.addToBattlefield(player1, new GrizzlyBears());
-            harness.setHand(player1, List.of(new DisruptionProtocol()));
-            harness.addMana(player1, ManaColor.BLUE, 3);
+            DisruptionProtocol protocol = new DisruptionProtocol();
+            harness.setHand(player1, List.of(protocol));
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            CostCandidates tap = harness.costCandidates(player1, protocol).getFirst();
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::payable, AdditionalCostAlternativeView::count)
-                    .containsExactly(tuple(Kind.TAP, true, 1), tuple(Kind.PAY_MANA, true, 0));
-            assertThat(alternatives.getFirst().permanentIds()).containsExactly(untapped.getId());
+            assertThat(tap.permanents()).containsExactly(untapped.getId());
+            assertThat(tap.minimum()).isEqualTo(1);
+            assertThat(tap.maximum()).isEqualTo(1);
         }
     }
 

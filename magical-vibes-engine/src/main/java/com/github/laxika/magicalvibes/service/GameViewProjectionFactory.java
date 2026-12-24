@@ -2,11 +2,6 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.PrototypeCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
-import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
@@ -32,7 +27,6 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastSourceCardFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
@@ -43,14 +37,9 @@ import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.JoinGame;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
-import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.CastPermissionView;
-import com.github.laxika.magicalvibes.networking.model.CostPartView;
-import com.github.laxika.magicalvibes.model.CostKey;
-import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
@@ -105,7 +94,6 @@ public class GameViewProjectionFactory {
     private final GrantedAbilityViewFactory grantedAbilityViewFactory;
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
-    private final CastCosts castCosts;
     @Autowired
     @Lazy
     private AbilityActivationPipeline abilityActivationPipeline;
@@ -466,9 +454,7 @@ public class GameViewProjectionFactory {
         }
         if (manaCostChanged) {
             ManaCost cost = data.manaCostOf(permanent);
-            card.manaCost(cost == null ? null : cost.toManaCostString())
-                    .hasPhyrexianMana(cost != null && cost.hasPhyrexianMana())
-                    .phyrexianManaCount(cost == null ? 0 : cost.getPhyrexianManaCount());
+            card.manaCost(cost == null ? null : cost.toManaCostString());
         }
         if (!perpetualSupertypes.isEmpty()) {
             Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
@@ -632,8 +618,7 @@ public class GameViewProjectionFactory {
         Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(card);
         return castingPermissionService.graveyardCastPermissions(data, viewerId, faceDown).stream()
                 .filter(permission -> routes.contains(permission.id()))
-                .map(permission -> new CastPermissionView(permission.id(), permission.label(), "{3}",
-                        permissionParts(data, viewerId, faceDown, permission), false, true))
+                .map(permission -> new CastPermissionView(permission.id(), permission.label(), "{3}", false, true))
                 .toList();
     }
 
@@ -641,12 +626,10 @@ public class GameViewProjectionFactory {
      * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it now, for them to name
      * the one they use (CR 601.2b, 118.9a). A way is listed only when {@link CastLegality#legalCasts} offers its route
      * ({@code availableRoutes}, the permission ids of the card's graveyard options). When more than one permission
-     * applies to the card the cast must name one, so the available ones are listed even if only one of them is, each
-     * with the costs of it the cast names objects for ({@link CastPermissionView#parts}); when only one applies and it
-     * is available, a cast that names none uses it, and its costs are the view's {@link CardView#costParts}, unless
-     * {@code listOnlyPermission} has it listed beside other ways to cast the card. Either
-     * way, when one of them has the card's mana cost paid, the alternative costs the card may be cast for instead are
-     * listed too ({@link CardView#alternativeCosts}), and the costs of the card's own additional and optional costs follow ({@link #withOptionalCostParts}).
+     * applies to the card the cast must name one, so the available ones are listed even if only one of them is; when
+     * only one applies and it is available, a cast that names none uses it, unless {@code listOnlyPermission} has it
+     * listed beside other ways to cast the card. Either way, when one of them has the card's mana cost paid, the
+     * alternative costs the card may be cast for instead are listed too ({@link CardView#alternativeCosts}).
      */
     private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view,
                                                   Set<String> availableRoutes, boolean listOnlyPermission) {
@@ -655,10 +638,8 @@ public class GameViewProjectionFactory {
         List<GraveyardCastPermission> available = permissions.stream()
                 .filter(permission -> availableRoutes.contains(permission.id()))
                 .toList();
-        // An aftermath card is cast from a graveyard as its aftermath half, with that half's costs (CR 702.127a)
-        Card face = card.graveyardCastHalf();
         if (available.isEmpty()) {
-            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view);
+            return view;
         }
         if (available.stream().anyMatch(permission -> castingPermissionService.graveyardPermissionPaysManaCost(
                 data, viewerId, card, permission))) {
@@ -666,16 +647,13 @@ public class GameViewProjectionFactory {
                     cast -> gameQueryService.graveyardAlternativeCosts(data, viewerId, cast, null));
         }
         if (permissions.size() == 1 && !listOnlyPermission) {
-            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view.toBuilder()
-                    .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
-                    .build());
+            return view;
         }
-        return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view).toBuilder()
+        return view.toBuilder()
                 .castPermissions(available.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
-                                permission.manaCost(), permissionParts(data, viewerId, card, permission),
-                                castingPermissionService.graveyardPermissionPaysManaCost(data, viewerId, card,
-                                        permission)))
+                                permission.manaCost(), castingPermissionService.graveyardPermissionPaysManaCost(
+                                        data, viewerId, card, permission)))
                         .toList())
                 .build();
     }
@@ -697,17 +675,6 @@ public class GameViewProjectionFactory {
         return routes;
     }
 
-    /**
-     * The costs of {@code permission} a cast of {@code card} from its viewer's own graveyard names objects for, each
-     * under its {@code PERMISSION} key.
-     */
-    private List<CostPartView> permissionParts(GameData data, UUID viewerId, Card card,
-                                               GraveyardCastPermission permission) {
-        return costParts(data, viewerId, card, CastCosts.CastChoices.offering(null,
-                castingPermissionService.graveyardCastSource(data, viewerId, viewerId, card, permission)),
-                CostKey.Group.PERMISSION);
-    }
-
     List<List<CardView>> getGraveyardViews(GameData data) {
         return getGraveyardViews(data, null);
     }
@@ -723,24 +690,9 @@ public class GameViewProjectionFactory {
                     ? gy.stream().map(c -> {
                         List<CardSubtype> cardGranted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
                                 data, pid, c);
-                        var filteredPermission = viewerId != null && viewerId.equals(pid)
-                                ? castingPermissionService.findFilteredGraveyardPermission(data, pid, c)
-                                : Optional.<CastingPermissionService.FilteredGraveyardPermission>empty();
-                        var targetedPermission = viewerId != null && viewerId.equals(pid)
-                                ? data.graveyardCardCastPermission(c.getId(), pid).orElse(null)
-                                : null;
-                        int graveyardCastExileCount = targetedPermission != null
-                                ? targetedPermission.additionalGraveyardExileCount()
-                                : filteredPermission.map(permission -> permission.permission().additionalGraveyardExileCount())
-                                        .orElse(0);
-                        String graveyardCastExileLabel = targetedPermission != null
-                                ? targetedPermission.additionalGraveyardExileCount() > 0 ? "other cards" : null
-                                : filteredPermission.map(permission -> permission.permission().additionalGraveyardExileLabel())
-                                        .orElse(null);
                         CardView view = withPerpetualCharacteristics(data, c, cardViewFactory.createForGraveyard(c,
                                 cardGranted, gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(data, pid, c),
-                                graveyardAbilitiesLost,
-                                graveyardCastExileCount, graveyardCastExileLabel));
+                                graveyardAbilitiesLost));
                         return viewerId != null && viewerId.equals(pid)
                                 ? withGraveyardCasts(data, pid, c, view,
                                         availableRoutes.getOrDefault(c.getId(), Map.of())) : view;
@@ -1001,24 +953,17 @@ public class GameViewProjectionFactory {
                         prototyped -> exileCardView(gameData, playerId, prototyped)) : view);
             }
             if (faces.contains(CastOption.Face.ADVENTURE)) {
-                adventures.add(exileAdventureView(gameData, playerId, card));
+                adventures.add(exileAdventureView(gameData, card));
             }
         }
         playable.addAll(adventures);
         return playable;
     }
 
-    /**
-     * The view of the Adventure of the exiled adventurer card {@code card} ({@code castAsAdventure}), with the ways
-     * {@code playerId} could pay its "[A] or [B]" additional cost and the counters a permission to cast it removes.
-     */
-    private CardView exileAdventureView(GameData gameData, UUID playerId, Card card) {
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
-        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure,
-                inGameCardView(gameData, adventure).toBuilder().castAsAdventure(true).build());
-        int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
-                gameData, playerId, card.getId(), adventure).orElse(0);
-        return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
+    /** The view of the Adventure of the exiled adventurer card {@code card} ({@code castAsAdventure}). */
+    private CardView exileAdventureView(GameData gameData, Card card) {
+        return inGameCardView(gameData, CastingPermissionService.adventureSpellCharacteristics(card)).toBuilder()
+                .castAsAdventure(true).build();
     }
 
     /**
@@ -1037,77 +982,7 @@ public class GameViewProjectionFactory {
     }
 
     private CardView exileCardView(GameData gameData, UUID playerId, Card card) {
-        CardView view = withFreeCastOffer(gameData, playerId, card, Zone.EXILE,
-                withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card)));
-        int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
-                gameData, playerId, card.getId(), card).orElse(0);
-        if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId,
-                card.getId(), card)) {
-            view = withAlternativeCostParts(view, HandAlternativeCost.exileMana(
-                    HandAlternativeCost.Source.EXILE_WATERBEND, "{" + gameData.manaValueOf(card) + "}"));
-        }
-        return withOptionalCostParts(gameData, playerId, card, Zone.EXILE, counterCost == 0 ? view
-                : withSourcePermissionParts(gameData, playerId, card, new CastSource.Exile(card.getId(), Zone.EXILE),
-                        view.toBuilder().exileCastCounterCost(counterCost).build()));
-    }
-
-    /**
-     * {@code view} with the costs of {@code alternative} a cast names objects for among its
-     * {@link CardView#costParts}, each under its {@code ALTERNATIVE} key: an alternative cost a cast from exile is
-     * forced onto by the request's answer rather than naming it from the view's alternative costs (waterbend {X}).
-     */
-    private static CardView withAlternativeCostParts(CardView view, HandAlternativeCost alternative) {
-        List<CostPartView> parts = CastCosts.alternativeCostParts(alternative).stream()
-                .map(GameViewProjectionFactory::costPartView)
-                .toList();
-        if (parts.isEmpty()) {
-            return view;
-        }
-        List<CostPartView> costParts = new ArrayList<>(view.costParts());
-        costParts.addAll(parts);
-        return view.toBuilder().costParts(costParts).build();
-    }
-
-    /**
-     * {@code view} of {@code face}, castable by {@code playerId} from {@code zone} (a graveyard, exile or the top of a
-     * library), with the costs of its own additional costs, its kicker, its buyback and its repeatable costs' payment
-     * options a cast names objects for after its {@link CardView#costParts}, each under its {@code ADDITIONAL},
-     * {@code KICKER}, {@code BUYBACK} or {@code REPEATED} key, offered as a view offers them: every optional cost
-     * announced; then those a permanent imposes on it and those of its casualty, conspire and splice, under their
-     * {@code IMPOSED}, {@code CASUALTY}, {@code CONSPIRE} and {@code SPLICE} keys. A view of a hand card lists them
-     * with its other costs.
-     */
-    private CardView withOptionalCostParts(GameData gameData, UUID playerId, Card face, Zone zone, CardView view) {
-        List<CostPartView> parts = Stream.of(
-                        castCosts.additionalCosts(gameData, playerId, face),
-                        castCosts.optionalCosts(gameData, face, true, true, null),
-                        castCosts.imposedAndKeywordCosts(gameData, playerId, face, zone))
-                .flatMap(List::stream)
-                .map(GameViewProjectionFactory::costPartView)
-                .toList();
-        if (parts.isEmpty()) {
-            return view;
-        }
-        List<CostPartView> costParts = new ArrayList<>(view.costParts());
-        costParts.addAll(parts);
-        return view.toBuilder().costParts(costParts).build();
-    }
-
-    /**
-     * {@code view} of {@code face}, castable from {@code source} (exile, the top of a library), with the costs of the
-     * permission that lets it be cast there among its {@link CardView#costParts}, each under its {@code PERMISSION}
-     * key; the permission is the one the cast finds itself, which the request doesn't name.
-     */
-    private CardView withSourcePermissionParts(GameData gameData, UUID playerId, Card face, CastSource source,
-                                               CardView view) {
-        List<CostPartView> parts = costParts(gameData, playerId, face, CastCosts.CastChoices.offering(null, source),
-                CostKey.Group.PERMISSION);
-        if (parts.isEmpty()) {
-            return view;
-        }
-        List<CostPartView> costParts = new ArrayList<>(view.costParts());
-        costParts.addAll(parts);
-        return view.toBuilder().costParts(costParts).build();
+        return spellFaceView(gameData, playerId, card, Zone.EXILE);
     }
 
     /**
@@ -1136,20 +1011,20 @@ public class GameViewProjectionFactory {
                 if (!cardCast.getKey().landPlay()) {
                     boolean faceDown = cardCast.getKey().face() == CastOption.Face.FACE_DOWN;
                     boolean onlyPrototyped = cardCast.getKey().face() == CastOption.Face.PROTOTYPED;
-                    view = libraryTopSpellView(gameData, playerId, libraryOwnerId,
+                    view = libraryTopSpellView(gameData, playerId,
                             onlyPrototyped ? topCard : cardCast.getValue(),
                             faceDown ? cardCast.getValue() : topCard, view, faceDown);
                 }
                 if (casts.containsKey(CastOption.Face.PROTOTYPED)) {
                     view = withPrototyped(topCard, view, prototyped -> libraryTopSpellView(gameData, playerId,
-                            libraryOwnerId, prototyped, prototyped, inGameCardView(gameData, prototyped), false));
+                            prototyped, prototyped, inGameCardView(gameData, prototyped), false));
                 }
                 playable.add(view.toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
             Map.Entry<CastOption, Card> adventureCast = casts.get(CastOption.Face.ADVENTURE);
             if (adventureCast != null) {
                 Card adventure = adventureCast.getValue();
-                playable.add(libraryTopSpellView(gameData, playerId, libraryOwnerId, adventure, adventure,
+                playable.add(libraryTopSpellView(gameData, playerId, adventure, adventure,
                         inGameCardView(gameData, adventure).toBuilder().castAsAdventure(true).build(), false)
                         .toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
@@ -1158,23 +1033,15 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} with the cost choices of {@code viewCard} it offers for a cast of {@code face} from the top of
-     * {@code libraryOwnerId}'s library (face down when {@code castFaceDown}): its "[A] or [B]" additional costs, its
-     * free cast, the alternative costs a permission to pay its mana cost leaves it (CR 118.9a), the counters and the
-     * other costs the permission it is cast through takes when it is cast for mana (or, when its player has several to
-     * choose among, each permission with its costs), and its optional costs.
-     * {@code viewCard} is the card the view shows: the top card itself, whose view offers each face's cost choices, or
-     * its face-down characteristics or Adventure.
+     * {@code view} with the ways to pay it offers for a cast of {@code face} from the top of a library (face down when
+     * {@code castFaceDown}): its free cast, the alternative costs a permission to pay its mana cost leaves it
+     * (CR 118.9a) and, when its player has several to choose among, the permissions it can be cast through.
+     * {@code viewCard} is the card the view shows: the top card itself, whose view offers each face's ways, or its
+     * face-down characteristics or Adventure.
      */
-    private CardView libraryTopSpellView(GameData gameData, UUID playerId, UUID libraryOwnerId, Card face,
-                                         Card viewCard, CardView view, boolean castFaceDown) {
-        boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
-        boolean canPayLifeAlternative = !castFaceDown && castingPermissionService
-                .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)
-                && gameQueryService.canPayLifeForCosts(gameData, playerId, gameData.manaValueOf(face));
-        boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
-                gameData, playerId, face, Zone.LIBRARY);
-        CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, viewCard, view);
+    private CardView libraryTopSpellView(GameData gameData, UUID playerId, Card face, Card viewCard, CardView view,
+                                         boolean castFaceDown) {
+        CardView topCardView = view;
         if (!castFaceDown) {
             topCardView = withFreeCastOffer(gameData, playerId, viewCard, Zone.LIBRARY, topCardView);
         }
@@ -1183,28 +1050,14 @@ public class GameViewProjectionFactory {
             topCardView = withAlternativeCosts(gameData, playerId, castableFaces(viewCard), topCardView,
                     alternativeFace -> libraryTopAlternativeCosts(gameData, playerId, alternativeFace));
         }
-        List<CastingPermissionService.TopLibraryCastPermission> permissions = freeTopPlay ? List.of()
-                : castingPermissionService.topLibraryCastPermissionChoices(gameData, playerId, face);
-        if (permissions.size() > 1) {
-            topCardView = topCardView.toBuilder().castPermissions(permissions.stream()
-                    .map(permission -> new CastPermissionView(permission.id(), permission.sourceName(), null,
-                            costParts(gameData, playerId, face, CastCosts.CastChoices.offering(null,
-                                    new CastSource.LibraryTop(libraryOwnerId, permission.id())),
-                                    CostKey.Group.PERMISSION), true))
-                    .toList()).build();
-        } else if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
-            int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
-                    gameData, playerId, face).orElse(0);
-            if (counterCost > 0) {
-                topCardView = topCardView.toBuilder().exileCastCounterCost(counterCost).build();
-            }
-            topCardView = withSourcePermissionParts(gameData, playerId, face,
-                    new CastSource.LibraryTop(libraryOwnerId), topCardView);
+        if (castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face)) {
+            return topCardView;
         }
-        if (!castFaceDown) {
-            topCardView = withOptionalCostParts(gameData, playerId, face, Zone.LIBRARY, topCardView);
-        }
-        return topCardView;
+        List<CastingPermissionService.TopLibraryCastPermission> permissions =
+                castingPermissionService.topLibraryCastPermissionChoices(gameData, playerId, face);
+        return permissions.size() < 2 ? topCardView : topCardView.toBuilder().castPermissions(permissions.stream()
+                .map(permission -> new CastPermissionView(permission.id(), permission.sourceName(), null, true))
+                .toList()).build();
     }
 
     /** The view of {@code card}, a card in a game, with what it perpetually has. */
@@ -1213,10 +1066,9 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness, keywords and kicker the
-     * card perpetually has, which {@link GameData} keeps apart from the card, and the colour chosen for it as a commander; {@code view} itself for a card with none
-     * of them, so an ordinary card's view stays the shared one. A perpetually granted offspring is offered as its
-     * kicker, as a printed one is (CR 702.175a), and a further one as a repeatable cost's payment (CR 702.175b).
+     * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness and keywords the card
+     * perpetually has, which {@link GameData} keeps apart from the card, and the colour chosen for it as a commander;
+     * {@code view} itself for a card with none of them, so an ordinary card's view stays the shared one.
      */
     public static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
@@ -1231,14 +1083,8 @@ public class GameViewProjectionFactory {
         CardPowerToughnessModifier powerToughnessModifier = gameData.perpetualCardPowerToughnessModifiers.get(cardId);
         boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
                 || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
-        KickerEffect perpetualKicker = view.kickerCost() == null ? gameData.kickerOf(card) : null;
-        List<RepeatableAdditionalManaCost> perpetualRepeatableCosts = gameData.perpetualStaticEffects(cardId).stream()
-                .filter(RepeatableAdditionalManaCost.class::isInstance)
-                .map(RepeatableAdditionalManaCost.class::cast)
-                .toList();
         if (!colorsChanged && !manaCostChanged && !supertypesChanged && basePowerToughness == null
-                && powerToughnessModifier == null && !keywordsChanged && perpetualKicker == null
-                && perpetualRepeatableCosts.isEmpty()) {
+                && powerToughnessModifier == null && !keywordsChanged) {
             return view;
         }
         CardView.CardViewBuilder builder = view.toBuilder();
@@ -1251,9 +1097,7 @@ public class GameViewProjectionFactory {
         }
         if (manaCostChanged) {
             ManaCost cost = gameData.manaCostOf(card);
-            builder.manaCost(cost == null ? null : incorporated ? cost.toManaCostString() : gameData.baseManaCostOf(card))
-                    .hasPhyrexianMana(cost != null && cost.hasPhyrexianMana())
-                    .phyrexianManaCount(cost == null ? 0 : cost.getPhyrexianManaCount());
+            builder.manaCost(cost == null ? null : incorporated ? cost.toManaCostString() : gameData.baseManaCostOf(card));
         }
         if (supertypesChanged) {
             builder.supertypes(gameData.supertypesOf(card));
@@ -1273,20 +1117,6 @@ public class GameViewProjectionFactory {
             keywords.addAll(gameData.perpetualCardKeywords.getOrDefault(cardId, Set.of()));
             keywords.removeAll(gameData.perpetualCardRemovedKeywords.getOrDefault(cardId, Set.of()));
             builder.keywords(Set.copyOf(keywords));
-        }
-        if (perpetualKicker != null && perpetualKicker.hasManaCost()) {
-            builder.kickerCost(perpetualKicker.cost());
-        }
-        if (perpetualKicker != null && view.kickerObjects() == null) {
-            builder.kickerObjects(CardViewFactory.kickerObjects(perpetualKicker));
-        }
-        if (!perpetualRepeatableCosts.isEmpty()) {
-            List<RepeatableAdditionalManaCost> repeatableCosts = new ArrayList<>(card.getCastingCosts().stream()
-                    .filter(RepeatableAdditionalManaCost.class::isInstance)
-                    .map(RepeatableAdditionalManaCost.class::cast)
-                    .toList());
-            repeatableCosts.addAll(perpetualRepeatableCosts);
-            builder.repeatableCostOptions(CardViewFactory.repeatableCostOptions(card, repeatableCosts));
         }
         return builder.build();
     }
@@ -1326,50 +1156,6 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} with the ways {@code playerId} could pay {@code card}'s "[A] or [B]" additional cost, for them to
-     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b), and
-     * the key that announces the life side of its own life-or-mana cost. A modal double-faced card's back face view
-     * gets those of its own, each face judged alone (CR 712.8c).
-     */
-    private CardView withAdditionalCostAlternatives(GameData gameData, UUID playerId, Card card, CardView view) {
-        List<Card> faces = castableFaces(card);
-        if (faces.size() > 1 && view.backFace() != null) {
-            CardView backFaceView = withAdditionalCostAlternatives(gameData, playerId, faces.get(1), view.backFace());
-            if (backFaceView != view.backFace()) {
-                view = view.toBuilder().backFace(backFaceView).build();
-            }
-        }
-        CostKey lifeKey = lifeOrManaLifeKey(gameData, playerId, card);
-        if (lifeKey != null) {
-            view = view.toBuilder().additionalCostLifeKey(lifeKey).build();
-        }
-        List<CastCostAlternative> additionalCostAlternatives =
-                castingCostService.castCostAlternatives(gameData, playerId, card);
-        if (additionalCostAlternatives.isEmpty()) {
-            return view;
-        }
-        return view.toBuilder()
-                .additionalCostAlternatives(additionalCostAlternatives.stream()
-                        .map(GameViewProjectionFactory::additionalCostAlternativeView)
-                        .toList())
-                .build();
-    }
-
-    /**
-     * The key of the life side of {@code card}'s own life-or-mana additional cost ("pay 5 life or pay {2}", the one
-     * {@link CardViewFactory} shows as {@code additionalCostLifePayment}), among the costs {@code playerId}'s cast of it
-     * pays; {@code null} when it has none.
-     */
-    private CostKey lifeOrManaLifeKey(GameData gameData, UUID playerId, Card card) {
-        CostEffect lifeSide = card.getCastingCosts().stream()
-                .filter(cost -> cost instanceof AnyOfCost anyOf && anyOf.isLifeOrMana())
-                .map(AnyOfCost.class::cast).findFirst()
-                .flatMap(anyOf -> anyOf.alternatives().stream().filter(PayLifeCost.class::isInstance).findFirst())
-                .orElse(null);
-        return lifeSide == null ? null : CastCosts.keyOf(castCosts.additionalCosts(gameData, playerId, card), lifeSide);
-    }
-
-    /**
      * The faces {@code card} can be cast as: a modal double-faced card's front face and its spell back face (under the
      * card's identity), any other card itself. A face's index is the one the cast request names it by.
      */
@@ -1403,7 +1189,7 @@ public class GameViewProjectionFactory {
                                 .stream())
                         .distinct()
                         .map(source -> new CastPermissionView(HandAlternativeCost.freeCastId(source.getId()),
-                                source.getCard().getName(), "{0}", List.of()))
+                                source.getCard().getName(), "{0}", false))
                         .toList())
                 .build();
     }
@@ -1438,19 +1224,17 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * The view of {@code spell}, characteristics of a card {@code playerId} may cast from {@code zone}, with the ways
-     * they could pay its "[A] or [B]" additional cost and the free cast it is offered.
+     * The view of {@code spell}, characteristics of a card {@code playerId} may cast from {@code zone}, with the free
+     * cast it is offered.
      */
     private CardView spellFaceView(GameData gameData, UUID playerId, Card spell, Zone zone) {
-        return withFreeCastOffer(gameData, playerId, spell, zone,
-                withAdditionalCostAlternatives(gameData, playerId, spell, inGameCardView(gameData, spell)));
+        return withFreeCastOffer(gameData, playerId, spell, zone, inGameCardView(gameData, spell));
     }
 
     /**
-     * The view of the Adventure {@code adventurerCard} may be cast as by {@code playerId}, with the ways they could pay
-     * its "[A] or [B]" additional cost and the free cast it is offered from {@code freeCastZone}, judged on the
-     * Adventure alone (CR 716.3a; {@link #withFreeCastOffer}), none when {@code null}; or {@code null} when it has
-     * no Adventure.
+     * The view of the Adventure {@code adventurerCard} may be cast as by {@code playerId}, with the free cast it is
+     * offered from {@code freeCastZone}, none when {@code null}, judged on the Adventure alone (CR 716.3a;
+     * {@link #withFreeCastOffer}); or {@code null} when it has no Adventure.
      */
     private CardView adventureView(GameData gameData, UUID playerId, Card adventurerCard, Zone freeCastZone) {
         Card adventure = adventurerCard == null ? null
@@ -1458,7 +1242,7 @@ public class GameViewProjectionFactory {
         if (adventure == null) {
             return null;
         }
-        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure, inGameCardView(gameData, adventure));
+        CardView view = inGameCardView(gameData, adventure);
         return freeCastZone == null ? view : withFreeCastOffer(gameData, playerId, adventure, freeCastZone, view);
     }
 
@@ -1474,10 +1258,8 @@ public class GameViewProjectionFactory {
 
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withFreeCastOffer(gameData, playerId, card, Zone.HAND,
-                withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
-                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
-        view = view.toBuilder().costParts(handCostParts(gameData, playerId, card)).build();
+                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card))));
         // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3), a
         // granted one included; one with an Adventure of its own may be cast as the granted one instead.
         CardView adventure = handAdventureView(gameData, playerId,
@@ -1497,39 +1279,10 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * The costs a cast of {@code card} from {@code playerId}'s hand names objects for besides its alternative costs'
-     * ({@link CardView#costParts}), its optional ones offered too.
-     */
-    private List<CostPartView> handCostParts(GameData gameData, UUID playerId, Card card) {
-        return castCosts.payableCosts(gameData, playerId, card, CastCosts.CastChoices.offering(null, null)).stream()
-                .filter(cost -> cost.key().group() != CostKey.Group.ALTERNATIVE
-                        && cost.key().group() != CostKey.Group.PERMISSION)
-                .map(GameViewProjectionFactory::costPartView)
-                .toList();
-    }
-
-    /**
-     * The costs of {@code group} a cast of {@code face} with {@code choices} names objects for: those of the
-     * alternative cost or the cast permission it names.
-     */
-    private List<CostPartView> costParts(GameData gameData, UUID playerId, Card face, CastCosts.CastChoices choices,
-                                         CostKey.Group group) {
-        return castCosts.payableCosts(gameData, playerId, face, choices).stream()
-                .filter(cost -> cost.key().group() == group)
-                .map(GameViewProjectionFactory::costPartView)
-                .toList();
-    }
-
-    private static CostPartView costPartView(CastCosts.PayableCost cost) {
-        return new CostPartView(cost.key(), cost.label(), cost.action(), cost.count(), cost.permanents(),
-                cost.handCards(), cost.graveyardCards());
-    }
-
-    /**
      * {@code view} of a card in {@code playerId}'s hand with every alternative cost it has, for the player to name the
      * one they pay (CR 601.2b, 118.9a); a permanent's discard only while the hand holds a card it accepts, so it
      * doesn't ask about every spell. A card cast as one of several {@code faces} (a modal double-faced card) has those
-     * of each face, each face judged alone and each cost tagged with the faces it is offered for (CR 712.8c).
+     * of each face, each face judged alone (CR 712.8c).
      */
     private CardView withHandAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view) {
         return withAlternativeCosts(gameData, playerId, faces, view,
@@ -1554,60 +1307,25 @@ public class GameViewProjectionFactory {
     /** {@link #withHandAlternativeCosts} with each face's alternative costs listed by {@code costsOf}. */
     private CardView withAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view,
                                           java.util.function.Function<Card, List<HandAlternativeCost>> costsOf) {
-        List<HandAlternativeCost> alternativeCosts = new ArrayList<>();
-        Map<String, List<Integer>> facesByCostId = new HashMap<>();
-        for (int faceIndex = 0; faceIndex < faces.size(); faceIndex++) {
-            Card face = faces.get(faceIndex);
-            int index = faceIndex;
+        Map<String, HandAlternativeCost> costsById = new LinkedHashMap<>();
+        for (Card face : faces) {
             costsOf.apply(face).stream()
                     .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
                             || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
                                     gameData, playerId, face))
-                    .forEach(cost -> {
-                        if (!facesByCostId.containsKey(cost.id())) {
-                            alternativeCosts.add(cost);
-                        }
-                        facesByCostId.computeIfAbsent(cost.id(), id -> new ArrayList<>()).add(index);
-                    });
+                    .forEach(cost -> costsById.putIfAbsent(cost.id(), cost));
         }
-        if (!alternativeCosts.isEmpty()) {
-            view = view.toBuilder()
-                    .alternativeCosts(alternativeCosts.stream()
-                            .map(cost -> cardViewFactory.createAlternativeCostView(cost)
-                                    .withFaces(facesByCostId.get(cost.id()))
-                                    .withParts(costParts(gameData, playerId,
-                                            faces.get(facesByCostId.get(cost.id()).getFirst()),
-                                            CastCosts.CastChoices.offering(cost, null),
-                                            CostKey.Group.ALTERNATIVE)))
-                            .toList())
-                    .build();
-        }
-        if (view.hasAlternateCastingCost()) {
+        if (costsById.isEmpty()) {
             return view;
         }
-        if (alternativeCosts.isEmpty()) {
-            return view;
+        List<AlternativeCostView> alternativeCosts = costsById.values().stream()
+                .map(cardViewFactory::createAlternativeCostView)
+                .toList();
+        CardView.CardViewBuilder builder = view.toBuilder().alternativeCosts(alternativeCosts);
+        if (!view.hasAlternateCastingCost()) {
+            builder.hasAlternateCastingCost(true).alternateCostManaCost(alternativeCosts.getFirst().manaCost());
         }
-        AlternativeCostView first = view.alternativeCosts().getFirst();
-        return view.toBuilder()
-                .hasAlternateCastingCost(true)
-                .alternateCostLifePayment(first.lifePayment())
-                .alternateCostSacrificeCount(first.sacrificeCount())
-                .alternateCostTapCount(first.tapCount())
-                .alternateCostReturnCount(first.returnCount())
-                .alternateCostManaCost(first.manaCost())
-                .alternateCostExileHandCount(first.exileHandCount())
-                .alternateCostExileHandLabel(first.exileHandLabel())
-                .alternateCostDiscardsHandCard(first.discardsHandCard())
-                .alternateCostRevealsHandCard(first.revealsHandCard())
-                .build();
-    }
-
-    private static AdditionalCostAlternativeView additionalCostAlternativeView(CastCostAlternative alternative) {
-        return new AdditionalCostAlternativeView(
-                AdditionalCostAlternativeView.Kind.valueOf(alternative.kind().name()), alternative.label(),
-                alternative.payable(), alternative.permanentIds(), alternative.handCardIndices(),
-                alternative.graveyardCardIndices(), alternative.count(), alternative.manaCost(), alternative.key());
+        return builder.build();
     }
 
     public JoinGame getJoinGame(GameData data, UUID playerId) {

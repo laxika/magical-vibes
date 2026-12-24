@@ -486,7 +486,7 @@ class DreamHallsTest extends BaseCardTest {
         assertThat(adventure.alternativeCosts()).extracting(AlternativeCostView::id)
                 .containsExactly(HandAlternativeCost.Source.GRANTED_DISCARD.id());
         assertThat(adventure.hasAlternateCastingCost()).isTrue();
-        assertThat(adventure.alternateCostDiscardsHandCard()).isTrue();
+        assertThat(adventure.alternativeCosts().getFirst().discardsHandCard()).isTrue();
     }
 
     @Test

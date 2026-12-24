@@ -47,9 +47,4 @@ public record CastSpellFromGraveyardOncePerYourTurnEffect(
     public boolean oncePerControllerTurn() {
         return true;
     }
-
-    @Override
-    public String additionalGraveyardExileLabel() {
-        return additionalGraveyardExileCount > 0 ? "other cards" : null;
-    }
 }

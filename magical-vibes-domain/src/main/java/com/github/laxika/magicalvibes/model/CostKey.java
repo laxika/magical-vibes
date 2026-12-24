@@ -9,7 +9,7 @@ import java.util.Map;
  * One cost of a cast or an activation, named by where the card, the way it is cast or the ability puts it: the cost
  * {@link Group} it belongs to, its position {@code part} within that group, and for an "[A] or [B]" cost the side
  * {@code alternative} chosen (its position among the sides), or -1 for a cost that offers no such choice. The engine
- * lists the keys a cast may pay and what each takes, the card view publishes them, and a {@link CostPayment} names the
+ * lists the keys a cast may pay and what each takes, the cast session asks for them, and a {@link CostPayment} names the
  * objects the cost it keys takes, announced with the cast (CR 601.2b) or the activation (CR 602.2b).
  *
  * <p>An {@link Group#ALTERNATIVE} part counts within the alternative cost the cast pays: the one the request names

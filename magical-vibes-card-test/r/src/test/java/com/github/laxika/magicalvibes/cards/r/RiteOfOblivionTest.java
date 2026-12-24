@@ -8,11 +8,9 @@ import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.networking.model.CardView;
-import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -190,21 +188,19 @@ class RiteOfOblivionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Its graveyard view lists its own sacrifice for a flashback cast to name under its ADDITIONAL key")
-    void graveyardViewListsTheOwnSacrifice() {
-        harness.setGraveyard(player1, List.of(new RiteOfOblivion()));
-        harness.addToBattlefield(player1, new SilverBolt());
+    @DisplayName("Cast from the graveyard, its own cost takes one nonland permanent to sacrifice")
+    void graveyardCastTakesTheOwnSacrifice() {
+        RiteOfOblivion rite = new RiteOfOblivion();
+        harness.setGraveyard(player1, List.of(rite));
+        Permanent bolt = harness.addToBattlefieldAndReturn(player1, new SilverBolt());
 
-        CardView view = GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
-                .getJoinGame(gd, player1.getId()).graveyards()
-                .get(gd.orderedPlayerIds.indexOf(player1.getId())).getFirst();
-
-        assertThat(view.costParts())
+        assertThat(harness.costCandidates(player1, rite))
                 .filteredOn(part -> part.key().equals(CostKey.additional(0)))
                 .singleElement()
                 .satisfies(part -> {
                     assertThat(part.action()).isEqualTo(CostAction.SACRIFICE);
-                    assertThat(part.count()).isEqualTo(1);
+                    assertThat(part.permanents()).containsExactly(bolt.getId());
+                    assertThat(part.minimum()).isEqualTo(1);
                 });
     }
 

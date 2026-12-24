@@ -130,7 +130,7 @@ hierarchy cannot change shape:
 `JacksonConfig`, `FakeConnection` (test fixture), `CardBrowserService`, and `DeckService`, none of
 which touch `CardEffect`. `magical-vibes-networking` has zero references to `TargetCategory`,
 `TargetFilter`, or `PermanentPredicate` — the client receives resolved UUID lists
-(`ValidTargetsResponse`) and derived booleans (`CardView.needsTarget`), never the targeting model.
+(`ValidTargetsResponse`) and derived booleans (`ActivatedAbilityView.needsTarget`), never the targeting model.
 No effect record carries `@JsonTypeInfo`/`@JsonSubTypes`, so polymorphic round-tripping is not
 possible today regardless. Correct the javadoc in Step 1; do not let it veto the design.
 

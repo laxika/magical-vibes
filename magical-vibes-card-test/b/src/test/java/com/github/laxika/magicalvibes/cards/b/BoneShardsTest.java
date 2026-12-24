@@ -16,9 +16,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class,
         FistOfSuns.class, Omniscience.class, BloodbraidElf.class})
@@ -205,17 +203,14 @@ class BoneShardsTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Under Omniscience, is cast free through the plain cast, still offering and paying its additional cost")
-        void omniscienceCastStillAsksAndPaysAdditionalCost() {
+        @DisplayName("Under Omniscience, is cast free through the plain cast, still paying its additional cost")
+        void omniscienceCastStillPaysAdditionalCost() {
             harness.addToBattlefield(player1, new Omniscience());
             Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
             harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
 
             var view = harness.publishedHand(player1).getFirst();
             assertThat(view.hasAlternateCastingCost()).isFalse();
-            assertThat(view.additionalCostAlternatives()).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, true), tuple(Kind.SACRIFICE, false));
 
             harness.castInstantWithDiscard(player1, 0, target.getId(), 1);
             harness.passBothPriorities();
@@ -254,48 +249,44 @@ class BoneShardsTest extends BaseCardTest {
             Permanent creature = harness.addToBattlefieldAndReturn(player1, new OrnithopterOfParadise());
             harness.addToBattlefield(player1, new MistyRainforest());
             harness.addToBattlefield(player2, new OrnithopterOfParadise());
-            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+            BoneShards boneShards = new BoneShards();
+            Card other = new MistyRainforest();
+            harness.setHand(player1, List.of(boneShards, other));
 
-            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+            List<CostCandidates> sides = harness.costCandidates(player1, boneShards);
+            beginBoneShards();
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
-                            tuple(Kind.SACRIFICE, "Sacrifice a creature", true));
-            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
-            assertThat(alternatives.get(1).permanentIds()).containsExactly(creature.getId());
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Sacrifice a creature");
+            assertThat(sides.get(0).cards()).containsExactly(other);
+            assertThat(sides.get(1).permanents()).containsExactly(creature.getId());
         }
 
         @Test
-        @DisplayName("Greys out sacrificing when its caster controls no creature")
+        @DisplayName("Asks for no way to pay when its caster controls no creature to sacrifice")
         void sacrificeUnpayableWithoutCreature() {
             harness.addToBattlefield(player1, new MistyRainforest());
+            harness.addToBattlefield(player2, new OrnithopterOfParadise());
             harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
 
-            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+            beginBoneShards();
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, true), tuple(Kind.SACRIFICE, false));
-            assertThat(alternatives.get(1).permanentIds()).isEmpty();
+            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
         }
 
         @Test
-        @DisplayName("Greys out discarding when Bone Shards is the only card in hand")
+        @DisplayName("Asks for no way to pay when Bone Shards is the only card in hand")
         void discardUnpayableWithOnlyItselfInHand() {
             harness.addToBattlefield(player1, new OrnithopterOfParadise());
             harness.setHand(player1, List.of(new BoneShards()));
 
-            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+            beginBoneShards();
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, false), tuple(Kind.SACRIFICE, true));
-            assertThat(alternatives.get(0).handCardIndices()).isEmpty();
+            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
         }
 
-        private List<AdditionalCostAlternativeView> boneShardsAlternatives() {
-            return harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+        private void beginBoneShards() {
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
         }
     }
 

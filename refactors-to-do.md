@@ -443,40 +443,6 @@ the records and cases. Update agent-docs that list them. Run the affected card t
 
 ---
 
-## 98. Card views still carry the cast-assembly hints only the old client read
-
-**Status:** open · **Found:** 2026-12-19, entry 73b (the client casts through the cast session)
-
-**Problem.** Since entry 73b the client begins every cast with a `BeginCastRequest` and answers the session's prompts,
-so it reads of a card view only what picks the way a card is cast (`alternativeCosts`, `adventure`, `grantedAdventure`,
-`freeCastOffered`/`freeCastOfferedFaces`, `castPermissions`, `castAsAdventure`, `hasFlashforward`, `libraryOwnerId`,
-`hasAlternateCastingCost` and `alternateCostManaCost`). `CardViewFactory` and `GameViewProjectionFactory` still compute
-and send about 50 fields that only the deleted client assembly read: `costParts` and each view's `parts`
-(`AlternativeCostView`, `CastPermissionView`), `kickerObjects`, `repeatableCostOptions`, `additionalCostAlternatives`,
-the `additionalCost*`, `alternateCost*` (but `alternateCostManaCost`), `graveyardCast*`, `additionalBehold*`, `buyback*`,
-`kicker*`, `phyrexianMana*`, `modalOptional`/`modalModesMayRepeat`/`modalChoicesEqualX`, `ModalOptionView.targetCount`
-and `handOnly`, `AlternativeCostView.faces`, `modalDoubleFaced`, `exileCastCounterCost` and `flashforwardCost`. The
-TypeScript `Card` interface still lists them.
-
-**Why it matters.** Each is computed for every card in every state batch (the cost parts and "[A] or [B]" payability
-for each hand card), and each is a second statement of cast legality the engine no longer needs anyone to read.
-
-**Proposed direction.** Delete them from `CardView`, its factories and their tests, and from the TypeScript interfaces,
-keeping what the way picker, the card display (check `card-display` and the tutorial mock data) and the AI read. Check the
-AI and webservice modules for readers first.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 98: delete the card-view fields only the old client cast assembly read. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md (view immutability). For each field the entry lists, grep the networking, engine, AI,
-webservice and frontend main sources (/usr/bin/grep) for readers; delete those with none from CardView, CardViewFactory,
-GameViewProjectionFactory and the frontend's websocket.service.ts, and their tests. Run only the touched test classes by
-FQCN and the touched frontend specs. Don't commit.
-```
-
----
-
 ## 99. Waterbend is the one non-mana cost no `CostHandler` pays
 
 **Status:** open · **Found:** 2026-12-20, closing refactors entry 75 (one activation pipeline)
@@ -825,6 +791,20 @@ whether one change did it.
 `GameData.restoreMutableStateFrom` walks `GameData`'s fields by reflection and keeps about 45 of them by name (`preservedDuringTurnRestart`), a
 string list nothing checks: a renamed or new field that must survive a restarted turn is silently rolled back. The reason could stand on the field, as
 `@InCopies` does for copies, with a test that every named field exists.
+
+---
+
+## 110. Two AI estimates still judge targets without the engine's targetability
+
+**Found:** 2026-12-24, refactors entry 104
+
+**Problem.** `SpellEvaluator` scores targeted power/toughness boosts and +1/+1 counter spells by the AI's creatures without
+asking `legalTargets`, so a creature no such spell can target still gives them a value. The estimate of an activated
+ability judges its targets with the ability's source card, not as the ability of its permanent, so a "can't be the target of
+abilities" rule is read as if a spell asked.
+
+**Proposed direction.** Pass `legalTargets` the kind of source (`TargetabilityService.activatedAbility` for abilities) and
+let the boost and counter branches take their best creature from `bestTargetValue`.
 
 ---
 

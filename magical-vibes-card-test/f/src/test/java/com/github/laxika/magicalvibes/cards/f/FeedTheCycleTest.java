@@ -20,8 +20,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +31,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({FeedTheCycle.class, RalCracklingWit.class, SeasonedWarrenguard.class, Plains.class})
 class FeedTheCycleTest extends BaseCardTest {
@@ -214,23 +212,18 @@ class FeedTheCycleTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Offers foraging as sacrificing a Food or exiling three graveyard cards, or paying {B}")
-        void offersBothWaysToForage() {
+        @DisplayName("Foraging takes a Food or three cards from the graveyard")
+        void foragesWithAFoodOrGraveyardCards() {
             Permanent food = addFoodToken(player1);
-            harness.setGraveyard(player1, List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard()));
-            harness.setHand(player1, List.of(new FeedTheCycle()));
+            Card first = new SeasonedWarrenguard();
+            Card second = new SeasonedWarrenguard();
+            harness.setGraveyard(player1, List.of(first, second));
+            FeedTheCycle feedTheCycle = new FeedTheCycle();
+            harness.setHand(player1, List.of(feedTheCycle));
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            CostCandidates forage = harness.costCandidates(player1, feedTheCycle).getFirst();
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.SACRIFICE, "Forage: sacrifice a Food", true),
-                            tuple(Kind.EXILE_FROM_GRAVEYARD, "Forage: exile 3 cards from your graveyard", false),
-                            tuple(Kind.PAY_MANA, "Pay {B}", false));
-            assertThat(alternatives.get(0).permanentIds()).containsExactly(food.getId());
-            assertThat(alternatives.get(1).graveyardCardIndices()).containsExactly(0, 1);
-            assertThat(alternatives.get(1).count()).isEqualTo(3);
+            assertThat(forage.permanents()).containsExactly(food.getId());
         }
     }
 

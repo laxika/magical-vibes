@@ -2,14 +2,14 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.h.HavenwoodWurm;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +21,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({LightningAxe.class, AshcoatBear.class, HavenwoodWurm.class})
 class LightningAxeTest extends BaseCardTest {
@@ -175,29 +174,27 @@ class LightningAxeTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Greys out paying {5} when only Lightning Axe's own cost can be paid")
+        @DisplayName("Asks for no way to pay when only Lightning Axe's own cost can be paid beside the discard")
         void manaUnpayableWithoutEnoughMana() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
             harness.setHand(player1, List.of(new LightningAxe(), new AshcoatBear()));
             harness.addMana(player1, ManaColor.RED, 1);
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
-                            tuple(Kind.PAY_MANA, "Pay {5}", false));
+            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
         }
 
         @Test
         @DisplayName("Offers paying {5} once its caster can pay it with the spell's cost")
         void manaPayableWithEnoughMana() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
             harness.setHand(player1, List.of(new LightningAxe(), new AshcoatBear()));
             harness.addMana(player1, ManaColor.RED, 6);
 
-            assertThat(harness.publishedHand(player1).getFirst().additionalCostAlternatives())
-                    .extracting(AdditionalCostAlternativeView::kind, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, true), tuple(Kind.PAY_MANA, true));
+            harness.beginCast(player1, PlayCardRequest.forCard(0).targetId(target.getId()).build());
+
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay {5}");
         }
     }
 }

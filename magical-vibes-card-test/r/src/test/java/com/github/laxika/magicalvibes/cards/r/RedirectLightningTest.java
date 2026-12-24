@@ -48,18 +48,17 @@ class RedirectLightningTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Announcing the life side the hand view publishes pays 5 life instead of {2}")
-    void announcingThePublishedLifeKeyPaysLife() {
+    @DisplayName("Announcing the life side pays 5 life instead of {2}")
+    void announcingTheLifeSidePaysLife() {
         UUID target1 = addTargetCreatures();
         Boomerang boomerang = castBoomerang(target1);
         harness.setHand(player2, List.of(new RedirectLightning()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        CostKey lifeKey = harness.publishedHand(player2).getFirst().additionalCostLifeKey();
+        CostKey lifeKey = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
 
         gs.playCard(gd, player2, CastRequest.forCard(0).targetId(boomerang.getId()).announce(lifeKey).build());
 
-        assertThat(lifeKey).isEqualTo(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0));
         assertThat(gd.getLife(player2.getId())).isEqualTo(15);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(2);
     }

@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageMatcher;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamagePreventions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -45,11 +46,13 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -679,6 +682,21 @@ public class GameTestHarness {
             boolean answeredTargets = declaredEtbTargets.answerOpenPrompts();
             answered = declaredDivisions.answerOpenPrompts() || answeredTargets;
         }
+    }
+
+    /**
+     * Begins the cast {@code request} names, every choice it doesn't name left for the engine to ask {@code player} in
+     * turn (CR 601.2b), as the client casts.
+     */
+    public void beginCast(Player player, PlayCardRequest request) {
+        ensurePriority(player);
+        new PlayCardRequestDispatchService(gameService).dispatchStepwise(gameData, player, request);
+    }
+
+    /** What each cost of {@code player}'s cast of {@code card}, no optional cost announced, may take, as the cast asks it. */
+    public List<CostCandidates> costCandidates(Player player, Card card) {
+        return castingCostService.costCandidates(gameData, player.getId(), card.getId(),
+                new CastCosts.CastChoices(null, null, false, false), 0);
     }
 
     private Card handCard(Player player, int cardIndex) {

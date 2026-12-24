@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Nested;
@@ -18,7 +18,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BogslithersEmbrace.class, GrizzlyBears.class, Forest.class})
 class BogslithersEmbraceTest extends BaseCardTest {
@@ -146,17 +145,16 @@ class BogslithersEmbraceTest extends BaseCardTest {
             Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             harness.addToBattlefield(player2, new GrizzlyBears());
             harness.addToBattlefield(player1, new Forest());
-            harness.setHand(player1, List.of(new BogslithersEmbrace()));
+            BogslithersEmbrace embrace = new BogslithersEmbrace();
+            harness.setHand(player1, List.of(embrace));
+            harness.addMana(player1, ManaColor.BLACK, 5);
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            CostCandidates blight = harness.costCandidates(player1, embrace).getFirst();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label)
-                    .containsExactly(tuple(Kind.PUT_COUNTERS, "Put counters on a creature you control"),
-                            tuple(Kind.PAY_MANA, "Pay {3}"));
-            assertThat(alternatives.getFirst().payable()).isTrue();
-            assertThat(alternatives.getFirst().permanentIds()).containsExactly(creature.getId());
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Put counters on a creature you control", "Pay {3}");
+            assertThat(blight.permanents()).containsExactly(creature.getId());
         }
     }
 }

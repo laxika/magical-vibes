@@ -168,9 +168,7 @@ class GameActionAvailabilityServiceTest {
                 cardViewFactory, gameLogViewFactory, permanentViewFactory,
                 stackEntryViewFactory, gameQueryService,
                 castingCostService, castingPermissionService,
-                new GrantedAbilityViewFactory(), svc, secretMissionService,
-                new com.github.laxika.magicalvibes.service.spell.CastCosts(castingPermissionService,
-                        additionalSpellCostService, castingCostService));
+                new GrantedAbilityViewFactory(), svc, secretMissionService);
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -1509,7 +1507,6 @@ class GameActionAvailabilityServiceTest {
                     .activatedAbilities(List.of())
                     .graveyardActivatedAbilities(List.of())
                     .handActivatedAbilities(List.of())
-                    .modalOptions(List.of())
                     .build();
         }
 

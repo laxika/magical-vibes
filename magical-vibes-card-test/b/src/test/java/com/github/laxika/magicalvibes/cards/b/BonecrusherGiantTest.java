@@ -317,7 +317,6 @@ class BonecrusherGiantTest extends BaseCardTest {
         assertThat(view.adventure()).isNotNull();
         assertThat(view.adventure().name()).isEqualTo("Stomp");
         assertThat(view.adventure().id()).isEqualTo(view.id());
-        assertThat(view.adventure().needsTarget()).isTrue();
     }
 
     private Permanent setUpWandConvoke() {

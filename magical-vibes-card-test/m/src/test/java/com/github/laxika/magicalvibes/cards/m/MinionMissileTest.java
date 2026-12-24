@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +18,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({MinionMissile.class, DarksteelMyr.class, Forest.class, GrizzlyBears.class})
 class MinionMissileTest extends BaseCardTest {
@@ -166,22 +165,22 @@ class MinionMissileTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Offers discarding a card or sacrificing a creature, listing artifact creatures but not lands")
+        @DisplayName("Offers discarding a card or sacrificing a creature, artifact creatures but not lands")
         void offersDiscardOrCreatureSacrifice() {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
             Permanent myr = harness.addToBattlefieldAndReturn(player1, new DarksteelMyr());
             harness.addToBattlefield(player1, new Forest());
-            harness.setHand(player1, List.of(new MinionMissile(), new Forest()));
+            MinionMissile missile = new MinionMissile();
+            Card forest = new Forest();
+            harness.setHand(player1, List.of(missile, forest));
+            harness.addMana(player1, ManaColor.RED, 5);
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            List<CostCandidates> sides = harness.costCandidates(player1, missile);
+            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
-                            tuple(Kind.SACRIFICE, "Sacrifice a creature", true));
-            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
-            assertThat(alternatives.get(1).permanentIds()).containsExactlyInAnyOrder(bears.getId(), myr.getId());
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Sacrifice a creature");
+            assertThat(sides.get(0).cards()).containsExactly(forest);
+            assertThat(sides.get(1).permanents()).containsExactlyInAnyOrder(bears.getId(), myr.getId());
         }
     }
 }

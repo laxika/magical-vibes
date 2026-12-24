@@ -97,7 +97,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -3597,11 +3596,6 @@ public class CastingCostService {
     public List<CastCosts.PayableCost> additionalCostParts(GameData gameData, UUID playerId, Card face) {
         return face == null ? List.of() : CastCosts.additionalCostParts(
                 additionalSpellCostService.peek(gameData, playerId, face).extractedCosts(), face);
-    }
-
-    /** @see AdditionalSpellCostService#castCostAlternatives */
-    public List<CastCostAlternative> castCostAlternatives(GameData gameData, UUID playerId, Card card) {
-        return additionalSpellCostService.castCostAlternatives(gameData, playerId, card);
     }
 
     /** @see AdditionalSpellCostService#validDiscardCostIndices */

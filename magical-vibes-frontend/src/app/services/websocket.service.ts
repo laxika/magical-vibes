@@ -77,28 +77,6 @@ export enum MessageType {
   SAVE_DECK_RESPONSE = 'SAVE_DECK_RESPONSE'
 }
 
-/** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
-export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'ABILITY';
-
-/**
- * One cost of a cast, as the server lists it on the card view (`CostPartView.key`). `alternative` is the side of an
- * "[A] or [B]" cost, -1 (or left out) for none.
- */
-export interface CostKey {
-  group: CostKeyGroup;
-  part: number;
-  alternative?: number;
-}
-
-/** What a cost does with the objects its payment names; the server's `CostAction`. */
-export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS'
-  | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL'
-  | 'PAY_LIFE' | 'PAY_MANA';
-
-/** How many objects of one kind a cost's payment may name; the server's `Takes`. */
-export type Takes = 'NONE' | 'ONE' | 'ANY';
-
 /**
  * A request to play a card in one go; the server's `PlayCardRequest`. The client casts spells with a
  * {@link BeginCastMessage} and sends this only for what the server makes in one go: a land played from a graveyard,
@@ -272,71 +250,16 @@ export interface Card {
   colors: string[];
   /** Display-only: what tints a land's frame, since a land is colourless in `colors`. */
   colorIdentity?: string[];
-  needsTarget: boolean;
-  needsSpellTarget: boolean;
-  requiresXValue?: boolean;
-  xValueMin?: number;
-  xValueMax?: number;
   activatedAbilities: ActivatedAbilityView[];
   loyalty: number | null;
-  hasConvoke: boolean;
-  hasHarmonize?: boolean;
-  hasPhyrexianMana: boolean;
-  phyrexianManaCount: number;
   token: boolean;
   watermark: string | null;
   hasAlternateCastingCost: boolean;
-  alternateCostRequiresTarget?: boolean;
-  alternateCostLifePayment: number;
-  alternateCostSacrificeCount: number;
-  alternateCostTapCount: number;
-  alternateCostReturnCount: number;
   alternateCostManaCost: string | null;
-  alternateCostExileHandCount: number;
-  alternateCostExileHandLabel: string | null;
-  alternateCostDiscardsHandCard?: boolean;
-  alternateCostRevealsHandCard?: boolean;
-  graveyardCastRequiresDiscard?: boolean;
-  graveyardCastDiscardCount?: number;
-  graveyardCastExileCount?: number;
-  graveyardCastExileLabel?: string | null;
-  graveyardCastRequiresPermanentExile?: boolean;
-  graveyardCastExilePermanentLabel?: string | null;
-  additionalBeholdSubtype: string | null;
-  additionalBeholdCount: number;
-  additionalBeholdFlashbackOnly: boolean;
-  additionalBeholdChosenCreatureType: boolean;
   graveyardActivatedAbilities: ActivatedAbilityView[];
   handActivatedAbilities?: ActivatedAbilityView[];
   exileActivatedAbilities?: ActivatedAbilityView[];
-  transformable: boolean;
-  kickerCost: string | null;
-  kickerRequiresTap: boolean;
-  kickerRequiresReturn: boolean;
-  buybackCost: string | null;
-  buybackRequiresSacrifice?: boolean;
-  buybackSacrificeCount?: number;
-  buybackDiscardCount?: number;
-  modalChoicesRequired: number;
-  modalChoicesMax: number;
-  modalOptional: boolean;
-  modalModesMayRepeat?: boolean;
-  /** "Choose X" modal (Doomsday Confluence): the number of chosen modes is the spell's X, sent as `modalXValue`. */
-  modalChoicesEqualX?: boolean;
-  modalOptions: ModalOptionView[] | null;
-  /** Additional counters to remove when casting this card from a non-hand zone. */
-  exileCastCounterCost: number;
   hasFlashforward?: boolean;
-  flashforwardCost?: string | null;
-  /** A mandatory creature-type choice made as an additional cast cost. */
-  additionalChooseCreatureType?: boolean;
-  additionalCreatureTypeChoices?: string[];
-  additionalCostLifePayment?: number;
-  additionalCostManaCost?: string | null;
-  /** The key of the life side of the card's own life-or-mana additional cost, which the cast announces with a
-   *  payment keyed to it naming nothing when the player pays the life (CR 601.2b). */
-  additionalCostLifeKey?: CostKey | null;
-  additionalSacrificeCreature?: boolean;
   /** SOS "Prepared": the spell printed inset on a prepare card's front face. Null for every other
    *  card. Not a face you flip to — the front face stays and this is drawn alongside it. */
   prepareSpell: Card | null;
@@ -353,28 +276,15 @@ export interface Card {
   /** The ways a card in the viewer's graveyard, or on top of a library, can be cast, when there is more than one to choose among, each sent
    *  back as {@code castPermissionId} to name the one used. */
   castPermissions?: CastPermissionView[];
-  /** The mana payments of a cost the card may pay any number of times (multikicker, offspring, squad), each sent
-   *  back in {@code repeatedAdditionalCosts} once per time it is paid. */
-  repeatableCostOptions?: RepeatableCostOptionView[];
-  /** What the card's kicker names besides its mana; null when it names nothing. */
-  kickerObjects?: KickerObjectsView | null;
-  /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
-   *  life-or-mana one), in Oracle order, each with what can pay it now. */
-  additionalCostAlternatives?: AdditionalCostAlternativeView[];
   /** A permanent, emblem or effect lets the viewer cast this card without paying its mana cost, which
    *  they may decline to pay that cost instead (sent as the alternative cost {@code 'mana-cost'}). For a modal
    *  double-faced card, set when its front face is offered one. */
   freeCastOffered?: boolean;
-  /** A modal double-faced card: the client asks for its face before the costs that face alone is judged by. */
-  modalDoubleFaced?: boolean;
   /** The faces such a free cast is offered for, 0 the front face and 1 a modal double-faced card's back face. */
   freeCastOfferedFaces?: number[];
   /** The permanents that offer such a free cast once each turn, when there are several to choose among, each named by
    *  its id as the cast's alternative cost. */
   freeCastSources?: CastPermissionView[];
-  /** A modal double-faced card's back face, whose own mana cost, Phyrexian mana, kicker and buyback a cast of that
-   *  face reads; null for every other card. */
-  backFace?: Card | null;
   /** An adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics a cast of the
    *  card as its Adventure reads; null on every other view. */
   adventure?: Card | null;
@@ -387,80 +297,12 @@ export interface Card {
   /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
    *  printing, so its art is that printing's back face, as for a transformed permanent. */
   backFaceUp?: boolean;
-  /** On a card in the viewer's hand: the costs a cast names objects for besides its alternative costs' (its own
-   *  additional costs, its kicker's and buyback's, those imposed on it), each named by echoing its key. */
-  costParts?: CostPartView[];
-}
-
-/** One cost of a cast the client names objects for, as the server lists it; the payment names it by `key`. */
-export interface CostPartView {
-  key: CostKey;
-  label: string;
-  /** What the cost does with the objects its payment names; the client picks the cost it collects for by it. */
-  action: CostAction;
-  /** How many objects the cost asks for, or 0 when the player picks how many. */
-  count: number;
-  permanents: Takes;
-  handCards: Takes;
-  graveyardCards: Takes;
-}
-
-/** What the player collects to pay an "[A] or [B]" additional cost alternative; the cast request announces it with a
- *  payment keyed to the alternative's {@link AdditionalCostAlternativeView.key}, naming the cards or permanents it
- *  takes, or nothing for the mana and the life alternatives. */
-export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
-  | 'TAP' | 'EXILE_FROM_GRAVEYARD' | 'REVEAL';
-
-/** One way to pay a hand card's "[A] or [B]" additional cast cost, announced as it is cast. */
-export interface AdditionalCostAlternativeView {
-  kind: AdditionalCostAlternativeKind;
-  label: string;
-  /** Whether it can be paid now; an unpayable one is offered greyed out. */
-  payable: boolean;
-  /** The permanents that can pay a sacrifice, counters or tap alternative. */
-  permanentIds: string[];
-  /** The hand indices of the cards a discard alternative can discard, or a reveal one reveal (never the spell itself). */
-  handCardIndices: number[];
-  /** The graveyard indices of the cards a graveyard exile alternative can exile. */
-  graveyardCardIndices: number[];
-  /** How many permanents or cards it takes. */
-  count: number;
-  /** The mana a mana alternative adds to the spell's cost. */
-  manaCost: string | null;
-  /** The key of the side of the cost the alternative is, which the payment announcing it names: with the objects it
-   *  takes, or naming nothing for the mana and life alternatives. */
-  key: CostKey;
-}
-
-/** One way a card in the viewer's graveyard can be cast: flashback, an emblem's permission, retrace, … */
-/** One mana payment of a cost a card may pay any number of times; {@code maxPayments} caps how often. */
-export interface RepeatableCostOptionView {
-  manaCost: string;
-  maxPayments: number;
-  multikicker: boolean;
-  /** The cards from the caster's graveyard each payment exiles (Ruthless Radrat's squad). */
-  graveyardCardsPerPayment?: number;
-  /** The cards from the caster's hand each payment discards (Thrill-Kill Disciple's squad). */
-  handCardsPerPayment?: number;
-}
-
-/** What a card's kicker names besides its mana, asked for when it is kicked outside the hand. */
-export interface KickerObjectsView {
-  label: string;
-  permanentCount: number;
-  tapsPermanents: boolean;
-  handCardCount: number;
-  graveyardCardCount: number;
-  /** One Food or {@code graveyardCardCount} graveyard cards. */
-  forage: boolean;
 }
 
 export interface CastPermissionView {
   id: string;
   label: string;
   manaCost: string | null;
-  /** The costs of this way of casting the cast names objects for, each under its PERMISSION key. */
-  parts?: CostPartView[];
   /** Whether this way has the card's mana cost paid, so the cast may name one of the card's alternative costs. */
   paysManaCost?: boolean;
   /** Whether this way casts the card face down, sent with `morph` in a `PlayCardMessage` (CR 702.37c). */
@@ -480,28 +322,21 @@ export interface AlternativeCostView {
   exileHandLabel: string | null;
   discardsHandCard: boolean;
   revealsHandCard: boolean;
-  /** The faces the card can be cast as for this cost, 0 its front face and 1 a modal double-faced card's back face. */
-  faces?: number[];
   /** The energy it pays (Nissa, Worldsoul Speaker's); 0 for none. */
   energyPayment?: number;
   /** The total mana value of graveyard cards it exiles as evidence, sent as the GRAVEYARD_EXILE cost payment; 0 for none. */
   collectEvidenceAmount?: number;
   /** A bestowed cast: the Aura spell targets a creature (CR 702.103b). */
   requiresTarget?: boolean;
-  /** The costs of this alternative cost the cast names objects for, each under its ALTERNATIVE key. */
-  parts?: CostPartView[];
 }
 
 export interface ModalOptionView {
   label: string;
   needsTarget: boolean;
   needsSpellTarget: boolean;
-  targetCount: number;
   /** The mode's own total cost (a split card's half or its fuse mode); null when every mode
    *  costs the card's printed cost. */
   manaCost: string | null;
-  /** Chosen only when the card is cast from its owner's hand (a split card's fuse mode). */
-  handOnly: boolean;
 }
 
 /** One attributed contribution of a continuous effect to a permanent's characteristics —

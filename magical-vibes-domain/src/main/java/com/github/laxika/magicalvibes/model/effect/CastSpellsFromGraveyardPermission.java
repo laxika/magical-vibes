@@ -46,11 +46,6 @@ public interface CastSpellsFromGraveyardPermission extends GraveyardPlayPermissi
         return false;
     }
 
-    /** Label for the additional graveyard exile choice shown to the player, if any. */
-    default String additionalGraveyardExileLabel() {
-        return null;
-    }
-
     /** Additional costs required when using this permission. */
     default List<CastingCost> additionalCosts() {
         return List.of();

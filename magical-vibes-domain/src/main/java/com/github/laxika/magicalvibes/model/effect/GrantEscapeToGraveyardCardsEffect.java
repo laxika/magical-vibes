@@ -27,9 +27,4 @@ public record GrantEscapeToGraveyardCardsEffect(
     public boolean escape() {
         return true;
     }
-
-    @Override
-    public String additionalGraveyardExileLabel() {
-        return "other cards";
-    }
 }

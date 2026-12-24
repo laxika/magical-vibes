@@ -6,27 +6,14 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
-import com.github.laxika.magicalvibes.networking.model.KickerObjectsView;
-import com.github.laxika.magicalvibes.networking.model.ModalOptionView;
-import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -137,39 +124,6 @@ class CardViewFactoryTest {
     }
 
     @Test
-    @DisplayName("A modal double-faced card projects its back face's own mana cost, Phyrexian mana and kicker")
-    void modalDoubleFacedCardProjectsItsBackFace() {
-        Card back = card("Sword of the Realms", CardType.ARTIFACT);
-        back.setManaCost("{1}{W/P}");
-        back.addStaticEffect(new KickerEffect("{2}"));
-        Card front = card("Halvar, God of Battle", CardType.CREATURE);
-        front.setManaCost("{2}{W}{W}");
-        front.setBackFaceCard(back);
-        front.setModalDoubleFaced(true);
-
-        CardView view = factory.create(front);
-
-        assertThat(view.backFace()).isNotNull();
-        assertThat(view.backFace().manaCost()).isEqualTo("{1}{W/P}");
-        assertThat(view.backFace().hasPhyrexianMana()).isTrue();
-        assertThat(view.backFace().kickerCost()).isEqualTo("{2}");
-        assertThat(view.hasPhyrexianMana()).isFalse();
-        assertThat(view.kickerCost()).isNull();
-    }
-
-    @Test
-    @DisplayName("Only a modal double-faced card projects its back face")
-    void onlyModalDoubleFacedCardProjectsItsBackFace() {
-        Card front = card("Huntmaster of the Fells", CardType.CREATURE);
-        front.setKeywords(Set.of(Keyword.TRANSFORM));
-        front.setBackFaceCard(card("Ravager of the Fells", CardType.CREATURE));
-
-        assertThat(factory.create(front).backFace()).isNull();
-        assertThat(factory.create(prepareCard()).backFace()).isNull();
-        assertThat(factory.create(card("Grizzly Bears", CardType.CREATURE)).backFace()).isNull();
-    }
-
-    @Test
     @DisplayName("A transform card's back face is not projected as a prepare spell")
     void transformBackFaceIsNotAPrepareSpell() {
         Card front = card("Huntmaster of the Fells", CardType.CREATURE);
@@ -177,106 +131,6 @@ class CardViewFactoryTest {
         front.setBackFaceCard(card("Ravager of the Fells", CardType.CREATURE));
 
         assertThat(factory.create(front).prepareSpell()).isNull();
-    }
-
-    @Test
-    @DisplayName("Only a split card's fused mode is marked as castable from hand alone")
-    void splitCardFusedModeIsHandOnly() {
-        Card card = card("Wax // Wane", CardType.INSTANT);
-        card.setKeywords(Set.of(Keyword.FUSE));
-        card.setSplitHalves(List.of(splitHalf("Wax", "{G}"), splitHalf("Wane", "{W}")));
-        card.addSpellEffect(new ChooseOneEffect(List.of(
-                new ChooseOneEffect.ChooseOneOption("Wax", List.of(new DrawCardEffect(1))).withManaCost("{G}"),
-                new ChooseOneEffect.ChooseOneOption("Wane", List.of(new DrawCardEffect(1))).withManaCost("{W}"),
-                new ChooseOneEffect.ChooseOneOption("Fuse — Wax and then Wane",
-                        List.of(new DrawCardEffect(1), new DrawCardEffect(1))).withManaCost("{G}{W}"))));
-
-        assertThat(factory.create(card).modalOptions())
-                .extracting(ModalOptionView::handOnly)
-                .containsExactly(false, false, true);
-    }
-
-    @Test
-    @DisplayName("A \"choose X\" modal is marked as one whose number of modes is its X")
-    void chooseXModalIsMarkedAsModesEqualX() {
-        Card chooseX = card("Doomsday Confluence", CardType.SORCERY);
-        chooseX.addSpellEffect(ChooseOneEffect.withRepeatedModesForX(List.of(
-                new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1)),
-                new ChooseOneEffect.ChooseOneOption("Draw again", new DrawCardEffect(1)))));
-        Card chooseTwo = card("Cryptic Command", CardType.INSTANT);
-        chooseTwo.addSpellEffect(new ChooseOneEffect(List.of(
-                new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1)),
-                new ChooseOneEffect.ChooseOneOption("Draw again", new DrawCardEffect(1))), 2));
-
-        assertThat(factory.create(chooseX).modalChoicesEqualX()).isTrue();
-        assertThat(factory.create(chooseTwo).modalChoicesEqualX()).isFalse();
-    }
-
-    private static OracleData splitHalf(String name, String manaCost) {
-        return new OracleData(name, CardType.INSTANT, Set.of(), manaCost, null, List.of(), List.of(),
-                Set.of(), List.of(), "", null, null, Set.of(), null, null, null);
-    }
-
-    @Test
-    @DisplayName("A multikicker is offered as a repeatable cost paid any number of times")
-    void multikickerIsOfferedAsRepeatableCost() {
-        Card card = card("Joraga Warcaller", CardType.CREATURE);
-        card.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")));
-
-        assertThat(factory.create(card).repeatableCostOptions())
-                .containsExactly(new RepeatableCostOptionView("{1}{G}", Integer.MAX_VALUE, true));
-    }
-
-    @Test
-    @DisplayName("A repeatable cost whose payments also exile graveyard cards is offered with how many each exiles")
-    void repeatableCostNamingCardsIsOfferedWithItsCardCount() {
-        Card card = card("Graveyard Eater", CardType.SORCERY);
-        card.addCastingCost(RepeatableAdditionalManaCost.graveyardExile(2));
-
-        assertThat(factory.create(card).repeatableCostOptions()).singleElement()
-                .satisfies(option -> {
-                    assertThat(option.graveyardCardsPerPayment()).isEqualTo(2);
-                    assertThat(option.handCardsPerPayment()).isZero();
-                });
-    }
-
-    @Test
-    @DisplayName("A kicker that sacrifices a land tells the client to ask for one permanent")
-    void sacrificeKickerAsksForOnePermanent() {
-        Card card = card("Land Kicker", CardType.INSTANT);
-        card.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
-
-        assertThat(factory.create(card).kickerObjects())
-                .isEqualTo(new KickerObjectsView("Sacrifice a land", 1, false, 0, 0, false));
-    }
-
-    @Test
-    @DisplayName("A forage kicker tells the client to ask for a Food or three graveyard cards")
-    void forageKickerAsksForAFoodOrThreeGraveyardCards() {
-        Card card = card("Forage Kicker", CardType.SORCERY);
-        card.addStaticEffect(KickerEffect.forage());
-
-        assertThat(factory.create(card).kickerObjects())
-                .isEqualTo(new KickerObjectsView("Forage", 1, false, 0, 3, true));
-    }
-
-    @Test
-    @DisplayName("A mana kicker names no objects")
-    void manaKickerNamesNoObjects() {
-        Card card = card("Mana Kicker", CardType.SORCERY);
-        card.addStaticEffect(new KickerEffect("{2}"));
-
-        assertThat(factory.create(card).kickerObjects()).isNull();
-    }
-
-    @Test
-    @DisplayName("A multikicker whose payments are bought by extra targets is not offered")
-    void multikickerBoughtByTargetsIsNotOffered() {
-        Card card = card("Strength Spell", CardType.INSTANT);
-        card.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}")));
-        card.setAdditionalCostPerExtraTarget(1);
-
-        assertThat(factory.create(card).repeatableCostOptions()).isEmpty();
     }
 
     @Test
@@ -312,17 +166,6 @@ class CardViewFactoryTest {
         assertThat(derived.subtypes()).contains(CardSubtype.WIZARD);
         assertThat(derived.prepareSpell()).isNotNull();
         assertThat(derived.prepareSpell().name()).isEqualTo("Heroic Stanza");
-    }
-
-    @Test
-    @DisplayName("A creature whose only targets belong to its ETB ability asks for no targets while casting")
-    void etbTargetsAreNotCastTimeTargets() {
-        Card creature = card("Nekrataal", CardType.CREATURE);
-        creature.target(new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(),
-                        "Target must be a creature"))
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new DestroyTargetPermanentEffect());
-
-        assertThat(factory.create(creature).needsTarget()).isFalse();
     }
 
     @Test

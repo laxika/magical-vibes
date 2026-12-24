@@ -15,8 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({SoaringStoneglider.class, Island.class, GiantGrowth.class})
 class SoaringStonegliderTest extends BaseCardTest {
@@ -164,30 +162,33 @@ class SoaringStonegliderTest extends BaseCardTest {
     class AdditionalCostChoice {
 
         @Test
-        @DisplayName("Offers exiling two cards from the graveyard, listing the graveyard cards")
+        @DisplayName("Offers exiling two cards from the graveyard or paying {1}{W}")
         void offersGraveyardExile() {
-            harness.setGraveyard(player1, List.of(new Island(), new GiantGrowth()));
-            harness.setHand(player1, List.of(new SoaringStoneglider()));
+            Card island = new Island();
+            Card growth = new GiantGrowth();
+            harness.setGraveyard(player1, List.of(island, growth));
+            SoaringStoneglider stoneglider = new SoaringStoneglider();
+            harness.setHand(player1, List.of(stoneglider));
+            harness.addMana(player1, ManaColor.WHITE, 5);
 
-            List<AdditionalCostAlternativeView> alternatives =
-                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+            CostCandidates exile = harness.costCandidates(player1, stoneglider).getFirst();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::count)
-                    .containsExactly(tuple(Kind.EXILE_FROM_GRAVEYARD, "Exile 2 cards from your graveyard", 2),
-                            tuple(Kind.PAY_MANA, "Pay {1}{W}", 0));
-            assertThat(alternatives.getFirst().payable()).isTrue();
-            assertThat(alternatives.getFirst().graveyardCardIndices()).containsExactly(0, 1);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Exile 2 cards from your graveyard", "Pay {1}{W}");
+            assertThat(exile.cards()).containsExactly(island, growth);
+            assertThat(exile.minimum()).isEqualTo(2);
         }
 
         @Test
-        @DisplayName("Greys out exiling with fewer than two cards in the graveyard")
+        @DisplayName("Doesn't offer exiling with fewer than two cards in the graveyard")
         void graveyardExileUnpayableWithOneCard() {
             harness.setGraveyard(player1, List.of(new Island()));
             harness.setHand(player1, List.of(new SoaringStoneglider()));
+            harness.addMana(player1, ManaColor.WHITE, 3);
 
-            assertThat(harness.publishedHand(player1).getFirst().additionalCostAlternatives().getFirst().payable())
-                    .isFalse();
+            assertThatThrownBy(() -> harness.beginCast(player1, PlayCardRequest.forCard(0).build()))
+                    .isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -254,40 +255,40 @@ class SoaringStonegliderTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A card playable from exile offers exiling two graveyard cards, greying out {1}{W} without its mana")
-        void exileViewOffersTheWaysToPay() {
-            harness.setGraveyard(player1, List.of(new Island(), new GiantGrowth()));
+        @DisplayName("Cast from exile without mana for {1}{W}, exiles its only two graveyard cards without asking how to pay")
+        void castFromExileExilesTheGraveyardCardsWithoutTheMana() {
+            Card first = new Island();
+            Card second = new GiantGrowth();
+            harness.setGraveyard(player1, List.of(first, second));
             SoaringStoneglider stoneglider = new SoaringStoneglider();
             harness.setExile(player1, List.of(stoneglider));
             gd.grantExilePlayPermission(stoneglider.getId(), player1.getId(), Duration.PERMANENT);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
             harness.addMana(player1, ManaColor.WHITE, 1);
 
-            List<AdditionalCostAlternativeView> alternatives = harness.publishedGameState(player1)
-                    .playableExileCards().getFirst().additionalCostAlternatives();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).fromExileCardId(stoneglider.getId()).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::payable)
-                    .containsExactly(tuple(Kind.EXILE_FROM_GRAVEYARD, true), tuple(Kind.PAY_MANA, false));
-            assertThat(alternatives.getFirst().graveyardCardIndices()).containsExactly(0, 1);
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
+                    .contains(first.getId(), second.getId());
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard() == stoneglider);
         }
 
         @Test
-        @DisplayName("The top card of the library is playable and offers exiling two graveyard cards or paying {1}{W}")
-        void libraryTopViewOffersTheWaysToPay() {
+        @DisplayName("Cast from the top of the library, asks whether to exile two graveyard cards or pay {1}{W}")
+        void castFromLibraryTopOffersTheWaysToPay() {
             harness.setGraveyard(player1, List.of(new Island(), new GiantGrowth()));
             harness.addToBattlefield(player1, new FutureSight());
             harness.setLibrary(player1, List.of(new SoaringStoneglider()));
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
-            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.WHITE, 3);
 
-            List<AdditionalCostAlternativeView> alternatives = harness.publishedGameState(player1)
-                    .playableLibraryTopCards().getFirst().additionalCostAlternatives();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).fromLibraryTop(true).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind)
-                    .containsExactly(Kind.EXILE_FROM_GRAVEYARD, Kind.PAY_MANA);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Exile 2 cards from your graveyard", "Pay {1}{W}");
         }
 
         @Test

@@ -364,48 +364,14 @@ class ExtusOriqOverlordTest extends BaseCardTest {
         }
 
         @Test
-        @CardUsed({DreamHalls.class})
-        @DisplayName("The hand view tags the discard only the back face can pay for with the back face alone")
-        void handViewTagsTheBackFaceOnlyDiscardWithTheBackFace() {
-            harness.addToBattlefield(player1, new DreamHalls());
-            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
-
-            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::faces)
-                    .containsExactly(List.of(1));
-        }
-
-        @Test
-        @CardUsed({PeterParker.class, DailyBugleReporters.class})
-        @DisplayName("The hand view tags the web-slinging only the front face has with the front face alone")
-        void handViewTagsTheFrontFaceOnlyWebSlingingWithTheFrontFace() {
-            setUpWebSlinging();
-
-            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::faces)
-                    .containsExactly(List.of(0));
-        }
-
-        @Test
         @CardUsed({DreamHalls.class, DarkRitual.class})
-        @DisplayName("The hand view tags a discard both faces can pay for with both faces")
-        void handViewTagsADiscardBothFacesCanPayForWithBothFaces() {
+        @DisplayName("The hand view offers a discard both faces can pay for once")
+        void handViewOffersADiscardBothFacesCanPayForOnce() {
             harness.addToBattlefield(player1, new DreamHalls());
             harness.setHand(player1, List.of(new ExtusOriqOverlord(), new DarkRitual()));
 
-            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::faces)
-                    .containsExactly(List.of(0, 1));
-        }
-
-        @Test
-        @CardUsed({DreamHalls.class})
-        @DisplayName("The hand view marks a modal double-faced card as one and tags a single-faced card's costs with its only face")
-        void handViewMarksTheModalDoubleFacedCard() {
-            harness.addToBattlefield(player1, new DreamHalls());
-            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock(), new Shock()));
-
-            assertThat(handView(0).modalDoubleFaced()).isTrue();
-            assertThat(handView(1).modalDoubleFaced()).isFalse();
-            assertThat(handView(1).alternativeCosts()).extracting(AlternativeCostView::faces)
-                    .containsExactly(List.of(0));
+            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::id)
+                    .containsExactly(HandAlternativeCost.Source.GRANTED_DISCARD.id());
         }
 
         @Test

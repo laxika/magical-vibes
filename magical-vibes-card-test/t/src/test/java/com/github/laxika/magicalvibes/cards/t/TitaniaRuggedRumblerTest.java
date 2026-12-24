@@ -12,9 +12,9 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
-import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +26,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({TitaniaRuggedRumbler.class, Forest.class, Shock.class,
         BullseyeDeathDealer.class, CaptainAmericasShield.class, SphinxOfTheFinalWord.class})
@@ -162,26 +161,17 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
         @Test
         @DisplayName("Offers discarding a card or paying {2}, with the hand cards that can be discarded")
         void offersDiscardOrMana() {
-            makeCommander();
-            harness.setHand(player1, List.of(new Forest(), new Shock()));
+            Card titania = makeCommander();
+            Card forest = new Forest();
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(forest, shock));
+            harness.addMana(player1, ManaColor.BLACK, 5);
 
-            List<AdditionalCostAlternativeView> alternatives = commandZoneView(player1, player1)
-                    .additionalCostAlternatives();
+            CostCandidates discard = harness.costCandidates(player1, titania).getFirst();
+            harness.beginCast(player1, PlayCardRequest.forCard(0).commandCardId(titania.getId()).build());
 
-            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
-                            AdditionalCostAlternativeView::label)
-                    .containsExactly(tuple(Kind.DISCARD, "Discard a card"), tuple(Kind.PAY_MANA, "Pay {2}"));
-            assertThat(alternatives.getFirst().handCardIndices()).containsExactly(0, 1);
-            assertThat(alternatives.getFirst().payable()).isTrue();
-        }
-
-        @Test
-        @DisplayName("Doesn't show an opponent the ways to pay its additional cost")
-        void opponentSeesNoAlternatives() {
-            makeCommander();
-            harness.setHand(player1, List.of(new Forest()));
-
-            assertThat(commandZoneView(player2, player1).additionalCostAlternatives()).isNullOrEmpty();
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay {2}");
+            assertThat(discard.cards()).containsExactly(forest, shock);
         }
 
         @Test
