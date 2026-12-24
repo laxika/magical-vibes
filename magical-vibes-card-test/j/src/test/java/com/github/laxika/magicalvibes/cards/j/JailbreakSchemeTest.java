@@ -115,7 +115,7 @@ class JailbreakSchemeTest extends BaseCardTest {
     @DisplayName("A stolen creature's owner chooses its destination in the owner's library")
     void ownerChoosesForStolenCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card topCard = new Island();
         harness.setLibrary(player2, List.of(topCard));
         harness.setLibrary(player1, List.of());

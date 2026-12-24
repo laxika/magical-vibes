@@ -147,9 +147,7 @@ class IntoTheVoidTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwner() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.playerBattlefields.get(player2.getId()).remove(creature);
-        gd.playerBattlefields.get(player1.getId()).add(creature);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         harness.setHand(player1, List.of(new IntoTheVoid()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 

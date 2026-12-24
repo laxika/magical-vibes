@@ -156,7 +156,7 @@ class IdentityThiefTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         Permanent thief = addCreatureReady(player1, new IdentityThief());
         Permanent goblin = addCreatureReady(player1, new GoblinPiker());
-        gd.stolenCreatures.put(goblin.getId(), player2.getId());
+        setOwnerAndController(goblin, player2, player1);
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, goblin.getId());

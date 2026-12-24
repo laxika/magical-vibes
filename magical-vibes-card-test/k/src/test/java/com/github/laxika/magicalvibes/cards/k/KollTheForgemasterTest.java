@@ -63,7 +63,7 @@ class KollTheForgemasterTest extends BaseCardTest {
     void stolenEnchantedCreatureReturnsToOwnersHand() {
         addCreatureReady(player1, new KollTheForgemaster());
         Permanent stolen = addCreatureReady(player1, new AxgardCavalry());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         attachAura(stolen);
 
         destroyAndResolve(stolen);

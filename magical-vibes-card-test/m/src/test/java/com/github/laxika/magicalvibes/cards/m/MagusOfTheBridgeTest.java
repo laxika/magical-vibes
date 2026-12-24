@@ -88,7 +88,7 @@ class MagusOfTheBridgeTest extends BaseCardTest {
         MagusOfTheBridge card = new MagusOfTheBridge();
         card.setOwnerId(player2.getId());
         Permanent magus = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(magus.getId(), player2.getId());
+        setOwnerAndController(magus, player2, player1);
 
         putIntoGraveyard(magus);
 
@@ -113,7 +113,7 @@ class MagusOfTheBridgeTest extends BaseCardTest {
         GoblinAnarchomancer card = new GoblinAnarchomancer();
         card.setOwnerId(player1.getId());
         Permanent goblin = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(goblin.getId(), player1.getId());
+        setOwnerAndController(goblin, player1, player2);
 
         putIntoGraveyard(goblin);
 

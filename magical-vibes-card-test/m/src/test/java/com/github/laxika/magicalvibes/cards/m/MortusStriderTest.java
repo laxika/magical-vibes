@@ -79,7 +79,7 @@ class MortusStriderTest extends BaseCardTest {
     void returnsToOwnerRatherThanController() {
         Card card = new MortusStrider();
         Permanent strider = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(strider.getId(), player1.getId());
+        setOwnerAndController(strider, player1, player2);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         strider.setMarkedDamage(1);

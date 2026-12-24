@@ -182,7 +182,7 @@ class MultaniYavimayasAvatarTest extends BaseCardTest {
             harness.setGraveyard(player1, List.of(multani));
             Forest borrowedLand = new Forest();
             Permanent borrowed = harness.addToBattlefieldAndReturn(player1, borrowedLand);
-            gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+            setOwnerAndController(borrowed, player2, player1);
             Forest ownLand = new Forest();
             harness.addToBattlefield(player1, ownLand);
             harness.addMana(player1, ManaColor.GREEN, 2);

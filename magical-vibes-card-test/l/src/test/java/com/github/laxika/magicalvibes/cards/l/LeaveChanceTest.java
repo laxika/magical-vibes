@@ -125,9 +125,7 @@ class LeaveChanceTest extends BaseCardTest {
     @Test
     void leaveReturnsOwnedPermanentControlledByOpponent() {
         Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
-        gd.playerBattlefields.get(player1.getId()).remove(island);
-        gd.playerBattlefields.get(player2.getId()).add(island);
-        gd.stolenCreatures.put(island.getId(), player1.getId());
+        setOwnerAndController(island, player1, player2);
         harness.setHand(player1, List.of(new LeaveChance()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

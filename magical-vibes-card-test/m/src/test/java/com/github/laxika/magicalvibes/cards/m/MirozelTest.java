@@ -106,7 +106,7 @@ class MirozelTest extends BaseCardTest {
     @DisplayName("Returns to its owner's hand when controlled by another player")
     void returnsToOwnerRatherThanController() {
         Permanent mirozel = harness.addToBattlefieldAndReturn(player2, new Mirozel());
-        gd.stolenCreatures.put(mirozel.getId(), player1.getId());
+        setOwnerAndController(mirozel, player1, player2);
         harness.setHand(player1, List.of(new Slaughter()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

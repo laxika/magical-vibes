@@ -164,7 +164,7 @@ class MirrorMadPhantasmTest extends BaseCardTest {
     @DisplayName("Stolen Phantasm uses its owner's library and returns under its owner's control")
     void stolenPhantasmReturnsToOwner() {
         var phantasm = harness.addToBattlefieldAndReturn(player2, new MirrorMadPhantasm());
-        gd.stolenCreatures.put(phantasm.getId(), player1.getId());
+        setOwnerAndController(phantasm, player1, player2);
         harness.setLibrary(player1, List.of());
         var wolf = new DarkthicketWolf();
         harness.setLibrary(player2, List.of(wolf));

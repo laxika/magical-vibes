@@ -31,7 +31,7 @@ class LightningShriekerTest extends BaseCardTest {
         Card card = new LightningShrieker();
         card.setOwnerId(player2.getId());
         Permanent shrieker = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(shrieker.getId(), player2.getId());
+        setOwnerAndController(shrieker, player2, player1);
 
         advanceToEndStep(player2);
 

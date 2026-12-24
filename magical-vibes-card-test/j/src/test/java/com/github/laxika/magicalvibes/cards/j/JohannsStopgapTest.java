@@ -172,7 +172,7 @@ class JohannsStopgapTest extends BaseCardTest {
     @Test
     void returnsAnOpponentsControlledArtifactToItsOwnerAndDrawsForTheCaster() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PropheticPrism());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setHand(player1, List.of(new JohannsStopgap()));
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Island()));

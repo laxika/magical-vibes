@@ -45,7 +45,7 @@ class MomentaryBlinkTest extends BaseCardTest {
         AshcoatBear stolenCard = new AshcoatBear();
         stolenCard.setOwnerId(player2.getId());
         Permanent stolenBear = harness.addToBattlefieldAndReturn(player1, stolenCard);
-        gd.stolenCreatures.put(stolenBear.getId(), player2.getId());
+        setOwnerAndController(stolenBear, player2, player1);
         harness.setHand(player1, List.of(new MomentaryBlink()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

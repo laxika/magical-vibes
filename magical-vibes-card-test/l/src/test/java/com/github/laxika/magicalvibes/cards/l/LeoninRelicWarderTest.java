@@ -185,7 +185,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
     @DisplayName("Exiled card returns under owner's control, not controller's")
     void exiledCardReturnsUnderOwnersControl() {
         Permanent stolenArtifact = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
-        gd.stolenCreatures.put(stolenArtifact.getId(), player2.getId());
+        setOwnerAndController(stolenArtifact, player2, player1);
         UUID artifactId = stolenArtifact.getId();
         castAndExileTarget(artifactId);
 

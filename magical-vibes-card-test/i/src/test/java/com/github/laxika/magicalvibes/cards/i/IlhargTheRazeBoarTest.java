@@ -227,9 +227,7 @@ class IlhargTheRazeBoarTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         harness.inMutationScope(() -> {
-            gd.playerBattlefields.get(player1.getId()).remove(bears);
-            gd.playerBattlefields.get(player2.getId()).add(bears);
-            gd.stolenCreatures.put(bears.getId(), player1.getId());
+            setOwnerAndController(bears, player1, player2);
             bears.recordControlChange();
             bears.setAttacking(false);
         });

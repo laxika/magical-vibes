@@ -70,7 +70,7 @@ class LeaveInTheDustTest extends BaseCardTest {
     @DisplayName("Returns a stolen permanent to its owner rather than its controller")
     void returnsStolenPermanentToOwner() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new AegisAutomaton()).getId();
-        gd.stolenCreatures.put(targetId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, targetId), player1, player2);
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new LeaveInTheDust()));
         harness.setLibrary(player1, List.of(new SubmergedBoneyard(), new AegisAutomaton()));

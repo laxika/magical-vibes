@@ -164,7 +164,7 @@ class JaceTheLivingGuildpactTest extends BaseCardTest {
     void minusThreeReturnsStolenPermanentToOwner() {
         addReadyJace(player1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
 
         harness.activateAbility(player1, 0, 1, null, bears.getId());
         harness.passBothPriorities();

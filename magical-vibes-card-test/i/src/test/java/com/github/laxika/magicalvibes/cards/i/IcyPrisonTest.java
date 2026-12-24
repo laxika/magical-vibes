@@ -212,7 +212,7 @@ class IcyPrisonTest extends BaseCardTest {
         giveManaSource(player2);
         harness.addToBattlefield(player2, new BalduvianBears());
         UUID bearsId = harness.getPermanentId(player2, "Balduvian Bears");
-        gd.stolenCreatures.put(bearsId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, bearsId), player1, player2);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

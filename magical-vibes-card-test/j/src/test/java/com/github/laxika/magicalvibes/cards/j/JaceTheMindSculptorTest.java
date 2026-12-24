@@ -200,7 +200,7 @@ class JaceTheMindSculptorTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArborElf());
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
 
         harness.activateAbility(player1, 0, 2, null, creature.getId());
         harness.passBothPriorities();

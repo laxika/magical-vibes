@@ -107,7 +107,7 @@ class MistmeadowWitchTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         addReadyWitch(player1);
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new MistmeadowWitch());
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         addWitchMana(player1);
 
         harness.activateAbility(player1, 0, 0, null, stolen.getId());

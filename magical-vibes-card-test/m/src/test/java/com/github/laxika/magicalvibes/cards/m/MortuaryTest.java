@@ -96,7 +96,7 @@ class MortuaryTest extends BaseCardTest {
         Card creatureCard = new WallOfRazors();
         creatureCard.setOwnerId(player1.getId());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, creatureCard);
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
         resolveAllTriggers();
@@ -113,7 +113,7 @@ class MortuaryTest extends BaseCardTest {
         Card creatureCard = new WallOfRazors();
         creatureCard.setOwnerId(player2.getId());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, creatureCard);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, creature));
 

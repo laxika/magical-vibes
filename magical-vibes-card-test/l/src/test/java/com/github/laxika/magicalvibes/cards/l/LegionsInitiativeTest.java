@@ -164,7 +164,7 @@ class LegionsInitiativeTest extends BaseCardTest {
     void differentlyOwnedCreaturesReturnTogether() {
         harness.addToBattlefield(player1, new HillGiant());
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, new EliteVanguard());
-        gd.stolenCreatures.put(borrowed.getId(), player2.getId());
+        setOwnerAndController(borrowed, player2, player1);
         harness.addToBattlefield(player1, new LegionsInitiative());
 
         activateInitiative();

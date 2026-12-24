@@ -86,7 +86,7 @@ class LostInTheSpiritWorldTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerAndCreatesSpiritForSpellController() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
 
         cast(target.getId());
 

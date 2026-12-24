@@ -106,7 +106,7 @@ class MoltenFirebirdTest extends BaseCardTest {
         MoltenFirebird card = new MoltenFirebird();
         card.setOwnerId(player1.getId());
         Permanent firebird = harness.addToBattlefieldAndReturn(player2, card);
-        gd.stolenCreatures.put(firebird.getId(), player1.getId());
+        setOwnerAndController(firebird, player1, player2);
         killFirebird(firebird);
 
         harness.assertNotOnBattlefield(player2, "Molten Firebird");

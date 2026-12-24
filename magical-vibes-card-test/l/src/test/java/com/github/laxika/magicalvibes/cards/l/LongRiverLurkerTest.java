@@ -174,7 +174,7 @@ class LongRiverLurkerTest extends BaseCardTest {
     void flickerReturnsBorrowedCreatureToItsOwner() {
         Permanent bears = castLurkerTargetingBears();
         UUID oldId = bears.getId();
-        gd.stolenCreatures.put(oldId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, oldId), player2, player1);
         bears.setAttacking(true);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.resolveCombatDamage();

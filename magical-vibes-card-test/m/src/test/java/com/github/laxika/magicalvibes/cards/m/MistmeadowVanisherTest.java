@@ -129,7 +129,7 @@ class MistmeadowVanisherTest extends BaseCardTest {
     void returnsUnderOwnersControl() {
         Permanent vanisher = harness.addToBattlefieldAndReturn(player1, new MistmeadowVanisher());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, new MistmeadowVanisher());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
 
         tap(vanisher);
         harness.passBothPriorities();

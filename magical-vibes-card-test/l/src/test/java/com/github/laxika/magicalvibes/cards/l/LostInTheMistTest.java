@@ -249,7 +249,7 @@ class LostInTheMistTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.WHITE, 2);
         UUID permanentId = harness.addToBattlefieldAndReturn(player2, new OneEyedScarecrow()).getId();
-        harness.getGameData().stolenCreatures.put(permanentId, player1.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, permanentId), player1, player2);
         harness.setHand(player2, List.of(new LostInTheMist()));
         harness.addMana(player2, ManaColor.BLUE, 5);
 

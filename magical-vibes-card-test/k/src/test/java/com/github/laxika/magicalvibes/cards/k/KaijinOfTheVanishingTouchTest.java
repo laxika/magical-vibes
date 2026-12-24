@@ -154,7 +154,7 @@ class KaijinOfTheVanishingTouchTest extends BaseCardTest {
     @DisplayName("A stolen attacker returns to its owner's hand rather than its controller's")
     void stolenAttackerReturnsToOwner() {
         Permanent attacker = addCreatureReady(player1, new Frostling());
-        gd.stolenCreatures.put(attacker.getId(), player2.getId());
+        setOwnerAndController(attacker, player2, player1);
         attacker.setAttacking(true);
         addCreatureReady(player2, new KaijinOfTheVanishingTouch());
 

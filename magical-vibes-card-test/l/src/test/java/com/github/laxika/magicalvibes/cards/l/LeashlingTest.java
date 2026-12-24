@@ -38,7 +38,7 @@ class LeashlingTest extends BaseCardTest {
     @DisplayName("Returns itself to its owner's hand when controlled by another player")
     void returnsToOwnersHandWhenControlledByAnotherPlayer() {
         Permanent leashling = addCreatureReady(player2, new Leashling());
-        gd.stolenCreatures.put(leashling.getId(), player1.getId());
+        setOwnerAndController(leashling, player1, player2);
         Card chosenCard = new Forest();
         Card existingTopCard = new Forest();
         harness.setHand(player2, List.of(chosenCard));

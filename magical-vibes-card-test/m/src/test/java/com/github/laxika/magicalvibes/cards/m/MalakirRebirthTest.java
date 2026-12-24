@@ -76,7 +76,7 @@ class MalakirRebirthTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwnerRatherThanController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         castRebirth(creature);
 
         destroy(player1, creature);

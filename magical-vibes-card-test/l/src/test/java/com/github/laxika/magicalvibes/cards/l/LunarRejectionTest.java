@@ -111,7 +111,7 @@ class LunarRejectionTest extends BaseCardTest {
     @Test
     void returnsCreatureToOwnerInsteadOfItsController() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HungryRidgewolf());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new LunarRejection()));
         harness.addMana(player1, ManaColor.BLUE, 1);

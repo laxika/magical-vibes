@@ -73,7 +73,7 @@ class IllusionistsStratagemTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner")
     void returnsStolenCreatureToItsOwner() {
         UUID creatureId = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
-        gd.stolenCreatures.put(creatureId, player2.getId());
+        setOwnerAndController(gqs.findPermanentById(gd, creatureId), player2, player1);
         harness.setHand(player1, List.of(new IllusionistsStratagem()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

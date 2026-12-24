@@ -79,7 +79,7 @@ class LongRoadHomeTest extends BaseCardTest {
         FieldCreeper card = new FieldCreeper();
         card.setOwnerId(player2.getId());
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, card);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new LongRoadHome()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 

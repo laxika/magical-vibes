@@ -103,7 +103,7 @@ class LostInSpaceTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         creature.setOwnerId(player2.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player1, creature);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         Card ownerTop = new Island();
         Card casterTop = new Island();
         harness.setLibrary(player2, List.of(ownerTop));

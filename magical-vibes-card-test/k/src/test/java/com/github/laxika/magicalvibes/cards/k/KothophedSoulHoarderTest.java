@@ -112,7 +112,7 @@ class KothophedSoulHoarderTest extends BaseCardTest {
     void triggersForOpponentOwnedPermanentControlledByItsController() {
         harness.addToBattlefield(player1, new KothophedSoulHoarder());
         var anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
-        gd.stolenCreatures.put(anthem.getId(), player2.getId());
+        setOwnerAndController(anthem, player2, player1);
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -131,7 +131,7 @@ class KothophedSoulHoarderTest extends BaseCardTest {
     void doesNotTriggerForOwnPermanentControlledByOpponent() {
         harness.addToBattlefield(player1, new KothophedSoulHoarder());
         var anthem = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
-        gd.stolenCreatures.put(anthem.getId(), player1.getId());
+        setOwnerAndController(anthem, player1, player2);
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
