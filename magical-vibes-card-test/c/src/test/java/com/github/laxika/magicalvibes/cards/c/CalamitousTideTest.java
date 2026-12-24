@@ -139,9 +139,7 @@ class CalamitousTideTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToItsOwnerAndCanDiscardReturnedCreature() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new ShorelineLooter());
-        gd.playerBattlefields.get(player2.getId()).remove(stolen);
-        gd.playerBattlefields.get(player1.getId()).add(stolen);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         Permanent own = harness.addToBattlefieldAndReturn(player1, new ShorelineLooter());
         Card first = new Island();
         Card second = new Island();

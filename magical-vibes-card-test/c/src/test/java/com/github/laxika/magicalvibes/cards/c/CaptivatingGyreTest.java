@@ -102,7 +102,7 @@ class CaptivatingGyreTest extends BaseCardTest {
     @Test
     void returnsStolenCreatureToOwner() {
         var stolen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         harness.setHand(player1, List.of(new CaptivatingGyre()));
         harness.setHand(player2, List.of());
         addMana();

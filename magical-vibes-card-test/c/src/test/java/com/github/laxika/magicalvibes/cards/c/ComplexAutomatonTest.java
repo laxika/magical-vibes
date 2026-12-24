@@ -130,9 +130,7 @@ class ComplexAutomatonTest extends BaseCardTest {
     void returnsToOwnerRatherThanController() {
         ComplexAutomaton automaton = new ComplexAutomaton();
         Permanent stolen = harness.addToBattlefieldAndReturn(player1, automaton);
-        gd.playerBattlefields.get(player1.getId()).remove(stolen);
-        gd.playerBattlefields.get(player2.getId()).add(stolen);
-        gd.stolenCreatures.put(stolen.getId(), player1.getId());
+        setOwnerAndController(stolen, player1, player2);
         Permanent control = harness.addToBattlefieldAndReturn(player2, new ControlMagic());
         control.setAttachedTo(stolen.getId());
         addFillerPermanents(player2, 5);

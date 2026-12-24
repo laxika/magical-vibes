@@ -272,9 +272,7 @@ class ChitteringHarvesterTest extends BaseCardTest {
     @DisplayName("The owner orders all physical cards in the graveyard even when another player controls the merged creature")
     void ownerOrdersMergedCardsInGraveyard() {
         Permanent host = addCreatureReady(player1, new AlmightyBrushwagg());
-        gd.playerBattlefields.get(player1.getId()).remove(host);
-        gd.playerBattlefields.get(player2.getId()).add(host);
-        gd.stolenCreatures.put(host.getId(), player1.getId());
+        setOwnerAndController(host, player1, player2);
         prepareMutate(host, "TOP");
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Murder()));

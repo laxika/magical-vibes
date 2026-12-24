@@ -142,9 +142,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
     @Test
     void exiledStolenCosimaTriggersForItsOwnersLand() {
         Permanent cosima = harness.addToBattlefieldAndReturn(player2, new CosimaGodOfTheVoyage());
-        gd.playerBattlefields.get(player2.getId()).remove(cosima);
-        gd.playerBattlefields.get(player1.getId()).add(cosima);
-        gd.stolenCreatures.put(cosima.getId(), player2.getId());
+        setOwnerAndController(cosima, player2, player1);
         harness.addToBattlefieldAndReturn(player1,
                 new com.github.laxika.magicalvibes.cards.c.ControlMagic()).setAttachedTo(cosima.getId());
         advanceToUpkeep(player1);
@@ -178,9 +176,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
     @Test
     void exiledStolenCosimaDoesNotTriggerForItsFormerControllersLand() {
         Permanent cosima = harness.addToBattlefieldAndReturn(player2, new CosimaGodOfTheVoyage());
-        gd.playerBattlefields.get(player2.getId()).remove(cosima);
-        gd.playerBattlefields.get(player1.getId()).add(cosima);
-        gd.stolenCreatures.put(cosima.getId(), player2.getId());
+        setOwnerAndController(cosima, player2, player1);
         harness.addToBattlefieldAndReturn(player1,
                 new com.github.laxika.magicalvibes.cards.c.ControlMagic()).setAttachedTo(cosima.getId());
         advanceToUpkeep(player1);

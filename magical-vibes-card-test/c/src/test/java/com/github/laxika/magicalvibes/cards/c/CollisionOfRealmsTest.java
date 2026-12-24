@@ -107,7 +107,7 @@ class CollisionOfRealmsTest extends BaseCardTest {
         GrizzlyBears stolen = new GrizzlyBears();
         stolen.setOwnerId(player1.getId());
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, stolen);
-        gd.stolenCreatures.put(permanent.getId(), player1.getId());
+        setOwnerAndController(permanent, player1, player2);
         harness.setLibrary(player1, List.of(new Forest()));
         GrizzlyBears opponentLibraryCreature = new GrizzlyBears();
         harness.setLibrary(player2, List.of(opponentLibraryCreature));

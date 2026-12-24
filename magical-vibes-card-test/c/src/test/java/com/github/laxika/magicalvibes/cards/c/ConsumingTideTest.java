@@ -186,9 +186,7 @@ class ConsumingTideTest extends BaseCardTest {
     void returnsAControlledOpponentsCreatureToItsOwnerBeforeComparingHands() {
         Permanent kept = harness.addToBattlefieldAndReturn(player1, new SporeCrawler());
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new SporeCrawler());
-        gd.playerBattlefields.get(player2.getId()).remove(stolen);
-        gd.playerBattlefields.get(player1.getId()).add(stolen);
-        gd.stolenCreatures.put(stolen.getId(), player2.getId());
+        setOwnerAndController(stolen, player2, player1);
         Permanent control = harness.addToBattlefieldAndReturn(player1, new ControlMagic());
         control.setAttachedTo(stolen.getId());
         Island drawn = new Island();

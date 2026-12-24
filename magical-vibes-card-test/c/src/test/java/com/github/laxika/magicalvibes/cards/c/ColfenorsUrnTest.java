@@ -108,7 +108,7 @@ class ColfenorsUrnTest extends BaseCardTest {
     void ownedCreatureDyingUnderOpponentControlTriggers() {
         Permanent urn = addUrn();
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-        gd.stolenCreatures.put(spider.getId(), player1.getId());
+        setOwnerAndController(spider, player1, player2);
         recordControlEffect(spider, player2);
         castWrath();
 
@@ -121,7 +121,7 @@ class ColfenorsUrnTest extends BaseCardTest {
     void opponentOwnedCreatureDoesNotTriggerWhenControlledByYou() {
         addUrn();
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
-        gd.stolenCreatures.put(spider.getId(), player2.getId());
+        setOwnerAndController(spider, player2, player1);
         recordControlEffect(spider, player1);
         castWrath();
 
@@ -145,9 +145,7 @@ class ColfenorsUrnTest extends BaseCardTest {
         Permanent urn = addUrn();
         exileWithUrn(urn, 3);
         fireEndStep();
-        gd.playerBattlefields.get(player1.getId()).remove(urn);
-        gd.playerBattlefields.get(player2.getId()).add(urn);
-        gd.stolenCreatures.put(urn.getId(), player1.getId());
+        setOwnerAndController(urn, player1, player2);
         recordControlEffect(urn, player2);
         harness.passBothPriorities();
 

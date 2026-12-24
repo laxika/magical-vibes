@@ -151,7 +151,7 @@ class CrosissCatacombsTest extends BaseCardTest {
     @DisplayName("A controlled land returns to its owner's hand")
     void returnsLandToOpponentOwner() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new TerminalMoraine());
-        gd.stolenCreatures.put(land.getId(), player2.getId());
+        setOwnerAndController(land, player2, player1);
         recordControlEffect(land, player1);
         playAndResolveEtb();
 

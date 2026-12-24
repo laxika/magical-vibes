@@ -130,9 +130,7 @@ class ConjurersClosetTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ConjurersCloset());
         Vorstclaw card = new Vorstclaw();
         Permanent creature = harness.addToBattlefieldAndReturn(player2, card);
-        gd.playerBattlefields.get(player2.getId()).remove(creature);
-        gd.playerBattlefields.get(player1.getId()).add(creature);
-        gd.stolenCreatures.put(creature.getId(), player2.getId());
+        setOwnerAndController(creature, player2, player1);
         harness.addToBattlefieldAndReturn(player1, new ControlMagic()).setAttachedTo(creature.getId());
 
         harness.forceActivePlayer(player1);
@@ -162,9 +160,7 @@ class ConjurersClosetTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
 
-        gd.playerBattlefields.get(player1.getId()).remove(creature);
-        gd.playerBattlefields.get(player2.getId()).add(creature);
-        gd.stolenCreatures.put(creature.getId(), player1.getId());
+        setOwnerAndController(creature, player1, player2);
         harness.addToBattlefieldAndReturn(player2, new ControlMagic()).setAttachedTo(creature.getId());
         harness.passBothPriorities();
 

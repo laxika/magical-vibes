@@ -138,10 +138,10 @@ class CyclonicRiftTest extends BaseCardTest {
     @Test
     void overloadUsesControlAndReturnsCardsToTheirOwners() {
         Permanent ownedButNotControlled = addCreature(player2);
-        gd.stolenCreatures.put(ownedButNotControlled.getId(), player1.getId());
+        setOwnerAndController(ownedButNotControlled, player1, player2);
         recordControlEffect(ownedButNotControlled, player2);
         Permanent controlledButNotOwned = addCreature(player1);
-        gd.stolenCreatures.put(controlledButNotOwned.getId(), player2.getId());
+        setOwnerAndController(controlledButNotOwned, player2, player1);
         recordControlEffect(controlledButNotOwned, player1);
         harness.setHand(player1, List.of(new CyclonicRift()));
         harness.addMana(player1, ManaColor.BLUE, 7);
@@ -162,9 +162,7 @@ class CyclonicRiftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castInstant(player1, 0, target.getId());
 
-        gd.playerBattlefields.get(player2.getId()).remove(target);
-        gd.playerBattlefields.get(player1.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         recordControlEffect(target, player1);
         harness.passBothPriorities();
 

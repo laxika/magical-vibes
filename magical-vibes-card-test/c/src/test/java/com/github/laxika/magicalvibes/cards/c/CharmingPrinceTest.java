@@ -56,7 +56,7 @@ class CharmingPrinceTest extends BaseCardTest {
     @DisplayName("Flicker mode can target an owned creature controlled by an opponent")
     void flickerOwnedCreatureControlledByOpponent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TuinvaleTreefolk());
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
 
         castPrince(FLICKER_MODE, target.getId());
 

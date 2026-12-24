@@ -114,7 +114,7 @@ class CivicGuildmageTest extends BaseCardTest {
     void tucksStolenCreatureToOwnersLibrary() {
         addCreatureReady(player1, new CivicGuildmage());
         Permanent target = addCreatureReady(player1, new CivicGuildmage());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         recordControlEffect(target, player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -176,9 +176,7 @@ class CivicGuildmageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, target.getId());
 
-        gd.playerBattlefields.get(player1.getId()).remove(target);
-        gd.playerBattlefields.get(player2.getId()).add(target);
-        gd.stolenCreatures.put(target.getId(), player1.getId());
+        setOwnerAndController(target, player1, player2);
         recordControlEffect(target, player2);
         harness.passBothPriorities();
 

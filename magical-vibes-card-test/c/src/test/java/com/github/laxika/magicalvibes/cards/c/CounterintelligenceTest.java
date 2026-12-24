@@ -151,7 +151,7 @@ class CounterintelligenceTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner rather than its controller")
     void returnsStolenCreatureToOwner() {
         Permanent soldiers = harness.addToBattlefieldAndReturn(player1, new ShuFootSoldiers());
-        gd.stolenCreatures.put(soldiers.getId(), player2.getId());
+        setOwnerAndController(soldiers, player2, player1);
         com.github.laxika.magicalvibes.testutil.TestCards.mutableCard(soldiers).setOwnerId(player2.getId());
         harness.setHand(player1, List.of(new Counterintelligence()));
         giveMana();

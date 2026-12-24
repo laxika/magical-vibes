@@ -116,9 +116,7 @@ class ColossalWhaleTest extends BaseCardTest {
     void stolenCreatureReturnsToOwner() {
         addReadyWhale(player1);
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new CoralMerfolk());
-        gd.playerBattlefields.get(player1.getId()).remove(merfolk);
-        gd.playerBattlefields.get(player2.getId()).add(merfolk);
-        gd.stolenCreatures.put(merfolk.getId(), player1.getId());
+        setOwnerAndController(merfolk, player1, player2);
         harness.addToBattlefieldAndReturn(player2, new ControlMagic()).setAttachedTo(merfolk.getId());
 
         declareAttackers(List.of(0));

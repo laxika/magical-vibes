@@ -117,7 +117,7 @@ class ConciliatorsDuelistTest extends BaseCardTest {
     void reparteeReturnsStolenCreatureToOwner() {
         addReadyDuelist(player1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);

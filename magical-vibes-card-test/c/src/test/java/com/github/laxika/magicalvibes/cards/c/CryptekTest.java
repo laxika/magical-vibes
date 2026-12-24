@@ -103,7 +103,7 @@ class CryptekTest extends BaseCardTest {
         Ornithopter card = new Ornithopter();
         card.setOwnerId(player2.getId());
         Permanent target = addCreatureReady(player1, card);
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         recordControlEffect(target, player1);
         prepareActivation();
         harness.activateAbility(player1, 0, null, target.getId());

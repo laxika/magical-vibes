@@ -60,7 +60,7 @@ class CoastalDrakeTest extends BaseCardTest {
     void returnsStolenKavuToOwnerRatherThanController() {
         addReadyDrake(player1);
         Permanent kavu = harness.addToBattlefieldAndReturn(player1, new KavuGlider());
-        gd.stolenCreatures.put(kavu.getId(), player2.getId());
+        setOwnerAndController(kavu, player2, player1);
         addAbilityMana(player1);
 
         harness.activateAbility(player1, 0, null, kavu.getId());

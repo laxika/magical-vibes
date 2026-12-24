@@ -72,7 +72,7 @@ class ConsumingVortexTest extends BaseCardTest {
     @DisplayName("Returns a stolen creature to its owner's hand")
     void returnsStolenCreatureToOwnersHand() {
         Permanent bears = addCreatureReady(player1, new WanderingOnes());
-        gd.stolenCreatures.put(bears.getId(), player2.getId());
+        setOwnerAndController(bears, player2, player1);
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new ConsumingVortex()));
         harness.addMana(player1, ManaColor.BLUE, 1);

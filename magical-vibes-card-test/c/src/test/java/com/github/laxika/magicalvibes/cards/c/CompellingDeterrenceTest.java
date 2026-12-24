@@ -124,7 +124,7 @@ class CompellingDeterrenceTest extends BaseCardTest {
     void ownerDiscardsRatherThanCurrentController() {
         harness.addToBattlefield(player1, new Gravecrawler());
         var target = harness.addToBattlefieldAndReturn(player1, new GalvanicJuggernaut());
-        gd.stolenCreatures.put(target.getId(), player2.getId());
+        setOwnerAndController(target, player2, player1);
         harness.setHand(player2, List.of(new CompellingDeterrence()));
 
         castAt(target.getId());

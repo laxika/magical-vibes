@@ -271,9 +271,7 @@ class CowardiceTest extends BaseCardTest {
     @CardUsed({DartingMerfolk.class, Vendetta.class})
     void returnsControlledCreatureToOwnersHand() {
         Permanent merfolk = harness.addToBattlefieldAndReturn(player1, new DartingMerfolk());
-        gd.playerBattlefields.get(player1.getId()).remove(merfolk);
-        gd.playerBattlefields.get(player2.getId()).add(merfolk);
-        gd.stolenCreatures.put(merfolk.getId(), player1.getId());
+        setOwnerAndController(merfolk, player1, player2);
         harness.addToBattlefield(player2, new Cowardice());
 
         harness.forceActivePlayer(player2);
