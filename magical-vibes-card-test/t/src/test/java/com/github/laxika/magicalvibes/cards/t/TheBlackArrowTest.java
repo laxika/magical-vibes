@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -96,7 +97,7 @@ class TheBlackArrowTest extends BaseCardTest {
     @DisplayName("A Dragon is not destroyed when all Arrow damage is prevented")
     void preventedDamageDoesNotDestroyDragon() {
         Permanent dragon = harness.addToBattlefieldAndReturn(player2, new HerdchaserDragon());
-        gd.addPermanentDamagePreventionShield(dragon.getId(), 1);
+        Prevention.preventNext(gd, dragon.getId(), 1);
 
         castArrowTargeting(dragon.getId());
 

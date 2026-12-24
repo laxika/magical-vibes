@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromMulticoloredEffect;
@@ -59,7 +58,6 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
     @Override
     public Set<Class<? extends ChoiceContext>> contextTypes() {
         return Set.of(ChoiceContext.ProtectionColorChoice.class,
-                ChoiceContext.PreventDamageToTargetFromChosenColorChoice.class,
                 ChoiceContext.DiscardChosenColorChoice.class,
                 ChoiceContext.GainLifePerPermanentOfChosenColorChoice.class,
                 ChoiceContext.BecomeChosenColorsChoice.class);
@@ -98,16 +96,6 @@ public class ChosenColorEffectContinuation implements ListChoiceContinuation<Cho
         String chosenValue = answer.key();
         return switch (context) {
             case ChoiceContext.ProtectionColorChoice ctx -> protection(gameData, chosenValue, ctx);
-            case ChoiceContext.PreventDamageToTargetFromChosenColorChoice ctx -> {
-                var prevention = new PreventAllDamageToTargetFromChosenColorEffect(false,
-                        CardColor.valueOf(chosenValue));
-                gameData.addFloatingEffect(gameData.playerIds.contains(ctx.targetId())
-                        ? FloatingContinuousEffect.onPlayer("", null, null, prevention, ctx.targetId(),
-                                Duration.UNTIL_END_OF_TURN)
-                        : FloatingContinuousEffect.onPermanent("", null, null, prevention, ctx.targetId(),
-                                Duration.UNTIL_END_OF_TURN));
-                yield Epilogue.MAY_THEN_AUTO_PASS;
-            }
             case ChoiceContext.DiscardChosenColorChoice ctx ->
                     discardChosenColor(gameData, CardColor.valueOf(chosenValue), ctx);
             case ChoiceContext.GainLifePerPermanentOfChosenColorChoice ctx ->

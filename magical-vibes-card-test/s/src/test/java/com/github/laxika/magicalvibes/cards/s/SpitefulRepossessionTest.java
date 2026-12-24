@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -73,7 +74,7 @@ class SpitefulRepossessionTest extends BaseCardTest {
     void createsTreasuresOnlyForDamageRemainingAfterPrevention() {
         addLands(player1, 2);
         addLands(player2, 5);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
 
         castAndResolve();
 
@@ -85,7 +86,7 @@ class SpitefulRepossessionTest extends BaseCardTest {
     void createsNoTreasuresWhenAllDamageIsPrevented() {
         addLands(player1, 2);
         addLands(player2, 5);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 3);
+        Prevention.preventNext(gd, player2.getId(), 3);
 
         castAndResolve();
 

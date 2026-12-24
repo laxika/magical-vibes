@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class MartyrsTombTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.addMana(player2, ManaColor.RED, 1);
         int sourceIndex = gd.playerBattlefields.get(player2.getId()).indexOf(damageSource);
@@ -35,7 +36,7 @@ class MartyrsTombTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -47,12 +48,12 @@ class MartyrsTombTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -74,11 +75,11 @@ class MartyrsTombTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
 
         harness.assertLife(player1, 18);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
 
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -102,7 +103,7 @@ class MartyrsTombTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertOnBattlefield(player1, "Goblin Legionnaire");
 
         harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(secondSource),
@@ -125,7 +126,7 @@ class MartyrsTombTest extends BaseCardTest {
 
         harness.assertLife(player1, 1);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test

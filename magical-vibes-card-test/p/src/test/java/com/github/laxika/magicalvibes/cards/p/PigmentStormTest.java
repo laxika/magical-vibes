@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +79,7 @@ class PigmentStormTest extends BaseCardTest {
     @Test
     void determinesExcessBeforeCreatureDamagePrevention() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SpinedKarok());
-        gd.addPermanentDamagePreventionShield(target.getId(), 4);
+        Prevention.preventNext(gd, target.getId(), 4);
         harness.setHand(player1, List.of(new PigmentStorm()));
         harness.setLife(player2, 20);
         addPigmentStormMana();

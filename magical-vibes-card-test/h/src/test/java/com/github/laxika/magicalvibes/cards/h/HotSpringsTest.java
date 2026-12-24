@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,8 +33,8 @@ class HotSpringsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(forest.isTapped()).isTrue();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     @Test
@@ -156,7 +157,7 @@ class HotSpringsTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);
         assertThat(bear.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bear.getId())).isZero();
+        assertThat(Prevention.next(gd, bear.getId())).isZero();
     }
 
     @Test

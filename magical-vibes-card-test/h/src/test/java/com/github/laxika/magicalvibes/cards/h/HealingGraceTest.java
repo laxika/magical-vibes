@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.TargetSourceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.FurnaceOfRath;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -15,6 +14,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -79,10 +80,7 @@ class HealingGraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class)).hasSize(1);
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class).getFirst().targetId()).isEqualTo(player1.getId());
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class).getFirst().sourceId()).isEqualTo(opponentCreature.getId());
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class).getFirst().remainingAmount()).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd)).containsOnly(Map.entry(player1.getId(), 3));
     }
 
     @Test
@@ -193,7 +191,7 @@ class HealingGraceTest extends BaseCardTest {
         // Life: 20 +3 (Healing Grace) -3 (combat) = 20
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         // Shield should still be active (not consumed)
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class)).hasSize(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     // ===== Shield cleanup =====
@@ -208,13 +206,13 @@ class HealingGraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class)).hasSize(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     // ===== Graveyard =====
@@ -304,7 +302,7 @@ class HealingGraceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Healing Grace");
     }
@@ -320,7 +318,7 @@ class HealingGraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
-        assertThat(gameLogContains("would deal to")).isTrue();
+        assertThat(gameLogContains("The next 3 damage that would be dealt to")).isTrue();
         assertThat(gameLogContains("Grizzly Bears")).isFalse();
     }
 

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class HealTest extends BaseCardTest {
         harness.castInstant(player1, 0, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -44,7 +45,7 @@ class HealTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -88,7 +89,7 @@ class HealTest extends BaseCardTest {
 
         Permanent bears = findPermanent(player2, "Grizzly Bears");
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -122,7 +123,7 @@ class HealTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.ensurePriority(player2);
-        assertThat(gd.permanentDamagePreventionShield(findPermanent(player2, "Grizzly Bears").getId())).isZero();
+        assertThat(Prevention.next(gd, findPermanent(player2, "Grizzly Bears").getId())).isZero();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 

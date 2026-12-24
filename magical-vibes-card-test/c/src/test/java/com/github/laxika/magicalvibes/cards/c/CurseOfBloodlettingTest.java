@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -227,9 +228,9 @@ class CurseOfBloodlettingTest extends BaseCardTest {
         // Neither outcome may be imposed before the affected player chooses.
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        harness.handleListChoice(player2, "Prevent the next 1 damage to you");
+        harness.handleListChoice(player2, "Prevent the next 1 damage (Samite Healer)");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -248,7 +249,7 @@ class CurseOfBloodlettingTest extends BaseCardTest {
 
         harness.handleListChoice(player2, "Curse of Bloodletting: multiply damage by 2");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     private Permanent placeCurseOnPlayer(Player controller, Player enchantedPlayer) {

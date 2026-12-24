@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -153,7 +154,7 @@ class MarrowShardsTest extends BaseCardTest {
     @DisplayName("Damage prevention can save an attacking creature")
     void respectsDamagePrevention() {
         Permanent attacker = addAttacker(player2, new GlistenerElf());
-        gd.addPermanentDamagePreventionShield(attacker.getId(), 1);
+        Prevention.preventNext(gd, attacker.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
@@ -163,7 +164,7 @@ class MarrowShardsTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         harness.assertOnBattlefield(player2, "Glistener Elf");
-        assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isZero();
+        assertThat(Prevention.next(gd, attacker.getId())).isZero();
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player, Card card) {

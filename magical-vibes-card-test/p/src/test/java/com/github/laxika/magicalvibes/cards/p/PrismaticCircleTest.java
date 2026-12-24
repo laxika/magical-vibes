@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.p;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.g.GiantMantis;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.v.ViashinoWarrior;
@@ -14,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class PrismaticCircleTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, viashino.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(viashino.getId()));
     }
 
@@ -84,7 +84,7 @@ class PrismaticCircleTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -104,7 +104,7 @@ class PrismaticCircleTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(viashino.getId()));
     }
 
@@ -136,7 +136,7 @@ class PrismaticCircleTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player2, "Incinerate");
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -150,9 +150,9 @@ class PrismaticCircleTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(log -> log.contains("No permanents on the battlefield"));
+                .anyMatch(log -> log.contains("there is no source to choose"));
     }
 
     @Test
@@ -202,7 +202,7 @@ class PrismaticCircleTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 16);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class OasisTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
         assertThat(oasis.isTapped()).isTrue();
     }
 
@@ -70,7 +71,7 @@ class OasisTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, elemental.getId());
 
         assertThat(elemental.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(elemental.getId())).isZero();
+        assertThat(Prevention.next(gd, elemental.getId())).isZero();
     }
 
     @Test
@@ -82,13 +83,13 @@ class OasisTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -108,7 +109,7 @@ class OasisTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -123,7 +124,7 @@ class OasisTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -144,7 +145,7 @@ class OasisTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isZero();
+        assertThat(Prevention.next(gd, blocker.getId())).isZero();
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 }

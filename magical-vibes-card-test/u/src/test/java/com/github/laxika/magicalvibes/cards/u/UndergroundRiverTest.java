@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -120,7 +121,7 @@ class UndergroundRiverTest extends BaseCardTest {
         harness.assertLife(player1, lifeBefore);
         ManaColor color = abilityIndex == 1 ? ManaColor.BLUE : ManaColor.BLACK;
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isZero();
     }
 
     @Test

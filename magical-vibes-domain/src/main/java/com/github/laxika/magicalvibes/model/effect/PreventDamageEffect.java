@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -54,11 +55,18 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
         Objects.requireNonNull(amount, "amount");
         Objects.requireNonNull(duration, "duration");
         if (targetSpec == null) {
-            targetSpec = declaredBy(damage);
+            targetSpec = declaredBy(damage, rider);
         }
     }
 
-    private static TargetSpec declaredBy(DamageMatch damage) {
+    private static TargetSpec declaredBy(DamageMatch damage, PreventionRider rider) {
+        if (damage.dealers() instanceof PermanentSubject.TargetSpell) {
+            return TargetSpec.benign(TargetPredicates.spellOnStack());
+        }
+        // The target of "deals that much damage to any target" is the one this effect's target group is about.
+        if (rider != null && rider.targetSpec().declaredTarget() != null) {
+            return rider.targetSpec();
+        }
         boolean permanent = damage.permanents() != null && damage.permanents().declaresTarget()
                 || damage.dealers() != null && damage.dealers().declaresTarget();
         boolean player = damage.players() != null && damage.players().declaresTarget()
@@ -145,6 +153,11 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
         return dealtBy(Subjects.target());
     }
 
+    /** "Prevent all damage target spell would deal this turn." */
+    public static PreventDamageEffect allByTargetSpell() {
+        return dealtBy(Subjects.targetSpell());
+    }
+
     /** "Prevent all combat damage that would be dealt by target creature this turn." */
     public static PreventDamageEffect allCombatByTargetCreatures() {
         return allByTargetCreatures().combatOnly();
@@ -172,7 +185,7 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
     }
 
     private PreventDamageEffect of(DamageMatch narrowed) {
-        TargetSpec stated = targetSpec.equals(declaredBy(damage)) ? null : targetSpec;
+        TargetSpec stated = targetSpec.equals(declaredBy(damage, rider)) ? null : targetSpec;
         return new PreventDamageEffect(narrowed, amount, rider, recipientsLockedIn, duration, stated);
     }
 
@@ -251,7 +264,15 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
 
     /** "Prevent the next {@code next} damage" (CR 615.7), to each recipient apart when it names several. */
     public PreventDamageEffect preventingNext(DynamicAmount next) {
-        return preventing(new PreventedAmount.Next(next));
+        return preventing(new PreventedAmount.Next(next, false));
+    }
+
+    /**
+     * "Prevent the next {@code next} damage" (CR 615.7) shared by everything it names ("to you and/or permanents you
+     * control", "that would be dealt by this artifact").
+     */
+    public PreventDamageEffect preventingNextInTotal(DynamicAmount next) {
+        return preventing(new PreventedAmount.Next(next, true));
     }
 
     /** "Prevent the next {@code next} damage" (CR 615.7), to each recipient apart when it names several. */
@@ -259,9 +280,19 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
         return preventingNext(positive(next));
     }
 
-    /** "The next time a source would deal damage ..., prevent that damage" (CR 615.8). */
+    /** "The next time a source would deal damage ..., prevent that damage", or the part of it this says (CR 615.8). */
     public PreventDamageEffect onlyNextTime() {
-        return preventing(new PreventedAmount.NextTime());
+        return preventing(new PreventedAmount.NextTime(amount));
+    }
+
+    /** "That {@code dealers} would deal", objects found as the spell or ability resolves. */
+    public PreventDamageEffect by(PermanentSubject dealers) {
+        return of(damage.dealtBy(dealers));
+    }
+
+    /** "That a source of your choice would deal", after a {@link ChooseDamageSourceEffect}. */
+    public PreventDamageEffect byChosenSource() {
+        return by(Subjects.thisWay(StepKind.CHOOSE));
     }
 
     private static Fixed positive(int amount) {
@@ -273,7 +304,13 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
 
     /** This, also doing {@code what} for the damage it prevents. */
     public PreventDamageEffect andThen(PreventionRider what) {
-        return new PreventDamageEffect(damage, amount, what, recipientsLockedIn, duration, targetSpec);
+        TargetSpec stated = targetSpec.equals(declaredBy(damage, rider)) ? null : targetSpec;
+        return new PreventDamageEffect(damage, amount, what, recipientsLockedIn, duration, stated);
+    }
+
+    /** This, also doing {@code effects} for the damage it prevents ("you gain that much life"). */
+    public PreventDamageEffect andThen(CardEffect... effects) {
+        return andThen(PreventionRider.of(effects));
     }
 
     /** This about "those permanents": the recipients there are as it resolves, whatever they or others become later. */
@@ -294,5 +331,22 @@ public record PreventDamageEffect(DamageMatch damage, PreventedAmount amount, Pr
     /** This about {@code newDamage}, as it is in force once resolved, when it no longer has a target. */
     public PreventDamageEffect inForceAs(DamageMatch newDamage) {
         return new PreventDamageEffect(newDamage, amount, rider, recipientsLockedIn, duration, TargetSpec.NONE);
+    }
+
+    /** Whether it is used up: it prevents the next so much damage (CR 615.7), or damage the next time (CR 615.8). */
+    public boolean isUsedUp() {
+        return amount instanceof PreventedAmount.Next || amount instanceof PreventedAmount.NextTime;
+    }
+
+    /** What is left of "prevent the next N damage" once it prevented {@code prevented} of it; at least 1. */
+    public PreventDamageEffect reducedBy(int prevented) {
+        return new PreventDamageEffect(damage, new PreventedAmount.Next(
+                new Fixed(left() - prevented), ((PreventedAmount.Next) amount).inTotal()), rider,
+                recipientsLockedIn, duration, targetSpec);
+    }
+
+    /** The damage "prevent the next N damage" can still prevent once it is in force. */
+    public int left() {
+        return ((Fixed) ((PreventedAmount.Next) amount).amount()).value();
     }
 }

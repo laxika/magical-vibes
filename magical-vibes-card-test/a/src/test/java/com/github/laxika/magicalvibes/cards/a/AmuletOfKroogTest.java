@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class AmuletOfKroogTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -49,7 +50,7 @@ class AmuletOfKroogTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -66,7 +67,7 @@ class AmuletOfKroogTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -84,7 +85,7 @@ class AmuletOfKroogTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(wurm);
         assertThat(wurm.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(wurm.getId())).isZero();
+        assertThat(Prevention.next(gd, wurm.getId())).isZero();
     }
 
     @Test
@@ -102,7 +103,7 @@ class AmuletOfKroogTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, jace.getId());
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
-        assertThat(gd.permanentDamagePreventionShield(jace.getId())).isZero();
+        assertThat(Prevention.next(gd, jace.getId())).isZero();
     }
 
     @Test

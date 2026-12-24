@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -132,8 +133,8 @@ class MythosOfVadrokTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Necropanther());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new Necropanther());
         Permanent untargeted = harness.addToBattlefieldAndReturn(player2, new Necropanther());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
-        gd.addPermanentDamagePreventionShield(other.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
+        Prevention.preventNext(gd, other.getId(), 3);
         castWithMana(Map.of(target.getId(), 2, other.getId(), 3), true);
 
         assertThat(target.getMarkedDamage()).isZero();

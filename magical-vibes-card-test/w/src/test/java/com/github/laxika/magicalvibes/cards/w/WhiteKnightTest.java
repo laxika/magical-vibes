@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -139,7 +140,7 @@ class WhiteKnightTest extends BaseCardTest {
                 .filter(option -> option.contains("protection")).findFirst().orElseThrow());
 
         harness.assertOnBattlefield(player2, "White Knight");
-        assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, knight.getId())).isEqualTo(3);
     }
 
     @Test

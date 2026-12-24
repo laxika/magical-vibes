@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.h.HealingSalve;
 import com.github.laxika.magicalvibes.cards.h.HermeticStudy;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +55,7 @@ class RuneOfProtectionWhiteTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -75,7 +75,7 @@ class RuneOfProtectionWhiteTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 19);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).anyMatch(s -> s.sourceId().equals(chosen.getId()));
+        assertThat(Prevention.nextTime(gd)).anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 
     @Test
@@ -92,7 +92,7 @@ class RuneOfProtectionWhiteTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.validPermanentIds()).containsExactly(rune.getId());
         assertThat(choice.validPermanentIds()).doesNotContain(nonWhiteSource.getId());
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -114,7 +114,7 @@ class RuneOfProtectionWhiteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -225,14 +225,14 @@ class RuneOfProtectionWhiteTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, whiteSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test

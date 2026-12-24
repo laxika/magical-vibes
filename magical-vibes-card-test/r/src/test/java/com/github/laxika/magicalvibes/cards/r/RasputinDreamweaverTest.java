@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,7 +58,7 @@ class RasputinDreamweaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(rasputin.getCounterCount(CounterType.DREAM)).isZero();
-        assertThat(gd.permanentDamagePreventionShield(rasputin.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, rasputin.getId())).isEqualTo(1);
     }
 
     @Test
@@ -160,7 +161,7 @@ class RasputinDreamweaverTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(rasputin.getCounterCount(CounterType.DREAM)).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(rasputin.getId())).isZero();
+        assertThat(Prevention.next(gd, rasputin.getId())).isZero();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, 1, null, null);
@@ -173,7 +174,7 @@ class RasputinDreamweaverTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(rasputin);
         assertThat(rasputin.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(rasputin.getId())).isZero();
+        assertThat(Prevention.next(gd, rasputin.getId())).isZero();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
     }
 

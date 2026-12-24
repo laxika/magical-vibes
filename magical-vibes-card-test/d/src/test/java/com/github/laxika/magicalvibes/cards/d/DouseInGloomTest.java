@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -73,7 +74,7 @@ class DouseInGloomTest extends BaseCardTest {
     @Test
     void gainsTwoLifeEvenWhenAllDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DaggerclawImp());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setHand(player1, List.of(new DouseInGloom()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.setLife(player1, 15);
@@ -82,7 +83,7 @@ class DouseInGloomTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertOnBattlefield(player2, "Daggerclaw Imp");
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 12);

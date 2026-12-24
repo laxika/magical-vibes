@@ -6,11 +6,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -288,7 +288,7 @@ class ChandraNalaarTest extends BaseCardTest {
         chandra.setCounterCount(CounterType.LOYALTY, 9);
         harness.addToBattlefield(player2, new WoodlandChangeling());
         harness.addToBattlefield(player2, new WoodlandChangeling());
-        gd.addShield(new SourceNextDamageToAnyTargetShield(chandra.getId()));
+        Prevention.preventNextTime(gd, chandra.getId());
 
         harness.activateAbility(player1, 0, 2, null, player2.getId());
         harness.passBothPriorities();
@@ -298,7 +298,7 @@ class ChandraNalaarTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().getName().equals("Woodland Changeling"))
                 .hasSize(2)
                 .allSatisfy(changeling -> assertThat(changeling.getMarkedDamage()).isZero());
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     private Permanent addReadyChandra(Player player) {

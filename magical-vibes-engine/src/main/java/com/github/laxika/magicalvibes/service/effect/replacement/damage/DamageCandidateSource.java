@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
@@ -14,9 +14,8 @@ import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
-import org.springframework.beans.factory.ObjectProvider;
-import com.github.laxika.magicalvibes.service.DamagePreventionService;
+import java.util.HashMap;
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -75,6 +74,9 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         }
 
         GameData gameData();
+
+        /** The {@code PreventDamageEffect}s that apply to this damage. */
+        FoundPreventions preventions();
 
         /**
          * The damage source in an option label: named to each player who may look at it and masked for everyone else
@@ -221,51 +223,37 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         SaturatingMath.multiply(ctx.amount(), multiplier(multipliers.apply(ctx), instance).factor()))));
     }
 
-    /**
-     * "The next time [a source] would deal damage", "prevent the next N damage [a source] would deal", one option per
-     * shield, so a second one still applies to what the first left (CR 616.1f).
-     */
-    protected static <C extends DamageContext> Rule<C> nextDamageShieldRule(
-            DamagePreventionService prevention, ObjectProvider<DamageSupport> damageSupport, Predicate<C> applies,
-            Function<C, UUID> sourceId, Function<C, UUID> recipientId) {
-        Function<C, List<FloatingContinuousEffect>> shields = ctx -> !applies.test(ctx) ? List.of()
-                : prevention.nextDamageShields(ctx.gameData(), sourceId.apply(ctx), recipientId.apply(ctx),
-                        ctx.combat(), ctx.combat() ? null : ctx.event().entry(),
-                        shieldId -> RedirectedDamageRules.isApplied(ctx.event(),
-                                RedirectedDamageRules.NEXT_DAMAGE_SHIELD, shieldId.toString()));
-        return new Rule<C>(RedirectedDamageRules.NEXT_DAMAGE_SHIELD, ReplacementOption.Kind.PREVENTION, false,
-                ctx -> shields.apply(ctx).stream().map(shield -> shield.id().toString()).toList(),
-                (ctx, instance) -> nextDamageShieldLabel(ctx, shield(prevention, ctx, instance)),
+    /** "The next time this source would deal damage, it deals double that damage", one option per effect. */
+    protected static <C extends DamageContext> Rule<C> nextDamageDoubledRule(
+            DamagePreventionRules.PreventableDamage<C> damage, DamageMatcher matcher) {
+        Function<C, List<FloatingContinuousEffect>> applicable = ctx -> Stream.concat(
+                        ctx.gameData().shieldEffects(NextDamageDoublingShield.class).stream(),
+                        List.copyOf(ctx.gameData().nextDamageShieldsUsedInOpenEvent).stream()
+                                .filter(used -> used.effect() instanceof NextDamageDoublingShield))
+                .filter(doubling -> {
+                    var shield = (NextDamageDoublingShield) doubling.effect();
+                    return (!shield.combatOnly() || ctx.combat())
+                            && matcher.isDealtBy(ctx.gameData(), damage.damage(ctx), shield.sourceId());
+                }).toList();
+        return new Rule<C>(RedirectedDamageRules.NEXT_DAMAGE_DOUBLED, ReplacementOption.Kind.REPLACEMENT, false,
+                // Which of several that double the same source's damage applies first makes no difference.
+                ctx -> applicable.apply(ctx).stream().map(doubling -> doubling.id().toString())
+                        .filter(id -> !RedirectedDamageRules.isApplied(ctx.event(),
+                                RedirectedDamageRules.NEXT_DAMAGE_DOUBLED, id)).limit(1).toList(),
+                (ctx, instance) -> named("Double ", ctx.sourceName(), "'s next damage"),
                 (ctx, instance) -> ctx.event(),
                 (ctx, instance) -> {
-                    FloatingContinuousEffect shield = shield(prevention, ctx, instance);
-                    if (shield == null) {
-                        return new ApplyResult.Applied<>(ctx.event());
+                    FloatingContinuousEffect doubling = applicable.apply(ctx).stream()
+                            .filter(effect -> effect.id().toString().equals(instance)).findFirst().orElseThrow();
+                    ctx.gameData().endFloatingEffect(doubling);
+                    // All the damage the source deals at once is doubled, so it still applies to the rest of it.
+                    if (PreventionRiders.isDamageEventOpen(ctx.gameData(), ctx.combat())
+                            && !ctx.gameData().nextDamageShieldsUsedInOpenEvent.contains(doubling)) {
+                        ctx.gameData().nextDamageShieldsUsedInOpenEvent.add(doubling);
                     }
-                    int remaining = prevention.applyNextDamageShield(ctx.gameData(), shield, sourceId.apply(ctx),
-                            ctx.amount(), ctx.combat(), ctx.combat() ? null : ctx.event().entry());
-                    damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
-                    return new ApplyResult.Applied<>(ctx.event().withAmount(remaining));
+                    return new ApplyResult.Applied<>(ctx.event().withAmount(SaturatingMath.multiply(
+                            SaturatingMath.multiply(ctx.amount(), 2), MaroGoneNutsSupport.doublingFactor(ctx.gameData()))));
                 });
-    }
-
-    private static FloatingContinuousEffect shield(DamagePreventionService prevention, DamageContext ctx,
-                                                   String instance) {
-        return prevention.findNextDamageShield(ctx.gameData(), UUID.fromString(instance));
-    }
-
-    private static GameText nextDamageShieldLabel(DamageContext ctx, FloatingContinuousEffect effect) {
-        if (effect == null) {
-            return GameText.plain("Prevent the next damage");
-        }
-        SourceNextDamageToAnyTargetShield shield = (SourceNextDamageToAnyTargetShield) effect.effect();
-        if (shield.damageMultiplier() != 0) {
-            return named("Multiply ", ctx.sourceName(), "'s next damage by " + shield.damageMultiplier());
-        }
-        return named("Prevent the next " + (shield.remainingDamage() == Integer.MAX_VALUE ? ""
-                : shield.remainingDamage() + " ") + "damage from ", ctx.sourceName(),
-                shield.lifeGainPlayerId() == null ? "" : " (" + ctx.gameData().playerIdToName.get(
-                        shield.lifeGainPlayerId()) + " gains that much life)");
     }
 
     /** Logs that all of the damage is prevented. */
@@ -394,18 +382,19 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
             return List.of();
         }
         List<ReplacementOption> options = new ArrayList<>();
+        Map<Object, C> contexts = new HashMap<>();
         for (Rule<C> rule : rules()) {
             if (!event.hasPortions()) {
-                collect(gameData, rule, event, "", options);
+                collect(gameData, rule, event, "", contexts, options);
             } else if (rule.scope() != Scope.PER_SOURCE && rule.scope() != Scope.ONE_SOURCE
                     && (event.combat() || rule.scope() != Scope.WHOLE_IN_COMBAT)) {
-                collect(gameData, rule, wholeView(gameData, event, rule), "", options);
+                collect(gameData, rule, wholeView(gameData, event, rule), "", contexts, options);
             } else {
                 for (DamagePortion portion : event.portions()) {
                     int before = options.size();
                     if (portion.amount() > 0) {
                         collect(gameData, rule, portionView(gameData, event, portion),
-                                PORTION_SEPARATOR + portion.sourceId(), options);
+                                PORTION_SEPARATOR + portion.sourceId(), contexts, options);
                     }
                     if (options.size() > before && rule.scope() == Scope.PER_SOURCE) {
                         break;
@@ -416,13 +405,17 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         return options;
     }
 
-    private void collect(GameData gameData, Rule<C> rule, DamageEvent view, String suffix,
+    /**
+     * Adds the options {@code rule} has for {@code view}. What the rules read about the same view of the damage is the
+     * same for all of them, so {@code contexts} keeps it for the next rule.
+     */
+    private void collect(GameData gameData, Rule<C> rule, DamageEvent view, String suffix, Map<Object, C> contexts,
                          List<ReplacementOption> options) {
         if (view.amount() <= 0) {
             return;
         }
         withUnpreventable(gameData, view, () -> {
-            C ctx = context(gameData, view);
+            C ctx = contexts.computeIfAbsent(suffix.isEmpty() ? viewKind(rule) : suffix, ignored -> context(gameData, view));
             if (ctx == null) {
                 return null;
             }
@@ -528,6 +521,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
             return event;
         }
         return singleSource(gameData, event, event.portions().getFirst(), event.amount(), false, 0);
+    }
+
+    /** Which of the views {@link #wholeView} gives a rule about all the damage it sees. */
+    private static List<Object> viewKind(Rule<?> rule) {
+        return List.of(rule.scope() == Scope.WHOLE_INCLUDING_UNPREVENTABLE, rule.kind());
     }
 
     private static DamagePortion firstPreventable(DamageEvent event) {

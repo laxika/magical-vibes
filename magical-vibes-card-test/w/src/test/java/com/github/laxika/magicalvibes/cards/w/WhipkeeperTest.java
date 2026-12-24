@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +76,7 @@ class WhipkeeperTest extends BaseCardTest {
     void doesNotCountPreventedDamage() {
         addCreatureReady(player1, new Whipkeeper());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DwarvenGrunt());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setHand(player1, List.of(new Firebolt()));
         harness.addMana(player1, ManaColor.RED, 1);
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,7 +85,7 @@ class DisintegrateTest extends BaseCardTest {
     @DisplayName("Creature remains marked for exile if Disintegrate damage is prevented")
     void creatureWithPreventedDisintegrateDamageIsExiledIfItDiesLaterThatTurn() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bears.getId(), 1);
+        Prevention.preventNext(gd, bears.getId(), 1);
 
         harness.setHand(player1, List.of(new Disintegrate()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -108,7 +109,7 @@ class DisintegrateTest extends BaseCardTest {
     void creatureCannotRegenerateWhenDamageIsPrevented() {
         Permanent skeleton = addCreatureReady(player2, new DrudgeSkeletons());
         gd.addRegenerationShields(skeleton.getId(), 1);
-        gd.addPermanentDamagePreventionShield(skeleton.getId(), 1);
+        Prevention.preventNext(gd, skeleton.getId(), 1);
 
         harness.setHand(player1, List.of(new Disintegrate()));
         harness.addMana(player1, ManaColor.RED, 2);

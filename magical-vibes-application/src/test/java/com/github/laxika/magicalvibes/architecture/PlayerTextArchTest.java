@@ -127,7 +127,6 @@ class PlayerTextArchTest {
             entry("EachPlayerMayPutCardFromHandChoice#cardName", PUBLIC),
             entry("CombatAttackTarget#name", PUBLIC + "; a player's name otherwise"),
             entry("ManaAbilityAddToChosenPlayer#sourceCardName", PUBLIC),
-            entry("PreventDamageToTargetFromSourceChoice#cardName", PUBLIC),
             entry("PutCardFromHandOrGraveyardChoice#cardName", PUBLIC),
             entry("PutUpToCardsFromHandOntoBattlefieldChoice#cardName", PUBLIC),
             entry("GraveyardChoice#prompt", PUBLIC + " where another player chooses; otherwise " + TO_CONTROLLER),

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.b.BogWraith;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, blackSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(blackSource.getId()));
     }
 
@@ -76,7 +76,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -106,7 +106,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -128,7 +128,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
 
         // The unchosen 3/3 deals its damage; the shield is untouched.
         harness.assertLife(player1, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 
@@ -163,7 +163,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -178,8 +178,8 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
-        assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+        assertThat(gameLogContains("there is no source to choose")).isTrue();
     }
 
     @Test
@@ -211,14 +211,14 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, blackSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -269,7 +269,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(source.getId()));
     }
 
@@ -287,7 +287,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, 0, null);
         harness.passBothPriorities();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(rats.getId()));
 
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -295,7 +295,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     private Permanent addReadyCircle(Player player) {
@@ -325,7 +325,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -351,7 +351,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -379,7 +379,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -406,7 +406,7 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(horror.getId()));
 
         harness.activateAbility(player2, horrorIndex, null, player1.getId());
@@ -414,6 +414,6 @@ class CircleOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 }

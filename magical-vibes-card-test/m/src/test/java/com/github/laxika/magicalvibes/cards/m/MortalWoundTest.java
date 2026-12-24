@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -96,7 +97,7 @@ class MortalWoundTest extends BaseCardTest {
     @DisplayName("Fully prevented damage does not trigger Mortal Wound")
     void preventedDamageDoesNotTrigger() {
         Permanent creature = addCreatureReady(player2, new PantherWarriors());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 1);
+        Prevention.preventNext(gd, creature.getId(), 1);
         harness.setHand(player1, List.of(new MortalWound()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castEnchantment(player1, 0, creature.getId());

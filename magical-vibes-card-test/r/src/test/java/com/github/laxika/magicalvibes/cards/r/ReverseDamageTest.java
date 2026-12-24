@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
@@ -13,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,7 +41,7 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId())
                         && s.sourceId().equals(creature.getId())
                         && s.gainLife());
@@ -62,7 +62,7 @@ class ReverseDamageTest extends BaseCardTest {
 
         // 2 damage prevented, 2 life gained
         harness.assertLife(player1, 22);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -82,7 +82,7 @@ class ReverseDamageTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId())
                         && s.sourceId().equals(sorcerer.getId()));
     }
@@ -102,7 +102,7 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
 
         sorcerer.untap();
         harness.activateAbility(player2, sorcererIndex, null, player1.getId());
@@ -130,7 +130,7 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 22);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -155,7 +155,7 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 23);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -183,7 +183,7 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -201,7 +201,7 @@ class ReverseDamageTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 
@@ -214,11 +214,11 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.passUntil(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     private void castReverseDamage(Player player) {
@@ -339,6 +339,6 @@ class ReverseDamageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 }

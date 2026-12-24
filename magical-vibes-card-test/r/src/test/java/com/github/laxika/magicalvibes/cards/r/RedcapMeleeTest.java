@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class RedcapMeleeTest extends BaseCardTest {
     void fullyPreventedDamageDoesNotRequireSacrifice() {
         harness.addToBattlefield(player1, new Mountain());
         var creature = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 4);
+        Prevention.preventNext(gd, creature.getId(), 4);
         harness.setHand(player1, java.util.List.of(new RedcapMelee()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -92,7 +93,7 @@ class RedcapMeleeTest extends BaseCardTest {
     void partiallyPreventedDamageStillRequiresSacrifice() {
         harness.addToBattlefield(player1, new Mountain());
         var creature = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 3);
+        Prevention.preventNext(gd, creature.getId(), 3);
         harness.setHand(player1, java.util.List.of(new RedcapMelee()));
         harness.addMana(player1, ManaColor.RED, 1);
 

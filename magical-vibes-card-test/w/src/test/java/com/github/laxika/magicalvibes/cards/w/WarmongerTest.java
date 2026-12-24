@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.f.FreshVolunteers;
 import com.github.laxika.magicalvibes.cards.j.JeweledTorque;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -137,7 +137,7 @@ class WarmongerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gd.addShield(new SourceNextDamageToAnyTargetShield(warmonger.getId()));
+        Prevention.preventNextTime(gd, warmonger.getId());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -146,6 +146,6 @@ class WarmongerTest extends BaseCardTest {
         assertThat(opposingCreature.getMarkedDamage()).isZero();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -90,7 +91,7 @@ class BetrayersBargainTest extends BaseCardTest {
     void exilesTargetSacrificedLaterEvenWhenAllDamageWasPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent otherTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 5);
+        Prevention.preventNext(gd, target.getId(), 5);
         harness.setHand(player1, List.of(new BetrayersBargain(), new BetrayersBargain()));
         harness.addMana(player1, ManaColor.RED, 6);
 
@@ -112,7 +113,7 @@ class BetrayersBargainTest extends BaseCardTest {
     void exilesTargetSacrificedLaterAfterSurvivingDamage() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent otherTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 4);
+        Prevention.preventNext(gd, target.getId(), 4);
         harness.setHand(player1, List.of(new BetrayersBargain(), new BetrayersBargain()));
         harness.addMana(player1, ManaColor.RED, 6);
 

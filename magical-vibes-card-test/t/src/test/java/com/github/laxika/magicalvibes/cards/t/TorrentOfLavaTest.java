@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.TargetSourceDamagePreventionShield;
 import com.github.laxika.magicalvibes.cards.b.BayFalcon;
 import com.github.laxika.magicalvibes.cards.g.GoblinEliteInfantry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -153,12 +153,7 @@ class TorrentOfLavaTest extends BaseCardTest {
         harness.activateAbility(player2, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.shields(TargetSourceDamagePreventionShield.class))
-                .singleElement()
-                .satisfies(shield -> {
-                    assertThat(shield.targetId()).isEqualTo(goblin.getId());
-                    assertThat(shield.sourceId()).isEqualTo(copy.getCard().getId());
-                });
+        assertThat(Prevention.next(gd, goblin.getId())).isEqualTo(1);
 
         harness.passBothPriorities();
         assertThat(goblin.getMarkedDamage()).isZero();

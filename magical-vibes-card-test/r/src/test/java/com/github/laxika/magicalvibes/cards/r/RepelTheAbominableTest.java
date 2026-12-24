@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.c.ChandraTorchOfDefiance;
 import com.github.laxika.magicalvibes.cards.f.FieldCreeper;
 import com.github.laxika.magicalvibes.cards.g.GalvanicBombardment;
 import com.github.laxika.magicalvibes.cards.h.HamletCaptain;
 import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThermoAlchemist;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RepelTheAbominable.class, Shock.class, FieldCreeper.class,
-        GalvanicBombardment.class, ThermoAlchemist.class, HamletCaptain.class, PreyUpon.class})
+        GalvanicBombardment.class, ThermoAlchemist.class, HamletCaptain.class, PreyUpon.class, ChandraTorchOfDefiance.class})
 class RepelTheAbominableTest extends BaseCardTest {
 
     @Test
@@ -166,6 +168,30 @@ class RepelTheAbominableTest extends BaseCardTest {
         assertThat(human.getMarkedDamage()).isZero();
         harness.assertNotOnBattlefield(player2, "Field Creeper");
         harness.assertInGraveyard(player2, "Field Creeper");
+    }
+
+    @Test
+    @DisplayName("An emblem is a source that isn't a Human, so its damage is prevented")
+    void preventsDamageFromAnEmblem() {
+        harness.setLife(player1, 20);
+        Permanent chandra = harness.addToBattlefieldAndReturn(player2, new ChandraTorchOfDefiance());
+        chandra.setCounterCount(CounterType.LOYALTY, 7);
+        chandra.setSummoningSick(false);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.activateAbility(player2, 0, 3, null, null);
+        harness.passBothPriorities();
+        castRepelTheAbominable();
+
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player2.getId());
+        harness.handlePermanentChosen(player2, player1.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
     }
 
     private void castRepelTheAbominable() {

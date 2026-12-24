@@ -5,8 +5,11 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToTargetFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -41,7 +44,7 @@ public class ShieldmageAdvocate extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(returnCard, PreventDamageToTargetFromChosenSourceEffect.allDamageToTarget()),
+                List.of(returnCard, new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(Subjects.target(), Subjects.targetPlayer())))),
                 "{T}: Return target card from an opponent's graveyard to their hand. Prevent all damage that would be dealt to any target this turn by a source of your choice.",
                 anyTarget,
                 null,

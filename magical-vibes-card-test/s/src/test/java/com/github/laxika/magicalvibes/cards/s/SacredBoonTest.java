@@ -5,11 +5,13 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +49,7 @@ class SacredBoonTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, targetId);
 
         Permanent bears = bears(player1);
-        assertThat(gd.sacredBoonShield(bears.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
     }
 
     @Test
@@ -67,7 +69,7 @@ class SacredBoonTest extends BaseCardTest {
 
         Permanent bears = bears(player1);
         // Prevented, so still alive; 1 of the 3 shield remains; no counters until end step.
-        assertThat(gd.sacredBoonShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
         assertThat(bears.getCounterCount(CounterType.PLUS_ZERO_PLUS_ONE)).isZero();
 
         advanceToEndStep(player1);
@@ -99,7 +101,7 @@ class SacredBoonTest extends BaseCardTest {
 
         // Defender took 2 prevented combat damage → survives, 1 shield remaining.
         Permanent survivor = bears(player2);
-        assertThat(gd.sacredBoonShield(survivor.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, survivor.getId())).isEqualTo(1);
 
         advanceToEndStep(player1);
         resolveAllTriggers();
@@ -138,7 +140,7 @@ class SacredBoonTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bear.getId());
         harness.castAndResolveInstant(player2, 0, bear.getId());
 
-        assertThat(gd.sacredBoonShield(bear.getId())).isZero();
+        assertThat(Prevention.next(gd, bear.getId())).isZero();
         assertThat(bear.getMarkedDamage()).isEqualTo(1);
 
         advanceToEndStep(player1);
@@ -162,7 +164,7 @@ class SacredBoonTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bear.getId());
 
-        assertThat(gd.sacredBoonShield(bear.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bear.getId())).isEqualTo(1);
 
         harness.setHand(player2, List.of(new ControlMagic()));
         harness.addMana(player2, ManaColor.BLUE, 4);
@@ -195,6 +197,10 @@ class SacredBoonTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bear.getId());
 
+        // Whose counters the damage becomes is the creature's controller's choice (CR 616.1).
+        harness.handleListChoice(player1, gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
+                .options().getFirst());
+
         advanceToEndStep(player1);
 
         assertThat(gd.stack).hasSize(2);
@@ -209,14 +215,14 @@ class SacredBoonTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(player1, "Grizzly Bears");
         harness.castAndResolveInstant(player1, 0, targetId);
-        assertThat(gd.sacredBoonShield(bears(player1).getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, bears(player1).getId())).isEqualTo(3);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.sacredBoonShield(bears(player1).getId())).isZero();
+        assertThat(Prevention.next(gd, bears(player1).getId())).isZero();
     }
 
     @Test
@@ -244,7 +250,7 @@ class SacredBoonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, bears)).isFalse();
-        assertThat(gd.sacredBoonShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -323,7 +329,7 @@ class SacredBoonTest extends BaseCardTest {
 
         harness.setHand(player2, List.of());
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.sacredBoonShield(bear.getId())).isZero();
+        assertThat(Prevention.next(gd, bear.getId())).isZero();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 

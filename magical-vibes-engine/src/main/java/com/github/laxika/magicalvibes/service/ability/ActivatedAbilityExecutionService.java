@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
@@ -62,7 +63,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventNextDamageToSourceFromCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleManaPoolEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
@@ -845,11 +845,11 @@ public class ActivatedAbilityExecutionService {
                 snapshotEffects.add(new TargetPermanentControllerGainsControlOfGrantingEquipmentEffect(
                         gainControl.duration(), gainControl.excludedSourceSubtype(),
                         ability.getGrantSourcePermanentId(), sourceHadExcludedSubtype));
-            } else if (effect instanceof PreventNextDamageToSourceFromCardEffect prevent
-                    && prevent.damageSourceCardId() == null) {
+            } else if (effect instanceof PreventDamageEffect prevention
+                    && prevention.damage().dealers() instanceof PermanentSubject.Granter) {
                 // Bind the granting object now (Torrent of Lava): a spell or its copy shields only
                 // against itself as the damage source.
-                snapshotEffects.add(new PreventNextDamageToSourceFromCardEffect(ability.getGrantSourcePermanentId()));
+                snapshotEffects.add(prevention.by(Subjects.granter(ability.getGrantSourcePermanentId())));
             } else if (effect instanceof RemoveCountersEffect remove
                     && remove.subject() instanceof PermanentSubject.Granter) {
                 // Bind the granting Aura now (Heliod's Punishment): the enchanted creature is the

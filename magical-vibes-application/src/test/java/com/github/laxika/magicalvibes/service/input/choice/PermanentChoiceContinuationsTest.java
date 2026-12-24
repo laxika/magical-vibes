@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BalduvianWarlordEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
@@ -127,18 +126,7 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A source that can no longer be found is refused")
-        void goneSourceRefused() {
-            var context = new PermanentChoiceContext.PreventNextDamageFromSourceToYouAndYourCreaturesChoice(
-                    alice.getId());
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, UUID.randomUUID()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Chosen source no longer exists");
-        }
-
-        @Test
-        @DisplayName("A redirection source that can no longer be found is refused with its own message")
+        @DisplayName("A redirection source that can no longer be found is refused")
         void goneRedirectSourceRefused() {
             var context = new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(alice.getId(),
                     UUID.randomUUID(), UUID.randomUUID());
@@ -149,30 +137,19 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A next-damage choice also accepts a source another shield is still waiting for")
-        void waitingSourceAccepted() {
-            UUID sourceId = UUID.randomUUID();
-            gameData.addWaitingDamageSource(sourceId, card("Shock"));
-            var context = new PermanentChoiceContext.PreventNextDamageFromSourceChoice(alice.getId(), false, false,
-                    null, false, false, null, null);
-
-            continuation.validate(gameData, alice, context, sourceId);
-        }
-
-        @Test
-        @DisplayName("The chosen source's shield is added and the answer ends with state-based actions")
+        @DisplayName("The chosen source's redirection is added and the answer ends with state-based actions")
         void shieldAdded() {
             UUID sourceId = UUID.randomUUID();
             when(damageSourceChoiceSupport.sourceCard(gameData, sourceId)).thenReturn(card("Goblin"));
-            var context = new PermanentChoiceContext.PreventNextDamageFromSourceToYouAndYourCreaturesChoice(
-                    alice.getId());
+            var context = new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(alice.getId(),
+                    UUID.randomUUID(), UUID.randomUUID());
 
             Epilogue ending = continuation.apply(gameData, alice, context, sourceId);
 
             assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
-            assertThat(gameData.shields(PlayerSourceNextDamageShield.class))
+            assertThat(gameData.shields(CreatureDamageRedirectShield.class))
                     .singleElement()
-                    .satisfies(shield -> assertThat(shield.sourceId()).isEqualTo(sourceId));
+                    .satisfies(shield -> assertThat(shield.damageSourceId()).isEqualTo(sourceId));
         }
     }
 

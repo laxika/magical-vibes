@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class AbunaAcolyteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent myrsmith = findPermanent(player2, "Myrsmith");
-        assertThat(gd.permanentDamagePreventionShield(myrsmith.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, myrsmith.getId())).isEqualTo(1);
     }
 
     @Test
@@ -51,7 +52,7 @@ class AbunaAcolyteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -60,7 +61,7 @@ class AbunaAcolyteTest extends BaseCardTest {
         // Set up defender (1/1) with 1 prevention shield, blocking a 1/1 attacker
         Permanent defender = harness.addToBattlefieldAndReturn(player2, new AbunaAcolyte());
         defender.setSummoningSick(false);
-        gd.addPermanentDamagePreventionShield(defender.getId(), 1);
+        Prevention.preventNext(gd, defender.getId(), 1);
         defender.setBlocking(true);
 
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new AbunaAcolyte());
@@ -86,7 +87,7 @@ class AbunaAcolyteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent myr = findPermanent(player1, "Leaden Myr");
-        assertThat(gd.permanentDamagePreventionShield(myr.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, myr.getId())).isEqualTo(2);
     }
 
     @Test
@@ -187,7 +188,7 @@ class AbunaAcolyteTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, myr.getId());
         harness.assertOnBattlefield(player2, "Leaden Myr");
-        assertThat(gd.permanentDamagePreventionShield(myr.getId())).isZero();
+        assertThat(Prevention.next(gd, myr.getId())).isZero();
 
         harness.castAndResolveInstant(player1, 0, myr.getId());
         harness.assertInGraveyard(player2, "Leaden Myr");
@@ -260,7 +261,7 @@ class AbunaAcolyteTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, myr.getId());
 
         harness.assertOnBattlefield(player2, "Leaden Myr");
-        assertThat(gd.permanentDamagePreventionShield(myr.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, myr.getId())).isEqualTo(1);
     }
 
     @Test

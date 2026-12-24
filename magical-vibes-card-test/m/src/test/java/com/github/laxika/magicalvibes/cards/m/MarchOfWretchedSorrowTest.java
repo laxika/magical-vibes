@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -151,7 +152,7 @@ class MarchOfWretchedSorrowTest extends BaseCardTest {
     @Test
     void gainsChosenXLifeEvenWhenAllDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
         harness.setHand(player1, List.of(new MarchOfWretchedSorrow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -160,7 +161,7 @@ class MarchOfWretchedSorrowTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertLife(player1, 23);
     }
 

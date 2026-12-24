@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
 @CardRegistration(set = "4ED", collectorNumber = "45")
 @CardRegistration(set = "2ED", collectorNumber = "36")
@@ -19,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSource
 public class ReverseDamage extends Card {
 
     public ReverseDamage() {
-        addSpellEffect(PreventDamageFromChosenSourceEffect.nextDamageToYouAndGainLife());
+        ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toYou().onlyNextTime().andThen(new GainLifeEffect(new EventValue())))
+                .forEach(this::addSpellEffect);
     }
 }

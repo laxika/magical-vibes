@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.h;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.e.EmberHauler;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class HonorablePassageTest extends BaseCardTest {
         // 1 combat damage prevented; Honorable Passage deals 1 to player2 (red source)
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -73,7 +73,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -94,7 +94,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         assertThat(victim.getMarkedDamage()).isEqualTo(0);
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -116,7 +116,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -163,7 +163,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         assertThat(victim.getMarkedDamage()).isEqualTo(0);
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -186,7 +186,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -204,7 +204,7 @@ class HonorablePassageTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .extracting(s -> s.sourceId())
                 .containsExactly(chosen.getId());
     }
@@ -218,14 +218,14 @@ class HonorablePassageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, giant.getId());
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test

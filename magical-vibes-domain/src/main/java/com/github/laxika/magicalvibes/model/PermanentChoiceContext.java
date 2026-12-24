@@ -500,16 +500,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Resolution-time choice of the randomly selected opponent or one of their planeswalkers. */
     record RandomOpponentDamageChoice(Card sourceCard, UUID controllerId) implements PermanentChoiceContext {}
 
-    /** "Prevent all damage [the chosen source] would deal this turn" — to the controller only
-     *  (Auriok Replica) or to everything (Burrenton Forge-Tender). The legal source choices are
-     *  already filtered when the choice begins. */
-    record PreventDamageSourceChoice(UUID controllerId, boolean controllerOnly,
-                                     boolean gainLifeForBlackOrRedSource, Set<CardColor> requiredColors) implements PermanentChoiceContext {
-        public PreventDamageSourceChoice {
-            requiredColors = Set.copyOf(requiredColors);
-        }
-
-                    }
 
     /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
     record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
@@ -520,46 +510,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record RedirectCreatureDamageSourceChoice(UUID controllerId, UUID protectedCreatureId,
                                               UUID redirectTargetId) implements PermanentChoiceContext {}
 
-    /** {@code cardName}: the card whose shield this becomes, for the damage order prompt. */
-    record PreventDamageToTargetFromSourceChoice(UUID controllerId, int amount, UUID targetId,
-                                                 boolean allDamage, String cardName) implements PermanentChoiceContext {
-            }
-
-    /** "The next time a source of your choice would deal damage to you this turn, prevent that damage."
-     *  Any-color source. When {@code gainLife} is true the controller also gains life equal to the
-     *  damage prevented (Reverse Damage); when false there is no life gain (Pentagram of the Ages).
-     *  When {@code exileFromLibrary} is true the controller instead exiles that many cards from the
-     *  top of their library (Bone Mask). */
-    record PreventNextDamageFromSourceChoice(UUID controllerId, boolean gainLife,
-                                             boolean exileFromLibrary,
-                                             Card damageSourceControllerCard,
-                                             boolean preventHalfDamage,
-                                             boolean drawCards,
-                                             Set<CardColor> requiredDamageColors,
-                                             com.github.laxika.magicalvibes.model.filter.PermanentPredicate requiredSourceFilter) implements PermanentChoiceContext {
-        public PreventNextDamageFromSourceChoice(UUID controllerId, boolean gainLife,
-                                                 boolean exileFromLibrary, Card damageSourceControllerCard,
-                                                 boolean preventHalfDamage, boolean drawCards,
-                                                 Set<CardColor> requiredDamageColors) {
-            this(controllerId, gainLife, exileFromLibrary, damageSourceControllerCard,
-                    preventHalfDamage, drawCards, requiredDamageColors, null);
-        }
-
-                    }
-
-    /** Forcefield: choose a creature whose next unblocked combat damage to the controller leaves 1. */
-    record PreventNextCombatDamageFromUnblockedCreatureChoice(UUID controllerId)
-            implements PermanentChoiceContext {}
-
-    /** "The next time a source of your choice would deal damage to any target this turn, prevent that
-     *  damage." (Sanctum Guardian). Protects any recipient, not just the controller. When
-     *  {@code damageRedSourceController} is true, prevented red damage is dealt back to the source's
-     *  controller by {@code passageCard} (Honorable Passage). */
-    record PreventNextDamageFromSourceToAnyTargetChoice(UUID controllerId, boolean damageRedSourceController,
-                                                        Card passageCard,
-                                                        com.github.laxika.magicalvibes.model.filter.PermanentPredicate requiredSourceFilter)
-            implements PermanentChoiceContext {
-                    }
 
     /**
      * {@code ChooseDamageSourceEffect}: the chosen source of damage (a permanent, a spell or another object CR 609.7a
@@ -568,16 +518,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record RecordChosenDamageSource(com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect effect)
             implements PermanentChoiceContext {}
 
-    /** "The next time a source of your choice would deal damage to enchanted creature this turn,
-     *  prevent that damage." (Kithkin Armor). {@code protectedPermanentId} is the creature the
-     *  sacrificed Aura was attached to; only damage dealt to it consumes the shield. */
-    record PreventNextDamageFromSourceToPermanentChoice(UUID controllerId,
-                                                        UUID protectedPermanentId) implements PermanentChoiceContext {}
-
-    /** "The next time a source of your choice would deal damage to you and/or creatures you control
-     *  this turn, prevent that damage. If damage from a black source is prevented this way, you gain
-     *  that much life." (Shadowbane). */
-    record PreventNextDamageFromSourceToYouAndYourCreaturesChoice(UUID controllerId) implements PermanentChoiceContext {}
 
     /** A targeted attack trigger. {@code choosingPlayerId} defaults to the ability controller and
      *  differs only for text such as Erithizon's "of defending player's choice". {@code eventValue} is

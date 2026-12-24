@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class HallowedHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(2);
     }
 
     @Test
@@ -41,7 +42,7 @@ class HallowedHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(4);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(4);
     }
 
     @Test
@@ -69,7 +70,7 @@ class HallowedHealerTest extends BaseCardTest {
         preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -91,7 +92,7 @@ class HallowedHealerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -153,7 +154,7 @@ class HallowedHealerTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -204,6 +205,6 @@ class HallowedHealerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Hallowed Healer");
         assertThat(healer.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(healer.getId())).isZero();
+        assertThat(Prevention.next(gd, healer.getId())).isZero();
     }
 }

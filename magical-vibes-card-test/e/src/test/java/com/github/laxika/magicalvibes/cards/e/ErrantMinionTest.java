@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -254,7 +255,7 @@ class ErrantMinionTest extends BaseCardTest {
     void paymentPreventionIsOrderedWithAShield() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
         attachErrantMinion(creature);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+        Prevention.preventNext(gd, player2.getId(), 5);
 
         advanceToUpkeep(player2);
         harness.addMana(player2, ManaColor.BLUE, 5);
@@ -267,11 +268,11 @@ class ErrantMinionTest extends BaseCardTest {
         assertThat(order).as("player 2 is asked to order the two preventions").isNotNull();
         assertThat(order.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
         harness.handleListChoice(player2, order.options().stream()
-                .filter(option -> !option.startsWith("Prevent the next"))
+                .filter(option -> option.contains("Errant Minion"))
                 .findFirst().orElseThrow());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(4);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(4);
     }
 
     @Test
@@ -279,7 +280,7 @@ class ErrantMinionTest extends BaseCardTest {
     void orderPromptNamesErrantMinionForItsPrevention() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BalduvianBears());
         attachErrantMinion(creature);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+        Prevention.preventNext(gd, player2.getId(), 5);
 
         advanceToUpkeep(player2);
         harness.addMana(player2, ManaColor.BLUE, 5);

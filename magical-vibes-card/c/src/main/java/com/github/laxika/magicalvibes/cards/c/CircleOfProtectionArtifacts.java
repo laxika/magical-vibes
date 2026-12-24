@@ -3,10 +3,10 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 
-import java.util.List;
 
 @CardRegistration(set = "5ED", collectorNumber = "16")
 @CardRegistration(set = "4ED", collectorNumber = "13")
@@ -18,7 +18,8 @@ public class CircleOfProtectionArtifacts extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}",
-                List.of(PreventDamageFromChosenSourceEffect.nextDamageToYou(new PermanentIsArtifactPredicate(), "artifact")),
+                ChooseDamageSourceEffect.matching(new PermanentIsArtifactPredicate(), "artifact")
+                        .andPrevent(PreventDamageEffect.toYou().onlyNextTime()),
                 "The next time an artifact source of your choice would deal damage to you this turn, prevent that damage."
         ));
     }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -156,7 +157,7 @@ class IvoryCharmTest extends BaseCardTest {
             harness.castInstant(player1, 0, 2, targetId);
             harness.passBothPriorities();
 
-            assertThat(gd.permanentDamagePreventionShield(findPermanent(player1, "Iron Tusk Elephant").getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, findPermanent(player1, "Iron Tusk Elephant").getId())).isEqualTo(1);
         }
 
         @Test
@@ -192,7 +193,7 @@ class IvoryCharmTest extends BaseCardTest {
             harness.castInstant(player1, 0, 2, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
         }
 
         @Test
@@ -222,7 +223,7 @@ class IvoryCharmTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0, player2.getId());
 
             assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
     }
 }

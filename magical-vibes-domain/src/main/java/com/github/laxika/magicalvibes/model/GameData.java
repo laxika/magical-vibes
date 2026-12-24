@@ -1388,19 +1388,17 @@ public class GameData {
      *  once the event is dealt. */
     public final List<FloatingContinuousEffect> sourceRedirectShieldsUsedInOpenEvent =
             Collections.synchronizedList(new ArrayList<>());
-    /** Shadowbane-style creature shields already consumed by the open simultaneous damage event or the combat
-     *  damage step being dealt; they keep preventing the rest of that damage from the same source and are dropped
-     *  when the next event or step begins. */
-    public final List<PlayerSourceNextDamageShield> playerSourceShieldsUsedInOpenEvent =
-            Collections.synchronizedList(new ArrayList<>());
-    /** The "next time this source would deal damage" shields ({@link SourceNextDamageToAnyTargetShield}) the damage event
-     *  or combat damage step being dealt already used up: all of its damage is one instance (CR 615.8), so they still
-     *  apply to the rest of it and are dropped once it is dealt. */
+    /** The effects about the next time a source would deal damage that the damage event or combat damage step being dealt
+     *  already used up: all the damage the source deals in it is one instance (CR 615.8), so they still apply to the rest
+     *  of it and are dropped once it is dealt. */
     public final List<FloatingContinuousEffect> nextDamageShieldsUsedInOpenEvent =
             Collections.synchronizedList(new ArrayList<>());
     /** What the prevention effects of the open damage event or combat damage step still do for the damage they
      *  prevented, added up per effect and done once the event is dealt (CR 615.5). */
     public final List<PendingPreventionRider> pendingPreventionRiders = Collections.synchronizedList(new ArrayList<>());
+    /** The damage each prevention effect whose rider waits for the next end step has prevented, by the id of its floating
+     *  effect; read and dropped as its delayed triggered ability resolves ({@code ForPreventedDamageEffect}). */
+    public final Map<UUID, Integer> damagePreventedForLater = new ConcurrentHashMap<>();
     /** Pending Eye for an Eye reflected damage to deal after a shield matches (populated by
      *  DamagePreventionService, consumed by the damage-dealing services). */
     public final List<EyeForAnEyeReflection> pendingEyeForAnEyeReflections = Collections.synchronizedList(new ArrayList<>());
@@ -1466,9 +1464,6 @@ public class GameData {
     public int simultaneousSacrificeDepth;
     /** Players whose sacrificing during the current simultaneous-sacrifice batch has already been an event. */
     public final Set<UUID> sacrificeBoonBatchPlayerIds = new HashSet<>();
-    /** Pending redirect damage to deal after damage prevention (populated by DamagePreventionService,
-            consumed by callers). */
-    public final List<DamageRedirectShield> pendingRedirectDamage = Collections.synchronizedList(new ArrayList<>());
     /** Pending source redirect damage to deal after source-specific prevention (populated by DamagePreventionService, consumed by callers). */
     public final List<SourceDamageRedirectShield> pendingSourceRedirectDamage = Collections.synchronizedList(new ArrayList<>());
     /**
@@ -5311,157 +5306,6 @@ public class GameData {
     }
 
     /**
-     * Starts "prevent the next {@code amount} damage that would be dealt to {@code playerId}" (CR 615.7) for the card
-     * {@code sourceCardName}, lasting until end of turn. {@code combatOnly}: it prevents combat damage only.
-     */
-    public final FloatingContinuousEffect addPlayerDamagePreventionShield(
-            String sourceCardName, UUID controllerId, UUID playerId, int amount, boolean combatOnly) {
-        return addShield(sourceCardName, null, controllerId, playerId,
-                new DamagePreventionShield(amount, combatOnly), Duration.UNTIL_END_OF_TURN);
-    }
-
-    /** As the five-argument method, for a shield that prevents all damage and has no card behind it. */
-    public final FloatingContinuousEffect addPlayerDamagePreventionShield(UUID playerId, int amount) {
-        return addPlayerDamagePreventionShield("", null, playerId, amount, false);
-    }
-
-    /**
-     * Starts "prevent the next {@code amount} damage that would be dealt to any target" (CR 615.7), the shield any
-     * damage may use, until end of turn.
-     */
-    public final FloatingContinuousEffect addGlobalDamagePreventionShield(int amount) {
-        return addPlayerDamagePreventionShield("", null, null, amount, false);
-    }
-
-    /** The damage the shared shield can still prevent, added up. */
-    public final int globalDamagePreventionShield() {
-        return playerDamagePreventionShield(null, false);
-    }
-
-    /** The damage the shields of {@code playerId} (none: the shared shield) of the given kind can still prevent. */
-    public final int playerDamagePreventionShield(UUID playerId, boolean combatOnly) {
-        int total = 0;
-        for (FloatingContinuousEffect fe : shieldEffects(DamagePreventionShield.class)) {
-            DamagePreventionShield shield = (DamagePreventionShield) fe.effect();
-            if (shield.combatOnly() == combatOnly && fe.affectedPermanentId() == null
-                    && Objects.equals(playerId, fe.affectedPlayerId())) {
-                total += shield.amount();
-            }
-        }
-        return total;
-    }
-
-    /**
-     * Prevents up to {@code damage} of the damage that would be dealt to {@code playerId} (none: to anything) with that
-     * player's shields of the given kind, oldest first; a used-up shield ends, a partly used one is replaced by what is left of it.
-     * Returns the damage prevented.
-     */
-    public final int usePlayerDamagePreventionShields(UUID playerId, boolean combatOnly, int damage) {
-        int remaining = damage;
-        for (FloatingContinuousEffect fe : shieldEffects(DamagePreventionShield.class)) {
-            if (remaining <= 0) {
-                break;
-            }
-            DamagePreventionShield shield = (DamagePreventionShield) fe.effect();
-            if (shield.combatOnly() != combatOnly || fe.affectedPermanentId() != null
-                    || !Objects.equals(playerId, fe.affectedPlayerId())) {
-                continue;
-            }
-            int prevented = Math.min(shield.amount(), remaining);
-            remaining -= prevented;
-            if (prevented >= shield.amount()) {
-                endFloatingEffect(fe);
-            } else {
-                reduceShield(fe, shield.reducedBy(prevented));
-            }
-        }
-        return damage - remaining;
-    }
-
-    /**
-     * The "prevent the next N damage" shield of every player that has one, added up, as a map: what the card tests
-     * assert on. A player with none is absent.
-     */
-    public final Map<UUID, Integer> playerDamagePreventionShields() {
-        return playerDamagePreventionShieldTotals(false);
-    }
-
-    private Map<UUID, Integer> playerDamagePreventionShieldTotals(boolean combatOnly) {
-        Map<UUID, Integer> totals = new LinkedHashMap<>();
-        for (FloatingContinuousEffect fe : shieldEffects(DamagePreventionShield.class)) {
-            DamagePreventionShield shield = (DamagePreventionShield) fe.effect();
-            if (shield.combatOnly() == combatOnly && fe.affectedPlayerId() != null && shield.amount() > 0) {
-                totals.merge(fe.affectedPlayerId(), shield.amount(), Integer::sum);
-            }
-        }
-        return totals;
-    }
-
-    /**
-     * Starts "prevent the next {@code amount} damage that would be dealt to it this turn" (CR 615.7) on the permanent
-     * {@code permanentId}, made by the card {@code sourceCardName} controlled by {@code controllerId}.
-     * {@code plusOneCounters}: a +1/+1 counter is put on it for each 1 damage prevented this way (Temper).
-     */
-    public final FloatingContinuousEffect addPermanentDamagePreventionShield(String sourceCardName,
-                                                                           UUID sourcePermanentId, UUID controllerId,
-                                                                           UUID permanentId, int amount,
-                                                                           boolean plusOneCounters) {
-        return addEffectOnPermanent(sourceCardName, sourcePermanentId, controllerId,
-                new DamagePreventionShield(amount, false, plusOneCounters), permanentId, Duration.UNTIL_END_OF_TURN);
-    }
-
-    /** As the six-argument method, for a plain shield that has no card behind it. */
-    public final FloatingContinuousEffect addPermanentDamagePreventionShield(UUID permanentId, int amount) {
-        return addPermanentDamagePreventionShield("", null, null, permanentId, amount, false);
-    }
-
-    /**
-     * The damage the "prevent the next N damage" shields on the permanent {@code permanentId} can still prevent, added
-     * up; {@code plusOneCounters} selects the shields that also put +1/+1 counters on it.
-     */
-    public final int permanentDamagePreventionShield(UUID permanentId, boolean plusOneCounters) {
-        int total = 0;
-        for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId, DamagePreventionShield.class)) {
-            DamagePreventionShield shield = (DamagePreventionShield) fe.effect();
-            if (shield.plusOneCounters() == plusOneCounters) {
-                total += shield.amount();
-            }
-        }
-        return total;
-    }
-
-    /** As {@link #permanentDamagePreventionShield(UUID, boolean)} for the plain shields. */
-    public final int permanentDamagePreventionShield(UUID permanentId) {
-        return permanentDamagePreventionShield(permanentId, false);
-    }
-
-    /**
-     * Prevents up to {@code damage} of the damage that would be dealt to the permanent {@code permanentId} with its
-     * shields of the given kind, oldest first; a used-up shield ends, a partly used one is replaced by what is left of
-     * it, keeping its timestamp. Returns the damage prevented.
-     */
-    public final int usePermanentDamagePreventionShields(UUID permanentId, boolean plusOneCounters, int damage) {
-        int remaining = damage;
-        for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId, DamagePreventionShield.class)) {
-            if (remaining <= 0) {
-                break;
-            }
-            DamagePreventionShield shield = (DamagePreventionShield) fe.effect();
-            if (shield.plusOneCounters() != plusOneCounters || shield.amount() <= 0) {
-                continue;
-            }
-            int prevented = Math.min(shield.amount(), remaining);
-            remaining -= prevented;
-            if (prevented >= shield.amount()) {
-                endFloatingEffect(fe);
-            } else {
-                reduceShield(fe, shield.reducedBy(prevented));
-            }
-        }
-        return damage - remaining;
-    }
-
-    /**
      * The regeneration shields on the permanent {@code permanentId} (CR 701.19a), oldest first. Each is a floating
      * effect whose payload is a {@link RegenerationShield}; it ends as it is used, or at cleanup (CR 514.2).
      */
@@ -5530,15 +5374,6 @@ public class GameData {
                 reduceShield(fe, updated);
             }
         }
-    }
-
-    /**
-     * The shield that prevents combat damage to {@code playerId} and creates tokens for it (CR 615), or {@code null}.
-     * One player has at most one: a second one resolving while it is in force changes nothing.
-     */
-    public final CombatDamagePreventionTokenShield combatDamagePreventionTokenShield(UUID playerId) {
-        List<FloatingContinuousEffect> shields = floatingEffectsOnPlayer(playerId, CombatDamagePreventionTokenShield.class);
-        return shields.isEmpty() ? null : (CombatDamagePreventionTokenShield) shields.getFirst().effect();
     }
 
     /** Whether an effect makes "power-up abilities can't be activated" during this turn (CR 611.2a). */
@@ -6577,81 +6412,6 @@ public class GameData {
                 .filter(delayed -> delayed.ability().conditions().stream().anyMatch(condition ->
                         condition.trigger() instanceof StepTrigger step && step.moment() == moment))
                 .toList();
-    }
-
-    /**
-     * Starts the prevention shield of a Sacred Boon on {@code permanentId}: it prevents the next {@code amount} damage
-     * this turn (CR 615.7), and a tally counts what it prevents for the delayed triggered ability that puts the counters.
-     * The tally begins only when {@code counting}, which is when that ability exists.
-     *
-     * @return the id the shield and the tally are read by
-     */
-    public UUID registerSacredBoonShield(String sourceCardName, UUID controllerId, UUID permanentId, int amount,
-                                         boolean counting) {
-        UUID shieldId = UUID.randomUUID();
-        addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, null, controllerId,
-                new PreventedDamageCounterShield(shieldId, amount), permanentId, Duration.UNTIL_END_OF_TURN));
-        if (counting) {
-            addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, null, controllerId,
-                    new PreventedDamageCounterTally(shieldId, 0), permanentId, Duration.PERMANENT));
-        }
-        return shieldId;
-    }
-
-    /** The damage the Sacred Boon shields on the permanent {@code permanentId} can still prevent, added up. */
-    public int sacredBoonShield(UUID permanentId) {
-        int total = 0;
-        for (FloatingContinuousEffect fe : floatingEffectsOnPermanent(permanentId, PreventedDamageCounterShield.class)) {
-            total += Math.max(0, ((PreventedDamageCounterShield) fe.effect()).remaining());
-        }
-        return total;
-    }
-
-    /**
-     * Prevents up to {@code damage} of the damage that would be dealt to {@code permanentId} with its Sacred Boon
-     * shields, oldest first, and counts it. Returns the damage prevented.
-     */
-    public int consumeSacredBoonShields(UUID permanentId, int damage) {
-        int remainingDamage = damage;
-        for (FloatingContinuousEffect fe : shieldEffects(PreventedDamageCounterShield.class)) {
-            if (remainingDamage <= 0) {
-                break;
-            }
-            PreventedDamageCounterShield shield = (PreventedDamageCounterShield) fe.effect();
-            if (!permanentId.equals(fe.affectedPermanentId()) || shield.remaining() <= 0) {
-                continue;
-            }
-            int prevented = Math.min(shield.remaining(), remainingDamage);
-            remainingDamage -= prevented;
-            if (prevented >= shield.remaining()) {
-                endFloatingEffect(fe);
-            } else {
-                reduceShield(fe, shield.reducedBy(prevented));
-            }
-            for (FloatingContinuousEffect tallyEffect : shieldEffects(PreventedDamageCounterTally.class)) {
-                PreventedDamageCounterTally tally = (PreventedDamageCounterTally) tallyEffect.effect();
-                if (tally.shieldId().equals(shield.shieldId())) {
-                    reduceShield(tallyEffect, new PreventedDamageCounterTally(
-                            tally.shieldId(), tally.prevented() + prevented));
-                }
-            }
-        }
-        return damage - remainingDamage;
-    }
-
-    /**
-     * Ends the tally of the Sacred Boon shield {@code shieldId} as its delayed triggered ability resolves, and returns
-     * the damage it counted ({@code 0} when there is none).
-     */
-    public int takeSacredBoonTally(UUID shieldId) {
-        for (FloatingContinuousEffect fe : shieldEffects(PreventedDamageCounterTally.class)) {
-            PreventedDamageCounterTally tally = (PreventedDamageCounterTally) fe.effect();
-            if (tally.shieldId().equals(shieldId)) {
-                endFloatingEffect(fe);
-                return tally.prevented();
-            }
-        }
-        return 0;
     }
 
     /**

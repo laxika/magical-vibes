@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class SoldeviHereticTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player2, "Soldevi Heretic");
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -141,7 +142,7 @@ class SoldeviHereticTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player3.getId()).size();
         harness.handleMayAbilityChosen(player3, true);
         assertThat(gd.playerHands.get(player3.getId())).hasSize(handBefore + 1);
-        assertThat(gd.permanentDamagePreventionShield(heretic.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, heretic.getId())).isEqualTo(2);
     }
 
     @Test
@@ -155,7 +156,7 @@ class SoldeviHereticTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
-        assertThat(gd.permanentDamagePreventionShield(heretic.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, heretic.getId())).isEqualTo(2);
     }
 
     @Test
@@ -187,7 +188,7 @@ class SoldeviHereticTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
@@ -225,7 +226,7 @@ class SoldeviHereticTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(heretic.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(heretic.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, heretic.getId())).isEqualTo(2);
     }
 
     @Test

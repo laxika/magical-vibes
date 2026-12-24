@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -90,7 +91,7 @@ class NinThePainArtistTest extends BaseCardTest {
     void drawsChosenXEvenWhenDamageIsPrevented() {
         addReadyNin(player1);
         Permanent target = addCreatureReady(player2, new NinThePainArtist());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new NinThePainArtist(), new NinThePainArtist(), new NinThePainArtist()));
         harness.addMana(player1, ManaColor.BLUE, 4);

@@ -22,4 +22,9 @@ import java.util.UUID;
  */
 public record EyeForAnEyeShield(UUID protectedPlayerId, UUID sourceId, Card eyeCard, UUID eyeControllerId,
                                 UUID sourceControllerId) implements CardEffect {
+
+    /** This about the permanent {@code permanentId} the chosen spell became. */
+    public EyeForAnEyeShield withSourceId(UUID permanentId) {
+        return new EyeForAnEyeShield(protectedPlayerId, permanentId, eyeCard, eyeControllerId, sourceControllerId);
+    }
 }

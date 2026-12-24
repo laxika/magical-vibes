@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
@@ -1064,9 +1067,12 @@ public class AbilityActivationService {
         cost.payForSpecialAction(pool, context);
 
         if (target != null) {
-            gameData.addPermanentDamagePreventionShield("Guardian Angel", null, playerId, target.getId(), 1, false);
+            gameData.addEffectOnPermanent("Guardian Angel", null, playerId,
+                    PreventDamageEffect.to(Subjects.named(target.getId())).preventingNext(1), target.getId(),
+                    Duration.UNTIL_END_OF_TURN);
         } else if (gameData.playerIds.contains(targetId)) {
-            gameData.addPlayerDamagePreventionShield("Guardian Angel", playerId, targetId, 1, false);
+            gameData.addShield("Guardian Angel", null, playerId, null,
+                    PreventDamageEffect.to(Subjects.player(targetId)).preventingNext(1), Duration.UNTIL_END_OF_TURN);
         }
 
         gameLogService.append(gameData, GameLog.text(

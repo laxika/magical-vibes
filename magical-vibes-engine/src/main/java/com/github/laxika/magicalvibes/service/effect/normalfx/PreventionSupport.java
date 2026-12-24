@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -12,8 +11,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -43,9 +40,10 @@ public class PreventionSupport {
      */
     public static void preventCombatDamageDealtBy(GameData gameData, String sourceCardName, UUID sourcePermanentId,
                                                   UUID controllerId, UUID permanentId, Duration duration) {
+        PreventDamageEffect combatDamage = PreventDamageEffect.allCombat();
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
-                controllerId, PreventDamageEffect.dealtBy(
-                        new PermanentIsSpecificPermanentPredicate(permanentId)).combatOnly(), permanentId, duration));
+                controllerId, combatDamage.inForceAs(combatDamage.damage().withDealerNamed(permanentId)),
+                permanentId, duration));
     }
 
     /**
@@ -55,17 +53,6 @@ public class PreventionSupport {
                                                   UUID controllerId, UUID permanentId, Duration duration) {
         gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(sourceCardName, sourcePermanentId,
                 controllerId, PreventDamageEffect.to(Subjects.named(permanentId)).combatOnly(), permanentId, duration));
-    }
-
-    public List<UUID> collectAllBattlefieldPermanentIds(GameData gameData) {
-        List<UUID> validIds = new ArrayList<>();
-        gameData.forEachPermanent((playerId, perm) -> validIds.add(perm.getId()));
-        return validIds;
-    }
-
-    public void broadcastNoPermanentsForDamageSourceChoice(GameData gameData) {
-        String logEntry = "No permanents on the battlefield to choose as a damage source.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
     }
 
     public void broadcastNoDamageSourcesForChoice(GameData gameData) {

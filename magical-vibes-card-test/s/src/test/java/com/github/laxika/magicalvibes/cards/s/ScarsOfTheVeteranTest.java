@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         harness.castInstant(player1, 0, targetId);
         harness.passBothPriorities();
 
-        assertThat(gd.sacredBoonShield(gargoyle(player1).getId())).isEqualTo(7);
+        assertThat(Prevention.next(gd, gargoyle(player1).getId())).isEqualTo(7);
     }
 
     @Test
@@ -53,7 +54,7 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         harness.castInstant(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(7);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(7);
     }
 
     @Test
@@ -72,7 +73,7 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(startingLife);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(5);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(5);
     }
 
     @Test
@@ -91,7 +92,7 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent gargoyle = gargoyle(player1);
-        assertThat(gd.sacredBoonShield(gargoyle.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, gargoyle.getId())).isEqualTo(5);
         assertThat(gargoyle.getCounterCount(CounterType.PLUS_ZERO_PLUS_ONE)).isZero();
 
         advanceToEndStep(player1);
@@ -135,7 +136,7 @@ class ScarsOfTheVeteranTest extends BaseCardTest {
         harness.castInstantWithAlternateExileFromHand(player1, 0, targetId, 1);
         harness.passBothPriorities();
 
-        assertThat(gd.sacredBoonShield(gargoyle(player1).getId())).isEqualTo(7);
+        assertThat(Prevention.next(gd, gargoyle(player1).getId())).isEqualTo(7);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).hasSize(1);
         assertThat(gd.exiledCards.getFirst().card()).isInstanceOf(KjeldoranEscort.class);

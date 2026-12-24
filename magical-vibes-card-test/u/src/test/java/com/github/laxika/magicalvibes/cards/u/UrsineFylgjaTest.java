@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(3);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -53,7 +54,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -72,7 +73,7 @@ class UrsineFylgjaTest extends BaseCardTest {
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(2);
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -122,13 +123,13 @@ class UrsineFylgjaTest extends BaseCardTest {
 
         harness.activateAbility(player1, indexOf(creature), 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -140,11 +141,11 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(creature), 0, null, null);
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(3);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
 
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
         assertThat(creature.isTapped()).isTrue();
     }
 
@@ -165,7 +166,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isZero();
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -182,7 +183,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
 
         harness.assertLife(player1, lifeBefore - 3);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
         assertThat(creature.getMarkedDamage()).isZero();
     }
 

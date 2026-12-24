@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -78,7 +79,7 @@ class WintersInterventionTest extends BaseCardTest {
     @Test
     void canTargetOwnCreatureAndGainsLifeWhenAllDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setHand(player1, List.of(new WintersIntervention()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.setLife(player1, 15);
@@ -87,7 +88,7 @@ class WintersInterventionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 17);
     }

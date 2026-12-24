@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,8 +34,8 @@ class AlabasterWallTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     @Test
@@ -45,7 +46,7 @@ class AlabasterWallTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -107,13 +108,13 @@ class AlabasterWallTest extends BaseCardTest {
         Permanent wall = addReadyWall(player1);
 
         activateWallAbility(wall, wall.getId());
-        assertThat(gd.permanentDamagePreventionShield(wall.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, wall.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(wall.getId())).isZero();
+        assertThat(Prevention.next(gd, wall.getId())).isZero();
     }
 
     @Test

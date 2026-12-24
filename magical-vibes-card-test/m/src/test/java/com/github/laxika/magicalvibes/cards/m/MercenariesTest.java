@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.m;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -13,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +33,7 @@ class MercenariesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(mercs.getId()));
     }
 
@@ -52,7 +52,7 @@ class MercenariesTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -98,7 +98,7 @@ class MercenariesTest extends BaseCardTest {
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player2.getId()) && s.sourceId().equals(mercs.getId()));
     }
 
@@ -117,7 +117,7 @@ class MercenariesTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 18);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(mercs.getId()));
     }
 
@@ -135,7 +135,7 @@ class MercenariesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -154,7 +154,7 @@ class MercenariesTest extends BaseCardTest {
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player2.getId()) && s.sourceId().equals(mercs.getId()));
     }
 
@@ -170,7 +170,7 @@ class MercenariesTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(0);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
     }
 
     @Test
@@ -181,13 +181,13 @@ class MercenariesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.CLEANUP);
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -244,8 +244,8 @@ class MercenariesTest extends BaseCardTest {
         mercs.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         harness.passBothPriorities();
 
-        assertThat(gameLogContains("The next time a face-down card would deal damage to")).isTrue();
-        assertThat(gameLogContains("The next time Mercenaries")).isFalse();
+        assertThat(gameLogContains("will prevent damage from")).isTrue();
+        assertThat(gameLogContains("damage from Mercenaries")).isFalse();
     }
 
     private Permanent addMercenariesWithDamageAbility(Player player) {

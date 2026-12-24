@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.d.DiabolicServitude;
 import com.github.laxika.magicalvibes.cards.f.FleshReaver;
 import com.github.laxika.magicalvibes.cards.s.SanguineGuard;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +50,7 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, zombie.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(zombie.getId()));
     }
 
@@ -70,7 +70,7 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -90,7 +90,7 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 18);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).anyMatch(s -> s.sourceId().equals(chosen.getId()));
+        assertThat(Prevention.nextTime(gd)).anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 
     @Test
@@ -112,7 +112,7 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 16);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -137,7 +137,7 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, blackSpell.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(blackSpell.getId()));
     }
 
@@ -152,8 +152,8 @@ class RuneOfProtectionBlackTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
-        assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+        assertThat(gameLogContains("there is no source to choose")).isTrue();
     }
 
     @Test

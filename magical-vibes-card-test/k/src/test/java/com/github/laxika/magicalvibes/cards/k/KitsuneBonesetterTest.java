@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,14 +32,14 @@ class KitsuneBonesetterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new JiwariTheEarthAflame()));
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.activateAbility(player2, 0, 3, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -60,7 +61,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -68,7 +69,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -90,7 +91,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -106,7 +107,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
                 null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -114,7 +115,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
                 3, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
@@ -138,7 +139,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
                 4, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
@@ -159,7 +160,7 @@ class KitsuneBonesetterTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test

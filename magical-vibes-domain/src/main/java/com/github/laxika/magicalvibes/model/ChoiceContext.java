@@ -1313,8 +1313,6 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record PreventDamageToTargetFromChosenColorChoice(UUID targetId) implements ChoiceContext {}
-
 
     /**
      * A creature type chosen for {@code permanentId}'s as-enters choice. One asked before the permanent enters carries

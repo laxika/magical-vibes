@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.k.KarnSilverGolem;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -54,7 +54,7 @@ class BarbedWireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .noneMatch(shield -> shield.sourceId().equals(wire.getId()));
     }
 
@@ -75,7 +75,7 @@ class BarbedWireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .noneMatch(shield -> shield.sourceId().equals(activatedWire.getId()));
     }
 

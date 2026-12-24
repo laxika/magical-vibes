@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class MasterApothecaryTest extends BaseCardTest {
 
         assertThat(cleric.isTapped()).isTrue();
         assertThat(apothecary.isTapped()).isFalse();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test
@@ -48,7 +49,7 @@ class MasterApothecaryTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, cleric.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(2);
     }
 
     @Test
@@ -68,7 +69,7 @@ class MasterApothecaryTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -87,7 +88,7 @@ class MasterApothecaryTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -110,7 +111,7 @@ class MasterApothecaryTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -124,7 +125,7 @@ class MasterApothecaryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(apothecary.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test
@@ -139,13 +140,13 @@ class MasterApothecaryTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, cleric.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -264,11 +265,11 @@ class MasterApothecaryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -278,12 +279,12 @@ class MasterApothecaryTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(2);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 }

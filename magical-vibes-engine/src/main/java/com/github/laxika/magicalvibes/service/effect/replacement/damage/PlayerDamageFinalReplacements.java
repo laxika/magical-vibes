@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 import com.github.laxika.magicalvibes.model.effect.SoulEchoUpkeepEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CrumblingSanctuaryDamageReplacementEffect;
@@ -67,19 +66,6 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         this.permanentControlSupport = permanentControlSupport;
         this.combatDamageService = combatDamageService;
         this.rules = List.of(
-                effect("NoncombatPreventionLifeGain", PREVENTION,
-                        ctx -> !ctx.combat() && prevention.applyControllerNoncombatDamagePrevention(
-                                ctx.gameData(), ctx.playerId(), ctx.amount()) > 0,
-                        ctx -> GameText.plain("Prevent the noncombat damage and gain that much life (Purity)"),
-                        ctx -> {
-                            int prevented = prevention.applyControllerNoncombatDamagePrevention(
-                                    ctx.gameData(), ctx.playerId(), ctx.amount());
-                            gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
-                                    "'s " + prevented + " damage to " + ctx.playerName() + " is prevented."));
-                            prevention.preventedWith(ctx.gameData(), PendingPreventionRider.lifeGain(
-                                    "NoncombatPreventionLifeGain", ctx.playerId(), prevented), false);
-                            return ctx.event().withAmount(ctx.amount() - prevented);
-                        }),
                 effect("OpponentDamageMill", REPLACEMENT,
                         ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                                 && prevention.hasControllerOpponentDamageMillReplacement(

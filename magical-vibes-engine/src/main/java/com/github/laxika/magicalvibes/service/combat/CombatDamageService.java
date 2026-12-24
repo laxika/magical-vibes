@@ -1414,16 +1414,6 @@ public class CombatDamageService {
     }
 
     /**
-     * Processes pending redirect damage entries populated by {@link DamagePreventionService}
-     * when damage redirect shields (e.g. Vengeful Archon, Divine Deflection) prevent damage.
-     * Delegates to the single implementation in {@code DamageSupport} so player and permanent
-     * redirect targets behave identically inside and outside combat.
-     */
-    private void processPendingRedirectDamage(GameData gameData) {
-        damageSupport.processPendingRedirectDamage(gameData);
-    }
-
-    /**
      * Reports the counters the step's combat damage removed (loyalty, defense, the counters a replacement removed
      * instead), once the step's damage events are out and before its state-based actions: the step's damage is dealt
      * at once (CR 510.2), so each permanent's counters come off in one removal, which "whenever one or more counters
@@ -1735,7 +1725,6 @@ public class CombatDamageService {
      */
     private void processCollectedCombatDamage(GameData gameData, CombatDamageState state) {
         // The step's damage is one "next time" for Shadowbane's shared shield (CR 510.2), and only this step's.
-        gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         List<DamageEvent> events = new ArrayList<>();
         state.collectedPortions.forEach((recipientId, portions) -> {
@@ -1776,18 +1765,12 @@ public class CombatDamageService {
                 DamageEvent event = state.pendingDamageEvents.removeFirst();
                 restoreCombatShields(gameData, state, event);
                 damageSupport.runCombatDamageEvent(gameData, event);
-                processPendingRedirectDamage(gameData);
                 if (damageSupport.isReplacementDecisionOutstanding(gameData)) {
                     state.pendingOptionalDamageChoices++;
                     return;
                 }
             }
-            // The step's damage is prevented as one event, so what a prevention does for it happens once (CR 615.5).
             gameData.nextDamageShieldsUsedInOpenEvent.clear();
-            damageSupport.applyPreventionRiders(gameData);
-            if (damageSupport.isReplacementDecisionOutstanding(gameData)) {
-                state.pendingOptionalDamageChoices++;
-            }
         } finally {
             gameData.combatDamageStateInProgress = previous;
         }

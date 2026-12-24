@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,7 @@ class CarbonizeTest extends BaseCardTest {
     void preventsRegenerationWhenDamageIsPrevented() {
         Permanent skeleton = addCreatureReady(player2, new DrudgeSkeletons());
         gd.addRegenerationShields(skeleton.getId(), 1);
-        gd.addPermanentDamagePreventionShield(skeleton.getId(), 3);
+        Prevention.preventNext(gd, skeleton.getId(), 3);
 
         harness.setHand(player1, List.of(new Carbonize()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -136,7 +137,7 @@ class CarbonizeTest extends BaseCardTest {
     @DisplayName("Carbonize's exile replacement expires at the end of the turn")
     void exileReplacementExpiresAtEndOfTurn() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bears.getId(), 3);
+        Prevention.preventNext(gd, bears.getId(), 3);
         harness.setHand(player1, List.of(new Carbonize()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveInstant(player1, 0, bears.getId());

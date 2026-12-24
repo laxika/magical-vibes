@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, 3, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
         assertThat(atalya.isTapped()).isTrue();
     }
 
@@ -51,14 +52,14 @@ class AtalyaSamiteMasterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
         assertThat(bears.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test

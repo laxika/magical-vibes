@@ -97,10 +97,10 @@ class FaceDownLogLinesTest extends BaseCardTest {
             harness.activateAbility(player2, 0, null, hidden.getId());
             harness.passBothPriorities();
 
-            assertNamedToControllerOnly(line("this turn is prevented"),
-                    "All damage that would be dealt to Stonewise Fortifier by Exalted Angel this turn is prevented.",
-                    "All damage that would be dealt to Stonewise Fortifier by a face-down permanent this turn is "
-                            + "prevented.");
+            assertNamedToControllerOnly(line("is prevented this turn"),
+                    "All damage that would be dealt to Stonewise Fortifier by Exalted Angel is prevented this turn.",
+                    "All damage that would be dealt to Stonewise Fortifier by a face-down permanent is prevented "
+                            + "this turn.");
         }
     }
 

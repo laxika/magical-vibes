@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -189,7 +190,7 @@ class ZenithFlareTest extends BaseCardTest {
     @DisplayName("Preventing damage does not reduce Zenith Flare's life gain")
     void preventedDamageStillGainsFullLife() {
         var target = harness.addToBattlefieldAndReturn(player2, new HumbleNaturalist());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setGraveyard(player1, List.of(new GoForBlood(), new MemoryLeak()));
         harness.setHand(player1, List.of(new ZenithFlare()));
         addZenithFlareMana();

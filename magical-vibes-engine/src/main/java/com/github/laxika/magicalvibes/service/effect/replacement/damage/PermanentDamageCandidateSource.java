@@ -85,7 +85,8 @@ abstract class PermanentDamageCandidateSource extends DamageCandidateSource<Perm
         return new PermanentDamageContext(gameData, event, target,
                 gameQueryService.findPermanentController(gameData, target.getId()), damageSource,
                 sourceControllerId, sourceCard, sourcePermanentId, damageSourceKey,
-                gameQueryService.getDamageSourceColors(gameData, sourceColors));
+                gameQueryService.getDamageSourceColors(gameData, sourceColors),
+                new FoundPreventions());
     }
 
     /** "Damage to Permanent is prevented." */

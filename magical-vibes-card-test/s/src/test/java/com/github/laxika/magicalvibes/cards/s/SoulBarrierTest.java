@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -149,14 +150,14 @@ class SoulBarrierTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
 
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test

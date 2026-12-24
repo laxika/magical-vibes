@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CreatureDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -42,7 +42,12 @@ public class DamageSourceChoiceSupport {
      * permanent that can't be chosen.
      */
     public List<UUID> choosable(GameData gameData, StackEntry resolvingEntry) {
-        return candidates(gameData, null, resolvingEntry).stream()
+        return choosable(gameData, null, resolvingEntry);
+    }
+
+    /** The {@link #choosable} sources that match {@code sourceFilter}. */
+    public List<UUID> choosable(GameData gameData, PermanentPredicate sourceFilter, StackEntry resolvingEntry) {
+        return candidates(gameData, sourceFilter, resolvingEntry).stream()
                 .filter(id -> {
                     Permanent permanent = gameQueryService.findPermanentById(gameData, id);
                     return permanent == null || !gameQueryService.cantBeChosen(gameData, permanent);
@@ -198,9 +203,8 @@ public class DamageSourceChoiceSupport {
         Set<UUID> ids = new LinkedHashSet<>();
         Stream.of(
                 gameData.shields(CreatureDamageRedirectShield.class).stream().map(CreatureDamageRedirectShield::damageSourceId),
-                gameData.shields(PlayerSourceNextDamageShield.class).stream().map(PlayerSourceNextDamageShield::sourceId),
-                gameData.shields(SourceNextDamageToAnyTargetShield.class).stream()
-                        .map(SourceNextDamageToAnyTargetShield::sourceId),
+                gameData.shields(PreventDamageEffect.class).stream().map(prevention -> prevention.damage().sourceId()),
+                gameData.shields(NextDamageDoublingShield.class).stream().map(NextDamageDoublingShield::sourceId),
                 gameData.shields(SourceKeyedRedirectShield.class).stream().map(SourceKeyedRedirectShield::sourceId))
                 .flatMap(s -> s)
                 .filter(java.util.Objects::nonNull)

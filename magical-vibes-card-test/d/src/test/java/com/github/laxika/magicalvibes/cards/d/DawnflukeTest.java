@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class DawnflukeTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, target.getId());
         resolveAllTriggers();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         harness.assertOnBattlefield(player1, "Dawnfluke");
         harness.assertNotInGraveyard(player1, "Dawnfluke");
     }
@@ -46,7 +47,7 @@ class DawnflukeTest extends BaseCardTest {
         harness.castCreature(player1, 0, 0, player1.getId());
         resolveAllTriggers();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -69,7 +70,7 @@ class DawnflukeTest extends BaseCardTest {
         preventFirstSourcesDamage(player2);
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class DawnflukeTest extends BaseCardTest {
         harness.castCreatureWithEvoke(player1, 0, target.getId());
         resolveAllTriggers();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(0);
     }
 
@@ -114,7 +115,7 @@ class DawnflukeTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Dawnfluke");
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -145,12 +146,12 @@ class DawnflukeTest extends BaseCardTest {
         harness.castCreatureWithEvoke(player1, 0, player1.getId());
         resolveAllTriggers();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(3);
         harness.passUntil(TurnStep.UPKEEP);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isZero();
     }
 
     @Test

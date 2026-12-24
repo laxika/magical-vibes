@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,7 +72,7 @@ class LightningHelixTest extends BaseCardTest {
     @Test
     void gainsFullLifeWhenAllDamageIsPrevented() {
         Permanent hierarch = harness.addToBattlefieldAndReturn(player2, new LoxodonHierarch());
-        gd.addPermanentDamagePreventionShield(hierarch.getId(), 3);
+        Prevention.preventNext(gd, hierarch.getId(), 3);
         harness.setHand(player1, List.of(new LightningHelix()));
         addLightningHelixMana();
         harness.setLife(player1, 15);
@@ -79,7 +80,7 @@ class LightningHelixTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, hierarch.getId());
 
         assertThat(hierarch.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(hierarch.getId())).isZero();
+        assertThat(Prevention.next(gd, hierarch.getId())).isZero();
         harness.assertOnBattlefield(player2, "Loxodon Hierarch");
         harness.assertLife(player1, 18);
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,14 +82,14 @@ class MidnightCharmTest extends BaseCardTest {
     @DisplayName("Damage mode gains life even when all damage is prevented")
     void damageModeGainsLifeWhenDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SulfurElemental());
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
+        Prevention.preventNext(gd, target.getId(), 1);
         harness.setLife(player1, 10);
 
         castMode(0, target);
 
         harness.assertLife(player1, 11);
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertOnBattlefield(player2, "Sulfur Elemental");
     }
 

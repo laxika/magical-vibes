@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllCombatDamageToControllerAndCreateTokensEffect;
 
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import java.util.List;
 import java.util.Set;
 
@@ -18,9 +19,9 @@ import java.util.Set;
 public class Inkshield extends Card {
 
     public Inkshield() {
-        addSpellEffect(new PreventAllCombatDamageToControllerAndCreateTokensEffect(
+        addSpellEffect(PreventDamageEffect.toYou().combatOnly().andThen(
                 new CreateTokenEffect(1, "Inkling", 2, 1, CardColor.WHITE,
                         Set.of(CardColor.WHITE, CardColor.BLACK), List.of(CardSubtype.INKLING),
-                        Set.of(Keyword.FLYING), Set.of())));
+                        Set.of(Keyword.FLYING), Set.of()).withAmount(new EventValue())));
     }
 }

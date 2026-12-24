@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,7 @@ class SmiteTheDeathlessTest extends BaseCardTest {
     @DisplayName("Prevented damage still makes the creature lose indestructible and be exiled if it would die")
     void preventedDamageStillRemovesIndestructibleAndExiles() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DarksteelMyr());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
         castSmite(target);
 
         assertThat(target.getMarkedDamage()).isZero();

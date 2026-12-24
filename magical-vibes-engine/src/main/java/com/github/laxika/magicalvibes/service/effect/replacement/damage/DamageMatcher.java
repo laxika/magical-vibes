@@ -65,6 +65,7 @@ public class DamageMatcher {
     /** Whether {@code match}, read for {@code holder}'s ability, covers {@code damage}. */
     public boolean matches(GameData gameData, Holder holder, DamageMatch match, Damage damage) {
         return match.damage().covers(damage.combat())
+                && (match.sourceId() == null || isDealtBy(gameData, damage, match.sourceId()))
                 && coversRecipient(gameData, holder, match, damage)
                 && coversSourceKind(match, damage)
                 && (!match.sourceOfChosenColor() || isOfChosenColor(holder, damage))
@@ -72,6 +73,29 @@ public class DamageMatcher {
                 holder.controllerId(), damage.sourceControllerId(), match.sourceControllers()))
                 && relates(gameData, match.relation(), damage)
                 && coversSource(gameData, holder, match, damage);
+    }
+
+    /**
+     * Whether the object {@code sourceId} deals {@code damage}: a permanent, wherever it is now, a spell, or the card an
+     * ability of another object has deal it.
+     */
+    public boolean isDealtBy(GameData gameData, Damage damage, UUID sourceId) {
+        StackEntry entry = damage.entry();
+        if (anotherObjectDealsEntryDamage(gameData, damage)) {
+            Permanent dealer = gameQueryService.findPermanentById(gameData, sourceId);
+            return dealer != null ? dealer.getCard() == entry.getDamageSourceCard()
+                    : sourceId.equals(entry.getDamageSourceCard().getId());
+        }
+        if (damage.explicitSource() != null) {
+            return sourceId.equals(damage.explicitSource().getId());
+        }
+        if (entry == null) {
+            return false;
+        }
+        return sourceId.equals(entry.getSourcePermanentId())
+                || entry.getSourcePermanentId() == null && (entry.isIdentifiedBy(sourceId)
+                || entry.getEffectiveDamageSourceCard() != null
+                && sourceId.equals(entry.getEffectiveDamageSourceCard().getId()));
     }
 
     private boolean coversRecipient(GameData gameData, Holder holder, DamageMatch match, Damage damage) {
@@ -122,11 +146,13 @@ public class DamageMatcher {
     }
 
     private boolean coversSource(GameData gameData, Holder holder, DamageMatch match, Damage damage) {
-        if (match.sources() == null) {
-            return true;
-        }
+        return match.sources() == null || isFrom(gameData, holder, match.sources(), damage);
+    }
+
+    /** Whether {@code damage}'s source matches {@code sources}, read for {@code holder}'s ability. */
+    boolean isFrom(GameData gameData, Holder holder, PermanentPredicate sources, Damage damage) {
         if (damage.sourceCard() != null && damage.sourceCard().getType() == CardType.EMBLEM) {
-            return matchesNoCharacteristics(match.sources());
+            return matchesNoCharacteristics(sources);
         }
         FilterContext context = FilterContext.of(gameData).withSourceControllerId(holder.controllerId());
         if (holder.card() != null) {
@@ -142,10 +168,10 @@ public class DamageMatcher {
             // The entry's permanent isn't what deals the damage (Blazing Torch, granted to the creature it equips, deals
             // its own damage): the filter judges the card that does.
             return gameQueryService.matchesDamageSourcePredicate(gameData, null, damage.entry().getDamageSourceCard(),
-                    null, match.sources(), context, context);
+                    null, sources, context, context);
         }
         return gameQueryService.matchesDamageSourcePredicate(gameData, damage.entry(), damage.sourceCard(),
-                damage.explicitSource(), match.sources(), context, context);
+                damage.explicitSource(), sources, context, context);
     }
 
     /**

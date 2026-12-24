@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -75,7 +76,7 @@ class ExcessDamageRedirectTest extends BaseCardTest {
     @DisplayName("The excess, worked out before a prevention, is the event value a later step reads")
     void theExcessIsTheEventValue() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+        Prevention.preventNext(gd, player2.getId(), 5);
 
         resolve(bears.getId(), DealDamageEffect.toTargetCreature(5).excessToControllerInstead(),
                 new ConditionalEffect(new EventValueAtLeast(3), new GainLifeEffect(7)));

@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -8,7 +11,6 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TargetSourceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedControllerMayPayToPreventDamageEffect;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
@@ -97,8 +99,10 @@ public class EnchantedControllerMayPayToPreventDamageEffectHandler implements No
             }
 
             if (prevented > 0) {
-                gameData.addShield(cardName, entry.getSourcePermanentId(), entry.getControllerId(), playerId,
-                        new TargetSourceDamagePreventionShield(playerId, sourceKey(entry), prevented),
+                PreventDamageEffect prevention = PreventDamageEffect.to(Subjects.player(playerId))
+                        .preventingNext(prevented);
+                gameData.addShield(cardName, entry.getSourcePermanentId(), entry.getControllerId(), null,
+                        prevention.inForceAs(prevention.damage().withDealerNamed(sourceKey(entry))),
                         Duration.UNTIL_END_OF_TURN);
             }
             dealDamage(gameData, entry, playerId, e.amount());
@@ -158,9 +162,9 @@ public class EnchantedControllerMayPayToPreventDamageEffectHandler implements No
             return;
         }
         UUID sourceKey = sourceKey(entry);
-        for (FloatingContinuousEffect fe : gameData.shieldEffects(TargetSourceDamagePreventionShield.class)) {
-            var shield = (TargetSourceDamagePreventionShield) fe.effect();
-            if (shield.targetId().equals(playerId) && shield.sourceId().equals(sourceKey)
+        for (FloatingContinuousEffect fe : gameData.shieldEffects(PreventDamageEffect.class)) {
+            var shield = (PreventDamageEffect) fe.effect();
+            if (sourceKey.equals(shield.damage().sourceId()) && shield.amount() instanceof PreventedAmount.Next
                     && entry.getCard().getName().equals(fe.sourceCardName())) {
                 gameData.endFloatingEffect(fe);
             }

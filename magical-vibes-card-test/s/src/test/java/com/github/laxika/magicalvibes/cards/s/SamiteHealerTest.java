@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,9 +84,9 @@ class SamiteHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     @Test
@@ -97,8 +98,8 @@ class SamiteHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     @Test
@@ -131,7 +132,7 @@ class SamiteHealerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
-        assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isZero();
+        assertThat(Prevention.next(gd, blocker.getId())).isZero();
     }
 
     @Test
@@ -149,8 +150,8 @@ class SamiteHealerTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -169,7 +170,7 @@ class SamiteHealerTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -188,7 +189,7 @@ class SamiteHealerTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -210,7 +211,7 @@ class SamiteHealerTest extends BaseCardTest {
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 19);
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -230,8 +231,8 @@ class SamiteHealerTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
-        assertThat(gd.globalDamagePreventionShield()).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
     }
 
     @Test
@@ -241,13 +242,13 @@ class SamiteHealerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -261,7 +262,7 @@ class SamiteHealerTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
         assertThat(healer.isTapped()).isTrue();
 
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -269,7 +270,7 @@ class SamiteHealerTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     private Permanent addReadyHealer(Player player) {
@@ -331,13 +332,13 @@ class SamiteHealerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test

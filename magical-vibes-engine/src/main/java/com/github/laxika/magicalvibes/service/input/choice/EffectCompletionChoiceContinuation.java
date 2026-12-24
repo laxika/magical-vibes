@@ -130,6 +130,8 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     meldWithNamedCreatureEffectHandler.checkMeldPartnerChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChosenWithTargetsPlayer ctx ->
                     choosePlayerEffectHandler.checkChosenWithTargets(ctx);
+            case PermanentChoiceContext.RecordChosenDamageSource ignored ->
+                    chooseDamageSourceEffectHandler.checkChoice(gameData, chosenId);
             case PermanentChoiceContext.GuardDogsPermanentChoice ignored ->
                     guardDogsHandler.checkChoice(gameData, chosenId);
             default -> {

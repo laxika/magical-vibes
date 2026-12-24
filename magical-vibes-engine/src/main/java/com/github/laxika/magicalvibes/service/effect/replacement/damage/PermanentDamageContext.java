@@ -25,11 +25,13 @@ import java.util.UUID;
  * @param sourcePermanentId  the source permanent's id for source-keyed shields, or {@code null} for a spell
  * @param damageSourceKey    the identity source-keyed shields use: the source permanent, or the spell's card
  * @param damageSourceColors the source's colors for damage purposes (after Ghostly Flame)
+ * @param preventions        the {@code PreventDamageEffect}s that apply to the damage
  */
 public record PermanentDamageContext(GameData gameData, DamageEvent event, Permanent target,
                                      UUID targetControllerId, Permanent damageSource, UUID sourceControllerId,
                                      Card sourceCard, UUID sourcePermanentId, UUID damageSourceKey,
-                                     Set<CardColor> damageSourceColors)
+                                     Set<CardColor> damageSourceColors,
+                                     FoundPreventions preventions)
         implements DamageCandidateSource.DamageContext {
 
     public StackEntry entry() {

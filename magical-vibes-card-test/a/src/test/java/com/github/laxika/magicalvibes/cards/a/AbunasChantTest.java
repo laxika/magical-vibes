@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class AbunasChantTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new OupheVandals());
         cast(new int[]{1}, List.of(creature.getId()), false);
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(5);
     }
 
     @Test
@@ -50,7 +51,7 @@ class AbunasChantTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
     }
 
     @Test
@@ -61,7 +62,7 @@ class AbunasChantTest extends BaseCardTest {
         cast(new int[]{0, 1}, List.of(creature.getId()), true);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(15);
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(5);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
@@ -102,15 +103,15 @@ class AbunasChantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(3);
         assertThat(creature.getMarkedDamage()).isZero();
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
         assertThat(creature.getMarkedDamage()).isZero();
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player2, "Ouphe Vandals");
     }
@@ -153,7 +154,7 @@ class AbunasChantTest extends BaseCardTest {
         harness.resolveCombatDamage();
 
         assertThat(attacker.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, attacker.getId())).isEqualTo(2);
         assertThat(blocker.getMarkedDamage()).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Ouphe Vandals");
     }
@@ -215,7 +216,7 @@ class AbunasChantTest extends BaseCardTest {
         });
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isZero();
+        assertThat(Prevention.next(gd, attacker.getId())).isZero();
         harness.assertLife(player2, 21);
     }
 

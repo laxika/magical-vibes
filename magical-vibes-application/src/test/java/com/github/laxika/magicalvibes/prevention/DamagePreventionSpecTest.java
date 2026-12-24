@@ -1,12 +1,12 @@
 package com.github.laxika.magicalvibes.prevention;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -53,46 +52,23 @@ class DamagePreventionSpecTest extends BaseCardTest {
     class ConsumptionOrdering {
 
         @Test
-        @DisplayName("The creature's controller orders the global and creature shields; choosing the global one spends it first")
-        void globalConsumedBeforeCreatureShield() {
-            Permanent bears = addCreature(player2);
-            gd.addGlobalDamagePreventionShield(1);
-            gd.addPermanentDamagePreventionShield(bears.getId(), 5);
-
-            shockPermanent(bears.getId());
-
-            // CR 616.1: two prevention effects apply to the same damage, so the affected creature's controller
-            // chooses which applies first.
-            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-            assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
-            assertThat(choice.playerId()).isEqualTo(player2.getId());
-            harness.handleListChoice(player2, choice.options().stream()
-                    .filter(option -> option.startsWith("Prevent damage with the shared shield"))
-                    .findFirst().orElseThrow());
-
-            assertThat(gd.globalDamagePreventionShield()).isZero();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
-            assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
-        }
-
-        @Test
         @DisplayName("A creature shield persists across damage events until exhausted")
         void creatureShieldPersistsAcrossEvents() {
             Permanent bears = addCreature(player2);
-            gd.addPermanentDamagePreventionShield(bears.getId(), 3);
+            Prevention.preventNext(gd, bears.getId(), 3);
 
             harness.setHand(player1, List.of(new Shock(), new Shock()));
             harness.addMana(player1, ManaColor.RED, 2);
 
             harness.castInstant(player1, 0, bears.getId());
             harness.passBothPriorities();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
             harness.castInstant(player1, 0, bears.getId());
             harness.passBothPriorities();
 
             // Second Shock: 1 prevented, 1 marked — the 2/2 survives with 1 damage.
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+            assertThat(Prevention.next(gd, bears.getId())).isZero();
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         }
 
@@ -100,13 +76,13 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("Full player prevention does not consume the player's amount shield")
         void fullPlayerPreventionDoesNotConsumeAmountShield() {
             Prevention.addOnPlayer(gd, PreventDamageEffect.toYouAnd(Subjects.creaturesYouControl()), player2.getId());
-            gd.addPlayerDamagePreventionShield(player2.getId(), 3);
+            Prevention.preventNext(gd, player2.getId(), 3);
             harness.setLife(player2, 20);
 
             shockPlayer2();
 
             assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
         }
     }
 
@@ -311,9 +287,8 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("Target-specific colorless prevention stops colorless damage")
         void targetSpecificColorlessPreventionStopsColorlessDamage() {
             Permanent bears = addCreature(player2);
-            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, null,
-                    new PreventAllDamageToTargetFromColorlessSourcesEffect(), bears.getId(),
-                    Duration.UNTIL_END_OF_TURN));
+            Prevention.addOnPermanent(gd, PreventDamageEffect.allToTargetCreatures()
+                    .from(new PermanentIsColorlessPredicate()), bears.getId());
 
             harness.setHand(player1, List.of(colorlessDamageSpell()));
             harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -398,13 +373,13 @@ class DamagePreventionSpecTest extends BaseCardTest {
         @DisplayName("The turn flag bypasses shields without consuming them")
         void bypassesShieldsWithoutConsuming() {
             gd.addShield(new DamageCantBePreventedThisTurnEffect());
-            gd.addGlobalDamagePreventionShield(3);
+            Prevention.preventNext(gd, player2.getId(), 3);
             harness.setLife(player2, 20);
 
             shockPlayer2();
 
             assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-            assertThat(gd.globalDamagePreventionShield()).isEqualTo(3);
+            assertThat(Prevention.next(gd, player2.getId())).isEqualTo(3);
         }
     }
 

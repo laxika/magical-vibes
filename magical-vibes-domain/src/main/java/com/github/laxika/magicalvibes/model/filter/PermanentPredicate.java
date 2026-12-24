@@ -116,6 +116,8 @@ public sealed interface PermanentPredicate permits
         PermanentHasChosenSpellColorPredicate,
         PermanentHasChosenParityPredicate,
         PermanentSharesColorWithProducedManaPredicate,
+        PermanentSharesColorWithImprintedCardPredicate,
+        PermanentSharesColorWithActivationManaPredicate,
         PermanentHasSourceChosenParityPredicate,
         PermanentHasSourceChosenSubtypePredicate,
         PermanentHasTypeChosenThisResolutionPredicate,

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.a.AnabaShaman;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +78,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -91,7 +91,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .extracting(s -> s.sourceId())
                 .containsExactly(source.getId());
     }
@@ -114,7 +114,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -133,7 +133,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -153,7 +153,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .extracting(s -> s.sourceId())
                 .containsExactly(decoy.getId());
     }
@@ -175,7 +175,7 @@ class SanctumGuardianTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -195,7 +195,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     // ===== Cleanup / no valid sources =====
@@ -210,20 +210,21 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
     @DisplayName("The sacrificed Guardian remains a legal source referenced by its resolving ability")
     void canChooseSacrificedGuardian() {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
+        addCreatureReady(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
@@ -254,7 +255,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -385,7 +386,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 

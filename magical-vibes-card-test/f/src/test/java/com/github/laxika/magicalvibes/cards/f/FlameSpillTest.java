@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -129,7 +130,7 @@ class FlameSpillTest extends BaseCardTest {
     @DisplayName("Prevention of the damage to the controller leaves the creature's lethal damage dealt")
     void preventionOfThePlayersDamageLeavesTheCreaturesDamage() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
         harness.setHand(player1, List.of(new FlameSpill()));
         harness.setLife(player2, 20);
         addMana();

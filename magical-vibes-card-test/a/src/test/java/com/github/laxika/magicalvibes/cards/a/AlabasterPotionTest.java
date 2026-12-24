@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -101,8 +102,8 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertInGraveyard(player1, "Alabaster Potion");
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
-            assertThat(gd.playerDamagePreventionShields()).isEmpty();
+            assertThat(Prevention.next(gd, bears.getId())).isZero();
+            assertThat(Prevention.nextToPlayers(gd)).isEmpty();
         }
 
         @Test
@@ -140,7 +141,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertOnBattlefield(player2, "Grizzly Bears");
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+            assertThat(Prevention.next(gd, bears.getId())).isZero();
         }
 
         @Test
@@ -187,7 +188,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.castModalInstantForX(player1, 0, 1, 2, bears.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(2);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(2);
         }
 
         @Test
@@ -199,7 +200,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.castModalInstantForX(player1, 0, 1, 3, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
         }
 
         @Test
@@ -217,7 +218,7 @@ class AlabasterPotionTest extends BaseCardTest {
             resolveCombat();
 
             harness.assertLife(player2, 20);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
 
         @Test
@@ -255,7 +256,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertLife(player2, 19);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
     }
 
@@ -295,7 +296,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertInGraveyard(player1, "Alabaster Potion");
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
 
         @Test
@@ -332,7 +333,7 @@ class AlabasterPotionTest extends BaseCardTest {
             harness.castModalFromLibraryTopForX(player1, 1, 2, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(2);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         }
 

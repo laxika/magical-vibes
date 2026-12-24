@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class MasterHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
     }
 
     @Test
@@ -43,7 +44,7 @@ class MasterHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
     }
 
     @Test
@@ -55,7 +56,7 @@ class MasterHealerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Master Healer").isTapped()).isTrue();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(4);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -73,7 +74,7 @@ class MasterHealerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
         assertThat(bears.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
@@ -128,7 +129,7 @@ class MasterHealerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -178,11 +179,11 @@ class MasterHealerTest extends BaseCardTest {
 
         castShockAtPlayer2();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(2);
 
         castShockAtPlayer2();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
 
         castShockAtPlayer2();
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);

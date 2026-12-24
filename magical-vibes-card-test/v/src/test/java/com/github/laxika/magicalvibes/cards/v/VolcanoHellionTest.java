@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,8 +34,8 @@ class VolcanoHellionTest extends BaseCardTest {
     @DisplayName("The damage cannot be prevented")
     void damageCannotBePrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SerraSphinx());
-        gd.addPlayerDamagePreventionShield(player1.getId(), 10);
-        gd.addPermanentDamagePreventionShield(target.getId(), 10);
+        Prevention.preventNext(gd, player1.getId(), 10);
+        Prevention.preventNext(gd, target.getId(), 10);
         castVolcanoHellion(target);
 
         harness.handleXValueChosen(player1, 3);

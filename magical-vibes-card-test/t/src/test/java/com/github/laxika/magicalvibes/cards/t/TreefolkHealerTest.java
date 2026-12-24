@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +45,7 @@ class TreefolkHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test
@@ -55,7 +56,7 @@ class TreefolkHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(2);
     }
 
     @Test
@@ -71,7 +72,7 @@ class TreefolkHealerTest extends BaseCardTest {
         castZapAt(target.getId());
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
 
         castZapAt(target.getId());
 
@@ -91,7 +92,7 @@ class TreefolkHealerTest extends BaseCardTest {
         castZapAt(player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
 
         castZapAt(player2.getId());
 
@@ -141,7 +142,7 @@ class TreefolkHealerTest extends BaseCardTest {
         castZapAt(healer.getId());
 
         assertThat(healer.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(healer.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, healer.getId())).isEqualTo(1);
     }
 
     @Test
@@ -153,7 +154,7 @@ class TreefolkHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         castZapAt(player2.getId());
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
 
         harness.passBothPriorities();
         castZapAt(player2.getId());

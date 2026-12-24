@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class EngulfingFlamesTest extends BaseCardTest {
     @DisplayName("Prevents regeneration from later damage even when its own damage is prevented")
     void preventsRegenerationWhenDamageIsPrevented() {
         Permanent grunt = harness.addToBattlefieldAndReturn(player1, new DwarvenGrunt());
-        gd.addPermanentDamagePreventionShield(grunt.getId(), 1);
+        Prevention.preventNext(gd, grunt.getId(), 1);
         harness.setHand(player1, List.of(new EngulfingFlames(), new Firebolt()));
         harness.addMana(player1, ManaColor.RED, 2);
 

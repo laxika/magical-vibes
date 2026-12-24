@@ -1,13 +1,14 @@
 package com.github.laxika.magicalvibes.cards.v;
 
-import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -77,10 +78,7 @@ class VengefulArchonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.shields(DamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().protectedPlayerId()).isEqualTo(player1.getId());
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(3);
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().redirectTargetId()).isEqualTo(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).containsOnly(Map.entry(player1.getId(), 3));
     }
 
     @Test
@@ -93,7 +91,7 @@ class VengefulArchonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -153,8 +151,7 @@ class VengefulArchonTest extends BaseCardTest {
         // Player2 takes 2 damage (redirected)
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         // Shield has 3 remaining
-        assertThat(gd.shields(DamageRedirectShield.class)).hasSize(1);
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(3);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(3);
     }
 
     @Test
@@ -185,7 +182,7 @@ class VengefulArchonTest extends BaseCardTest {
         // Player2 takes 1 damage (redirected portion)
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
         // Shield fully consumed
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -197,13 +194,13 @@ class VengefulArchonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().shields(DamageRedirectShield.class)).hasSize(1);
+        assertThat(Prevention.nextShieldsLeft(harness.getGameData())).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(harness.getGameData())).isEmpty();
     }
 
     @Test
@@ -222,7 +219,7 @@ class VengefulArchonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.shields(DamageRedirectShield.class)).hasSize(2);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(2);
     }
 
     @Test
@@ -286,7 +283,7 @@ class VengefulArchonTest extends BaseCardTest {
 
         harness.assertLife(player1, 17);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test

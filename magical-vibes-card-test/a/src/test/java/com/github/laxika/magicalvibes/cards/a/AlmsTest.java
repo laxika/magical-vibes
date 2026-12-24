@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class AlmsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent bears = findPermanent(player2, "Grizzly Bears");
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
         // The most recently added card (the last of the list) is the top of the graveyard
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -64,7 +65,7 @@ class AlmsTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, bears.getId());
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -81,7 +82,7 @@ class AlmsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -119,10 +120,10 @@ class AlmsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.exiledCards).extracting(e -> e.card()).contains(costCard);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
 
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -145,7 +146,7 @@ class AlmsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(bears.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -197,6 +198,6 @@ class AlmsTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.exiledCards).extracting(e -> e.card()).contains(costCard);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 }

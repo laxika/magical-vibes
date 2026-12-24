@@ -3579,7 +3579,7 @@ public class GameTestHarness {
         UUID opponentId = player1.getId().equals(controllerId) ? player2.getId() : player1.getId();
         DamageMatcher.Damage damage = new DamageMatcher.Damage(opponentId, null, null, null, source.getCard(), source,
                 controllerId, combat, false, gameQueryService.getEffectiveColors(gameData, source));
-        return gameQueryService.isPreventedFromDealingDamage(gameData, source, combat)
+        return combat && gameData.assignsNoCombatDamage(source.getId())
                 || gameQueryService.isDamagePreventable(gameData, combat)
                 && staticDamagePreventions.applicable(gameData, damage, 1).stream()
                 .anyMatch(prevention -> prevention.prevented() == 1);

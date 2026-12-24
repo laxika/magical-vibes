@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -154,7 +155,7 @@ class FlameBlessedBoltTest extends BaseCardTest {
     @DisplayName("Still exiles the target later when all of the bolt's damage was prevented")
     void exileReplacementDoesNotRequireDamageDealt() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
 
         castAt(target.getId());
         harness.assertOnBattlefield(player2, "Grizzly Bears");

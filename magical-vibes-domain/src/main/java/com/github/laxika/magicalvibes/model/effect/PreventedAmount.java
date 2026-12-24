@@ -15,16 +15,25 @@ public sealed interface PreventedAmount {
     record All() implements PreventedAmount {
     }
 
-    /** "Prevent the next {@code amount} damage", evaluated as the spell or ability resolves (CR 615.7). */
-    record Next(DynamicAmount amount) implements PreventedAmount {
+    /**
+     * "Prevent the next {@code amount} damage", evaluated as the spell or ability resolves (CR 615.7).
+     *
+     * @param inTotal whether it is one shield for all of its recipients ("to you and/or permanents you control") rather
+     *                than one for each (CR 615.11)
+     */
+    record Next(DynamicAmount amount, boolean inTotal) implements PreventedAmount {
 
         public Next {
             Objects.requireNonNull(amount, "amount");
         }
     }
 
-    /** "The next time a source would deal damage, prevent that damage" (CR 615.8): all of it, once. */
-    record NextTime() implements PreventedAmount {
+    /** "The next time a source would deal damage, prevent {@code ofIt}" (CR 615.8): all or part of it, once. */
+    record NextTime(PreventedAmount ofIt) implements PreventedAmount {
+
+        public NextTime {
+            Objects.requireNonNull(ofIt, "ofIt");
+        }
     }
 
     /** "Prevent {@code amount} of that damage", evaluated as the damage would be dealt. */
@@ -41,6 +50,10 @@ public sealed interface PreventedAmount {
 
     /** "Prevent half that damage, rounded up". */
     record HalfRoundedUp() implements PreventedAmount {
+    }
+
+    /** "Prevent half that damage, rounded down". */
+    record HalfRoundedDown() implements PreventedAmount {
     }
 
     /** "If a source would deal {@code limit} or less damage, prevent that damage". */

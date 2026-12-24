@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.a;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.s.SpikeshotGoblin;
 import com.github.laxika.magicalvibes.cards.s.Shatter;
 import com.github.laxika.magicalvibes.cards.t.ThrashingWumpus;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +38,7 @@ class AweStrikeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -52,7 +52,7 @@ class AweStrikeTest extends BaseCardTest {
         resolveCombat(player2);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(24);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -69,7 +69,7 @@ class AweStrikeTest extends BaseCardTest {
 
         assertThat(recipient.getMarkedDamage()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -84,7 +84,7 @@ class AweStrikeTest extends BaseCardTest {
         resolveCombat(player2);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.sourceId().equals(target.getId()));
     }
 

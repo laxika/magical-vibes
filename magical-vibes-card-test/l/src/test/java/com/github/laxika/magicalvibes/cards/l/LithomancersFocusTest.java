@@ -140,7 +140,7 @@ class LithomancersFocusTest extends BaseCardTest {
         target.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
         castFocus(target);
 
-        assertThat(gameLogContains("colorless sources is prevented")).isTrue();
+        assertThat(gameLogContains("is prevented this turn")).isTrue();
         assertThat(gameLogContains("Grizzly Bears")).isFalse();
     }
 

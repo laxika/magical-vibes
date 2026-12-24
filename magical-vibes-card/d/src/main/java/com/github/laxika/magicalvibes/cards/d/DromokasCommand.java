@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromTargetSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,7 +32,7 @@ public class DromokasCommand extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Prevent all damage target instant or sorcery spell would deal this turn",
-                        new PreventDamageFromTargetSpellEffect(),
+                        PreventDamageEffect.allByTargetSpell(),
                         new StackEntryPredicateTargetFilter(
                                 new StackEntryTypeInPredicate(Set.of(
                                         StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL)),

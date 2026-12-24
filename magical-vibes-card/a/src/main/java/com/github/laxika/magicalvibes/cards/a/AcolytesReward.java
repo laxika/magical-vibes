@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
-import com.github.laxika.magicalvibes.model.effect.PreventNextDamageAndRedirectEffect;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -29,7 +32,7 @@ public class AcolytesReward extends Card {
                 )),
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be any target"
-        )).addSpellEffect(PreventNextDamageAndRedirectEffect.toTargetCreature(
-                        new ColorManaSymbolsAmongControlledPermanents(ManaColor.WHITE)));
+        )).addSpellEffect(PreventDamageEffect.to(Subjects.target(0)).preventingNext(
+                        new ColorManaSymbolsAmongControlledPermanents(ManaColor.WHITE)).andThen(DealDamageEffect.toAnyTarget(new EventValue())));
     }
 }

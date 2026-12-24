@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +51,7 @@ class AnointTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Trained Armodon");
         harness.castAndResolveInstant(player1, 0, targetId);
 
-        assertThat(gd.permanentDamagePreventionShield(armodon(player1).getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, armodon(player1).getId())).isEqualTo(3);
     }
 
     @Test
@@ -143,7 +144,7 @@ class AnointTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player2, 0, targetId);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(targetId));
     }
@@ -167,7 +168,7 @@ class AnointTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getId().equals(shielded.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getId().equals(unshielded.getId()));
-        assertThat(gd.permanentDamagePreventionShield(shielded.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, shielded.getId())).isEqualTo(3);
     }
 
     @Test
@@ -180,14 +181,14 @@ class AnointTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Trained Armodon");
         harness.castAndResolveInstant(player1, 0, targetId);
 
-        assertThat(gd.permanentDamagePreventionShield(armodon(player1).getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, armodon(player1).getId())).isEqualTo(3);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(armodon(player1).getId())).isZero();
+        assertThat(Prevention.next(gd, armodon(player1).getId())).isZero();
     }
 
     @Test
@@ -217,13 +218,13 @@ class AnointTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         harness.assertOnBattlefield(player1, "Trained Armodon");
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
         assertThat(target.getMarkedDamage()).isZero();
 
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         harness.assertOnBattlefield(player1, "Trained Armodon");
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isEqualTo(2);
     }
 
@@ -238,12 +239,12 @@ class AnointTest extends BaseCardTest {
         harness.castInstantWithBuyback(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(6);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(6);
         assertThat(playerHandNames(player1)).isEmpty();
         assertThat(graveyardNames(player1)).containsExactly("Anoint");
     }
@@ -261,7 +262,7 @@ class AnointTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         assertThat(playerHandNames(player1)).containsExactly("Anoint");
     }
 

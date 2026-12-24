@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -93,7 +94,7 @@ class DAvenantHealerTest extends BaseCardTest {
 
         activatePrevention(creature.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
     }
 
     @Test
@@ -103,7 +104,7 @@ class DAvenantHealerTest extends BaseCardTest {
 
         activatePrevention(player2.getId());
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -119,7 +120,7 @@ class DAvenantHealerTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -128,13 +129,13 @@ class DAvenantHealerTest extends BaseCardTest {
         addCreatureReady(player1, new DAvenantHealer());
 
         activatePrevention(player2.getId());
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -164,7 +165,7 @@ class DAvenantHealerTest extends BaseCardTest {
             harness.activateAbility(player1, 1, null, attacker.getId());
             harness.passBothPriorities();
             assertThat(attacker.getMarkedDamage()).isZero();
-            assertThat(gd.permanentDamagePreventionShield(attacker.getId())).isZero();
+            assertThat(Prevention.next(gd, attacker.getId())).isZero();
 
             harness.activateAbility(player1, 2, null, attacker.getId());
             harness.passBothPriorities();

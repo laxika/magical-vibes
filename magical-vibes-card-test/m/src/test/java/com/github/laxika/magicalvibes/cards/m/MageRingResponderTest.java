@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -149,7 +150,7 @@ class MageRingResponderTest extends BaseCardTest {
     void attackDamageRespectsPrevention() {
         addResponderReady(player1);
         Permanent target = addResponderReady(player2);
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
+        Prevention.preventNext(gd, target.getId(), 1);
 
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());

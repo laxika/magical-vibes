@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,8 +68,8 @@ class SerrasHymnTest extends BaseCardTest {
         assertThat(harness.getGameData().playerBattlefields.get(player1.getId())).doesNotContain(hymn);
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(2);
-        assertThat(harness.getGameData().playerDamagePreventionShields().getOrDefault(player2.getId(), 0))
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(harness.getGameData()).getOrDefault(player2.getId(), 0))
                 .isEqualTo(1);
     }
 
@@ -100,7 +101,7 @@ class SerrasHymnTest extends BaseCardTest {
         assertThat(harness.getGameData().playerBattlefields.get(player1.getId())).doesNotContain(hymn);
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(harness.getGameData())).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -113,7 +114,7 @@ class SerrasHymnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hymn);
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
     }
 
     @Test
@@ -141,7 +142,7 @@ class SerrasHymnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -153,13 +154,13 @@ class SerrasHymnTest extends BaseCardTest {
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(creature.getId(), 2, player2.getId(), 1));
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(2);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isZero();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.next(gd, creature.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -204,8 +205,8 @@ class SerrasHymnTest extends BaseCardTest {
         harness.handleListChoice(player1, "1");
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(2);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test

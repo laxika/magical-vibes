@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -122,7 +123,7 @@ class TephradermTest extends BaseCardTest {
     @DisplayName("That much damage is the damage actually dealt, after prevention")
     void reflectsOnlyTheDamageDealt() {
         Permanent tephraderm = harness.addToBattlefieldAndReturn(player2, new Tephraderm());
-        gd.addPermanentDamagePreventionShield(tephraderm.getId(), 1);
+        Prevention.preventNext(gd, tephraderm.getId(), 1);
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
 

@@ -11,7 +11,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -57,7 +59,6 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterControlLossUnattachTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardOnDeathThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -80,7 +81,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -329,11 +329,15 @@ class TargetPolarityGuardTest {
                 new DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd,
-                new PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect(), aiPlayerId))
+                PreventDamageEffect.allToTargetCreatures(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd,
-                new PreventAllDamageToTargetFromColorlessSourcesEffect(), aiPlayerId))
-                .isEqualTo(TargetPolarity.BENEFICIAL);
+                PreventDamageEffect.allByTargetCreatures().onlyNextTime(), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL);
+        assertThat(classifier.classify(gd,
+                PreventDamageEffect.toYou().preventingNext(3)
+                        .andThen(DealDamageEffect.toAnyTarget(new EventValue())), aiPlayerId))
+                .isEqualTo(TargetPolarity.HARMFUL_DAMAGE);
         assertThat(classifier.classify(gd, new SuspectEffect(Subjects.target()), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd, new SuspectEffect(Subjects.source()), aiPlayerId))

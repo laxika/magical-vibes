@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class PanaceaTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, bears.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(2);
         assertThat(findPermanent(player1, "Panacea").isTapped()).isTrue();
     }
 
@@ -42,7 +43,7 @@ class PanaceaTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -70,7 +71,7 @@ class PanaceaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -87,14 +88,14 @@ class PanaceaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -105,11 +106,11 @@ class PanaceaTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
 
         harness.passUntil(TurnStep.CLEANUP);
 
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -121,7 +122,7 @@ class PanaceaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Panacea").isTapped()).isTrue();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -148,7 +149,7 @@ class PanaceaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, bears.getId());
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+        assertThat(Prevention.next(gd, bears.getId())).isZero();
     }
 
     @Test
@@ -167,7 +168,7 @@ class PanaceaTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test

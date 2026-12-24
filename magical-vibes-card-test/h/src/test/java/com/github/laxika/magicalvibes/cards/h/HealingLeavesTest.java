@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,7 @@ class HealingLeavesTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, bears.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
         }
 
         @Test
@@ -77,7 +78,7 @@ class HealingLeavesTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
         }
 
         @Test
@@ -99,7 +100,7 @@ class HealingLeavesTest extends BaseCardTest {
             resolveCombat(player1);
 
             assertThat(blocker.getMarkedDamage()).isZero();
-            assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, blocker.getId())).isEqualTo(1);
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
         }
 
@@ -122,7 +123,7 @@ class HealingLeavesTest extends BaseCardTest {
             preventFirstSourcesDamage(player2);
 
             harness.assertLife(player2, 19);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
 
         @Test
@@ -141,7 +142,7 @@ class HealingLeavesTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
             assertThat(bears.getMarkedDamage()).isZero();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isZero();
+            assertThat(Prevention.next(gd, bears.getId())).isZero();
 
             harness.castSorcery(player1, 0, bears.getId());
             harness.passBothPriorities();
@@ -159,11 +160,11 @@ class HealingLeavesTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
 
             harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
     }
 }

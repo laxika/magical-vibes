@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class ElvishHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, foxes.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(foxes.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, foxes.getId())).isEqualTo(1);
     }
 
     @Test
@@ -54,7 +55,7 @@ class ElvishHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, spider.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, spider.getId())).isEqualTo(2);
     }
 
     @Test
@@ -67,7 +68,7 @@ class ElvishHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, nissa.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(nissa.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, nissa.getId())).isEqualTo(1);
     }
 
     @Test
@@ -78,7 +79,7 @@ class ElvishHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -92,7 +93,7 @@ class ElvishHealerTest extends BaseCardTest {
         castIncinerateAt(player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -106,7 +107,7 @@ class ElvishHealerTest extends BaseCardTest {
         castIncinerateAt(spider.getId());
 
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(spider);
     }
 
@@ -121,7 +122,7 @@ class ElvishHealerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -144,7 +145,7 @@ class ElvishHealerTest extends BaseCardTest {
         castIncinerateAt(nissa.getId());
 
         assertThat(nissa.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
-        assertThat(gd.permanentDamagePreventionShield(nissa.getId())).isZero();
+        assertThat(Prevention.next(gd, nissa.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(nissa);
     }
 
@@ -161,12 +162,12 @@ class ElvishHealerTest extends BaseCardTest {
         castIncinerateAt(spider.getId());
 
         assertThat(spider.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, spider.getId())).isEqualTo(1);
 
         castIncinerateAt(spider.getId());
 
         assertThat(spider.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(spider);
     }
 
@@ -182,7 +183,7 @@ class ElvishHealerTest extends BaseCardTest {
         castIncinerateAt(spider.getId());
 
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(spider);
     }
 
@@ -202,8 +203,8 @@ class ElvishHealerTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
         castIncinerateAt(player2.getId());
         harness.assertLife(player2, 17);
     }

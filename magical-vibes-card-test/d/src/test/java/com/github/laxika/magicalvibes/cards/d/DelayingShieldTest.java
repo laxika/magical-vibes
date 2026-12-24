@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -203,32 +204,32 @@ class DelayingShieldTest extends BaseCardTest {
     void preventionShieldAppliedFirstLeavesTheRestForTheChosenShield() {
         Permanent first = shield();
         Permanent second = shield();
-        gd.addPlayerDamagePreventionShield(player1.getId(), 2);
+        Prevention.preventNext(gd, player1.getId(), 2);
 
         dealThreeDamageTo(player1);
         assertThat(replacementChoice().options()).hasSize(3);
-        chooseReplacement("Prevent the next 2 damage to you");
+        chooseReplacement("Prevent the next 2 damage");
         assertThat(replacementChoice().options()).hasSize(2);
         chooseReplacement("Delaying Shield: put counters on it instead (1)");
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(first.getCounterCount(CounterType.DELAY)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.DELAY)).isZero();
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player1.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player1.getId());
         harness.assertLife(player1, 20);
     }
 
     @Test
     void shieldAppliedFirstLeavesThePreventionShieldUnused() {
         Permanent first = shield();
-        gd.addPlayerDamagePreventionShield(player1.getId(), 2);
+        Prevention.preventNext(gd, player1.getId(), 2);
 
         dealThreeDamageTo(player1);
         chooseReplacement("Delaying Shield");
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(first.getCounterCount(CounterType.DELAY)).isEqualTo(3);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(2);
         harness.assertLife(player1, 20);
     }
 

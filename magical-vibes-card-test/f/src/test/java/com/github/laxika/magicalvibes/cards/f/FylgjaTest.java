@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,7 +63,7 @@ class FylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.HEALING)).isEqualTo(3);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -79,7 +80,7 @@ class FylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(0);
     }
 
     @Test
@@ -97,7 +98,7 @@ class FylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(0);
     }
 
     @Test
@@ -114,7 +115,7 @@ class FylgjaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(opponentBears.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(opponentBears.getId())).isZero();
+        assertThat(Prevention.next(gd, opponentBears.getId())).isZero();
     }
 
     @Test
@@ -149,13 +150,13 @@ class FylgjaTest extends BaseCardTest {
 
         harness.activateAbility(player1, indexOf(aura), 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(0);
     }
 
     @Test

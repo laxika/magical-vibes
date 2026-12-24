@@ -37,7 +37,7 @@ class RedirectedDamageRulesTest {
     void sharedPreventionsStaySpent() {
         assertThat(RedirectedDamageRules.staysSpent("PartialPrevention:emblem0#1")).isTrue();
         assertThat(RedirectedDamageRules.staysSpent("PartialPrevention:3f1c#1@a1b2")).isTrue();
-        assertThat(RedirectedDamageRules.staysSpent("ChosenSourceNextDamageShield:4d")).isTrue();
+        assertThat(RedirectedDamageRules.staysSpent("ChosenSourceUsedUpPrevention:4d")).isTrue();
     }
 
     @Test

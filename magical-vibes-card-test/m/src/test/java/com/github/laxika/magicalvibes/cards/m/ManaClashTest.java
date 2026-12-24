@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class ManaClashTest extends BaseCardTest {
         assertThat(rounds).isNotEmpty();
         harness.assertLife(player1, 1000 - (int) controllerTails);
         harness.assertLife(player2, 1000 - Math.max(0, (int) opponentTails - 3));
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0))
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0))
                 .isEqualTo(Math.max(0, 3 - (int) opponentTails));
     }
 

@@ -942,7 +942,7 @@ public class TurnProgressionService {
         CombatDamageState parked = gameData.pendingCombatDamageState;
         if (gameData.currentStep != TurnStep.COMBAT_DAMAGE || parked == null
                 || !parked.awaitingOptionalDamageChoices || parked.pendingOptionalDamageChoices > 0
-                || parked.damageDealt || gameData.interaction.isAwaitingInput()
+                || gameData.interaction.isAwaitingInput()
                 || gameData.status == GameStatus.FINISHED) {
             return false;
         }

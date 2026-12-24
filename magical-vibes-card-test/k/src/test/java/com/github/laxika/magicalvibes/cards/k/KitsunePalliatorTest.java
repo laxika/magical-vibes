@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,11 +30,11 @@ class KitsunePalliatorTest extends BaseCardTest {
 
         activatePalliator(palliator);
 
-        assertThat(gd.permanentDamagePreventionShield(palliator.getId())).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(friendly.getId())).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(enemy.getId())).isEqualTo(1);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(1);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, palliator.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, friendly.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, enemy.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -47,7 +48,7 @@ class KitsunePalliatorTest extends BaseCardTest {
         castIre(enemy.getId());
 
         assertThat(enemy.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(enemy.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, enemy.getId())).isEqualTo(0);
     }
 
     @Test
@@ -72,7 +73,7 @@ class KitsunePalliatorTest extends BaseCardTest {
 
         Permanent latecomer = addReadyCreature(player2);
 
-        assertThat(gd.permanentDamagePreventionShield(latecomer.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, latecomer.getId())).isEqualTo(0);
     }
 
     @Test
@@ -89,8 +90,8 @@ class KitsunePalliatorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(palliator.getId())).isEqualTo(0);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(0);
+        assertThat(Prevention.next(gd, palliator.getId())).isEqualTo(0);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(0);
     }
 
     @Test
@@ -110,7 +111,7 @@ class KitsunePalliatorTest extends BaseCardTest {
 
         assertThat(enemy.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 1);
-        assertThat(gd.permanentDamagePreventionShield(palliator.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, palliator.getId())).isEqualTo(1);
     }
 
     @Test

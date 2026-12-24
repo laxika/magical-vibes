@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -202,7 +203,7 @@ class FleshReaverTest extends BaseCardTest {
     void reflectsReducedDamageAfterPrevention() {
         Permanent reaver = addCreatureReady(player1, new FleshReaver());
         Permanent wurm = addCreatureReady(player2, new WindingWurm());
-        gd.addPermanentDamagePreventionShield(wurm.getId(), 2);
+        Prevention.preventNext(gd, wurm.getId(), 2);
         harness.setLife(player1, 20);
 
         DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);
@@ -220,7 +221,7 @@ class FleshReaverTest extends BaseCardTest {
     void doesNotTriggerForFullyPreventedDamage() {
         Permanent reaver = addCreatureReady(player1, new FleshReaver());
         Permanent wurm = addCreatureReady(player2, new WindingWurm());
-        gd.addPermanentDamagePreventionShield(wurm.getId(), 3);
+        Prevention.preventNext(gd, wurm.getId(), 3);
         harness.setLife(player1, 20);
 
         DamageSupport damageSupport = GameTestEngineContext.get().getBean(DamageSupport.class);

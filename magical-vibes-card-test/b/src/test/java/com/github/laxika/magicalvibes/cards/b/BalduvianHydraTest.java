@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,7 +61,7 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, hydra)).isEqualTo(2);
     }
 
@@ -78,7 +79,7 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hydra.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(0);
     }
 
     @Test
@@ -97,7 +98,7 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hydra.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(0);
     }
 
     @Test
@@ -168,7 +169,7 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.activateAbility(player1, 2, null, bear.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(1);
         assertThat(bear.getMarkedDamage()).isEqualTo(1);
     }
 
@@ -180,13 +181,13 @@ class BalduvianHydraTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(0);
     }
 
     @Test
@@ -198,12 +199,12 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isZero();
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+        assertThat(Prevention.next(gd, hydra.getId())).isZero();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, hydra.getId())).isEqualTo(1);
     }
 
     @Test
@@ -216,7 +217,7 @@ class BalduvianHydraTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+        assertThat(Prevention.next(gd, hydra.getId())).isZero();
     }
 
     @Test
@@ -250,7 +251,7 @@ class BalduvianHydraTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+        assertThat(Prevention.next(gd, hydra.getId())).isZero();
     }
 
     @Test
@@ -292,6 +293,6 @@ class BalduvianHydraTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Balduvian Bears");
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(2);
         assertThat(hydra.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(hydra.getId())).isZero();
+        assertThat(Prevention.next(gd, hydra.getId())).isZero();
     }
 }

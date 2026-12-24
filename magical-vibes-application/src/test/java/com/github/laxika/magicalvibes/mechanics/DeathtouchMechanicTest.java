@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -234,7 +235,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
         blockAttackerAt(blocker, 0);
 
         // Give blocker a prevention shield of 1 (preventing all deathtouch damage)
-        gd.addPermanentDamagePreventionShield(blocker.getId(), 1);
+        Prevention.preventNext(gd, blocker.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -281,7 +282,7 @@ class DeathtouchMechanicTest extends BaseCardTest {
         // Damage marked earlier this turn by a non-deathtouch source
         bears.setMarkedDamage(1);
         // Shield prevents the whole deathtouch ping
-        gd.addPermanentDamagePreventionShield(bears.getId(), 1);
+        Prevention.preventNext(gd, bears.getId(), 1);
 
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();

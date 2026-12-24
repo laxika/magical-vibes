@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -174,7 +175,7 @@ class IncinerateTest extends BaseCardTest {
     void fullyPreventedDamageDoesNotStopRegeneration() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
-        gd.addPermanentDamagePreventionShield(skelePerm.getId(), 3);
+        Prevention.preventNext(gd, skelePerm.getId(), 3);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -198,7 +199,7 @@ class IncinerateTest extends BaseCardTest {
     void partiallyPreventedDamageStillPreventsRegeneration() {
         Permanent skelePerm = addCreatureReady(player2, new DrudgeSkeletons());
         gd.addRegenerationShields(skelePerm.getId(), 1);
-        gd.addPermanentDamagePreventionShield(skelePerm.getId(), 2);
+        Prevention.preventNext(gd, skelePerm.getId(), 2);
 
         harness.setHand(player1, List.of(new Incinerate()));
         harness.addMana(player1, ManaColor.RED, 2);

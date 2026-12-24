@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -549,7 +550,7 @@ class FurnaceOfRathTest extends BaseCardTest {
     @DisplayName("The defending player orders Furnace of Rath against a prevention shield in combat")
     void defendingPlayerOrdersCombatDoublingAndPrevention() {
         harness.addToBattlefield(player1, new FurnaceOfRath());
-        gd.addPlayerDamagePreventionShield(player2.getId(), 1);
+        Prevention.preventNext(gd, player2.getId(), 1);
         addCreatureReady(player1, new GrizzlyBears()).setAttacking(true);
 
         resolveCombat(player1);
@@ -561,7 +562,7 @@ class FurnaceOfRathTest extends BaseCardTest {
     @Test
     void combatDoublingBeforePreventionDealsMore() {
         harness.addToBattlefield(player1, new FurnaceOfRath());
-        gd.addPlayerDamagePreventionShield(player2.getId(), 1);
+        Prevention.preventNext(gd, player2.getId(), 1);
         addCreatureReady(player1, new GrizzlyBears()).setAttacking(true);
 
         resolveCombat(player1);

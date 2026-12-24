@@ -29,10 +29,13 @@ public final class RedirectedDamageRules {
     /** "Prevent N of that damage", "prevent all but 1 of it": each option named by the object with the effect. */
     static final String PARTIAL_PREVENTION = "PartialPrevention";
 
+    /** "The next time this source would deal damage, it deals double that damage", each option named by its effect. */
+    static final String NEXT_DAMAGE_DOUBLED = "NextDamageDoubled";
+
     private static final Set<String> SOURCE_SIDE_FAMILIES = Set.of(
             "GlobalDamageMultiplier", "SourceMultiplier", "SourceBonus", "AdditionalDamageBonus",
             "ControllerNoncombatBonus", "PerpetualNoncombatBonus", "SpellDamageReduction", "OjerAxonil",
-            "SourceKeyedRedirect", "ChosenSourceNextDamageShield");
+            "SourceKeyedRedirect", NEXT_DAMAGE_DOUBLED);
 
     /**
      * Redirections whose option key names the one effect it is (the absorbing permanent, the enchanted creature, the
@@ -47,10 +50,9 @@ public final class RedirectedDamageRules {
      * Preventions whose option key names the one effect it is and that protect a player and their permanents alike, so
      * damage redirected between those is still damage the effect already affected.
      */
-    private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(PARTIAL_PREVENTION);
-
-    /** Shields against a source's next damage, whoever it is dealt to, each option named by the shield. */
-    static final String NEXT_DAMAGE_SHIELD = "ChosenSourceNextDamageShield";
+    private static final Set<String> SHARED_PREVENTION_FAMILIES = Set.of(PARTIAL_PREVENTION, "UsedUpPrevention",
+            "SourceUsedUpPrevention", "ChosenSourceUsedUpPrevention", "PreventionWithRider", "SourcePreventionWithRider",
+            "PreventionAndMore", "SourcePreventionAndMore");
 
     private RedirectedDamageRules() {
     }
@@ -73,6 +75,12 @@ public final class RedirectedDamageRules {
     static boolean isApplied(DamageEvent event, String family, String instance) {
         String key = family + ":" + instance;
         return event.appliedKeys().stream().anyMatch(applied -> applied.equals(key) || applied.startsWith(key + "@"));
+    }
+
+    /** Whether the effect {@code instance} of {@code family} already applied to the damage {@code event}'s source deals. */
+    static boolean isAppliedHere(DamageEvent event, String family, String instance) {
+        String key = family + ":" + instance;
+        return event.appliedKeys().contains(key) || event.appliedKeys().contains(key + "@" + event.sourceId());
     }
 
     /**

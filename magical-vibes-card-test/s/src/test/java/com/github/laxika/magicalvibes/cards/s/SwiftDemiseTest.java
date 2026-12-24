@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,14 +98,14 @@ class SwiftDemiseTest extends BaseCardTest {
     @DisplayName("Prevented damage does not qualify an undamaged target for destruction")
     void preventedDamageDoesNotDestroyUndamagedTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
+        Prevention.preventNext(gd, target.getId(), 1);
         Permanent previouslyDamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         DamageHistoryFixtures.damageToPermanent(gd, previouslyDamaged.getId());
 
         cast(target);
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .contains(target).doesNotContain(previouslyDamaged);
     }
@@ -113,7 +114,7 @@ class SwiftDemiseTest extends BaseCardTest {
     @DisplayName("Preventing the new damage does not spare a creature damaged earlier this turn")
     void preventedDamageStillDestroysPreviouslyDamagedTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
+        Prevention.preventNext(gd, target.getId(), 1);
         DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         cast(target);

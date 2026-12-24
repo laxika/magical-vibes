@@ -57,7 +57,7 @@ class VexingDevilTest extends BaseCardTest {
 
     @Test
     void acceptingStillSacrificesWhenAllDamageIsPrevented() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 4);
+        Prevention.preventNext(gd, player2.getId(), 4);
         castAndResolveToChoice();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -69,7 +69,7 @@ class VexingDevilTest extends BaseCardTest {
 
     @Test
     void acceptingStillSacrificesWhenSomeDamageIsPrevented() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
         castAndResolveToChoice();
 
         harness.handleMayAbilityChosen(player2, true);

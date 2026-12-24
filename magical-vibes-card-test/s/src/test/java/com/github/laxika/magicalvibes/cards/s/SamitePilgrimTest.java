@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class SamitePilgrimTest extends BaseCardTest {
 
         activate(pilgrim, target);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(5);
     }
 
     @Test
@@ -49,7 +50,7 @@ class SamitePilgrimTest extends BaseCardTest {
 
         activate(pilgrim, target);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test
@@ -65,7 +66,7 @@ class SamitePilgrimTest extends BaseCardTest {
 
         activate(pilgrim, target);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class SamitePilgrimTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -103,7 +104,7 @@ class SamitePilgrimTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(5);
     }
 
     @Test
@@ -114,13 +115,13 @@ class SamitePilgrimTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         activate(pilgrim, target);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -142,7 +143,7 @@ class SamitePilgrimTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isZero();
+        assertThat(Prevention.next(gd, blocker.getId())).isZero();
     }
 
     @Test
@@ -182,12 +183,12 @@ class SamitePilgrimTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -206,7 +207,7 @@ class SamitePilgrimTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, pilgrim.getId());
 
         assertThat(pilgrim.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(pilgrim.getId())).isZero();
+        assertThat(Prevention.next(gd, pilgrim.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(pilgrim);
     }
 
@@ -234,7 +235,7 @@ class SamitePilgrimTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, pilgrimIndex, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 

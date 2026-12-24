@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.cards.d.DragonMage;
 import com.github.laxika.magicalvibes.cards.g.GoblinBrigand;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -126,12 +126,12 @@ class ClawsOfWirewoodTest extends BaseCardTest {
         ClawsOfWirewood claws = new ClawsOfWirewood();
 
         harness.castFromHand(player1, claws, "{3}{G}");
-        gd.addShield(new SourceNextDamageToAnyTargetShield(claws.getId()));
+        Prevention.preventNextTime(gd, claws.getId());
         harness.passBothPriorities();
 
         assertThat(dragonMage.getMarkedDamage()).isZero();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 }

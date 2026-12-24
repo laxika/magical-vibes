@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class JhessianBalmgiverTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 1);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 1);
     }
 
     @Test
@@ -52,7 +53,7 @@ class JhessianBalmgiverTest extends BaseCardTest {
 
         // 2 combat damage - 1 prevented = 1 effective → 20 - 1 = 19
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -132,7 +133,7 @@ class JhessianBalmgiverTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.resolveCombatDamage();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
@@ -144,13 +145,13 @@ class JhessianBalmgiverTest extends BaseCardTest {
         Permanent target = addReadyBalmgiver(player2);
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -176,7 +177,7 @@ class JhessianBalmgiverTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 1);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 1);
     }
 
     @Test
@@ -190,7 +191,7 @@ class JhessianBalmgiverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -202,13 +203,13 @@ class JhessianBalmgiverTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.activateAbility(player1, 1, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 2);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 2);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test

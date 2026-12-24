@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,13 +30,13 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         harness.activateAbility(player2, indexOf(player2, pyromancer), null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isZero();
     }
 
@@ -50,7 +51,7 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(surgeon.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -86,14 +87,14 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(surgeon.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(surgeon.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, surgeon.getId())).isEqualTo(1);
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         harness.activateAbility(player2, indexOf(player2, pyromancer), null, surgeon.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Field Surgeon");
         assertThat(surgeon.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(surgeon.getId())).isZero();
+        assertThat(Prevention.next(gd, surgeon.getId())).isZero();
     }
 
     @Test
@@ -109,7 +110,7 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(costCreature.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -129,17 +130,17 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
         assertThat(firstCost.isTapped()).isTrue();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         Permanent firstPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         Permanent secondPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         harness.activateAbility(player2, indexOf(player2, firstPyromancer), null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
         harness.activateAbility(player2, indexOf(player2, secondPyromancer), null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isZero();
     }
 
@@ -159,7 +160,7 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -169,13 +170,13 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         harness.activateAbility(player2, indexOf(player2, pyromancer), null, target.getId());
         harness.passBothPriorities();
@@ -215,7 +216,7 @@ class FieldSurgeonTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isZero();
+        assertThat(Prevention.next(gd, blocker.getId())).isZero();
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
 

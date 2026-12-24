@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BallyrushBanneret;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.m.Mutavault;
 import com.github.laxika.magicalvibes.cards.s.ShardVolley;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Forfend.class, BallyrushBanneret.class, ShardVolley.class, Mutavault.class})
+@CardUsed({Forfend.class, BallyrushBanneret.class, ShardVolley.class, Mutavault.class, JaceBeleren.class, Shock.class})
 class ForfendTest extends BaseCardTest {
 
     private void castForfend() {
@@ -139,5 +142,19 @@ class ForfendTest extends BaseCardTest {
             assertThat(creature.getMarkedDamage()).isZero();
             harness.assertOnBattlefield(player2, "Mutavault");
         }
+    }
+
+    @Test
+    @DisplayName("Does not prevent damage to a planeswalker that isn't a creature")
+    void doesNotPreventDamageToANoncreaturePlaneswalker() {
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        castForfend();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, planeswalker.getId());
+
+        assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
     }
 }

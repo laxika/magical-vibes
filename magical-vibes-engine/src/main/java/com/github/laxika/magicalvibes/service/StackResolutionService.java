@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
+import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.Card;
@@ -419,6 +421,14 @@ public class StackResolutionService {
         if (entry.isCopy()) {
             perm.becomeTokenFromCopiedSpell();
         }
+        // CR 609.7a: what waits for this permanent spell's damage now waits for the permanent it became, so a later
+        // bounce and recast of the same card (a new object) is another source.
+        gameData.updateShields(PreventDamageEffect.class, prevention -> entry.isIdentifiedBy(prevention.damage().sourceId())
+                ? prevention.inForceAs(prevention.damage().withDealerNamed(perm.getId())) : prevention);
+        gameData.updateShields(NextDamageDoublingShield.class, doubling -> entry.isIdentifiedBy(doubling.sourceId())
+                ? new NextDamageDoublingShield(perm.getId(), doubling.combatOnly()) : doubling);
+        gameData.updateShields(EyeForAnEyeShield.class, eye -> entry.isIdentifiedBy(eye.sourceId())
+                ? eye.withSourceId(perm.getId()) : eye);
         return perm;
     }
 
@@ -540,11 +550,6 @@ public class StackResolutionService {
         }
 
         Permanent perm = createEnteringPermanent(gameData, entry, card, characteristics);
-        // CR 609.7a: a shield chosen for this permanent spell now tracks the permanent it became, so a later
-        // bounce and recast of the same card (a new object) is not shielded.
-        UUID spellCardId = entry.getCard().getId();
-        gameData.updateShields(PlayerSourceNextDamageShield.class, shield -> spellCardId.equals(shield.sourceId())
-                ? shield.withSourceId(perm.getId()) : shield);
         perm.setChosenSubtype(entry.getBeholdChosenSubtype());
         // Carry the zone the spell was cast from so an "if cast from a graveyard, it enters with …
         // counters" as-enters replacement (e.g. Worldheart Phoenix) can gate on it during entry.

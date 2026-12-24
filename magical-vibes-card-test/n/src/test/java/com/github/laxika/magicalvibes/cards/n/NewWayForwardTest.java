@@ -34,7 +34,6 @@ class NewWayForwardTest extends BaseCardTest {
 
         goblin.setAttacking(true);
         resolveCombat(player2);
-        harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 18);
@@ -94,13 +93,19 @@ class NewWayForwardTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        Permanent goblin = addCreatureReady(player2, new GoblinPiker());
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castInstant(player2, 0, player1.getId());
+        harness.passPriority(player2);
         cast(player1);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, goblin.getId());
+        harness.handlePermanentChosen(player1, shock.getId());
 
-        goblin.setAttacking(true);
-        resolveCombat(player2);
+        harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
@@ -165,7 +170,6 @@ class NewWayForwardTest extends BaseCardTest {
 
         attacker.setAttacking(true);
         resolveCombat(player2);
-        harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 19);

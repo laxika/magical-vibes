@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -40,7 +42,7 @@ public class RithsCharm extends Card {
                                 List.of(CardSubtype.SAPROLING), Set.of(), Set.of())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Prevent all damage a source of your choice would deal this turn",
-                        PreventDamageFromChosenSourceEffect.allDamage(null, null))
+                        new SequenceEffect(ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toEveryone())))
         )));
     }
 }

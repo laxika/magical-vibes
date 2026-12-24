@@ -56,7 +56,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         SilverKnight.class})
 class PrePoolDamageChecksTest extends BaseCardTest {
 
-    private static final String PERMANENT_SHIELD = "Prevent the next damage to it";
+    private static final String PERMANENT_SHIELD = "Prevent the next ";
 
     @BeforeEach
     void setUpTurn() {
@@ -114,10 +114,10 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         @Test
         @DisplayName("Damage to the player whose end step it is: the player orders it with their shield")
         void endStepPlayer() {
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.preventNext(gd, player2.getId(), 5);
             redAbility(player2.getId(), new DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffect(2));
             choosePlayerShieldFirst(player2);
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
         }
     }
@@ -204,7 +204,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         resolve(malignus.getCard(), bears.getId(), malignus.getId(), DealDamageEffect.toTargetCreature(1));
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(5);
     }
 
     private void redAbility(UUID targetId, CardEffect effect) {
@@ -218,7 +218,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
     }
 
     private Permanent shielded(Permanent permanent) {
-        gd.addPermanentDamagePreventionShield(permanent.getId(), 5);
+        Prevention.preventNext(gd, permanent.getId(), 5);
         return permanent;
     }
 
@@ -234,7 +234,7 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         harness.handleListChoice(player2, choice.options().stream()
                 .filter(option -> option.startsWith(PERMANENT_SHIELD))
                 .findFirst().orElseThrow());
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(shieldLeft);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(shieldLeft);
         assertThat(creature.getMarkedDamage()).isZero();
     }
 

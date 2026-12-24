@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -104,7 +105,7 @@ class PlayWithFireTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
@@ -120,7 +121,7 @@ class PlayWithFireTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of(new PlayWithFire()));
         harness.addMana(player1, ManaColor.RED, 1);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 1);
+        Prevention.preventNext(gd, player2.getId(), 1);
         int lifeBefore = gd.getLife(player2.getId());
 
         harness.castAndResolveInstant(player1, 0, player2.getId());

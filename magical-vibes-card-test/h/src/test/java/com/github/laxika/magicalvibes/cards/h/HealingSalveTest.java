@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -35,7 +36,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0, player1.getId());
 
             harness.assertLife(player1, 23);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isZero();
         }
 
         @Test
@@ -77,7 +78,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, bears.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
         }
 
         @Test
@@ -89,7 +90,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
         }
 
         @Test
@@ -110,7 +111,7 @@ class HealingSalveTest extends BaseCardTest {
             gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
             resolveCombat(player2);
 
-            assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, blocker.getId())).isEqualTo(1);
             assertThat(blocker.getMarkedDamage()).isZero();
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker);
         }
@@ -134,7 +135,7 @@ class HealingSalveTest extends BaseCardTest {
             preventFirstSourcesDamage(player2);
 
             harness.assertLife(player2, 19);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
 
         @Test
@@ -152,7 +153,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0, bears.getId());
 
             assertThat(bears.getMarkedDamage()).isZero();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
         }
 
         @Test
@@ -246,7 +247,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, creature.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, creature.getId())).isEqualTo(3);
         }
 
         @Test
@@ -279,7 +280,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
         }
 
         @Test
@@ -300,7 +301,7 @@ class HealingSalveTest extends BaseCardTest {
             gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
             resolveCombat(player2);
 
-            assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isEqualTo(1);
+            assertThat(Prevention.next(gd, blocker.getId())).isEqualTo(1);
             assertThat(blocker.getMarkedDamage()).isZero();
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker);
         }
@@ -324,7 +325,7 @@ class HealingSalveTest extends BaseCardTest {
             preventFirstSourcesDamage(player2);
 
             harness.assertLife(player2, 19);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
 
         @Test
@@ -342,7 +343,7 @@ class HealingSalveTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0, player2.getId());
 
             harness.assertLife(player2, 20);
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
         }
 
         @Test
@@ -354,11 +355,11 @@ class HealingSalveTest extends BaseCardTest {
             harness.castInstant(player1, 0, 1, player2.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
 
             harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+            assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         }
     }
 }

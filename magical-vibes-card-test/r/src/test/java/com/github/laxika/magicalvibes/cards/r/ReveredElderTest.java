@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, elder.getId())).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -47,7 +48,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(elder.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isZero();
+        assertThat(Prevention.next(gd, elder.getId())).isZero();
     }
 
     @Test
@@ -67,7 +68,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(elder.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isZero();
+        assertThat(Prevention.next(gd, elder.getId())).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isZero();
+        assertThat(Prevention.next(gd, elder.getId())).isZero();
     }
 
     @Test
@@ -102,7 +103,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(elder.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isZero();
+        assertThat(Prevention.next(gd, elder.getId())).isZero();
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
@@ -126,7 +127,7 @@ class ReveredElderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(elder.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(elder.getId())).isZero();
+        assertThat(Prevention.next(gd, elder.getId())).isZero();
         assertThat(elder.isTapped()).isTrue();
     }
 

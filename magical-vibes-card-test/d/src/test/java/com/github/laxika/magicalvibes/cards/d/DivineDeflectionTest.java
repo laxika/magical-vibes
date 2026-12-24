@@ -1,14 +1,16 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.model.DamageRedirectShield;
+import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GiselaBladeOfGoldnight;
 import com.github.laxika.magicalvibes.cards.m.MoorlandInquisitor;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DivineDeflection.class, MoorlandInquisitor.class, GiselaBladeOfGoldnight.class})
+@CardUsed({DivineDeflection.class, MoorlandInquisitor.class, GiselaBladeOfGoldnight.class, CrawWurm.class, Pyroclasm.class})
 class DivineDeflectionTest extends BaseCardTest {
 
     @Test
@@ -31,7 +33,7 @@ class DivineDeflectionTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(attacker.getMarkedDamage()).isZero();
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(1);
     }
 
     @Test
@@ -51,7 +53,7 @@ class DivineDeflectionTest extends BaseCardTest {
         assertThat(blocker.getMarkedDamage()).isZero();
         // ...and Divine Deflection deals that much to its target instead.
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.shields(DamageRedirectShield.class).getFirst().remainingAmount()).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(1);
         assertThat(attacker.getMarkedDamage()).isEqualTo(2);
     }
 
@@ -80,20 +82,20 @@ class DivineDeflectionTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
     @DisplayName("The shield wears off at end of turn")
     void shieldClearedAtEndOfTurn() {
         castDeflection(3, player2.getId());
-        assertThat(gd.shields(DamageRedirectShield.class)).hasSize(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).hasSize(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -101,7 +103,7 @@ class DivineDeflectionTest extends BaseCardTest {
     void xZeroCreatesNoShield() {
         castDeflection(0, player2.getId());
 
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -154,6 +156,40 @@ class DivineDeflectionTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("One combat damage step uses the shared shield up once and Divine Deflection deals all it prevented at once")
+    void sharedByAllDamageOfACombatDamageStep() {
+        castDeflection(3, player2.getId());
+        addAttacker(player2);
+        addAttacker(player2);
+        Permanent blocker = addCreatureReady(player1, new MoorlandInquisitor());
+        blocker.setBlocking(true);
+        blockAttackerAt(blocker, 1);
+
+        runCombatDamage();
+
+        // 2 to the player and 2 to the blocker, 3 of it prevented (CR 615.7).
+        assertThat(20 - gd.getLife(player1.getId()) + blocker.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player2, 17);
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A spell's damage to several of your creatures at once uses the shared shield up once")
+    void sharedByAllDamageOfASpell() {
+        Permanent first = addCreatureReady(player1, new CrawWurm());
+        Permanent second = addCreatureReady(player1, new CrawWurm());
+        castDeflection(3, player2.getId());
+
+        harness.setHand(player1, List.of(new Pyroclasm()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(first.getMarkedDamage() + second.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player2, 17);
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     /** Casts Divine Deflection from player1's hand for the given X at the given target and resolves it. */

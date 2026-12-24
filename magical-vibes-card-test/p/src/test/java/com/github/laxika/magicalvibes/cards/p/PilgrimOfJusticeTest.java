@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.p;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.f.FireElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -12,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -91,7 +91,7 @@ class PilgrimOfJusticeTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -121,7 +121,7 @@ class PilgrimOfJusticeTest extends BaseCardTest {
 
         assertThat(victim.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -135,8 +135,8 @@ class PilgrimOfJusticeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
-        assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+        assertThat(gameLogContains("there is no source to choose")).isTrue();
     }
 
     @Test
@@ -159,7 +159,7 @@ class PilgrimOfJusticeTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 15);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).hasSize(1);
+        assertThat(Prevention.nextTime(gd)).hasSize(1);
     }
 
     @Test

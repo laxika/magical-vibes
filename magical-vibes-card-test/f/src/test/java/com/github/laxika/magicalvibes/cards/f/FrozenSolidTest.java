@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -102,7 +103,7 @@ class FrozenSolidTest extends BaseCardTest {
     @DisplayName("Fully prevented damage does not trigger Frozen Solid")
     void fullyPreventedDamageDoesNotTrigger() {
         Permanent enchanted = addCreatureReady(player2, new TitanicBulvox());
-        gd.addPermanentDamagePreventionShield(enchanted.getId(), 1);
+        Prevention.preventNext(gd, enchanted.getId(), 1);
         Permanent aura = attachFrozenSolid(enchanted);
 
         harness.setHand(player1, List.of(new SparkSpray()));

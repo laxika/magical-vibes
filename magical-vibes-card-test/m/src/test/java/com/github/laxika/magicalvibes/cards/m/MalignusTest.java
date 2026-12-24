@@ -68,7 +68,7 @@ class MalignusTest extends BaseCardTest {
     @DisplayName("A prevention shield does not stop Malignus's combat damage to a player")
     void combatDamageToPlayerCantBePrevented() {
         addMalignus(player1);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
 
         declareAttackers(List.of(0));
         resolveCombat();
@@ -81,7 +81,7 @@ class MalignusTest extends BaseCardTest {
     void ordinaryCombatDamageIsPrevented() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.setSummoningSick(false);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
 
         declareAttackers(List.of(0));
         resolveCombat();
@@ -95,7 +95,7 @@ class MalignusTest extends BaseCardTest {
         addMalignus(player1);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         blocker.setSummoningSick(false);
-        gd.addPermanentDamagePreventionShield(blocker.getId(), 10);
+        Prevention.preventNext(gd, blocker.getId(), 10);
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));

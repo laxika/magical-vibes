@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -84,7 +85,7 @@ class EssenceExtractionTest extends BaseCardTest {
     @Test
     void gainsThreeLifeEvenWhenAllDamageIsPrevented() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PrakhataPillarBug());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 3);
+        Prevention.preventNext(gd, creature.getId(), 3);
         harness.setHand(player1, List.of(new EssenceExtraction()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.setLife(player1, 15);

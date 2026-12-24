@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class WhippoorwillTest extends BaseCardTest {
     void marksTargetForDamageAndRegenerationRestrictions() {
         addCreatureReady(player1, new Whippoorwill());
         Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
-        gd.addPermanentDamagePreventionShield(target.getId(), 5);
+        Prevention.preventNext(gd, target.getId(), 5);
         gd.addRegenerationShields(target.getId(), 1);
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -49,7 +50,7 @@ class WhippoorwillTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(card -> card.getName().equals("Drudge Skeletons"));
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(5);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(5);
     }
 
     @Test

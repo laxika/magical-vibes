@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -157,7 +158,7 @@ class DarkNourishmentTest extends BaseCardTest {
     @DisplayName("Preventing all damage does not prevent the fixed three life gain")
     void gainsThreeLifeEvenWhenAllDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new NestRobber());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
         harness.setHand(player1, List.of(new DarkNourishment()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         harness.setLife(player1, 15);
@@ -166,7 +167,7 @@ class DarkNourishmentTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Nest Robber");
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertLife(player1, 18);
     }
 

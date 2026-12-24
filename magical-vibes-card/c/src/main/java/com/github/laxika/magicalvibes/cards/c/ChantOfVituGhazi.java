@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Card;
 public class ChantOfVituGhazi extends Card {
 
     public ChantOfVituGhazi() {
-        addSpellEffect(PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()).andThen(PreventionRider.YOU_GAIN_LIFE));
+        addSpellEffect(PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate())
+                .andThen(new GainLifeEffect(new EventValue())));
     }
 }

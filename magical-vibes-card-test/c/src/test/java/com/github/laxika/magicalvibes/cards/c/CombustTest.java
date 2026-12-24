@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class CombustTest extends BaseCardTest {
         // Give the creature a damage prevention shield
         UUID targetId = harness.getPermanentId(player2, "Azure Drake");
         Permanent target = findPermanent(player2, "Azure Drake");
-        gd.addPermanentDamagePreventionShield(target.getId(), 10);
+        Prevention.preventNext(gd, target.getId(), 10);
 
         harness.castAndResolveInstant(player1, 0, targetId);
 

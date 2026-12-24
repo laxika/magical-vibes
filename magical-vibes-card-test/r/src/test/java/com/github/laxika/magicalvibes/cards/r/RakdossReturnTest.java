@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -185,7 +186,7 @@ class RakdossReturnTest extends BaseCardTest {
     void preventedDamageStillDiscardsXCards() {
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceArchitectOfThought());
         jace.setCounterCount(CounterType.LOYALTY, 4);
-        gd.addPermanentDamagePreventionShield(jace.getId(), 3);
+        Prevention.preventNext(gd, jace.getId(), 3);
         harness.setHand(player2, List.of(new AxebaneGuardian(), new AzoriusCharm(), new Forest()));
         giveReturn(3);
 

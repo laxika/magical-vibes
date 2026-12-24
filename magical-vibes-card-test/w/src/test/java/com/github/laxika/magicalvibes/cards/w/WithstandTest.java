@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class WithstandTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Wild Cantor"));
 
         Permanent target = findPermanent(player2, "Wild Cantor");
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(3);
         harness.assertInHand(player1, "Wild Cantor");
     }
 
@@ -39,7 +40,7 @@ class WithstandTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(3);
         harness.assertInHand(player1, "Wild Cantor");
     }
 
@@ -57,7 +58,7 @@ class WithstandTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 2);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 2);
     }
 
     @Test
@@ -74,7 +75,7 @@ class WithstandTest extends BaseCardTest {
             harness.castAndResolveInstant(player1, 0, player2.getId());
             harness.assertLife(player2, i < 3 ? 20 : 19);
         }
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -92,7 +93,7 @@ class WithstandTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Wild Cantor");
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test

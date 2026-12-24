@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(3);
     }
 
     @Test
@@ -49,7 +50,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -68,7 +69,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -92,7 +93,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(blocker);
-        assertThat(gd.permanentDamagePreventionShield(blocker.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, blocker.getId())).isEqualTo(1);
     }
 
     @Test
@@ -109,7 +110,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isZero();
     }
 
     @Test
@@ -127,7 +128,7 @@ class OrimSamiteHealerTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, orim.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(orim);
-        assertThat(gd.permanentDamagePreventionShield(orim.getId())).isZero();
+        assertThat(Prevention.next(gd, orim.getId())).isZero();
 
         harness.castAndResolveInstant(player2, 0, orim.getId());
 

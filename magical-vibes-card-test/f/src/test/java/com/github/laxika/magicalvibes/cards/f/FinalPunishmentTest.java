@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -76,7 +77,7 @@ class FinalPunishmentTest extends BaseCardTest {
     @Test
     @DisplayName("Does not count damage that was prevented")
     void ignoresPreventedDamage() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 3);
+        Prevention.preventNext(gd, player2.getId(), 3);
 
         carbonizePlayer(player2.getId());
         harness.assertLife(player2, 20);
@@ -115,7 +116,7 @@ class FinalPunishmentTest extends BaseCardTest {
     @Test
     @DisplayName("Counts only the unprevented portion of damage")
     void countsPartiallyPreventedDamage() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 2);
+        Prevention.preventNext(gd, player2.getId(), 2);
         carbonizePlayer(player2.getId());
         harness.assertLife(player2, 19);
 

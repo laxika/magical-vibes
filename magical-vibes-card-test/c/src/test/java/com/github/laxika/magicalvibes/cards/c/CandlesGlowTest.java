@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GaleForce;
 import com.github.laxika.magicalvibes.cards.g.GlacialRay;
 import com.github.laxika.magicalvibes.cards.y.YoseiTheMorningStar;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -151,5 +152,34 @@ class CandlesGlowTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CandlesGlow()));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castAndResolveInstant(player1, 0, targetId);
+    }
+
+    @Test
+    @DisplayName("Two players' Candles' Glows protecting you are two effects: you choose whose is used up first")
+    void eachPlayersShieldIsItsOwnEffect() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new CandlesGlow()));
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+        resolveCandlesGlow(player1.getId());
+
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new GlacialRay()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+
+        // CR 616.1: the affected player picks the one that gains them the life.
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        String own = gd.playerIdToName.get(player1.getId()) + " gains";
+        harness.handleListChoice(player1, choice.options().stream().filter(option -> option.contains(own))
+                .findFirst().orElseThrow());
+
+        harness.assertLife(player1, 22);
+        harness.assertLife(player2, 20);
     }
 }

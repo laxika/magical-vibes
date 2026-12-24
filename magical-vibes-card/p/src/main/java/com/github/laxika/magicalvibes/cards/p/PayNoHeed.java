@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
 @CardRegistration(set = "M14", collectorNumber = "27")
 @CardRegistration(set = "TOR", collectorNumber = "12")
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSource
 public class PayNoHeed extends Card {
 
     public PayNoHeed() {
-        addSpellEffect(PreventDamageFromChosenSourceEffect.allDamage(null, null));
+        ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toEveryone())
+                .forEach(this::addSpellEffect);
     }
 }

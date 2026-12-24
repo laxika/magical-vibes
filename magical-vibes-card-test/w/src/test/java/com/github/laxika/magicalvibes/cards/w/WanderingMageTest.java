@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, defender.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(defender.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, defender.getId())).isEqualTo(2);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
     }
 
@@ -56,7 +57,7 @@ class WanderingMageTest extends BaseCardTest {
         castGuerrillaTactics(player2, defender.getId());
 
         assertThat(defender.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(defender.getId())).isZero();
+        assertThat(Prevention.next(gd, defender.getId())).isZero();
     }
 
     @Test
@@ -78,7 +79,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, mage.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(mage.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, mage.getId())).isEqualTo(1);
     }
 
     @Test
@@ -91,7 +92,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, opponentMage.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(opponentMage.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, opponentMage.getId())).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +106,7 @@ class WanderingMageTest extends BaseCardTest {
         castGuerrillaTactics(player2, mage.getId());
 
         assertThat(mage.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(mage.getId())).isZero();
+        assertThat(Prevention.next(gd, mage.getId())).isZero();
     }
 
     @Test
@@ -128,7 +129,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, player1.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player1.getId(), 0)).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player1.getId(), 0)).isEqualTo(2);
         assertThat(mage.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
     }
 
@@ -159,7 +160,7 @@ class WanderingMageTest extends BaseCardTest {
         castGuerrillaTactics(player2, planeswalker.getId());
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
-        assertThat(gd.permanentDamagePreventionShield(planeswalker.getId())).isZero();
+        assertThat(Prevention.next(gd, planeswalker.getId())).isZero();
     }
 
     @Test
@@ -177,7 +178,7 @@ class WanderingMageTest extends BaseCardTest {
 
         assertThat(mage.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         assertThat(otherMage.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -205,10 +206,10 @@ class WanderingMageTest extends BaseCardTest {
 
         castGuerrillaTactics(player2, defender.getId());
         assertThat(defender.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(defender.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, defender.getId())).isEqualTo(2);
         castGuerrillaTactics(player2, defender.getId());
         assertThat(defender.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(defender.getId())).isZero();
+        assertThat(Prevention.next(gd, defender.getId())).isZero();
         castGuerrillaTactics(player2, defender.getId());
         assertThat(defender.getMarkedDamage()).isEqualTo(2);
     }
@@ -224,7 +225,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, mage.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(mage.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, mage.getId())).isEqualTo(2);
         assertThat(mage.isTapped()).isTrue();
         harness.assertLife(player1, 19);
     }
@@ -243,7 +244,7 @@ class WanderingMageTest extends BaseCardTest {
         harness.setLife(player2, 20);
         castGuerrillaTactics(player1, player2.getId());
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     private void castGuerrillaTactics(Player caster, UUID targetId) {

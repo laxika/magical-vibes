@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -25,7 +27,8 @@ public class BurrentonForgeTender extends Card {
                 null,
                 List.of(
                         new SacrificeSelfCost(),
-                        PreventDamageFromChosenSourceEffect.allDamage(new PermanentColorInPredicate(Set.of(CardColor.RED)), "red")
+                        new SequenceEffect(ChooseDamageSourceEffect.matching(new PermanentColorInPredicate(Set.of(CardColor.RED)), "red")
+                        .andPrevent(PreventDamageEffect.toEveryone()))
                 ),
                 "Sacrifice this creature: Prevent all damage a red source of your choice would deal this turn."
         ));

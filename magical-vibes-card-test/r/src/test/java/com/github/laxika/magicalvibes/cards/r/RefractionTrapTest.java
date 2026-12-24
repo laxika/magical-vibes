@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.c.ChainReaction;
+import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfPunishment;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({RefractionTrap.class, GrizzlyBears.class, Shock.class, GiantGrowth.class, ChainReaction.class,
-        GnarledMass.class, LeylineOfPunishment.class, VampireNighthawk.class})
+        GnarledMass.class, LeylineOfPunishment.class, VampireNighthawk.class, CrawWurm.class, Pyroclasm.class})
 class RefractionTrapTest extends BaseCardTest {
 
     @Test
@@ -256,6 +258,25 @@ class RefractionTrapTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
         assertThat(bears.getMarkedDamage()).isZero();
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("The chosen source's damage to several of your creatures at once uses the shield up once")
+    void sharedByAllDamageTheChosenSourceDealsAtOnce() {
+        Permanent first = addCreatureReady(player1, new CrawWurm());
+        Permanent second = addCreatureReady(player1, new CrawWurm());
+        Pyroclasm pyroclasm = new Pyroclasm();
+        preparePlayer2MainPhase();
+        harness.setHand(player2, List.of(pyroclasm));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castSorcery(player2, 0, 0);
+
+        castInResponse(player2.getId());
+        harness.handlePermanentChosen(player1, pyroclasm.getId());
+        harness.passBothPriorities();
+
+        assertThat(first.getMarkedDamage() + second.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player2, 17);
     }
 
     private void castInResponse(java.util.UUID targetId) {

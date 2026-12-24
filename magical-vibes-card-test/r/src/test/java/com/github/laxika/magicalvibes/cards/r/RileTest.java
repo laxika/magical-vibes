@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +129,7 @@ class RileTest extends BaseCardTest {
     @DisplayName("Rile still grants trample and draws when its damage is prevented")
     void preventedDamageStillGrantsTrampleAndDraws() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new JungleDelver());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 1);
+        Prevention.preventNext(gd, creature.getId(), 1);
         harness.setHand(player1, List.of(new Rile()));
         harness.setLibrary(player1, List.of(new DeeprootWarrior()));
         harness.addMana(player1, ManaColor.RED, 1);

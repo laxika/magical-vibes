@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.prevention;
 
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -24,7 +26,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -51,7 +52,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         SilverKnight.class})
 class PermanentDamagePathTest extends BaseCardTest {
 
-    private static final String PERMANENT_SHIELD = "Prevent the next damage to it";
+    private static final String PERMANENT_SHIELD = "Prevent the next ";
 
     @Nested
     @DisplayName("A prevention of damage from red sources")
@@ -91,12 +92,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void anyTargetSpell() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), null));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), shock.getId(), null);
 
             cast(shock, bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Shock's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
 
         @Test
@@ -104,12 +105,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void targetCreatureSpell() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card burn = new BurnTheImpure();
-            gd.addShield(new TargetSpellDamagePreventionShield(burn.getId(), null));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), burn.getId(), null);
 
             cast(burn, bears.getId());
 
             assertUndamaged(bears);
-            assertLogged("Burn the Impure's damage is prevented.");
+            assertLogged("Damage to Grizzly Bears is prevented.");
         }
 
         @Test
@@ -118,7 +119,8 @@ class PermanentDamagePathTest extends BaseCardTest {
             harness.setLife(player2, 20);
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), player2.getId()));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone()
+                    .andThen(new GainLifeEffect(new EventValue())), shock.getId(), player2.getId());
 
             cast(shock, bears.getId());
 
@@ -132,7 +134,8 @@ class PermanentDamagePathTest extends BaseCardTest {
             harness.setLife(player2, 20);
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card burn = new BurnTheImpure();
-            gd.addShield(new TargetSpellDamagePreventionShield(burn.getId(), player2.getId()));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone()
+                    .andThen(new GainLifeEffect(new EventValue())), burn.getId(), player2.getId());
 
             cast(burn, bears.getId());
 
@@ -331,7 +334,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         @DisplayName("Combust's damage that can't be prevented is dealt through a shield without reducing it")
         void combustThroughShield() {
             Permanent knight = addCreatureReady(player2, new WhiteKnight());
-            gd.addPermanentDamagePreventionShield(knight.getId(), 5);
+            Prevention.preventNext(gd, knight.getId(), 5);
 
             harness.setHand(player1, List.of(new Combust()));
             harness.addMana(player1, ManaColor.RED, 2);
@@ -339,7 +342,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertNotOnBattlefield(player2, "White Knight");
-            assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(5);
+            assertThat(Prevention.next(gd, knight.getId())).isEqualTo(5);
         }
 
         @Test
@@ -353,7 +356,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(5);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(5);
         }
 
         @Test
@@ -393,7 +396,8 @@ class PermanentDamagePathTest extends BaseCardTest {
             gd.addShield(new DamageCantBePreventedThisTurnEffect());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), player2.getId()));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone()
+                    .andThen(new GainLifeEffect(new EventValue())), shock.getId(), player2.getId());
 
             cast(shock, bears.getId());
 
@@ -406,12 +410,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void shieldNotReduced() {
             gd.addShield(new DamageCantBePreventedThisTurnEffect());
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-            gd.addPermanentDamagePreventionShield(bears.getId(), 5);
+            Prevention.preventNext(gd, bears.getId(), 5);
 
             burnTheImpure(bears.getId());
 
             harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(5);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(5);
         }
     }
 
@@ -432,7 +436,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             shock(bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
             assertUndamaged(bears);
         }
 
@@ -445,7 +449,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             burnTheImpure(bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(2);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(2);
             assertUndamaged(bears);
         }
 
@@ -454,12 +458,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void targetSpellShieldAnyTarget() {
             Permanent bears = shieldedBears();
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), null));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), shock.getId(), null);
 
             cast(shock, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(3);
             assertUndamaged(bears);
         }
 
@@ -468,12 +472,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void targetSpellShieldTargetCreature() {
             Permanent bears = shieldedBears();
             Card burn = new BurnTheImpure();
-            gd.addShield(new TargetSpellDamagePreventionShield(burn.getId(), null));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), burn.getId(), null);
 
             cast(burn, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(2);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(2);
             assertUndamaged(bears);
         }
 
@@ -488,7 +492,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             pyromancerPings(pyromancer, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
             assertUndamaged(bears);
             harness.assertLife(player2, 20);
         }
@@ -504,7 +508,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             paincasterPings(paincaster, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
             assertUndamaged(bears);
             harness.assertLife(player2, 20);
         }
@@ -519,7 +523,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             pyromancerPings(pyromancer, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
         }
 
         @Test
@@ -532,7 +536,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             paincasterPings(paincaster, bears.getId());
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(4);
+            assertThat(Prevention.next(gd, bears.getId())).isEqualTo(4);
         }
 
         @Test
@@ -541,11 +545,11 @@ class PermanentDamagePathTest extends BaseCardTest {
             Permanent knight = addCreatureReady(player2, new SilverKnight());
 
             rodThenGhyrson(knight);
-            gd.addPermanentDamagePreventionShield(knight.getId(), 5);
+            Prevention.preventNext(gd, knight.getId(), 5);
             harness.passBothPriorities();
 
             chooseShieldFirst();
-            assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(3);
+            assertThat(Prevention.next(gd, knight.getId())).isEqualTo(3);
             assertThat(knight.getMarkedDamage()).isEqualTo(1);
         }
 
@@ -555,7 +559,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             Permanent knight = addCreatureReady(player2, new SilverKnight());
 
             rodThenGhyrson(knight);
-            gd.addPermanentDamagePreventionShield(knight.getId(), 5);
+            Prevention.preventNext(gd, knight.getId(), 5);
             harness.passBothPriorities();
 
             PendingInteraction.ColorChoice choice = orderPrompt();
@@ -563,7 +567,7 @@ class PermanentDamagePathTest extends BaseCardTest {
             harness.handleListChoice(player2, choice.options().stream()
                     .filter(option -> !option.startsWith(PERMANENT_SHIELD))
                     .findFirst().orElseThrow());
-            assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(5);
+            assertThat(Prevention.next(gd, knight.getId())).isEqualTo(5);
             assertThat(knight.getMarkedDamage()).isEqualTo(1);
         }
     }
@@ -590,7 +594,7 @@ class PermanentDamagePathTest extends BaseCardTest {
         void targetSpellShield() {
             harness.setLife(player2, 20);
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), null));
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), shock.getId(), null);
 
             cast(shock, player2.getId());
 
@@ -602,12 +606,12 @@ class PermanentDamagePathTest extends BaseCardTest {
         void sourcePreventionAndShield() {
             harness.setLife(player2, 20);
             Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.preventNext(gd, player2.getId(), 5);
 
             shock(player2.getId());
 
             choosePlayerShieldFirst();
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
         }
 
@@ -616,13 +620,13 @@ class PermanentDamagePathTest extends BaseCardTest {
         void targetSpellShieldAndShield() {
             harness.setLife(player2, 20);
             Card shock = new Shock();
-            gd.addShield(new TargetSpellDamagePreventionShield(shock.getId(), null));
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.addBySource(gd, PreventDamageEffect.toEveryone(), shock.getId(), null);
+            Prevention.preventNext(gd, player2.getId(), 5);
 
             cast(shock, player2.getId());
 
             choosePlayerShieldFirst();
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
         }
 
@@ -648,7 +652,7 @@ class PermanentDamagePathTest extends BaseCardTest {
 
     private Permanent shieldedBears() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bears.getId(), 5);
+        Prevention.preventNext(gd, bears.getId(), 5);
         return bears;
     }
 

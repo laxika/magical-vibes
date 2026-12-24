@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -96,7 +97,7 @@ class ShellshockTest extends BaseCardTest {
     @Test
     void fullyPreventedDamageCreatesNoMutagen() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bear.getId(), 2);
+        Prevention.preventNext(gd, bear.getId(), 2);
 
         castShellshock(2, List.of(bear.getId()));
 
@@ -107,7 +108,7 @@ class ShellshockTest extends BaseCardTest {
     @Test
     void partiallyPreventedDamageStillCreatesOneMutagen() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bear.getId(), 1);
+        Prevention.preventNext(gd, bear.getId(), 1);
 
         castShellshock(2, List.of(bear.getId()));
 

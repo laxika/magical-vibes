@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.r.RazorBoomerang;
 import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
@@ -23,7 +24,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({EyeForAnEye.class, GrizzlyBears.class, Incinerate.class, LivingArtifact.class,
-        ProdigalSorcerer.class, Ornithopter.class})
+        ProdigalSorcerer.class, Ornithopter.class, RazorBoomerang.class})
 class EyeForAnEyeTest extends BaseCardTest {
 
     @Test
@@ -280,5 +281,65 @@ class EyeForAnEyeTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player, new LivingArtifact());
         aura.setAttachedTo(artifact.getId());
         return aura;
+    }
+
+    @Test
+    @DisplayName("Damage an Equipment deals with the chosen creature's ability is not the creature's damage")
+    void equipmentsDamageIsNotTheCreatures() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.addToBattlefieldAndReturn(player2, new RazorBoomerang()).setAttachedTo(bears.getId());
+        castEyeForAnEye(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 20);
+        assertThat(gd.shields(EyeForAnEyeShield.class)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The chosen Equipment's damage is reflected though the creature's ability deals it")
+    void chosenEquipmentsDamageIsReflected() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent boomerang = harness.addToBattlefieldAndReturn(player2, new RazorBoomerang());
+        boomerang.setAttachedTo(bears.getId());
+        castEyeForAnEye(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, boomerang.getId());
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 19);
+        assertThat(gd.shields(EyeForAnEyeShield.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two Eyes for an Eye on one source each deal that much damage")
+    void eachEyeReflects() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        for (int i = 0; i < 2; i++) {
+            castEyeForAnEye(player1);
+            harness.passBothPriorities();
+            if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+                harness.handlePermanentChosen(player1, bears.getId());
+            }
+        }
+
+        bears.setAttacking(true);
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 18);
+        harness.assertLife(player2, 16);
     }
 }

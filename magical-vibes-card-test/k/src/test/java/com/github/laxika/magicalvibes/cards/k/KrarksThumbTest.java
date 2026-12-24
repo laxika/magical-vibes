@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
+import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.a.AmuletOfQuoz;
@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.DisplayName;
@@ -461,12 +462,12 @@ class KrarksThumbTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                     .isEqualTo(player1.getId());
-            assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+            assertThat(Prevention.nextTime(gd)).isEmpty();
             harness.handleListChoice(player1, kept);
         }
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).singleElement()
-                .satisfies(shield -> assertThat(shield.damageMultiplier()).isEqualTo(damageMultiplier));
+        assertThat(Prevention.nextTime(gd)).hasSize(damageMultiplier == 0 ? 1 : 0);
+        assertThat(gd.shields(NextDamageDoublingShield.class)).hasSize(damageMultiplier == 2 ? 1 : 0);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)
                 .filter(log -> log.contains("coin flip for Desperate Gambit"))).hasSize(1);
     }

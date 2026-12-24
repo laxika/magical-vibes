@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.service.effect.GainableAbilities;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedUnlessEffect;
-import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleCreaturesEnteringFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersThisTurnEffect;
@@ -32,7 +31,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMysticReflection;
 import com.github.laxika.magicalvibes.model.TextReplacement;
@@ -548,19 +546,6 @@ public class BattlefieldPlacementService {
                         && exile.toGraveyardOnControlLoss())) {
             gameData.exiledCardsToGraveyardOnControlLossWatch.put(permanent.getId(),
                     new ExiledCardsControlLossWatch(controllerId, permanent.getCard()));
-        }
-        gameData.updateShields(TargetSpellDamagePreventionShield.class, shield ->
-                shield.sourcePermanentId() == null
-                        && permanent.getCard().getId().equals(shield.spellCardId())
-                        ? new TargetSpellDamagePreventionShield(null, shield.lifeGainPlayerId(),
-                                permanent.getId(), shield.requiredColors())
-                        : shield);
-        UUID spellCardId = permanent.getCard().getId();
-        for (FloatingContinuousEffect fe : gameData.shieldEffects(PlayerSourceDamagePrevention.class)) {
-            PlayerSourceDamagePrevention prevention = (PlayerSourceDamagePrevention) fe.effect();
-            if (prevention.sourceIds().contains(spellCardId)) {
-                gameData.reduceShield(fe, prevention.alsoNaming(permanent.getId()));
-            }
         }
         if (permanent.getCard().isAura() && permanent.getAttachedTo() != null) {
             gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(permanent, permanent.getAttachedTo()));

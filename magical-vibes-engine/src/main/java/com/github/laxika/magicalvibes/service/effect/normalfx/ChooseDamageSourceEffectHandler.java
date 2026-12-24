@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -35,6 +36,7 @@ import java.util.UUID;
 public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final DamageSourceChoiceSupport damageSourceChoiceSupport;
+    private final DamageSourceFilters damageSourceFilters;
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
@@ -49,7 +51,10 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChooseDamageSourceEffect) effect;
         entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
-        List<UUID> candidates = damageSourceChoiceSupport.choosable(gameData, entry);
+        PermanentPredicate filter = choose.filter() == null ? null
+                : damageSourceFilters.fixed(gameData, entry, choose.filter());
+        List<UUID> candidates = choose.filter() != null && filter == null ? List.of()
+                : damageSourceChoiceSupport.choosable(gameData, filter, entry);
         if (choose.controlledBy() != null) {
             Set<UUID> controllers = new HashSet<>(
                     subjectResolutionService.players(gameData, entry, effect, choose.controlledBy()));
@@ -61,7 +66,8 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": there is no source to choose."));
             return;
         }
-        if (candidates.size() == 1) {
+        // A choice among only some sources is asked even for one: the player sees what qualifies before the shield is made.
+        if (candidates.size() == 1 && choose.filter() == null) {
             record(gameData, entry, candidates.getFirst());
             return;
         }
@@ -69,8 +75,17 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
         gameData.interaction.setPermanentChoiceContext(context);
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates, context,
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
-                        .text(" — choose a source" + (choose.controlledBy() != null ? " you control." : "."))
+                        .text(" — choose a " + (choose.label() == null ? "" : choose.label() + " ") + "source"
+                                + (choose.controlledBy() != null ? " you control." : "."))
                         .build());
+    }
+
+    /** Refuses {@code sourceId} when it stopped being a source of damage since the choice was offered. */
+    public void checkChoice(GameData gameData, UUID sourceId) {
+        if (damageSourceChoiceSupport.controllerOf(gameData, sourceId, gameData.pendingEffectResolutionEntry) == null
+                && damageSourceChoiceSupport.sourceCard(gameData, sourceId) == null) {
+            throw new IllegalStateException("Chosen source no longer exists");
+        }
     }
 
     /** The answer to the choice. */

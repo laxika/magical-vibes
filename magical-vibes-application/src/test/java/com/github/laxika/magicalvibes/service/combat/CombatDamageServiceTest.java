@@ -256,7 +256,9 @@ class CombatDamageServiceTest {
                 provider(null), provider(null),
                 provider(new com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport(
                         plannedCounterReplacementSupport, permanentCounterSupport, lifeSupport, gameLogService,
-                        gameQueryService)));
+                        gameQueryService)),
+                provider(org.mockito.Mockito.mock(
+                        com.github.laxika.magicalvibes.service.effect.replacement.damage.PreventionRiders.class)));
     }
 
     @SuppressWarnings("unchecked")
@@ -352,8 +354,6 @@ class CombatDamageServiceTest {
                     Permanent perm = inv.getArgument(1);
                     return perm.getCard().getToughness() - perm.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE);
                 });
-        when(gameQueryService.isPreventedFromDealingDamage(eq(gameData), any(Permanent.class), anyBoolean()))
-                .thenReturn(false);
         // The state-based action check (which now performs all combat casualties) asks whether
         // each permanent is a creature; every test permanent with a toughness is one.
         lenient().when(gameQueryService.isCreature(eq(gameData), any(Permanent.class)))
@@ -368,9 +368,6 @@ class CombatDamageServiceTest {
      * controller lookups, redirect, and win condition. Requires stubCombatSetup().
      */
     private void stubDamageResolution() {
-        lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true), any(), anyBoolean()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(gameQueryService.applyDamageReplacementEffects(eq(gameData), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(1));
         lenient().when(gameQueryService.getEnchantedPlayerDamageMultiplier(eq(gameData), any(UUID.class)))
@@ -400,9 +397,6 @@ class CombatDamageServiceTest {
             gameData.playerBattlefields.values().forEach(bf -> bf.remove(dead));
             return Zone.GRAVEYARD;
         });
-        lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameQueryService.findPermanentController(eq(gameData), any(UUID.class)))
                 .thenAnswer(inv -> {
                     UUID permId = inv.getArgument(1);
@@ -415,15 +409,6 @@ class CombatDamageServiceTest {
                 });
         lenient().when(damagePreventionService.applySourceRedirectShields(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyChannelHarmPrevention(
-                        eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyComeuppancePrevention(
-                        eq(gameData), any(), anyInt(), any(), any(), any(), anyBoolean()))
-                .thenAnswer(inv -> inv.getArgument(2));
-        lenient().when(damagePreventionService.applyChannelHarmPreventionToPermanent(
-                        eq(gameData), any(Permanent.class), any(UUID.class), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applySourcePermanentAndControllerNextDamageRedirectToPlayer(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt()))
@@ -442,12 +427,6 @@ class CombatDamageServiceTest {
                 eq(gameData), any(UUID.class), any(), anyInt()))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
         lenient().when(damagePreventionService.applyCreatureRedirectShields(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyControllerCreaturesNextSourceDamageShield(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
-        lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
                 .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameOutcomeService.checkWinCondition(gameData)).thenReturn(false);
@@ -470,11 +449,6 @@ class CombatDamageServiceTest {
 
     /** Stubs for unblocked regular (non-infect) damage reaching the player. */
     private void stubRegularPlayerDamage() {
-        when(damagePreventionService.isSourceDamagePreventedForPlayer(
-                eq(gameData), any(UUID.class), any(UUID.class), eq(true))).thenReturn(false);
-        lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameQueryService.shouldDamageBeDealtAsInfect(eq(gameData), any(UUID.class)))
                 .thenReturn(false);
         when(gameQueryService.canPlayerLoseLife(eq(gameData), any(UUID.class))).thenReturn(true);
@@ -493,11 +467,6 @@ class CombatDamageServiceTest {
 
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */
     private void stubInfectToPlayer() {
-        when(damagePreventionService.isSourceDamagePreventedForPlayer(
-                eq(gameData), any(UUID.class), any(UUID.class), eq(true))).thenReturn(false);
-        lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
-                eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
-                .thenAnswer(inv -> (int) inv.getArgument(3));
         when(gameQueryService.canPlayerGetPoisonCounters(eq(gameData), any(UUID.class)))
                 .thenReturn(true);
         when(gameQueryService.applyPoisonCounterReplacement(eq(gameData), any(UUID.class), anyInt()))

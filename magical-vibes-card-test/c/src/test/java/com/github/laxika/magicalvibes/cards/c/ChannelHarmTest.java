@@ -1,16 +1,19 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.ChannelHarmShield;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.BarkhideTroll;
+import com.github.laxika.magicalvibes.cards.f.FrenziedBaloth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WildSlash;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ChannelHarm.class, AirElemental.class, Shock.class, BarkhideTroll.class})
+@CardUsed({ChannelHarm.class, AirElemental.class, Shock.class, BarkhideTroll.class, FrenziedBaloth.class})
 class ChannelHarmTest extends BaseCardTest {
 
     @Test
@@ -34,7 +37,7 @@ class ChannelHarmTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(target.getMarkedDamage()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.shields(ChannelHarmShield.class)).hasSize(1);
+        assertThat(gd.shields(PreventDamageEffect.class)).hasSize(1);
     }
 
     @Test
@@ -88,7 +91,7 @@ class ChannelHarmTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(ChannelHarmShield.class)).isEmpty();
+        assertThat(gd.shields(PreventDamageEffect.class)).isEmpty();
     }
 
     private void castChannelHarm(java.util.UUID targetId) {
@@ -207,5 +210,44 @@ class ChannelHarmTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gd.playerGraveyards.get(player2.getId())).anyMatch(BarkhideTroll.class::isInstance);
+    }
+
+    @Test
+    @DisplayName("All the damage prevented in one combat damage step is one choice for the total")
+    void combatDamageIsOneChoiceForTheTotal() {
+        harness.setLife(player1, 20);
+        Permanent target = addCreatureReady(player2, new AirElemental());
+        castChannelHarm(target.getId());
+        Permanent first = addCreatureReady(player2, new BarkhideTroll());
+        Permanent second = addCreatureReady(player2, new BarkhideTroll());
+        first.setAttacking(true);
+        second.setAttacking(true);
+        int each = gqs.getEffectivePower(gd, first);
+
+        resolveCombat(player2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 20);
+        // CR 615.5: what the prevention does happens once, for all the damage prevented at once: lethal to a 4/4.
+        assertThat(2 * each).isGreaterThanOrEqualTo(4);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Combat damage that can't be prevented is dealt, and nothing is offered for it")
+    void unpreventableCombatDamageIsDealt() {
+        harness.setLife(player1, 20);
+        Permanent target = addCreatureReady(player2, new AirElemental());
+        castChannelHarm(target.getId());
+        harness.addToBattlefield(player2, new FrenziedBaloth());
+        Permanent attacker = addCreatureReady(player2, new BarkhideTroll());
+        attacker.setAttacking(true);
+        int power = gqs.getEffectivePower(gd, attacker);
+
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 20 - power);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 }

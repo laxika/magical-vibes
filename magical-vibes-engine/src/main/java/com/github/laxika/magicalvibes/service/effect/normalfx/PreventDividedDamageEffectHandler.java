@@ -5,7 +5,10 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -67,15 +70,18 @@ public class PreventDividedDamageEffectHandler implements NormalEffectHandlerBea
             if (target != null) {
                 if (prevention.etbAssignments() && !damageSupport.isAnyTargetDamageRecipient(gameData, target)) continue;
                 if (targetabilityService.reason(gameData, target, targeting).isPresent()) continue;
-                gameData.addPermanentDamagePreventionShield(entry.getCard().getName(), entry.getSourcePermanentId(),
-                        entry.getControllerId(), target.getId(), amount, false);
+                gameData.addEffectOnPermanent(entry.getCard().getName(), entry.getSourcePermanentId(),
+                        entry.getControllerId(),
+                        PreventDamageEffect.to(Subjects.named(target.getId())).preventingNext(amount), target.getId(),
+                        Duration.UNTIL_END_OF_TURN);
                 gameLogService.append(gameData, GameLog.textCardText("The next " + amount + " damage that would be dealt to ", target.getCard(), " is prevented."));
                 continue;
             }
 
             if (gameData.playerIds.contains(targetId)) {
-                gameData.addPlayerDamagePreventionShield(entry.getCard().getName(), entry.getControllerId(),
-                        targetId, amount, false);
+                gameData.addShield(entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(), null,
+                        PreventDamageEffect.to(Subjects.player(targetId)).preventingNext(amount),
+                        Duration.UNTIL_END_OF_TURN);
                 gameLogService.append(gameData, GameLog.text("The next " + amount + " damage that would be dealt to "
                                 + gameData.playerIdToName.get(targetId) + " is prevented."));
             }

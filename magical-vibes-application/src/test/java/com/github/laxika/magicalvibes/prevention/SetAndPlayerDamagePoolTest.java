@@ -50,7 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         Shock.class, SilverKnight.class})
 class SetAndPlayerDamagePoolTest extends BaseCardTest {
 
-    private static final String PERMANENT_SHIELD = "Prevent the next damage to it";
+    private static final String PERMANENT_SHIELD = "Prevent the next ";
     private static final PermanentIsCreaturePredicate CREATURE = new PermanentIsCreaturePredicate();
     private static final CardEffect DEFENDING_CREATURES =
             DealDamageEffect.toEach(Subjects.controlledBy(Subjects.defendingPlayer(), CREATURE), 2);
@@ -179,7 +179,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         void ordered() {
             Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-            gd.addPermanentDamagePreventionShield(bears.getId(), 5);
+            Prevention.preventNext(gd, bears.getId(), 5);
             redAbility(bears.getId(), DealDamageEffect.toEachTarget(new Fixed(2)));
             chooseShieldFirst(bears, 3);
         }
@@ -201,10 +201,10 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @DisplayName("A red-source prevention and the opponent's shield: the opponent orders them")
         void sourcePreventionAndShieldEachOpponent() {
             Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.preventNext(gd, player2.getId(), 5);
             redAbility(null, DealDamageEffect.to(Subjects.eachOpponent(), 2));
             choosePlayerShieldFirst(player2);
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
         }
 
@@ -212,10 +212,10 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @DisplayName("A red-source prevention and the controller's shield: \"deals 2 damage to you\" asks the controller")
         void sourcePreventionAndShieldYou() {
             Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
-            gd.addPlayerDamagePreventionShield(player1.getId(), 5);
+            Prevention.preventNext(gd, player1.getId(), 5);
             redAbility(null, DealDamageEffect.to(Subjects.you(), 2));
             choosePlayerShieldFirst(player1);
-            assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(3);
             harness.assertLife(player1, 20);
         }
 
@@ -223,10 +223,10 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @DisplayName("A red-source prevention and the player's shield: \"that player or a planeswalker they control\" asks the player")
         void sourcePreventionAndShieldPlayerOrTheirPlaneswalker() {
             Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentColorInPredicate(Set.of(CardColor.RED))));
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.preventNext(gd, player2.getId(), 5);
             redAbility(player2.getId(), DealDamageEffect.toPlayerOrTheirPlaneswalker(2, Subjects.targetPlayer()));
             choosePlayerShieldFirst(player2);
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
         }
     }
@@ -248,11 +248,11 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         @DisplayName("Aegis and a prevention shield: the damaged player orders them, the shield first leaving the Aegis unused")
         void orderedBesideAShield() {
             activateAegis();
-            gd.addPlayerDamagePreventionShield(player2.getId(), 5);
+            Prevention.preventNext(gd, player2.getId(), 5);
             castShock(player2.getId());
 
             choosePlayerShieldFirst(player2);
-            assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+            assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
             harness.assertLife(player2, 20);
             harness.assertLife(player1, 20);
         }
@@ -335,7 +335,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
 
     private Permanent shieldedKnight() {
         Permanent knight = addCreatureReady(player2, new SilverKnight());
-        gd.addPermanentDamagePreventionShield(knight.getId(), 5);
+        Prevention.preventNext(gd, knight.getId(), 5);
         return knight;
     }
 
@@ -351,7 +351,7 @@ class SetAndPlayerDamagePoolTest extends BaseCardTest {
         harness.handleListChoice(player2, choice.options().stream()
                 .filter(option -> option.startsWith(PERMANENT_SHIELD))
                 .findFirst().orElseThrow());
-        assertThat(gd.permanentDamagePreventionShield(creature.getId())).isEqualTo(shieldLeft);
+        assertThat(Prevention.next(gd, creature.getId())).isEqualTo(shieldLeft);
         assertThat(creature.getMarkedDamage()).isZero();
     }
 

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.c.ConeOfFlame;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -122,7 +122,7 @@ class StoryCircleTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, redSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player1.getId())
                         && shield.sourceId().equals(redSource.getId()));
     }
@@ -141,7 +141,7 @@ class StoryCircleTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -159,7 +159,7 @@ class StoryCircleTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 18);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player2.getId())
                         && shield.sourceId().equals(chosenSource.getId()));
     }
@@ -179,7 +179,7 @@ class StoryCircleTest extends BaseCardTest {
         resolveCombat(player1);
 
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player2.getId())
                         && shield.sourceId().equals(chosenSource.getId()));
     }
@@ -196,14 +196,14 @@ class StoryCircleTest extends BaseCardTest {
         activateAndChooseSource(player2, storyCircle, attacker1);
         activateAndChooseSource(player2, storyCircle, attacker2);
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).hasSize(2);
+        assertThat(Prevention.nextTime(gd)).hasSize(2);
         attacker1.setAttacking(true);
         attacker2.setAttacking(true);
 
         resolveCombat(player1);
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -215,11 +215,11 @@ class StoryCircleTest extends BaseCardTest {
 
         activateAndChooseSource(player1, storyCircle, source);
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
         harness.passUntil(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -240,7 +240,7 @@ class StoryCircleTest extends BaseCardTest {
         assertThat(choice.validPermanentIds()).contains(source.getId());
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player1.getId())
                         && shield.sourceId().equals(source.getId()));
     }
@@ -270,7 +270,7 @@ class StoryCircleTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player2, "Shock");
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -283,9 +283,9 @@ class StoryCircleTest extends BaseCardTest {
         activateStoryCircle(player1, findPermanent(player1, "Story Circle"));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(log -> log.contains("No permanents on the battlefield"));
+                .anyMatch(log -> log.contains("there is no source to choose"));
 
         Permanent redSourceEnteringLater = addCreatureReady(player2, new HillGiant());
         redSourceEnteringLater.setAttacking(true);
@@ -376,7 +376,7 @@ class StoryCircleTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     // ===== Damage prevention in combat =====
@@ -397,7 +397,7 @@ class StoryCircleTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player2.getId())
                         && shield.sourceId().equals(chosenSource.getId()));
     }
@@ -415,7 +415,7 @@ class StoryCircleTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(storyCircle);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.playerId().equals(player1.getId())
                         && shield.sourceId().equals(redSource.getId()));
     }
@@ -437,7 +437,7 @@ class StoryCircleTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Shock");
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(shield -> shield.sourceId().equals(shock.getId()));
 
         activateStoryCircle(player1, storyCircle);
@@ -447,7 +447,7 @@ class StoryCircleTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(shock.getId());
         harness.handlePermanentChosen(player1, shock.getId());
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).hasSize(2);
+        assertThat(Prevention.nextTime(gd)).hasSize(2);
     }
 
     @Test
@@ -464,7 +464,7 @@ class StoryCircleTest extends BaseCardTest {
         harness.resolveCombatDamage();
 
         harness.assertLife(player2, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
 
         harness.resolveCombatDamage();
 

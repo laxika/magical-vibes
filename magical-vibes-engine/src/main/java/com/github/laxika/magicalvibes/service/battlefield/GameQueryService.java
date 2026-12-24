@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardNames;
@@ -14,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GatherSpecimensEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCounteredByColorsEffect;
@@ -62,7 +60,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TargetSpellDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.Condition;
@@ -10445,77 +10442,6 @@ public class GameQueryService {
         return entry != null && entry.getSourcePermanentId() == null && isSpellStackEntry(entry.getEntryType());
     }
 
-    /** Returns the first turn-scoped damage-prevention shield matching the targeted spell. */
-    public TargetSpellDamagePreventionShield getTargetSpellDamagePreventionShield(
-            GameData gameData, StackEntry entry) {
-        if (!isDamagePreventable(gameData) || entry == null) {
-            return null;
-        }
-        Card damageSourceCard = entry.getDamageSourceCard() != null
-                ? entry.getDamageSourceCard() : entry.getCard();
-        Permanent source = entry.getSourcePermanentId() != null
-                ? findPermanentById(gameData, entry.getSourcePermanentId()) : null;
-        if (source == null) source = entry.getSourcePermanentSnapshot();
-        if (source != null && damageSourceCard != null
-                && !source.getCard().getId().equals(damageSourceCard.getId())) {
-            source = findPermanentByCardId(gameData, damageSourceCard.getId());
-        }
-        UUID sourceId = source != null ? source.getId() : entry.getSourcePermanentId();
-        Set<CardColor> sourceColors = source != null ? getEffectiveColors(gameData, source)
-                : damageSourceCard != null ? getEffectiveCardColors(gameData, damageSourceCard) : Set.of();
-        for (TargetSpellDamagePreventionShield shield : gameData.shields(TargetSpellDamagePreventionShield.class)) {
-            boolean matchesSource = shield.sourcePermanentId() != null
-                    ? shield.sourcePermanentId().equals(sourceId)
-                    : isSpellStackEntry(entry.getEntryType()) && damageSourceCard != null
-                            && damageSourceCard.getId().equals(shield.spellCardId());
-            if (matchesSource && (shield.requiredColors().isEmpty()
-                    || sourceColors.stream().anyMatch(shield.requiredColors()::contains))) {
-                return shield;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Checks a chosen permanent's identity and its colors when the damage is dealt. Shields that gain
-     * life for the damage prevented (Hallow) prevent through the damage replacement pipeline instead.
-     */
-    private boolean isDamageFromChosenPermanentPrevented(GameData gameData, Permanent source) {
-        Set<CardColor> sourceColors = getEffectiveColors(gameData, source);
-        return gameData.shields(TargetSpellDamagePreventionShield.class).stream()
-                .anyMatch(shield -> source.getId().equals(shield.sourcePermanentId())
-                        && shield.lifeGainPlayerId() == null
-                        && (shield.requiredColors().isEmpty()
-                                || sourceColors.stream().anyMatch(shield.requiredColors()::contains)));
-    }
-
-    /** Returns whether a targeted instant or sorcery spell has its damage prevented this turn. */
-    public boolean isDamageFromTargetSpellPrevented(GameData gameData, StackEntry entry) {
-        return getTargetSpellDamagePreventionShield(gameData, entry) != null;
-    }
-
-    /**
-     * Returns whether the shield preventing {@code entry}'s damage is a plain "prevent all damage a source would
-     * deal" shield on a permanent (no life gain). That is the same prevention as the source-based rules apply, so
-     * offering both as separate replacement choices would ask the player to order two identical effects.
-     */
-    public boolean isTargetSpellShieldPlainPermanentSourcePrevention(GameData gameData, StackEntry entry) {
-        TargetSpellDamagePreventionShield shield = getTargetSpellDamagePreventionShield(gameData, entry);
-        return shield != null && shield.sourcePermanentId() != null && shield.lifeGainPlayerId() == null;
-    }
-
-    /** Returns whether a spell or ability targeting the given creature has its damage prevented there. */
-    public boolean isDamageFromTargetingSpellOrAbilityPrevented(GameData gameData, StackEntry entry,
-                                                                 Permanent target) {
-        if (!isDamagePreventable(gameData) || entry == null || target == null || entry.isNonTargeting()
-                || !gameData.hasFloatingEffectOnPermanent(target.getId(),
-                PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect.class)) {
-            return false;
-        }
-        UUID targetId = target.getId();
-        return targetId.equals(entry.getTargetId()) || entry.getTargetIds().contains(targetId);
-    }
-
     /**
      * Benevolent Unicorn: total amount by which damage dealt by {@code entry} â€” a spell dealing
      * damage as itself â€” is reduced by {@link ReduceSpellDamageEffect} permanents on any
@@ -13483,20 +13409,6 @@ public class GameQueryService {
         for (int i = 0; i < statics.size(); i++) {
             visitor.accept(statics.get(i), permanent.getId() + "/" + i);
         }
-    }
-
-    /**
-     * Whether {@code permanent} deals none of this damage because it assigns no combat damage, or because a player chose
-     * it as the source whose damage is prevented. A {@code PreventDamageEffect} over the damage's source ("by enchanted
-     * creature", "by creatures", "target creature would deal") is not one of them: it is an option of the recipient's
-     * pool (CR 616.1).
-     */
-    public boolean isPreventedFromDealingDamage(GameData gameData, Permanent permanent, boolean isCombatDamage) {
-        // Assigning no combat damage isn't prevention, so unpreventable damage doesn't override it
-        if (isCombatDamage && gameData.assignsNoCombatDamage(permanent.getId())) return true;
-        return isDamagePreventable(gameData, isCombatDamage)
-                && !damageCantBePreventedFromSource(gameData, permanent, isCombatDamage)
-                && isDamageFromChosenPermanentPrevented(gameData, permanent);
     }
 
     /** Returns whether a named face-up plane's damage is prevented to a player's permanents for the game. */

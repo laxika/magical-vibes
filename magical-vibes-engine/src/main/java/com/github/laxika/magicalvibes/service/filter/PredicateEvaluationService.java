@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.filter;
 
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithActivationManaPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
@@ -3518,6 +3520,9 @@ public class PredicateEvaluationService {
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
             }
+            // Fixed to the colors they read as the ability resolves (DamageSourceFilters).
+            case PermanentSharesColorWithImprintedCardPredicate ignored -> false;
+            case PermanentSharesColorWithActivationManaPredicate ignored -> false;
             case PermanentSharesColorWithProducedManaPredicate ignored -> {
                 StackEntry resolving = resolving(gameData);
                 Set<CardColor> producedColors = resolving == null ? Set.of()
@@ -4175,6 +4180,9 @@ public class PredicateEvaluationService {
             case PermanentHasTypeChosenThisResolutionPredicate ignored -> false;
             case PermanentControlledByPlayersPredicate ignored -> false;
             case PermanentHasChosenParityPredicate ignored -> false;
+            // Fixed to the colors they read as the ability resolves (DamageSourceFilters).
+            case PermanentSharesColorWithImprintedCardPredicate ignored -> false;
+            case PermanentSharesColorWithActivationManaPredicate ignored -> false;
             case PermanentSharesColorWithProducedManaPredicate ignored -> false;
             case PermanentHasSourceChosenParityPredicate parity -> hasSourceChosenParity(permanent, parity, context);
             // What each controller chose is a resolving effect's, never a static ability's.

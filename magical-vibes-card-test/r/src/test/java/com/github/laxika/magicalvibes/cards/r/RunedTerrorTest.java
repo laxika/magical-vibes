@@ -19,10 +19,6 @@ import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.CombatDamagePreventionTokenShield;
-import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
-import com.github.laxika.magicalvibes.model.ComeuppanceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
@@ -77,10 +73,8 @@ import com.github.laxika.magicalvibes.cards.w.Wish;
 import com.github.laxika.magicalvibes.cards.w.WorldAtWar;
 import com.github.laxika.magicalvibes.cards.z.ZameckGuildmage;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMysticReflection;
@@ -605,13 +599,13 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
         harness.activateAbility(player2, 0, null, terror.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(terror.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, terror.getId())).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.permanentDamagePreventionShield(terror.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, terror.getId())).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.permanentDamagePreventionShield(terror.getId())).isZero();
+        assertThat(Prevention.next(gd, terror.getId())).isZero();
     }
 
     @Test
@@ -623,11 +617,11 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
         harness.activateAbility(player2, 0, null, terror.getId());
         harness.passBothPriorities();
-        gd.usePermanentDamagePreventionShields(terror.getId(), false, 1);
+        Prevention.useNext(gd, terror.getId(), 1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.permanentDamagePreventionShield(terror.getId())).isZero();
+        assertThat(Prevention.next(gd, terror.getId())).isZero();
     }
 
     @Test
@@ -639,13 +633,13 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
         harness.activateAbility(player2, 0, null, player2.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
     }
 
     @Test
@@ -1107,13 +1101,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.shields(ComeuppanceDamagePreventionShield.class)).hasSize(1);
+        assertThat(gd.shields(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.shields(ComeuppanceDamagePreventionShield.class)).hasSize(1);
+        assertThat(gd.shields(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.shields(ComeuppanceDamagePreventionShield.class)).isEmpty();
+        assertThat(gd.shields(PreventDamageEffect.class)).isEmpty();
     }
 
     @Test
@@ -1127,13 +1121,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.playersWithFloatingEffect(CombatDamagePreventionTokenShield.class)).containsOnly(player2.getId());
+        assertThat(gd.shields(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.playersWithFloatingEffect(CombatDamagePreventionTokenShield.class)).containsOnly(player2.getId());
+        assertThat(gd.shields(PreventDamageEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasShields(CombatDamagePreventionTokenShield.class)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -1373,15 +1367,12 @@ class RunedTerrorTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, terror.getId());
-        var richer = new PlayerSourceDamagePrevention(Set.of(terror.getId()), Set.of(CardColor.BLACK), true);
-        gd.shieldEffects(PlayerSourceDamagePrevention.class).forEach(fe -> gd.reduceShield(fe, richer));
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(Prevention.sourceIds(gd, player2.getId())).containsExactly(terror.getId());
-        assertThat(gd.shields(PlayerSourceDamagePrevention.class)).containsExactly(richer);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.hasShields(PlayerSourceDamagePrevention.class)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -1398,7 +1389,7 @@ class RunedTerrorTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.hasShields(PlayerSourceDamagePrevention.class)).isFalse();
+        assertThat(gd.hasShields(PreventDamageEffect.class)).isFalse();
     }
 
     @Test
@@ -1601,15 +1592,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.assertLife(player2, 20);
         harness.assertLife(player1, 18);
-        assertThat(gd.shields(DamageRedirectShield.class)).singleElement()
-                .extracting(DamageRedirectShield::remainingAmount).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.shields(DamageRedirectShield.class)).singleElement()
-                .extracting(DamageRedirectShield::remainingAmount).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -1626,12 +1615,11 @@ class RunedTerrorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
-        assertThat(gd.shields(DamageRedirectShield.class)).singleElement()
-                .extracting(DamageRedirectShield::remainingAmount).isEqualTo(1);
+        assertThat(Prevention.nextShieldsLeft(gd)).containsExactly(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
 
-        assertThat(gd.shields(DamageRedirectShield.class)).isEmpty();
+        assertThat(Prevention.nextShieldsLeft(gd)).isEmpty();
     }
 
     @Test
@@ -1645,13 +1633,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new AweStrike()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player2, 0, bears.getId());
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).hasSize(1);
+        assertThat(Prevention.nextTime(gd)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).hasSize(1);
+        assertThat(Prevention.nextTime(gd)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test

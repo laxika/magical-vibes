@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class ScorchingDragonfireTest extends BaseCardTest {
     @Test
     void exileReplacementAppliesEvenWhenAllDamageIsPrevented() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 3);
+        Prevention.preventNext(gd, creature.getId(), 3);
 
         castAt(creature.getId());
         harness.assertOnBattlefield(player2, "Grizzly Bears");

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class SplitTailMikoTest extends BaseCardTest {
         resolveCombat(player2);
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertOnBattlefield(player1, "Gnarled Mass");
         harness.assertNotOnBattlefield(player2, "Gnarled Mass");
     }
@@ -80,12 +81,12 @@ class SplitTailMikoTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
         harness.assertLife(player2, 19);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertLife(player2, 18);
     }
 
@@ -102,7 +103,7 @@ class SplitTailMikoTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, other.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(chosen.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, chosen.getId())).isEqualTo(2);
         assertThat(chosen.getMarkedDamage()).isZero();
         assertThat(other.getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player2, 19);
@@ -115,13 +116,13 @@ class SplitTailMikoTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GnarledMass());
         activateMiko(miko, target.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -173,7 +174,7 @@ class SplitTailMikoTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, miko.getId());
 
         assertThat(miko.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(miko.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, miko.getId())).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Split-Tail Miko");
         harness.assertLife(player1, 19);
     }
@@ -193,7 +194,7 @@ class SplitTailMikoTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertLife(player2, 17);
     }
 
@@ -233,7 +234,7 @@ class SplitTailMikoTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
     }
 
     @Test

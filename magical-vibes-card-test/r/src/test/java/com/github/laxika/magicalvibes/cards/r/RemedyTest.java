@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,9 +36,9 @@ class RemedyTest extends BaseCardTest {
                 player1.getId(), 1, player2.getId(), 1));
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(first.getId())).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(second.getId())).isEqualTo(2);
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player1.getId(), 1)
+        assertThat(Prevention.next(gd, first.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, second.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player1.getId(), 1)
                 .containsEntry(player2.getId(), 1);
         harness.assertInGraveyard(player1, "Remedy");
     }
@@ -82,8 +83,8 @@ class RemedyTest extends BaseCardTest {
         assertThat(spider.getMarkedDamage()).isZero();
         harness.castAndResolveInstant(player1, 0, spider.getId());
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 2);
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 2);
     }
 
     @Test
@@ -99,7 +100,7 @@ class RemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.assertLife(player2, 19);
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
     }
 
     @Test
@@ -112,8 +113,8 @@ class RemedyTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.permanentDamagePreventionShield(spider.getId())).isZero();
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.next(gd, spider.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
     }
 
     @Test
@@ -125,7 +126,7 @@ class RemedyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Remedy");
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
     }
 
     @Test

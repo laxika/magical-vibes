@@ -1,19 +1,22 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBarbarians;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.g.GlacialCrevasses;
 import com.github.laxika.magicalvibes.cards.g.GhostlyFlame;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.o.OrcishCannoneers;
+import com.github.laxika.magicalvibes.cards.r.RazorBoomerang;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CircleOfProtectionRed.class, BalduvianBarbarians.class, BalduvianBears.class, CentaurArcher.class,
-        GlacialCrevasses.class, GhostlyFlame.class, Incinerate.class, OrcishCannoneers.class})
+        GlacialCrevasses.class, GhostlyFlame.class, Incinerate.class, OrcishCannoneers.class, RazorBoomerang.class, HillGiant.class})
 class CircleOfProtectionRedTest extends BaseCardTest {
 
     @Test
@@ -50,7 +53,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, redSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(redSource.getId()));
     }
 
@@ -71,7 +74,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Chosen source no longer exists");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isSameAs(prompt);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -90,7 +93,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -111,7 +114,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -133,7 +136,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(cannoneers.getId()));
     }
 
@@ -161,7 +164,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 14);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -185,7 +188,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(cannoneers.getId()));
     }
 
@@ -207,7 +210,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         // The unchosen 3/2 deals its damage; the shield is untouched
         harness.assertLife(player1, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.sourceId().equals(chosen.getId()));
     }
 
@@ -229,7 +232,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 17);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class))
+        assertThat(Prevention.nextTime(gd))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(redSource.getId()));
     }
 
@@ -244,8 +247,8 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
-        assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+        assertThat(gameLogContains("there is no source to choose")).isTrue();
     }
 
     @Test
@@ -327,7 +330,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -341,12 +344,12 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, redSource.getId());
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isNotEmpty();
+        assertThat(Prevention.nextTime(gd)).isNotEmpty();
 
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
 
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -373,7 +376,29 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("In one combat damage step two shields for different sources each prevent their source's damage")
+    void shieldsForTwoSourcesInOneCombatDamageStep() {
+        harness.addToBattlefield(player1, new CircleOfProtectionRed());
+        Permanent first = addCreatureReady(player2, new HillGiant());
+        Permanent second = addCreatureReady(player2, new HillGiant());
+        Permanent third = addCreatureReady(player2, new HillGiant());
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        for (Permanent chosen : List.of(first, second)) {
+            harness.activateAbility(player1, 0, null, null);
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, chosen.getId());
+        }
+
+        List.of(first, second, third).forEach(attacker -> attacker.setAttacking(true));
+        resolveCombat(player2);
+
+        harness.assertLife(player1, 17);
+        assertThat(gd.shields(PreventDamageEffect.class)).isEmpty();
     }
 
     private Permanent addReadyCircle(Player player) {
@@ -419,7 +444,7 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
-        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
+        assertThat(Prevention.nextTime(gd)).isEmpty();
     }
 
     @Test
@@ -481,5 +506,29 @@ class CircleOfProtectionRedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 11);
+    }
+
+    @Test
+    @DisplayName("A shield for a creature is not used up by the damage an Equipment deals with its ability")
+    void equipmentsDamageIsNotTheCreatures() {
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new CircleOfProtectionRed());
+        Permanent ogre = addCreatureReady(player2, new HillGiant());
+        harness.addToBattlefieldAndReturn(player2, new RazorBoomerang()).setAttachedTo(ogre.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, ogre.getId());
+        }
+
+        harness.activateAbility(player2, 0, null, player1.getId());
+        harness.passBothPriorities();
+
+        // CR 609.7: the colorless Equipment is the source, not the red creature with the ability.
+        harness.assertLife(player1, 19);
+        ogre.setAttacking(true);
+        resolveCombat(player2);
+        harness.assertLife(player1, 19);
     }
 }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,20 +24,20 @@ class UnstableFootingTest extends BaseCardTest {
     @Test
     @DisplayName("Without kicker, it can be cast without a target and disables prevention this turn")
     void withoutKickerHasNoTargetAndDisablesPrevention() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
         harness.setHand(player1, List.of(new UnstableFooting()));
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0);
 
         assertThat(gd.damageCantBePreventedThisTurn()).isTrue();
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(10);
     }
 
     @Test
     @DisplayName("When kicked, it deals 5 damage to a target player despite prevention")
     void kickedDealsFiveDamageDespitePrevention() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
         harness.setHand(player1, List.of(new UnstableFooting()));
         harness.addMana(player1, ManaColor.RED, 5);
 
@@ -44,7 +45,7 @@ class UnstableFootingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(15);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(10);
     }
 
     @Test
@@ -117,8 +118,8 @@ class UnstableFootingTest extends BaseCardTest {
 
     @Test
     void unkickedSpellDisablesPreventionForSubsequentDamageFromEitherPlayer() {
-        gd.addPlayerDamagePreventionShield(player1.getId(), 10);
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player1.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
         harness.setHand(player1, List.of(new UnstableFooting(), new PunishingFire()));
         harness.setHand(player2, List.of(new PunishingFire()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -130,8 +131,8 @@ class UnstableFootingTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(10);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(10);
     }
 
     @Test
@@ -142,12 +143,12 @@ class UnstableFootingTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        gd.addPlayerDamagePreventionShield(player1.getId(), 10);
+        Prevention.preventNext(gd, player1.getId(), 10);
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
         harness.assertLife(player1, 20);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(8);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(8);
     }
 }

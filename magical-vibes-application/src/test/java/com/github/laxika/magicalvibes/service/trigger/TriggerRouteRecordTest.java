@@ -129,6 +129,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -2995,7 +2996,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
 
     /** A prevention shield of 1 on player1 prevents the 1 damage the helper's ability deals them. */
     private void damageToYouIsPrevented(List<Card> cards) {
-        gd.addPlayerDamagePreventionShield(player1.getId(), 1);
+        Prevention.preventNext(gd, player1.getId(), 1);
         helperAbilityResolves(cards, DealDamageEffect.to(Subjects.you(), 1));
     }
 

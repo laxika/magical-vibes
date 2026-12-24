@@ -5,9 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 
-import java.util.List;
 
 @CardRegistration(set = "DIS", collectorNumber = "177")
 public class PrahvSpiresOfOrder extends Card {
@@ -18,7 +18,7 @@ public class PrahvSpiresOfOrder extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}{W}{U}",
-                List.of(PreventDamageFromChosenSourceEffect.allDamage(null, null)),
+                ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toEveryone()),
                 "{4}{W}{U}, {T}: Prevent all damage a source of your choice would deal this turn."
         ));
     }

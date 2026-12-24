@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,7 +74,7 @@ class BandageTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -133,12 +134,12 @@ class BandageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(target.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -154,7 +155,7 @@ class BandageTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, targetId);
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
-        assertThat(gd.permanentDamagePreventionShield(bears.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
     }
 
     @Test
@@ -179,14 +180,14 @@ class BandageTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(defender.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(defender.getId())).isZero();
+        assertThat(Prevention.next(gd, defender.getId())).isZero();
     }
 
     @Test
     @DisplayName("Prevention shield is consumed after preventing damage")
     void preventionShieldIsConsumed() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
+        Prevention.preventNext(gd, target.getId(), 1);
         target.setBlocking(true);
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -198,7 +199,7 @@ class BandageTest extends BaseCardTest {
 
         Permanent surviving = findPermanent(player2, "Grizzly Bears");
         assertThat(surviving.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(surviving.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, surviving.getId())).isEqualTo(0);
     }
 
     @Test
@@ -211,7 +212,7 @@ class BandageTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         GameData gd = harness.getGameData();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -231,7 +232,7 @@ class BandageTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(0);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(0);
     }
 
     @Test
@@ -292,7 +293,7 @@ class BandageTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -337,8 +338,8 @@ class BandageTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         Permanent afterCleanup = gd.playerBattlefields.get(player1.getId()).getFirst();
-        assertThat(gd.permanentDamagePreventionShield(afterCleanup.getId())).isEqualTo(0);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(0);
+        assertThat(Prevention.next(gd, afterCleanup.getId())).isEqualTo(0);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(0);
     }
 
     @Test
@@ -373,7 +374,7 @@ class BandageTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 }

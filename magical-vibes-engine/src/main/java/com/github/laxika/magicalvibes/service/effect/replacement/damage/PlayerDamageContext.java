@@ -20,10 +20,12 @@ import java.util.UUID;
  * @param sourceControllerId the source's controller, or the stack entry's controller
  * @param damageSourceColors the source's colors for damage purposes (after Ghostly Flame)
  * @param damageSourceId     the identity prevention and redirection shields key the source by
+ * @param preventions        the {@code PreventDamageEffect}s that apply to the damage
  */
 public record PlayerDamageContext(GameData gameData, DamageEvent event, Card source, Permanent sourcePermanent,
                                   UUID sourceControllerId, Set<CardColor> damageSourceColors,
-                                  UUID damageSourceId) implements DamageCandidateSource.DamageContext {
+                                  UUID damageSourceId,
+                                  FoundPreventions preventions) implements DamageCandidateSource.DamageContext {
 
     public StackEntry entry() {
         return event.entry();

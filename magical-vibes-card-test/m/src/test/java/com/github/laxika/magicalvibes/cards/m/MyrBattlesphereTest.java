@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -349,7 +350,7 @@ class MyrBattlesphereTest extends BaseCardTest {
     void damagedPlayerOrdersReplacementsOnAttackAbilityDamage() {
         setupBattlefieldWithMyr(3);
         harness.addToBattlefield(player1, new FurnaceOfRath());
-        gd.addPlayerDamagePreventionShield(player2.getId(), 3);
+        Prevention.preventNext(gd, player2.getId(), 3);
         harness.setLife(player2, 20);
 
         declareAttackers(List.of(0));
@@ -366,7 +367,7 @@ class MyrBattlesphereTest extends BaseCardTest {
 
         // Doubled to 6 first, then the shield prevents 3 of it.
         harness.assertLife(player2, 17);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isZero();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
     }
 

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantTargetingRestrictionToTa
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithPermanentsPredicate;
-import com.github.laxika.magicalvibes.model.effect.PreventNextDamageByTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.Card;
@@ -448,10 +447,15 @@ public class TargetPolarityClassifier {
             return damage.canDamageCreatures() ? TargetPolarity.HARMFUL_DAMAGE : TargetPolarity.HARMFUL;
         }
 
-        // "The next time target creature would deal damage this turn, prevent that damage" aims at an opponent's
-        // creature (Awe Strike, Dazzling Reflection); "it deals double that damage instead" at your own.
-        if (effect instanceof PreventNextDamageByTargetCreatureEffect nextDamage) {
-            return nextDamage.doubling() ? TargetPolarity.BENEFICIAL : TargetPolarity.HARMFUL;
+        // The target of a prevention is what its damage goes to (Vengeful Archon), the creature whose damage it prevents
+        // (Awe Strike), or what it protects.
+        if (effect instanceof PreventDamageEffect prevention) {
+            if (prevention.rider() != null && prevention.rider().effects().stream()
+                    .anyMatch(then -> then instanceof DealDamageEffect && then.targetSpec().declaredTarget() != null)) {
+                return TargetPolarity.HARMFUL_DAMAGE;
+            }
+            return prevention.damage().dealers() != null && prevention.damage().dealers().declaresTarget()
+                    ? TargetPolarity.HARMFUL : TargetPolarity.BENEFICIAL;
         }
 
         // Tap/untap family: the scope or subject decides whether a permanent is targeted at all.
@@ -834,10 +838,8 @@ public class TargetPolarityClassifier {
             entry("WhammyBurnEffect", TargetPolarity.HARMFUL_DAMAGE),
             // Divine Deflection prevents damage to its controller, but the target is who the
             // prevented damage is then dealt to.
-            entry("PreventNextDamageAndRedirectEffect", TargetPolarity.HARMFUL_DAMAGE),
             entry("RedirectNextDamageFromChosenSourceToSelfEffect", TargetPolarity.HARMFUL_DAMAGE),
             entry("RedirectNextDamageFromTargetToAnotherTargetEffect", TargetPolarity.HARMFUL_DAMAGE),
-            entry("ChannelHarmEffect", TargetPolarity.HARMFUL_DAMAGE),
 
             // Other harm: fights, steals, strips, debuffs, forced blocks.
             entry("DestroyAttachmentsOnTargetCreatureEffect", TargetPolarity.HARMFUL),
@@ -873,7 +875,6 @@ public class TargetPolarityClassifier {
             entry("EarthbendTargetLandEffect", TargetPolarity.BENEFICIAL),
             entry("AttachTargetToSourcePermanentEffect", TargetPolarity.BENEFICIAL),
             entry("DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventAllDamageToTargetFromColorlessSourcesEffect", TargetPolarity.BENEFICIAL),
             entry("DoubleCountersOnTargetPermanentEffect", TargetPolarity.BENEFICIAL),
             entry("DoublePlusOneCountersOnTargetCreatureEffect", TargetPolarity.BENEFICIAL),
             entry("DoubleTargetCreaturePowerEffect", TargetPolarity.BENEFICIAL),
@@ -897,13 +898,8 @@ public class TargetPolarityClassifier {
             entry("MakeCreatureUnblockableEffect", TargetPolarity.BENEFICIAL),
             entry("MakeCreatureBlockableOnlyByFilterThisTurnEffect", TargetPolarity.BENEFICIAL),
             entry("TapCombatOpponentsOfTargetAtEndOfCombatEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventDamageEffect", TargetPolarity.BENEFICIAL),
             entry("PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventDamageToTargetFromChosenSourceEffect", TargetPolarity.BENEFICIAL),
             entry("PreventDividedDamageEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventNextDamageToTargetAndAddPlusOnePlusOneCountersEffect", TargetPolarity.BENEFICIAL),
-            entry("PreventNextDamageToTargetAndAddToughnessCountersEffect", TargetPolarity.BENEFICIAL),
             entry("ReturnTargetCardOnDeathThisTurnEffect", TargetPolarity.BENEFICIAL),
 
             // Deliberately directionless: copies, color/type tweaks, symmetric moves — and

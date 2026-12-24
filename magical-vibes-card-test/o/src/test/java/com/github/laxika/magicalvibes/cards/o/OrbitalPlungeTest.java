@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,7 @@ class OrbitalPlungeTest extends BaseCardTest {
     @Test
     void fullyPreventedDamageDoesNotCreateLander() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 6);
+        Prevention.preventNext(gd, target.getId(), 6);
 
         castOrbitalPlunge(target);
 
@@ -78,7 +79,7 @@ class OrbitalPlungeTest extends BaseCardTest {
     @Test
     void partiallyPreventedExactlyLethalDamageDoesNotCreateLander() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(target.getId(), 4);
+        Prevention.preventNext(gd, target.getId(), 4);
 
         castOrbitalPlunge(target);
 

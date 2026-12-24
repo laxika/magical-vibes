@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class EiganjoCastleTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, mirri.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(mirri.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, mirri.getId())).isEqualTo(2);
     }
 
     @Test
@@ -61,7 +62,7 @@ class EiganjoCastleTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, mirri.getId());
 
         assertThat(mirri.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(mirri.getId())).isZero();
+        assertThat(Prevention.next(gd, mirri.getId())).isZero();
     }
 
     @Test
@@ -75,7 +76,7 @@ class EiganjoCastleTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, mirri.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(mirri.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, mirri.getId())).isEqualTo(2);
     }
 
     @Test

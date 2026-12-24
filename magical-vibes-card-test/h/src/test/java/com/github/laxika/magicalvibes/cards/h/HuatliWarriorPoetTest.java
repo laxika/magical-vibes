@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -259,7 +260,7 @@ class HuatliWarriorPoetTest extends BaseCardTest {
     void minusXPreventedDamageDoesNotPreventBlocking() {
         addReadyHuatli(player1);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new IxallisKeeper());
-        gd.addPermanentDamagePreventionShield(creature.getId(), 1);
+        Prevention.preventNext(gd, creature.getId(), 1);
         harness.activateAbilityWithDamageAssignments(player1, 0, 2, 1, Map.of(creature.getId(), 1));
         harness.passBothPriorities();
         assertThat(creature.getMarkedDamage()).isZero();

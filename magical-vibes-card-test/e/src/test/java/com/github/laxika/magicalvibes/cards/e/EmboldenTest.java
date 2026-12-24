@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,8 +29,8 @@ class EmboldenTest extends BaseCardTest {
         castEmbolden(Map.of(wall.getId(), 2, player2.getId(), 2));
 
         GameData gd = harness.getGameData();
-        assertThat(gd.permanentDamagePreventionShield(wall.getId())).isEqualTo(2);
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+        assertThat(Prevention.next(gd, wall.getId())).isEqualTo(2);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(2);
     }
 
     @Test
@@ -37,7 +38,7 @@ class EmboldenTest extends BaseCardTest {
         castEmbolden(Map.of(player2.getId(), 4));
 
         GameData gd = harness.getGameData();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(4);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(4);
     }
 
     @Test
@@ -65,7 +66,7 @@ class EmboldenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(0);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(0);
     }
 
     @Test
@@ -125,7 +126,7 @@ class EmboldenTest extends BaseCardTest {
         castEmbolden(Map.of());
 
         harness.assertInGraveyard(player1, "Embolden");
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -141,7 +142,7 @@ class EmboldenTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Embolden");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Embolden"));
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
     }
 
     @Test

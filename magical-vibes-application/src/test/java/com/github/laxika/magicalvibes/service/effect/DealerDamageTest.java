@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -182,7 +183,7 @@ class DealerDamageTest extends BaseCardTest {
         void protectionAndShieldOrdered() {
             Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
             Permanent knight = addCreatureReady(player2, new SilverKnight());
-            gd.addPermanentDamagePreventionShield(knight.getId(), 5);
+            Prevention.preventNext(gd, knight.getId(), 5);
 
             cast(new RabidBite(), pyromancer.getId(), knight.getId());
             harness.passBothPriorities();
@@ -192,9 +193,9 @@ class DealerDamageTest extends BaseCardTest {
             assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
             assertThat(choice.playerId()).isEqualTo(player2.getId());
             harness.handleListChoice(player2, choice.options().stream()
-                    .filter(option -> option.startsWith("Prevent the next damage to it"))
+                    .filter(option -> option.startsWith("Prevent the next "))
                     .findFirst().orElseThrow());
-            assertThat(gd.permanentDamagePreventionShield(knight.getId())).isEqualTo(4);
+            assertThat(Prevention.next(gd, knight.getId())).isEqualTo(4);
             assertThat(knight.getMarkedDamage()).isZero();
         }
     }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -90,12 +91,12 @@ class AlchemistsGambitTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        gd.addPlayerDamagePreventionShield(player2.getId(), 1);
+        Prevention.preventNext(gd, player2.getId(), 1);
         attacker.setAttacking(true);
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.playerDamagePreventionShields()).containsEntry(player2.getId(), 1);
+        assertThat(Prevention.nextToPlayers(gd)).containsEntry(player2.getId(), 1);
     }
 
     @Test

@@ -153,7 +153,7 @@ class BurrentonForgeTenderTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(harness.isDamagePreventedFrom(greenCreature, false)).isFalse();
-        assertThat(gameLogContains("No permanents on the battlefield")).isTrue();
+        assertThat(gameLogContains("there is no source to choose")).isTrue();
     }
 
     @Test

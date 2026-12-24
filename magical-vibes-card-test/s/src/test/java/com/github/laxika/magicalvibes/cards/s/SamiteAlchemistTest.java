@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ class SamiteAlchemistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent trader = findPermanent(player1, "Dwarven Trader");
-        assertThat(gd.permanentDamagePreventionShield(trader.getId())).isEqualTo(4);
+        assertThat(Prevention.next(gd, trader.getId())).isEqualTo(4);
         assertThat(trader.isTapped()).isTrue();
         assertThat(gd.nextUntapStepsSkipped(trader.getId())).isEqualTo(1);
     }
@@ -55,7 +56,7 @@ class SamiteAlchemistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(alchemist.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(alchemist.getId())).isEqualTo(3);
+        assertThat(Prevention.next(gd, alchemist.getId())).isEqualTo(3);
     }
 
     @Test
@@ -203,6 +204,6 @@ class SamiteAlchemistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(alchemist.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(alchemist.getId())).isZero();
+        assertThat(Prevention.next(gd, alchemist.getId())).isZero();
     }
 }

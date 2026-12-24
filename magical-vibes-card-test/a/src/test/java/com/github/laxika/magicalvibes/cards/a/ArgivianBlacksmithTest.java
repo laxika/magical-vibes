@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class ArgivianBlacksmithTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
     }
 
     @Test
@@ -49,7 +50,7 @@ class ArgivianBlacksmithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
@@ -121,7 +122,7 @@ class ArgivianBlacksmithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.assertInGraveyard(player1, "Ornithopter");
         harness.assertNotOnBattlefield(player1, "Ornithopter");
@@ -136,7 +137,7 @@ class ArgivianBlacksmithTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, target.getId());
@@ -183,7 +184,7 @@ class ArgivianBlacksmithTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(factory);
         assertThat(factory.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(factory.getId())).isZero();
+        assertThat(Prevention.next(gd, factory.getId())).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
     }
 

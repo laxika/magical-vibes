@@ -216,7 +216,6 @@ public class TurnCleanupService {
 
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
-        gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.pendingEyeForAnEyeReflections.clear();
         gameData.pendingSourceDamageForReflection.clear();

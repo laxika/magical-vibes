@@ -1,17 +1,20 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.cards.f.FireWhip;
 import com.github.laxika.magicalvibes.cards.h.HeavyBallista;
 import com.github.laxika.magicalvibes.cards.t.Thunderbolt;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.NextDamageDoublingShield;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -70,11 +73,11 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handlePermanentChosen(player1, thunderbolt.getId());
-        int multiplier = gd.shields(SourceNextDamageToAnyTargetShield.class).getFirst().damageMultiplier();
+        int multiplier = multiplier();
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20 - 3 * multiplier);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(chosenSources()).isEmpty();
     }
 
     @Test
@@ -104,15 +107,13 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).hasSize(1);
-        var shield = gd.shields(SourceNextDamageToAnyTargetShield.class).getFirst();
-        assertThat(shield.sourceId()).isEqualTo(source.getId());
+        assertThat(chosenSources()).containsExactly(source.getId());
 
         List<String> logs = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
-        if (shield.damageMultiplier() == 2) {
+        if (multiplier() == 2) {
             assertThat(logs).anyMatch(entry -> entry.contains("wins the coin flip for Desperate Gambit"));
         } else {
-            assertThat(shield.damageMultiplier()).isZero();
+            assertThat(multiplier()).isZero();
             assertThat(logs).anyMatch(entry -> entry.contains("loses the coin flip for Desperate Gambit"));
         }
     }
@@ -126,13 +127,13 @@ class DesperateGambitTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-        int multiplier = gd.shields(SourceNextDamageToAnyTargetShield.class).getFirst().damageMultiplier();
+        int multiplier = multiplier();
 
         harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20 - multiplier);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(chosenSources()).isEmpty();
     }
 
     @Test
@@ -144,7 +145,7 @@ class DesperateGambitTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-        int multiplier = gd.shields(SourceNextDamageToAnyTargetShield.class).getFirst().damageMultiplier();
+        int multiplier = multiplier();
 
         harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
         harness.passBothPriorities();
@@ -153,7 +154,7 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20 - multiplier - 1);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(chosenSources()).isEmpty();
     }
 
     @Test
@@ -171,7 +172,7 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).hasSize(1);
+        assertThat(chosenSources()).hasSize(1);
     }
 
     @Test
@@ -183,13 +184,13 @@ class DesperateGambitTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
-        int multiplier = gd.shields(SourceNextDamageToAnyTargetShield.class).getFirst().damageMultiplier();
+        int multiplier = multiplier();
 
         attacker.setAttacking(true);
         resolveCombat(player1);
 
         harness.assertLife(player2, 20 - 2 * multiplier);
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(chosenSources()).isEmpty();
     }
 
     @Test
@@ -200,14 +201,14 @@ class DesperateGambitTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isNotEmpty();
+        assertThat(chosenSources()).isNotEmpty();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class)).isEmpty();
+        assertThat(chosenSources()).isEmpty();
     }
 
     @Test
@@ -219,9 +220,7 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.shields(SourceNextDamageToAnyTargetShield.class))
-                .extracting(SourceNextDamageToAnyTargetShield::sourceId)
-                .containsExactly(gambit.getId());
+        assertThat(chosenSources()).containsExactly(gambit.getId());
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText).toList())
                 .anyMatch(entry -> entry.contains("the coin flip for Desperate Gambit"));
     }
@@ -263,5 +262,16 @@ class DesperateGambitTest extends BaseCardTest {
 
     private int indexOf(Player player, Permanent perm) {
         return gd.playerBattlefields.get(player.getId()).indexOf(perm);
+    }
+
+    /** The sources whose next damage is doubled or prevented. */
+    private List<UUID> chosenSources() {
+        return Stream.concat(
+                gd.shields(NextDamageDoublingShield.class).stream().map(NextDamageDoublingShield::sourceId),
+                Prevention.nextTime(gd).stream().map(Prevention.NextTime::sourceId)).toList();
+    }
+
+    private int multiplier() {
+        return gd.shields(NextDamageDoublingShield.class).isEmpty() ? 0 : 2;
     }
 }

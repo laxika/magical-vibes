@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -129,29 +128,6 @@ abstract class AbstractDamageHandlerTest {
                 .thenAnswer(inv -> inv.getArgument(3));
         lenient().when(damagePreventionService.applySourceRedirectShields(eq(gd), any(), any(), anyInt()))
                 .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyPlayerNextSourceDamageShield(
-                        eq(gd), any(), any(), anyInt(), anyBoolean(), nullable(Card.class)))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyTargetSourcePreventionShield(eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyControllerCreaturesNextSourceDamageShield(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyChannelHarmPrevention(
-                        eq(gd), any(), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyChannelHarmPreventionToPermanent(
-                        eq(gd), any(Permanent.class), any(), anyInt()))
-                .thenAnswer(inv -> inv.getArgument(3));
-        lenient().when(damagePreventionService.applyComeuppancePrevention(
-                        eq(gd), any(), anyInt(), any(), any(), any(), anyBoolean()))
-                .thenAnswer(inv -> inv.getArgument(2));
-        lenient().when(damagePreventionService.applyJudgmentOfAlexanderPrevention(
-                        eq(gd), any(), anyInt(), any(), any(), any(), anyBoolean()))
-                .thenAnswer(inv -> inv.getArgument(2));
         setUpHandler();
     }
 

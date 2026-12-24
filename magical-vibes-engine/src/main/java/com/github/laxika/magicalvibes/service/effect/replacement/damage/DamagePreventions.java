@@ -1,13 +1,21 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingPreventionRider;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventedAmount;
+import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -43,19 +51,57 @@ public class DamagePreventions {
      * @param sourceName   the object with the effect, as the option that orders it names it: a face-down permanent only
      *                     to the players who may look at it (CR 708.5)
      * @param effect       the effect
-     * @param controllerId its controller
+     * @param holder       the object with it and its controller, "you"
      * @param floating     the floating effect it is, or {@code null} for a static ability
      * @param prevented    how much of this damage it says it prevents, at least 1
      */
-    public record Applicable(String instance, GameText sourceName, PreventDamageEffect effect, UUID controllerId,
-                             FloatingContinuousEffect floating, int prevented) {
+    public record Applicable(String instance, GameText sourceName, PreventDamageEffect effect,
+                             DamageMatcher.Holder holder, FloatingContinuousEffect floating, int prevented) {
 
-        /** Whether this and {@code other} are interchangeable shields: using either leaves the same game. */
-        boolean interchangeableWith(Applicable other) {
-            return floating != null && other.floating != null && effect.equals(other.effect)
-                    && Objects.equals(controllerId, other.controllerId)
-                    && floating.duration() == other.floating.duration();
+        UUID controllerId() {
+            return holder.controllerId();
         }
+
+        /**
+         * Whether this and {@code other} are interchangeable shields: whichever is used first, the same damage is left
+         * to prevent and the same is done for what they prevented. How much each can still prevent makes no difference.
+         */
+        boolean interchangeableWith(Applicable other) {
+            if (!sameDuration(other) || !doesTheSame(effect.rider(), other.effect.rider())
+                    || !effect.damage().equals(other.effect.damage())) {
+                return false;
+            }
+            boolean sameAmount = effect.amount().equals(other.effect.amount())
+                    || effect.amount() instanceof PreventedAmount.Next
+                    && other.effect.amount() instanceof PreventedAmount.Next;
+            return sameAmount && (Objects.equals(controllerId(), other.controllerId())
+                    || effect.rider() == null && effect.damage().namesOnlyObjects());
+        }
+
+        /** Both resolved effects lasting as long, or both abilities that don't name the object they are of. */
+        private boolean sameDuration(Applicable other) {
+            if (floating != null && other.floating != null) {
+                return floating.duration() == other.floating.duration();
+            }
+            return floating == null && other.floating == null && effect.rider() != null
+                    && effect.rider().effects().stream().allMatch(DamagePreventions::isTheControllers);
+        }
+    }
+
+    /** Whether it doesn't matter which object {@code effect} is of, only who controls it. */
+    private static boolean isTheControllers(CardEffect effect) {
+        return effect instanceof GainLifeEffect || effect instanceof MillEffect || effect instanceof CreateTokenEffect
+                || effect instanceof DrawCardEffect;
+    }
+
+    /** Whether two preventions do the same for what they prevent, but for which of two like objects does it. */
+    private static boolean doesTheSame(PreventionRider rider, PreventionRider other) {
+        if (rider == null || other == null) {
+            return rider == other;
+        }
+        return rider.inForceAs(null, rider.targetId()).equals(other.inForceAs(null, other.targetId()))
+                && (rider.card() == null ? other.card() == null
+                : other.card() != null && rider.card().getName().equals(other.card().getName()));
     }
 
     /**
@@ -80,22 +126,83 @@ public class DamagePreventions {
             int prevented = Math.min(amount, prevented(gameData, inForce, amount));
             if (prevented > 0) {
                 found.add(new Applicable(inForce.id() + "#" + place, inForce.name(), inForce.effect(),
-                        inForce.holder().controllerId(), inForce.floating(), prevented));
+                        inForce.holder(), inForce.floating(), prevented));
             }
+        }
+        // The rest of an instance of damage a "next time" prevention already prevented uses up no other one (CR 615.8).
+        if (found.stream().anyMatch(prevention -> isUsedInOpenEvent(gameData, prevention)
+                && prevention.effect().amount() instanceof PreventedAmount.NextTime(PreventedAmount.All ignored))) {
+            found.removeIf(prevention -> prevention.effect().amount() instanceof PreventedAmount.NextTime
+                    && !isUsedInOpenEvent(gameData, prevention));
         }
         return found;
     }
 
+    private static boolean isUsedInOpenEvent(GameData gameData, Applicable prevention) {
+        return prevention.floating() != null && gameData.nextDamageShieldsUsedInOpenEvent.stream()
+                .anyMatch(used -> used.id().equals(prevention.floating().id()));
+    }
+
+    /**
+     * Uses up what {@code prevention} prevented: {@code prevented} of the next so much damage (CR 615.7), or the next
+     * time {@code damage}'s source would deal damage (CR 615.8), which is all the damage it deals at once, so the
+     * prevention still applies to the rest of that in the open damage event.
+     */
+    void use(GameData gameData, Applicable prevention, DamageMatcher.Damage damage, int prevented) {
+        FloatingContinuousEffect floating = prevention.floating();
+        if (prevented <= 0 || !prevention.effect().isUsedUp() || isUsedInOpenEvent(gameData, prevention)) {
+            return;
+        }
+        PreventDamageEffect effect = prevention.effect();
+        if (effect.amount() instanceof PreventedAmount.Next && prevented < effect.left()) {
+            gameData.reduceShield(floating, effect.reducedBy(prevented));
+            return;
+        }
+        gameData.endFloatingEffect(floating);
+        if (effect.amount() instanceof PreventedAmount.NextTime
+                && PreventionRiders.isDamageEventOpen(gameData, damage.combat())) {
+            gameData.nextDamageShieldsUsedInOpenEvent.add(effect.damage().sourceId() != null ? floating
+                    : floating.withEffect(effect.inForceAs(effect.damage().withDealerNamed(sourceId(damage)))));
+        }
+    }
+
+    private static UUID sourceId(DamageMatcher.Damage damage) {
+        StackEntry entry = damage.entry();
+        return damage.explicitSource() != null ? damage.explicitSource().getId()
+                : entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
+                : entry.getEffectiveDamageSourceCard().getId();
+    }
+
+    /** What {@code prevention} still does for {@code amount} of {@code damage} it was about (CR 615.5). */
+    PendingPreventionRider rider(GameData gameData, Applicable prevention, DamageMatcher.Damage damage, int amount) {
+        PreventionRider rider = prevention.effect().rider();
+        Permanent source = damage.explicitSource();
+        UUID triggeringPermanentId = rider.each() == PreventionRider.Each.RECIPIENT
+                ? damage.permanent() == null ? null : damage.permanent().getId()
+                : source != null ? source.getId() : damage.entry() == null ? null : damage.entry().getSourcePermanentId();
+        boolean counts = rider.sources() == null
+                || damageMatcher.isFrom(gameData, prevention.holder(), rider.sources(), damage);
+        return new PendingPreventionRider(
+                prevention.floating() != null ? prevention.floating().id() : prevention.instance(),
+                rider.card() != null ? rider : rider.inForceAs(prevention.holder().card(), null), counts ? amount : 0,
+                prevention.controllerId(), prevention.holder().permanentId(), triggeringPermanentId,
+                damage.sourceControllerId());
+    }
+
     private int prevented(GameData gameData, InForce inForce, int amount) {
-        return switch (inForce.effect().amount()) {
+        return prevented(gameData, inForce, inForce.effect().amount(), amount);
+    }
+
+    private int prevented(GameData gameData, InForce inForce, PreventedAmount how, int amount) {
+        return switch (how) {
             case PreventedAmount.All ignored -> amount;
-            case PreventedAmount.NextTime ignored -> amount;
-            case PreventedAmount.Next ignored -> throw new IllegalStateException(
-                    "\"The next N damage\" is a shield once resolved: " + inForce.effect());
+            case PreventedAmount.NextTime next -> prevented(gameData, inForce, next.ofIt(), amount);
+            case PreventedAmount.Next ignored -> inForce.effect().left();
             case PreventedAmount.Of of -> amountEvaluationService.evaluate(gameData, of.amount(),
                     AmountContext.forStaticEffect(inForce.holder().permanent(), inForce.holder().controllerId()));
             case PreventedAmount.AllBut allBut -> amount - allBut.left();
             case PreventedAmount.HalfRoundedUp ignored -> amount - amount / 2;
+            case PreventedAmount.HalfRoundedDown ignored -> amount / 2;
             case PreventedAmount.AllOfAtMost atMost -> amount <= atMost.limit() ? amount : 0;
         };
     }
@@ -125,6 +232,11 @@ public class DamagePreventions {
                 Card card = plane.getCard();
                 addOf(card.getStaticEffects(), new DamageMatcher.Holder(null, null, card, gameData.planechase.controllerId),
                         plane.getId().toString(), plane.getId(), GameText.of(GameText.ObjectRef.visible(card)), found);
+            }
+        }
+        for (FloatingContinuousEffect used : List.copyOf(gameData.nextDamageShieldsUsedInOpenEvent)) {
+            if (used.effect() instanceof PreventDamageEffect) {
+                found.add(ofFloating(gameData, used));
             }
         }
         for (FloatingContinuousEffect floating : gameData.shieldEffects(PreventDamageEffect.class)) {

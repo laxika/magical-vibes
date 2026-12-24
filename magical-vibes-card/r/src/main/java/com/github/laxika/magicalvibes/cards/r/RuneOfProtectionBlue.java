@@ -4,10 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 
-import java.util.List;
 import java.util.Set;
 
 @CardRegistration(set = "USG", collectorNumber = "37")
@@ -17,8 +17,8 @@ public class RuneOfProtectionBlue extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{W}",
-                List.of(PreventDamageFromChosenSourceEffect.nextDamageToYou(
-                        new PermanentColorInPredicate(Set.of(CardColor.BLUE)), "blue")),
+                ChooseDamageSourceEffect.matching(new PermanentColorInPredicate(Set.of(CardColor.BLUE)), "blue")
+                        .andPrevent(PreventDamageEffect.toYou().onlyNextTime()),
                 "The next time a blue source of your choice would deal damage to you this turn, prevent that damage."
         ));
         addCycling("{2}");

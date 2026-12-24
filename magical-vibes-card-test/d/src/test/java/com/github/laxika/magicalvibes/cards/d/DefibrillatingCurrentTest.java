@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class DefibrillatingCurrentTest extends BaseCardTest {
     @DisplayName("Gain 2 life even when all 4 damage is prevented")
     void gainsLifeWhenDamageIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BalothGorger());
-        gd.addPermanentDamagePreventionShield(target.getId(), 4);
+        Prevention.preventNext(gd, target.getId(), 4);
         harness.setHand(player1, List.of(new DefibrillatingCurrent()));
         harness.setLife(player1, 20);
         addDefibrillatingCurrentMana();
@@ -91,7 +92,7 @@ class DefibrillatingCurrentTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Baloth Gorger");
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 20);
     }

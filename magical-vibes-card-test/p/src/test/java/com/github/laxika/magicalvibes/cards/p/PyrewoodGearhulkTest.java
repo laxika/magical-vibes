@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,7 +68,7 @@ class PyrewoodGearhulkTest extends BaseCardTest {
     @Test
     @DisplayName("ETB makes damage unpreventable for the rest of the turn")
     void damageCannotBePreventedThisTurn() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
         castGearhulk();
 
         harness.setHand(player1, List.of(new Shock()));
@@ -75,7 +76,7 @@ class PyrewoodGearhulkTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(10);
     }
 
     @Test
@@ -111,7 +112,7 @@ class PyrewoodGearhulkTest extends BaseCardTest {
     @Test
     @DisplayName("Damage remains preventable while the enters trigger is on the stack")
     void preventionStopsOnlyWhenTriggerResolves() {
-        gd.addPlayerDamagePreventionShield(player2.getId(), 10);
+        Prevention.preventNext(gd, player2.getId(), 10);
         harness.castFromHand(player1, new PyrewoodGearhulk(), "{2}{R}{R}{G}{G}");
         harness.passBothPriorities();
 
@@ -120,7 +121,7 @@ class PyrewoodGearhulkTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(8);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(8);
 
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Shock()));
@@ -128,27 +129,27 @@ class PyrewoodGearhulkTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(8);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(8);
     }
 
     @Test
     @DisplayName("The opponent's damage also cannot be prevented")
     void opponentDamageCannotBePrevented() {
         castGearhulk();
-        gd.addPlayerDamagePreventionShield(player1.getId(), 10);
+        Prevention.preventNext(gd, player1.getId(), 10);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         harness.assertLife(player1, 18);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(10);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(10);
     }
 
     @Test
     @DisplayName("Damage to creatures bypasses prevention shields too")
     void creatureDamageCannotBePrevented() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bears.getId(), 10);
+        Prevention.preventNext(gd, bears.getId(), 10);
         castGearhulk();
 
         harness.setHand(player1, List.of(new Shock()));
@@ -167,12 +168,12 @@ class PyrewoodGearhulkTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        gd.addPlayerDamagePreventionShield(player1.getId(), 10);
+        Prevention.preventNext(gd, player1.getId(), 10);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         harness.assertLife(player1, 20);
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(8);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(8);
     }
 }

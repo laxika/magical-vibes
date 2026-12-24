@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -157,15 +158,15 @@ class PhytohydraTest extends BaseCardTest {
     @DisplayName("Applying a Temper shield first leaves the rest of the damage to become counters")
     void temperShieldFirstThenPhytohydra() {
         Permanent phytohydra = harness.addToBattlefieldAndReturn(player2, new Phytohydra());
-        gd.addPermanentDamagePreventionShield("", null, null, phytohydra.getId(), 1, true);
+        Prevention.preventNextPuttingCounters(gd, phytohydra.getId(), 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, phytohydra.getId());
-        chooseReplacement("Prevent damage and put +1/+1 counters on it (Temper)");
+        chooseReplacement("Prevent the next 1 damage and put that many counters");
 
         assertThat(phytohydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(phytohydra.getId(), true)).isZero();
+        assertThat(Prevention.next(gd, phytohydra.getId())).isZero();
         assertThat(phytohydra.getMarkedDamage()).isZero();
     }
 
@@ -173,7 +174,7 @@ class PhytohydraTest extends BaseCardTest {
     @DisplayName("Applying Phytohydra first replaces all the damage and leaves the Temper shield unused")
     void phytohydraFirstLeavesTemperShield() {
         Permanent phytohydra = harness.addToBattlefieldAndReturn(player2, new Phytohydra());
-        gd.addPermanentDamagePreventionShield("", null, null, phytohydra.getId(), 1, true);
+        Prevention.preventNextPuttingCounters(gd, phytohydra.getId(), 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -181,7 +182,7 @@ class PhytohydraTest extends BaseCardTest {
         chooseReplacement("Put +1/+1 counters on it instead");
 
         assertThat(phytohydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(phytohydra.getId(), true)).isEqualTo(1);
+        assertThat(Prevention.next(gd, phytohydra.getId())).isEqualTo(1);
         assertThat(phytohydra.getMarkedDamage()).isZero();
     }
 

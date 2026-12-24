@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class KithkinHealerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent greatheart = findPermanent(player2, "Kithkin Greatheart");
-        assertThat(gd.permanentDamagePreventionShield(greatheart.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, greatheart.getId())).isEqualTo(1);
     }
 
     @Test
@@ -46,7 +47,7 @@ class KithkinHealerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).getOrDefault(player2.getId(), 0)).isEqualTo(1);
     }
 
     @Test
@@ -101,13 +102,13 @@ class KithkinHealerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -124,7 +125,7 @@ class KithkinHealerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, healer.getId());
 
         harness.assertOnBattlefield(player1, "Kithkin Healer");
-        assertThat(gd.permanentDamagePreventionShield(healer.getId())).isZero();
+        assertThat(Prevention.next(gd, healer.getId())).isZero();
     }
 
     @Test

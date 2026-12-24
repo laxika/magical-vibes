@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
@@ -19,6 +20,7 @@ import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
@@ -381,19 +383,18 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps the damage shields in force and reduces them independently")
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();
-        gd.addPlayerDamagePreventionShield("Test", playerId, playerId, 3, false);
-        gd.addShield(new com.github.laxika.magicalvibes.model.ChannelHarmShield(playerId, null, UUID.randomUUID()));
+        Prevention.preventNext(gd, playerId, 3);
+        gd.addShield(new DamageCantBePreventedThisTurnEffect());
 
         GameData copy = gd.simulationCopy();
-        int prevented = copy.usePlayerDamagePreventionShields(playerId, false, 2);
-        copy.endShields(com.github.laxika.magicalvibes.model.ChannelHarmShield.class, shield -> true);
+        Prevention.useNext(copy, playerId, 2);
+        copy.endShields(DamageCantBePreventedThisTurnEffect.class, shield -> true);
 
-        assertThat(prevented).isEqualTo(2);
-        assertThat(copy.playerDamagePreventionShield(playerId, false)).isEqualTo(1);
-        assertThat(copy.hasShields(com.github.laxika.magicalvibes.model.ChannelHarmShield.class)).isFalse();
-        assertThat(gd.playerDamagePreventionShield(playerId, false)).isEqualTo(3);
-        assertThat(gd.hasShields(com.github.laxika.magicalvibes.model.ChannelHarmShield.class)).isTrue();
-        assertThat(gd.simulationCopy().playerDamagePreventionShield(playerId, false)).isEqualTo(3);
+        assertThat(Prevention.next(copy, playerId)).isEqualTo(1);
+        assertThat(copy.hasShields(DamageCantBePreventedThisTurnEffect.class)).isFalse();
+        assertThat(Prevention.next(gd, playerId)).isEqualTo(3);
+        assertThat(gd.hasShields(DamageCantBePreventedThisTurnEffect.class)).isTrue();
+        assertThat(Prevention.next(gd.simulationCopy(), playerId)).isEqualTo(3);
     }
 
     @Test
@@ -412,16 +413,16 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy keeps a permanent's prevention and regeneration shields and uses them independently")
     void deepCopyKeepsPermanentShields() {
         UUID permanentId = UUID.randomUUID();
-        gd.addPermanentDamagePreventionShield(permanentId, 3);
+        Prevention.preventNext(gd, permanentId, 3);
         gd.addRegenerationShields(permanentId, 1);
 
         GameData copy = gd.simulationCopy();
-        copy.usePermanentDamagePreventionShields(permanentId, false, 2);
+        Prevention.useNext(copy, permanentId, 2);
         copy.useOldestEffectOnPermanent(permanentId, com.github.laxika.magicalvibes.model.RegenerationShield.class);
 
-        assertThat(copy.permanentDamagePreventionShield(permanentId)).isEqualTo(1);
+        assertThat(Prevention.next(copy, permanentId)).isEqualTo(1);
         assertThat(copy.regenerationShieldCount(permanentId)).isZero();
-        assertThat(gd.permanentDamagePreventionShield(permanentId)).isEqualTo(3);
+        assertThat(Prevention.next(gd, permanentId)).isEqualTo(3);
         assertThat(gd.regenerationShieldCount(permanentId)).isEqualTo(1);
     }
 

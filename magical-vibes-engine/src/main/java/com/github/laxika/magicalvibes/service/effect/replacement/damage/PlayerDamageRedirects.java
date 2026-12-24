@@ -82,16 +82,6 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
                         ctx -> GameText.plain("Redirect the next damage dealt to you (Martyrdom)"),
                         ctx -> redirected(ctx, prevention.applyPlayerNextDamageRedirectShields(
                                 ctx.gameData(), ctx.playerId(), ctx.entry().getSourcePermanentId(), ctx.amount()))),
-                effect("PlayerRedirectShield", ReplacementOption.Kind.PREVENTION,
-                        ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
-                                && prevention.hasPlayerRedirectShield(ctx.gameData(), ctx.playerId(), null),
-                        ctx -> GameText.plain("Redirect the damage (Vengeful Archon)"),
-                        ctx -> {
-                            int remaining = prevention.applyPlayerRedirectShields(
-                                    ctx.gameData(), ctx.playerId(), null, ctx.amount(), ctx.combat());
-                            damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
-                            return ctx.event().withAmount(remaining);
-                        }).whole(),
                 new Rule<PlayerDamageContext>(RedirectedDamageRules.PERMANENT_ABSORBS_DAMAGE, REDIRECT, false,
                         ctx -> absorbers(ctx).stream().map(permanent -> permanent.getId().toString()).toList(),
                         (ctx, instance) -> GameText.builder().append(absorberName(ctx, instance))

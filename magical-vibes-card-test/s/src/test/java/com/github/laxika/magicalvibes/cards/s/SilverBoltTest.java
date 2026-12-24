@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,7 @@ class SilverBoltTest extends BaseCardTest {
     void fullyPreventedDamageDoesNotDestroyWerewolf() {
         addReadyBolt();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BurlyBreaker());
-        gd.addPermanentDamagePreventionShield(target.getId(), 3);
+        Prevention.preventNext(gd, target.getId(), 3);
         addMana();
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -81,7 +82,7 @@ class SilverBoltTest extends BaseCardTest {
     void partiallyPreventedDamageDestroysWerewolf() {
         addReadyBolt();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BurlyBreaker());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         addMana();
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -139,15 +140,15 @@ class SilverBoltTest extends BaseCardTest {
     void werewolfIsDestroyedWhenDamageRemainsAfterChosenOrder() {
         addReadyBolt();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BurlyBreaker());
-        gd.addPermanentDamagePreventionShield(target.getId(), 1);
-        gd.addPermanentDamagePreventionShield("", null, null, target.getId(), 1, true);
+        Prevention.preventNext(gd, target.getId(), 1);
+        Prevention.preventNextPuttingCounters(gd, target.getId(), 1);
         addMana();
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.assertOnBattlefield(player1, "Burly Breaker");
-        chooseReplacement("Prevent the next damage to it");
+        chooseReplacement("Prevent the next 1 damage (");
 
         harness.assertNotOnBattlefield(player1, "Burly Breaker");
         harness.assertInGraveyard(player1, "Burly Breaker");
@@ -158,13 +159,13 @@ class SilverBoltTest extends BaseCardTest {
     void werewolfSurvivesWhenChosenShieldsPreventEverything() {
         addReadyBolt();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BurlyBreaker());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
-        gd.addPermanentDamagePreventionShield("", null, null, target.getId(), 1, true);
+        Prevention.preventNext(gd, target.getId(), 2);
+        Prevention.preventNextPuttingCounters(gd, target.getId(), 1);
         addMana();
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
-        chooseReplacement("Prevent damage and put +1/+1 counters on it (Temper)");
+        chooseReplacement("Prevent the next 1 damage and put that many counters");
 
         harness.assertOnBattlefield(player1, "Burly Breaker");
         assertThat(target.getMarkedDamage()).isZero();

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -105,7 +106,7 @@ class AgateAssaultTest extends BaseCardTest {
     @DisplayName("Exile replacement applies when the creature is destroyed later after partial prevention")
     void survivingTargetIsExiledWhenDestroyedLater() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BarkformHarvester());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setHand(player1, List.of(new AgateAssault(), new FeedTheCycle()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.BLACK, 5);
@@ -126,7 +127,7 @@ class AgateAssaultTest extends BaseCardTest {
     @DisplayName("Exile replacement expires before the next turn")
     void survivingTargetDestroyedNextTurnGoesToGraveyard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BarkformHarvester());
-        gd.addPermanentDamagePreventionShield(target.getId(), 2);
+        Prevention.preventNext(gd, target.getId(), 2);
         harness.setHand(player1, List.of(new AgateAssault()));
         harness.setHand(player2, List.of(new FeedTheCycle()));
         harness.setLibrary(player2, List.of(new AgateAssault()));
@@ -170,7 +171,7 @@ class AgateAssaultTest extends BaseCardTest {
     @DisplayName("Exile replacement applies even when all damage is prevented")
     void fullyPreventedDamageStillExilesTargetDestroyedLater() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BarkformHarvester());
-        gd.addPermanentDamagePreventionShield(target.getId(), 4);
+        Prevention.preventNext(gd, target.getId(), 4);
         harness.setHand(player1, List.of(new AgateAssault(), new FeedTheCycle()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.BLACK, 5);

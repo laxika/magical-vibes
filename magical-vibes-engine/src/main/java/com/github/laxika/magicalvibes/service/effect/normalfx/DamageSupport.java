@@ -3,6 +3,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ToxicEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.effect.replacement.damage.PreventionRiders;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.AskedLifeLossDeparture;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -29,11 +30,9 @@ import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.DamageRedirectShield;
 import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingLifelinkGain;
-import com.github.laxika.magicalvibes.model.PendingPreventionRider;
 import com.github.laxika.magicalvibes.model.ResolutionDamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.PendingSimultaneousDamage;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -112,6 +111,7 @@ public class DamageSupport {
     private final ObjectProvider<DepartureService> departureService;
     private final ObjectProvider<ProliferateEffectHandler> proliferateHandler;
     private final ObjectProvider<SimultaneousCounterSupport> simultaneousCounterSupport;
+    private final ObjectProvider<PreventionRiders> preventionRiders;
 
     /**
      * Whether a creature source's damage is dealt by another object, such as the Equipment whose granted
@@ -218,7 +218,6 @@ public class DamageSupport {
             damage = SaturatingMath.add(damage, part.amount());
         }
         if (parts.isEmpty()) {
-            processPendingRedirectDamage(gameData);
             return 0;
         }
 
@@ -279,7 +278,6 @@ public class DamageSupport {
             gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
                     " takes " + damage + " combat damage" + remaining));
         }
-        processPendingRedirectDamage(gameData);
         return damage;
     }
 
@@ -800,7 +798,6 @@ public class DamageSupport {
         ResolutionDamageEvent event = new ResolutionDamageEvent(entry.getTargetableId(), entry.damageEventAt(index));
         if (event.equals(gameData.openDamageEvent)) return true;
         if (!endOpenDamageEvent(gameData)) return false;
-        gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.openDamageEvent = event;
         return true;
@@ -848,11 +845,14 @@ public class DamageSupport {
     }
 
     /**
-     * Ends a combat damage step's damage event: puts its -1/-1 and poison counters, takes the life the damage costs,
+     * Ends a combat damage step's damage event: does what its preventions do besides, puts its -1/-1 and poison counters, takes the life the damage costs,
      * gains its lifelink and does its proliferating. Returns {@code false} while a player is asked for the order of
      * counter replacements (CR 616.1) or what to proliferate; it is called again with the answer and goes on from there.
      */
     public boolean endCombatDamageEvent(GameData gameData) {
+        if (!applyPreventionRiders(gameData)) return false;
+        // The noncombat damage a prevention's effect dealt is outside any resolution that would announce it.
+        flushSourceDamageReflections(gameData);
         if (!gameData.pendingDamageCounters.isEmpty()) {
             List<ChoiceContext.PlannedCounters> counters = List.copyOf(gameData.pendingDamageCounters);
             gameData.pendingDamageCounters.clear();
@@ -864,13 +864,12 @@ public class DamageSupport {
 
     /** Ends the last damage event when the outermost resolution finishes, gaining its lifelink. */
     public void endDamageEvent(GameData gameData) {
-        applyPreventionRiders(gameData);
+        preventionRiders.getObject().applyPending(gameData, false);
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
         gameData.pendingProliferateLinks.clear();
         gameData.pendingDamageCounters.clear();
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
-        gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         gameData.openDamageEvent = null;
     }
@@ -901,7 +900,6 @@ public class DamageSupport {
         if (gameData.damageJournal != null) return false;
         gameData.pendingSimultaneousDamage.removeAll(held);
         gameData.sourceRedirectShieldsUsedInOpenEvent.clear();
-        gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.nextDamageShieldsUsedInOpenEvent.clear();
         return true;
     }
@@ -956,12 +954,9 @@ public class DamageSupport {
      * (CR 615.5): its life gain, its tokens and the damage it deals for it. Returns {@code false} while a prompt that
      * raised waits for its player.
      */
-    public boolean applyPreventionRiders(GameData gameData) {
+    private boolean applyPreventionRiders(GameData gameData) {
         if (gameData.pendingPreventionRiders.isEmpty()) return true;
-        List<PendingPreventionRider> riders = new ArrayList<>(gameData.pendingPreventionRiders);
-        gameData.pendingPreventionRiders.clear();
-        riders.forEach(rider -> damagePreventionService.applyPreventionRider(gameData, rider));
-        processEyeForAnEyeReflections(gameData);
+        preventionRiders.getObject().applyPending(gameData, true);
         return !gameData.interaction.isAwaitingInput();
     }
 
@@ -1180,15 +1175,6 @@ public class DamageSupport {
                 List.of(), null, (UUID) null);
     }
 
-    public void gainLifeForTargetSpellDamage(GameData gameData, StackEntry entry, int damage) {
-        if (damage <= 0) return;
-        var shield = gameQueryService.getTargetSpellDamagePreventionShield(gameData, entry);
-        if (shield != null && shield.lifeGainPlayerId() != null) {
-            damagePreventionService.preventedWith(gameData,
-                    PendingPreventionRider.lifeGain(shield, shield.lifeGainPlayerId(), damage), false);
-        }
-    }
-
     /**
      * Excess damage dealt to a creature: damage beyond what was needed for lethal damage,
      * accounting for damage already marked and deathtouch (CR 120.10).
@@ -1201,28 +1187,6 @@ public class DamageSupport {
         return computeExcessDamageToAnyTarget(damageDealt, true,
                 gameQueryService.getLethalDamageThreshold(gameData, target), markedDamageBefore, sourceHasDeathtouch,
                 false, 0, false, 0);
-    }
-
-    /**
-     * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, deals none of it
-     * ({@code GameQueryService.isPreventedFromDealingDamage}).
-     */
-    public boolean isSourcePermanentPreventedFromDealingDamage(GameData gameData, StackEntry entry, boolean combat) {
-        if (!gameQueryService.isDamagePreventable(gameData, combat) || entry.getSourcePermanentId() == null) {
-            return false;
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null) {
-            // Damage from a source that has since left uses its last known information (CR 608.2h).
-            source = entry.getSourcePermanentSnapshot();
-        }
-        if (source != null && entry.getDamageSourceCard() != null
-                && entry.getDamageSourceCard() != source.getCard()) {
-            // The ability belongs to this permanent but another object deals the damage (an Equipment
-            // that granted the ability), so restrictions on the permanent's own damage don't apply.
-            return false;
-        }
-        return source != null && gameQueryService.isPreventedFromDealingDamage(gameData, source, combat);
     }
 
     /**
@@ -2043,32 +2007,6 @@ public class DamageSupport {
                     List.of(), (UUID) null, reflection.sourcePermanentId());
             dealDamageToPlayer(gameData, tempEntry, reflection.targetPlayerId(), reflection.amount());
         }
-    }
-
-    /**
-     * Processes pending redirect damage entries populated by {@link DamagePreventionService}
-     * when damage redirect shields (e.g. Vengeful Archon) prevent damage. The shield's source
-     * deals the prevented amount to the redirect target, which is a player for Vengeful Archon
-     * and any target for Divine Deflection.
-     */
-    public void processPendingRedirectDamage(GameData gameData) {
-        if (gameData.pendingRedirectDamage.isEmpty()) return;
-
-        List<DamageRedirectShield> toProcess = new ArrayList<>(gameData.pendingRedirectDamage);
-        gameData.pendingRedirectDamage.clear();
-
-        for (DamageRedirectShield redirect : toProcess) {
-            UUID targetId = redirect.redirectTargetId();
-            if (targetId == null) continue;
-            StackEntry damageEntry = new StackEntry(
-                    redirect.sourcePermanentId() == null ? StackEntryType.INSTANT_SPELL
-                            : StackEntryType.ACTIVATED_ABILITY,
-                    redirect.sourceCard(), redirect.protectedPlayerId(),
-                    redirect.sourceCard().getName(), List.of(), targetId, redirect.sourcePermanentId());
-            resolveAnyTargetDamage(gameData, damageEntry, targetId, redirect.remainingAmount(), false);
-            processPendingRedirectDamage(gameData);
-        }
-        flushSourceDamageReflections(gameData);
     }
 
     /**

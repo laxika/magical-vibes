@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class AuroraEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Aurora Eidolon");
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(3);
 
         harness.addToBattlefield(player1, new SealOfFire());
         harness.addToBattlefield(player1, new SealOfFire());
@@ -39,13 +40,13 @@ class AuroraEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
-        assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(1);
+        assertThat(Prevention.nextToPlayers(gd).get(player2.getId())).isEqualTo(1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player2.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player2.getId());
     }
 
     @Test
@@ -63,7 +64,7 @@ class AuroraEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
     }
 
     @Test
@@ -73,12 +74,12 @@ class AuroraEidolonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, 0, null, player1.getId());
         harness.passBothPriorities();
-        assertThat(gd.playerDamagePreventionShields().get(player1.getId())).isEqualTo(3);
+        assertThat(Prevention.nextToPlayers(gd).get(player1.getId())).isEqualTo(3);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.playerDamagePreventionShields()).doesNotContainKey(player1.getId());
+        assertThat(Prevention.nextToPlayers(gd)).doesNotContainKey(player1.getId());
     }
 
     @Test
@@ -107,8 +108,8 @@ class AuroraEidolonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(eidolon.getId())).isZero();
-        assertThat(gd.playerDamagePreventionShields()).isEmpty();
+        assertThat(Prevention.next(gd, eidolon.getId())).isZero();
+        assertThat(Prevention.nextToPlayers(gd)).isEmpty();
     }
 
     @Test

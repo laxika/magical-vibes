@@ -226,7 +226,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
-        assertThat(gameLogContains("would deal combat damage to a player this combat")).isTrue();
+        assertThat(gameLogContains("will prevent combat damage from")).isTrue();
         assertThat(gameLogContains("Chrome Prowler")).isFalse();
     }
 

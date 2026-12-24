@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
+import com.github.laxika.magicalvibes.model.EyeForAnEyeReflection;
+import com.github.laxika.magicalvibes.model.EyeForAnEyeShield;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
@@ -9,21 +13,18 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import java.util.ArrayList;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Prevention effects (CR 615) for damage to a player, from blanket "prevent all damage" effects and
- * protection to the one-shot shields that are used up as they prevent: Circle of Protection-style
- * shields, Healing Grace, Sanctum Guardian, "prevent the next N damage", Channel Harm, Comeuppance,
- * Judgment of Alexander, Eye for an Eye and the Cleric-counting "you may prevent". A shield that is
- * consumed, or carries a rider, is not pure, so meeting another effect always lets the player
- * choose which applies first. Prevention of combat damage only uses the combat forms.
+ * Prevention effects (CR 615) for damage to a player that aren't {@code PreventDamageEffect}s (whose options
+ * {@link DamagePreventionRules} makes): protection and the Cleric-counting "you may prevent"; and the replacements that
+ * watch the next damage a chosen source deals.
  */
 @Component
 class PlayerDamagePreventions extends PlayerDamageCandidateSource
@@ -32,16 +33,17 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
     private static final ReplacementOption.Kind PREVENTION = ReplacementOption.Kind.PREVENTION;
 
     private final DamagePreventionService prevention;
-    private final DamagePreventions preventions;
+    private final DamageMatcher damageMatcher;
     private final ObjectProvider<DamageSupport> damageSupport;
     private final List<Rule<PlayerDamageContext>> rules;
 
     PlayerDamagePreventions(GameQueryService gameQueryService, GameLogService gameLogService,
-                            DamagePreventionService prevention, DamagePreventions preventions,
+                            DamagePreventionService prevention, DamagePreventions preventions, PreventionRiders riders,
+                            DamageMatcher damageMatcher,
                             ObjectProvider<DamageSupport> damageSupport) {
         super(gameQueryService, gameLogService);
         this.prevention = prevention;
-        this.preventions = preventions;
+        this.damageMatcher = damageMatcher;
         this.damageSupport = damageSupport;
         List<Rule<PlayerDamageContext>> all = new ArrayList<>(List.of(
                 pure("Flying", PREVENTION,
@@ -57,124 +59,22 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                                     "'s damage to " + ctx.playerName() + " is prevented by flying."));
                             return null;
                         }),
-                effect("TargetSpellPrevented", PREVENTION,
-                        ctx -> gameQueryService.isDamageFromTargetSpellPrevented(ctx.gameData(), ctx.entry())
-                                && !(damageSupport.getObject().isSourcePermanentPreventedFromDealingDamage(
-                                ctx.gameData(), ctx.entry(), ctx.combat())
-                                && gameQueryService.isTargetSpellShieldPlainPermanentSourcePrevention(
-                                ctx.gameData(), ctx.entry())),
-                        ctx -> GameText.plain("Prevent the targeted spell's damage"),
-                        ctx -> {
-                            damageSupport.getObject().gainLifeForTargetSpellDamage(ctx.gameData(), ctx.entry(), ctx.amount());
-                            logPrevented(ctx, null);
-                            return prevented(ctx);
-                        }),
-                preventAll("ColorPreventedForTarget", "Prevent damage from sources of this color",
-                        ctx -> prevention.isColorDamagePreventedForTarget(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceColors(), ctx.combat())),
-                effect("ChosenSourcePrevented", PREVENTION,
-                        ctx -> prevention.isSourceDamagePreventedForPlayer(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId(), ctx.combat(),
-                                ctx.damageSourceColors()),
-                        ctx -> named("Prevent damage from the chosen source ", ctx.sourceName(), ""),
-                        ctx -> {
-                            prevention.applySourceDamagePreventionForPlayer(ctx.gameData(), ctx.playerId(),
-                                    ctx.damageSourceId(), ctx.amount(), ctx.damageSourceColors(), ctx.combat());
-                            logPrevented(ctx, null);
-                            return prevented(ctx);
-                        }),
-                preventAll("SourcePreventedFromDealingDamage", "Prevent all damage the source would deal",
-                        ctx -> damageSupport.getObject().isSourcePermanentPreventedFromDealingDamage(
-                                ctx.gameData(), ctx.entry(), ctx.combat())),
                 pure("PlayerProtection", PREVENTION,
                         ctx -> preventable(ctx) && protection(ctx) != null,
                         ctx -> GameText.plain("Protection from " + protection(ctx)),
                         PlayerDamageCandidateSource::prevented, this::logPrevented),
-                effect("TargetSourceShield", PREVENTION,
-                        ctx -> preventable(ctx) && prevention.hasTargetSourcePreventionShield(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
-                        ctx -> named("Prevent damage from ", ctx.sourceName(), " ("
-                                + prevention.targetSourcePreventionShieldName(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId()) + ")"),
-                        ctx -> ctx.event().withAmount(prevention.applyTargetSourcePreventionShield(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId(), ctx.amount(), ctx.combat()))),
-                eyeForAnEye("EyeForAnEye", PlayerDamageContext::damageSourceId, false),
-                eyeForAnEye("EyeForAnEyeSourcePermanent", ctx -> ctx.entry().getSourcePermanentId(), true),
-                nextSourceShield("NextSourceShield", PlayerDamageContext::damageSourceId, false),
-                nextSourceShield("NextSourceShieldBySource", PlayerDamagePreventions::spellOrPermanentSourceId, true),
-                nextDamageShieldRule(prevention, damageSupport, ctx -> true, PlayerDamageContext::damageSourceId,
-                        PlayerDamageContext::playerId),
-                effect("ChosenSourcePreventAndDealShield", PREVENTION,
-                        ctx -> preventable(ctx) && prevention.hasPlayerRedirectShield(
-                                ctx.gameData(), ctx.playerId(), ctx.damageSourceId()),
-                        ctx -> named("Prevent damage from ", ctx.sourceName(), " (Refraction Trap)"),
-                        ctx -> {
-                            int remaining = prevention.applyPlayerRedirectShields(ctx.gameData(), ctx.playerId(),
-                                    ctx.damageSourceId(), ctx.amount(), ctx.combat());
-                            damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
-                            return ctx.event().withAmount(remaining);
-                        }),
-                effect("ChannelHarm", PREVENTION,
-                        ctx -> prevention.hasChannelHarmShield(ctx.gameData(), ctx.playerId(),
-                                ctx.sourceControllerId()),
-                        ctx -> GameText.plain("Channel Harm: prevent the damage"),
-                        ctx -> ctx.event().withAmount(prevention.applyChannelHarmPrevention(
-                                ctx.gameData(), ctx.playerId(), ctx.sourceControllerId(), ctx.amount()))),
-                effect("Comeuppance", PREVENTION,
-                        ctx -> prevention.hasComeuppanceShield(
-                                ctx.gameData(), ctx.playerId(), ctx.sourceControllerId(), ctx.combat()),
-                        ctx -> GameText.plain("Comeuppance: prevent the damage"),
-                        ctx -> {
-                            int remaining = prevention.applyComeuppancePrevention(ctx.gameData(),
-                                    ctx.playerId(), ctx.amount(), ctx.source(), ctx.sourcePermanent(),
-                                    ctx.sourceControllerId(), ctx.combat());
-                            damageSupport.getObject().processPendingRedirectDamage(ctx.gameData());
-                            return ctx.event().withAmount(remaining);
-                        }),
-                effect("JudgmentOfAlexander", PREVENTION,
-                        ctx -> prevention.hasJudgmentOfAlexanderShield(ctx.gameData(), ctx.playerId(),
-                                ctx.source(), ctx.sourcePermanent(), ctx.sourceControllerId(), ctx.combat()),
-                        ctx -> GameText.plain("Judgment of Alexander: prevent the damage"),
-                        ctx -> ctx.event().withAmount(prevention.applyJudgmentOfAlexanderPrevention(ctx.gameData(),
-                                ctx.playerId(), ctx.amount(), ctx.source(), ctx.sourcePermanent(),
-                                ctx.sourceControllerId(), ctx.combat()))),
-                effect("CombatDamagePreventionTokenShield", PREVENTION,
-                        ctx -> ctx.combat() && preventable(ctx)
-                                && ctx.gameData().combatDamagePreventionTokenShield(ctx.playerId()) != null,
-                        ctx -> GameText.plain("Prevent the combat damage and create that many tokens"),
-                        ctx -> ctx.event().withAmount(prevention.applyCombatDamagePreventionTokenShield(
-                                ctx.gameData(), ctx.playerId(), ctx.amount()))).whole(),
+                new Rule<PlayerDamageContext>("EyeForAnEye", ReplacementOption.Kind.REPLACEMENT, false,
+                        // Which of several for the same source's damage applies first makes no difference.
+                        ctx -> eyesForAnEye(ctx).limit(1).map(eye -> eye.id().toString()).toList(),
+                        (ctx, instance) -> named("Eye for an Eye: ", ctx.sourceName(),
+                                "'s controller is dealt that much damage too"),
+                        (ctx, instance) -> ctx.event(), this::reflectForEye),
+                nextDamageDoubledRule(this, damageMatcher),
                 pure("ControllerAndCreaturesPerSource", PREVENTION,
                         ctx -> preventable(ctx) && controllerAndCreaturesPrevented(ctx) > 0,
                         ctx -> GameText.plain("Prevent " + controllerAndCreaturesPrevented(ctx) + " of the damage"),
                         ctx -> ctx.event().withAmount(ctx.amount() - controllerAndCreaturesPrevented(ctx)),
                         PlayerDamageCandidateSource::noLog),
-                effect("GlobalPreventionShield", PREVENTION,
-                        ctx -> preventable(ctx) && ctx.gameData().globalDamagePreventionShield() > 0,
-                        ctx -> GameText.plain("Prevent damage with the shared shield"),
-                        ctx -> ctx.event().withAmount(prevention.applyGlobalPreventionShield(
-                                ctx.gameData(), ctx.amount(), ctx.combat()))).whole(),
-                effect("PreventionLifeGainShield", PREVENTION,
-                        ctx -> preventable(ctx) && prevention.hasDamagePreventionLifeGainShield(ctx.gameData(),
-                                ctx.playerId()),
-                        ctx -> GameText.plain("Prevent damage and gain life"),
-                        ctx -> ctx.event().withAmount(prevention.applyDamagePreventionLifeGainShield(
-                                ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat()))).whole(),
-                effect("PreventNextCombatDamageShield", PREVENTION,
-                        ctx -> ctx.combat() && preventable(ctx)
-                                && ctx.gameData().playerDamagePreventionShield(ctx.playerId(), true) > 0,
-                        ctx -> GameText.plain("Prevent the next "
-                                + ctx.gameData().playerDamagePreventionShield(ctx.playerId(), true)
-                                + " combat damage to you"),
-                        ctx -> ctx.event().withAmount(prevention.applyPlayerCombatDamagePreventionShield(
-                                ctx.gameData(), ctx.playerId(), ctx.amount()))).whole(),
-                effect("PreventNextDamageShield", PREVENTION,
-                        ctx -> preventable(ctx)
-                                && ctx.gameData().playerDamagePreventionShield(ctx.playerId(), false) > 0,
-                        ctx -> GameText.plain("Prevent the next "
-                                + ctx.gameData().playerDamagePreventionShield(ctx.playerId(), false) + " damage to you"),
-                        ctx -> ctx.event().withAmount(prevention.applyPlayerDamagePreventionShield(
-                                ctx.gameData(), ctx.playerId(), ctx.amount()))).whole(),
                 new Rule<PlayerDamageContext>("ClericPrevention", PREVENTION, false,
                         ctx -> !prevention.clericPreventionSources(ctx.gameData()).isEmpty() && preventable(ctx)
                                 ? ONCE : List.of(),
@@ -185,7 +85,7 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                                 prevention.clericPreventionSources(ctx.gameData()))
                                 ? new ApplyResult.Suspended<>(ctx.event())
                                 : new ApplyResult.Applied<>(ctx.event()))));
-        all.addAll(new DamagePreventionRules<>(this, this).rules("you"));
+        all.addAll(new DamagePreventionRules<>(this, this, preventions, riders).rules("you"));
         this.rules = List.copyOf(all);
     }
 
@@ -205,27 +105,15 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
     }
 
     @Override
-    public List<DamagePreventions.Applicable> inForce(PlayerDamageContext ctx) {
-        return preventions.applicable(ctx.gameData(), new DamageMatcher.Damage(ctx.playerId(), null, null,
-                ctx.entry(), ctx.source(), ctx.sourcePermanent(), ctx.sourceControllerId(), ctx.combat(),
-                ctx.event().explicitSource() == null, ctx.damageSourceColors()), ctx.amount());
+    public DamageMatcher.Damage damage(PlayerDamageContext ctx) {
+        return new DamageMatcher.Damage(ctx.playerId(), null, null, ctx.entry(), ctx.source(), ctx.sourcePermanent(),
+                ctx.sourceControllerId(), ctx.combat(), ctx.event().explicitSource() == null, ctx.damageSourceColors());
     }
 
     @Override
     public boolean canBePrevented(PlayerDamageContext ctx) {
         return preventable(ctx) && (ctx.sourcePermanent() == null || !gameQueryService.damageCantBePreventedFromSource(
                 ctx.gameData(), ctx.sourcePermanent(), ctx.combat()));
-    }
-
-    @Override
-    public void gainLifeForPrevented(PlayerDamageContext ctx, DamagePreventions.Applicable prevention) {
-        this.prevention.gainLifeForPrevented(ctx.gameData(), prevention.instance(), prevention.controllerId(),
-                ctx.amount(), ctx.combat());
-    }
-
-    @Override
-    public void putPlusOneCounters(PlayerDamageContext ctx, int count) {
-        throw new IllegalStateException("A player can't have +1/+1 counters");
     }
 
     private boolean preventable(PlayerDamageContext ctx) {
@@ -237,57 +125,30 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource
                 this::logPrevented);
     }
 
-    /**
-     * Eye for an Eye watches the source by its damage identity or by the permanent itself;
-     * {@code skipSameSource} keeps the second reading from offering the same shield twice.
-     */
-    private Rule<PlayerDamageContext> eyeForAnEye(String family, Function<PlayerDamageContext, UUID> sourceId,
-                                                  boolean skipSameSource) {
-        return effect(family, ReplacementOption.Kind.REPLACEMENT,
-                ctx -> !(skipSameSource && ctx.damageSourceId().equals(sourceId.apply(ctx)))
-                        && prevention.hasEyeForAnEyeShield(ctx.gameData(), ctx.playerId(), sourceId.apply(ctx)),
-                ctx -> named("Eye for an Eye: ", ctx.sourceName(), "'s controller is dealt that much damage too"),
-                ctx -> {
-                    prevention.applyEyeForAnEyeReflection(
-                            ctx.gameData(), ctx.playerId(), sourceId.apply(ctx), ctx.amount());
-                    return ctx.event();
-                });
+    /** The Eyes for an Eye waiting for damage this source would deal this player. */
+    private Stream<FloatingContinuousEffect> eyesForAnEye(PlayerDamageContext ctx) {
+        return ctx.gameData().shieldEffects(EyeForAnEyeShield.class).stream().filter(waiting -> {
+            var eye = (EyeForAnEyeShield) waiting.effect();
+            return eye.protectedPlayerId().equals(ctx.playerId())
+                    && damageMatcher.isDealtBy(ctx.gameData(), damage(ctx), eye.sourceId());
+        });
     }
 
-    /**
-     * Circle of Protection-style shields against the next damage from a chosen source. The source can
-     * be named by its damage identity or by the spell or permanent itself; {@code skipSameSource}
-     * keeps the second reading from offering the same shield twice.
-     */
-    private Rule<PlayerDamageContext> nextSourceShield(String family, Function<PlayerDamageContext, UUID> sourceId,
-                                                       boolean skipSameSource) {
-        return effect(family, PREVENTION,
-                ctx -> preventable(ctx)
-                        && !(skipSameSource && sourceId.apply(ctx).equals(ctx.damageSourceId()))
-                        && prevention.hasPlayerNextSourceDamageShield(ctx.gameData(), ctx.playerId(),
-                        sourceId.apply(ctx), ctx.combat(), ctx.combat() ? null : ctx.source(), unblocked(ctx)),
-                ctx -> named("Prevent the next damage from ", ctx.sourceName(), " (one use)"),
-                ctx -> {
-                    int remaining = prevention.applyPlayerNextSourceDamageShield(ctx.gameData(), ctx.playerId(),
-                            sourceId.apply(ctx), ctx.amount(), ctx.combat(), ctx.combat() ? null : ctx.source(),
-                            unblocked(ctx));
-                    damageSupport.getObject().processEyeForAnEyeReflections(ctx.gameData());
-                    return ctx.event().withAmount(remaining);
-                });
-    }
-
-    private boolean unblocked(PlayerDamageContext ctx) {
-        return ctx.combat() && prevention.isUnblockedCreatureSource(ctx.gameData(), ctx.damageSourceId());
+    private ApplyResult<DamageEvent> reflectForEye(PlayerDamageContext ctx, String instance) {
+        FloatingContinuousEffect waiting = eyesForAnEye(ctx).filter(eye -> eye.id().toString().equals(instance))
+                .findFirst().orElseThrow();
+        var eye = (EyeForAnEyeShield) waiting.effect();
+        ctx.gameData().endFloatingEffect(waiting);
+        UUID sourceControllerId = ctx.sourceControllerId() != null ? ctx.sourceControllerId() : eye.sourceControllerId();
+        if (sourceControllerId != null) {
+            ctx.gameData().pendingEyeForAnEyeReflections.add(new EyeForAnEyeReflection(sourceControllerId, ctx.amount(),
+                    eye.eyeCard(), eye.eyeControllerId()));
+        }
+        return new ApplyResult.Applied<>(ctx.event());
     }
 
     private int controllerAndCreaturesPrevented(PlayerDamageContext ctx) {
         return prevention.controllerAndCreaturesPerSourcePrevention(
                 ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat(), ctx.sourcePermanent(), null);
-    }
-
-    private static UUID spellOrPermanentSourceId(PlayerDamageContext ctx) {
-        return ctx.entry().getSourcePermanentId() != null
-                ? ctx.entry().getSourcePermanentId()
-                : ctx.source().getId();
     }
 }

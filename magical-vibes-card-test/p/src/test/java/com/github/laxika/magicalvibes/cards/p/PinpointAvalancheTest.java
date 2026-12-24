@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class PinpointAvalancheTest extends BaseCardTest {
     @DisplayName("Damage cannot be prevented")
     void damageCannotBePrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GlorySeeker());
-        gd.addPermanentDamagePreventionShield(target.getId(), 10);
+        Prevention.preventNext(gd, target.getId(), 10);
         harness.setHand(player1, List.of(new PinpointAvalanche()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -64,7 +65,7 @@ class PinpointAvalancheTest extends BaseCardTest {
     @DisplayName("Unpreventable damage does not consume a surviving creature's prevention shield")
     void leavesPreventionShieldIntact() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ButcherOrgg());
-        gd.addPermanentDamagePreventionShield(target.getId(), 10);
+        Prevention.preventNext(gd, target.getId(), 10);
         harness.setHand(player1, List.of(new PinpointAvalanche()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -73,7 +74,7 @@ class PinpointAvalancheTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Butcher Orgg");
         assertThat(target.getMarkedDamage()).isEqualTo(4);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(10);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(10);
     }
 
     @Test

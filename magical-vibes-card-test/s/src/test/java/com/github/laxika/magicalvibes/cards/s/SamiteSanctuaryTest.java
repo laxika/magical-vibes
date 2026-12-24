@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,14 +37,14 @@ class SamiteSanctuaryTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.setHand(player1, List.of(new RhysticLightning()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(target.getMarkedDamage()).isEqualTo(3);
     }
 
@@ -75,7 +76,7 @@ class SamiteSanctuaryTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, otherTarget.getId());
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.permanentDamagePreventionShield(protectedTarget.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, protectedTarget.getId())).isEqualTo(1);
         assertThat(protectedTarget.getMarkedDamage()).isZero();
         assertThat(otherTarget.getMarkedDamage()).isEqualTo(4);
     }
@@ -93,11 +94,11 @@ class SamiteSanctuaryTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
     }
 
     @Test
@@ -111,12 +112,12 @@ class SamiteSanctuaryTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, target.getId());
         harness.activateAbility(player2, 0, null, target.getId());
 
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
 
         resolveAllTriggers();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isEqualTo(2);
+        assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         harness.setHand(player2, List.of(new RhysticLightning(), new RhysticLightning()));
         harness.addMana(player2, ManaColor.RED, 3);
@@ -124,7 +125,7 @@ class SamiteSanctuaryTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
 
         harness.addMana(player2, ManaColor.RED, 3);
         harness.castAndResolveInstant(player2, 0, target.getId());
@@ -147,7 +148,7 @@ class SamiteSanctuaryTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.permanentDamagePreventionShield(target.getId())).isZero();
+        assertThat(Prevention.next(gd, target.getId())).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(1);
     }

@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.PreventionRider;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
@@ -25,6 +29,7 @@ public class BraceForImpact extends Card {
                 "Target must be a multicolored creature"
         )).addSpellEffect(PreventDamageEffect.allToTargetCreatures()
                 .targeting(TargetPredicates.narrowPermanents(TargetPredicates.creature(), multicoloredCreature))
-                .andThen(PreventionRider.PLUS_ONE_COUNTER_FOR_EACH_PREVENTED));
+                .andThen(PreventionRider.forEachRecipient(
+                        new PutCountersEffect(Subjects.triggering(), CounterType.PLUS_ONE_PLUS_ONE, new EventValue()))));
     }
 }

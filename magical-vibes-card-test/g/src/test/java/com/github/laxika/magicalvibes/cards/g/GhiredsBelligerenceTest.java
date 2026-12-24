@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -136,7 +137,7 @@ class GhiredsBelligerenceTest extends BaseCardTest {
     void preventedDamageDoesNotTrigger() {
         harness.addToBattlefield(player1, creatureToken("Soldier Token"));
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.addPermanentDamagePreventionShield(bears.getId(), 1);
+        Prevention.preventNext(gd, bears.getId(), 1);
 
         castBelligerence(1, Map.of(bears.getId(), 1));
         assertThat(bears.getMarkedDamage()).isZero();

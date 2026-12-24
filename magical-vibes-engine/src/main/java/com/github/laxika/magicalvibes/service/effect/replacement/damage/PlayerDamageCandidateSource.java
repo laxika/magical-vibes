@@ -73,7 +73,8 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
                 : entry.getSourcePermanentId() != null ? entry.getSourcePermanentId()
                 : entry.getCard().getId();
         return new PlayerDamageContext(gameData, event, entry.getEffectiveDamageSourceCard(), sourcePermanent,
-                sourceControllerId, gameQueryService.getDamageSourceColors(gameData, sourceColors), damageSourceId);
+                sourceControllerId, gameQueryService.getDamageSourceColors(gameData, sourceColors), damageSourceId,
+                new FoundPreventions());
     }
 
     /**

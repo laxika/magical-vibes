@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.Prevention;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class EtherealChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(1);
     }
 
     @Test
@@ -47,7 +48,7 @@ class EtherealChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(champion.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(0);
     }
 
     @Test
@@ -64,7 +65,7 @@ class EtherealChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore - 1);
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(1);
     }
 
     @Test
@@ -81,7 +82,7 @@ class EtherealChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(1);
     }
 
     @Test
@@ -99,7 +100,7 @@ class EtherealChampionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, champion.getId());
 
         assertThat(champion.getMarkedDamage()).isEqualTo(0);
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(0);
     }
 
     @Test
@@ -129,11 +130,11 @@ class EtherealChampionTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, champion), null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(1);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gd.permanentDamagePreventionShield(champion.getId())).isEqualTo(0);
+        assertThat(Prevention.next(gd, champion.getId())).isEqualTo(0);
     }
 
     @Test
