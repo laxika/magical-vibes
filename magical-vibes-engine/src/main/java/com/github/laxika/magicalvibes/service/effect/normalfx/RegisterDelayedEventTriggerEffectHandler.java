@@ -67,7 +67,7 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
             case SOURCE_LEAVES -> {
                 // Once it has left, the event can't happen any more (CR 603.7a).
                 if (sourceId != null && gameQueryService.findPermanentById(gameData, sourceId) != null) {
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                             controllerId, entry.getCard(),
                             new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS), options(register),
                                     effects),
@@ -76,7 +76,7 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
             }
             case EXILED_CARD_RETURNS -> {
                 if (sourceId != null) {
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                             controllerId, entry.getCard(),
                             new TriggeredAbility(Triggers.enters(
                                     new PermanentReturnedWhenSourceLeftPredicate(sourceId),
@@ -88,7 +88,7 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
                     throw new IllegalStateException("An ability on an untap or a permanent's leaving or dying is about "
                             + "a permanent: " + register);
             case YOU_CAST_EXILED_CARD -> cardIds.forEach(cardId ->
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(
+                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(
                             controllerId, entry.getCard(),
                             new TriggeredAbility(Triggers.youCastSpell()
                                     .withStackEntryFilter(new StackEntryCardIdPredicate(cardId)), options(register),
@@ -131,7 +131,7 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
             }
             default -> throw new IllegalStateException("Not an event of the source: " + register.event());
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(conditions, options(register),
                         register.effects().stream().map(EffectRegistration::new).toList()),
@@ -156,7 +156,7 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
         var trigger = register.event() == RegisterDelayedEventTriggerEffect.Event.PERMANENT_DIES
                 ? Triggers.dies(ObjectRelation.THIS) : Triggers.leavesBattlefield(ObjectRelation.THIS);
         for (UUID permanentId : about) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
                     permanentId, sourceId, register.thisTurn()));

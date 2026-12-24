@@ -47,7 +47,7 @@ public class RegisterDamageAtNextUpkeepUnlessPaysEffectHandler implements Normal
         CardEffect damage = targetsPlayer
                 ? DealDamageEffect.to(Subjects.triggeringPlayer(), e.damage())
                 : DealDamageEffect.to(Subjects.triggering(), e.damage());
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
                 spellControllerId, entry.getCard(), new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), damage),
                 entry.getSourcePermanentId(), targetsPlayer ? null : targetId, targetsPlayer ? targetId : null,
                 e.manaCost()));

@@ -871,7 +871,7 @@ public class GraveyardReturnSupport {
                 : gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
         UUID controllerId = made != null ? made.getControllerId()
                 : gameQueryService.findPermanentController(gameData, permanent.getId());
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(controllerId,
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(controllerId,
                 made != null ? made.getCard() : permanent.getCard(),
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), effect), permanent.getId(),
                 made == null ? null : made.getSourcePermanentId(), false)
@@ -1306,7 +1306,7 @@ public class GraveyardReturnSupport {
     private void registerNextUpkeepExile(GameData gameData, StackEntry entry,
                                          Map<UUID, List<UUID>> exileAtNextUpkeep) {
         exileAtNextUpkeep.forEach((controllerId, permanentIds) ->
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         controllerId, entry.getCard(),
                         new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), new ExileTargetPermanentEffect()),
                         entry.getSourcePermanentId(), permanentIds.getFirst(), null,

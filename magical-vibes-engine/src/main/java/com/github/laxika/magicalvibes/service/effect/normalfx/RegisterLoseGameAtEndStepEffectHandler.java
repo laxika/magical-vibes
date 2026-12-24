@@ -39,7 +39,7 @@ public class RegisterLoseGameAtEndStepEffectHandler implements NormalEffectHandl
         DelayedReferents referents = extraTurn != null
                 ? DelayedReferents.NONE.duringExtraTurn(extraTurn.sequence())
                 : DelayedReferents.NONE.afterTurn(gameData.turnNumber);
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 controllerId, entry.getCard(),
                 new TriggeredAbility(Triggers.endStep(extraTurn != null ? ActivePlayer.ANY : ActivePlayer.YOU),
                         new ControllerLosesGameEffect()),

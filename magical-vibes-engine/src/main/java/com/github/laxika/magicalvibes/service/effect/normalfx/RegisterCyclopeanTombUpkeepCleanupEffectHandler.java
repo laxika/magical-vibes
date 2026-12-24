@@ -35,7 +35,7 @@ public class RegisterCyclopeanTombUpkeepCleanupEffectHandler implements NormalEf
 
         var cleanup = new RemoveAllMireCountersFromChosenLandEffect(
                 UUID.randomUUID(), Set.copyOf(source.getMireCounterLandIds()), Set.of());
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atEveryStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(
                 entry.getControllerId(), entry.getCard(), cleanup.atEachOfYourUpkeeps(), source.getId(), null,
                 DelayedReferents.NONE, null));
     }

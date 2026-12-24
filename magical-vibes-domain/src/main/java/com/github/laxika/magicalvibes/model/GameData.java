@@ -2822,7 +2822,7 @@ public class GameData {
                 onlyChosen, playerId, Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));
         if (!chosen.isEmpty()) {
             List<UUID> chosenIds = List.copyOf(chosen);
-            temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,
+            addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,
                     new TriggeredAbility(Triggers.endStep(ActivePlayer.CHOSEN_PLAYER),
                             DestroyTargetPermanentEffect.eachTargetMatching(new PermanentNotPredicate(
                                     new PermanentAttackedThisTurnPredicate()))),
@@ -3486,17 +3486,6 @@ public class GameData {
      *  the player who was active when it began (Runed Terror ruling, CR 514.2). */
     public final Map<UUID, UUID> floatingEffectCreatingActivePlayerIds = new ConcurrentHashMap<>();
 
-    /** Under Runed Terror's sequential phases: each permanent's (and each player's) "until end of turn" /
-     *  "this turn" state, split by the active player it was created under (keyed by permanent or player
-     *  id, then active player id, ordered by most recent credit), so a cleanup step ends only the active
-     *  player's share (Runed Terror ruling, CR 514.2). */
-    public final Map<UUID, Map<UUID, EndOfTurnStateShare>> phaseSequenceEndOfTurnShares = new ConcurrentHashMap<>();
-
-    /** Under Runed Terror's sequential phases: per permanent or player id, the state already credited
-     *  to some player in {@link #phaseSequenceEndOfTurnShares}, so the next attribution credits only
-     *  what changed since. */
-    public final Map<UUID, EndOfTurnStateShare> phaseSequenceAttributedEndOfTurnState = new ConcurrentHashMap<>();
-
     /**
      * Keywords a card has perpetually gained, keyed by the physical card's identity; each value is an unmodifiable set
      * replaced on change, so add through {@link #grantPerpetualKeywords}. A permanent reads its card's and, when it is
@@ -3920,99 +3909,41 @@ public class GameData {
     }
 
     /**
+     * Registers the delayed triggered ability {@code delayed}, noting the active player it was made under, and returns
+     * it as registered.
+     */
+    public TemporaryGlobalTriggeredAbility addDelayedAbility(TemporaryGlobalTriggeredAbility delayed) {
+        TemporaryGlobalTriggeredAbility made = delayed.madeUnder(activePlayerId);
+        temporaryGlobalTriggeredAbilities.add(made);
+        return made;
+    }
+
+    /**
+     * Whether the active player's cleanup step ends the delayed triggered ability {@code delayed}: it ends this turn
+     * (CR 514.2), and under Runed Terror's sequential phases that player was active as it was made (Runed Terror
+     * ruling).
+     */
+    public boolean endsAtThisCleanup(TemporaryGlobalTriggeredAbility delayed) {
+        return delayed.endsThisTurn() && (!runedTerrorPhaseSequenceActive || activePlayerId == null
+                || delayed.activePlayerIdWhenMade() == null
+                || activePlayerId.equals(delayed.activePlayerIdWhenMade()));
+    }
+
+    /**
      * Ends the "this turn" delayed triggered abilities that wait for their controller to lose control of a permanent
      * ("when you lose control of that Equipment this turn", Stolen Uniform). The cleanup step calls this after
      * recomputing control, so one can trigger as the control effect that ends with it ends (CR 514.2); under Runed
-     * Terror's sequential phases those still credited to another player stay (Runed Terror ruling).
+     * Terror's sequential phases those made while another player was active stay (Runed Terror ruling).
      */
     public void endControlLossDelayedAbilitiesOfThisTurn() {
-        List<TemporaryGlobalTriggeredAbility> retained = runedTerrorPhaseSequenceActive
-                ? phaseSequenceAttributedEndOfTurnState.getOrDefault(GAME_END_OF_TURN_STATE_ID,
-                        EndOfTurnStateShare.EMPTY).elements(
-                        EndOfTurnStateField.GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN)
-                : List.of();
-        temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.endsThisTurn() && delayed.watchesControlLoss()
-                && retained.stream().noneMatch(kept -> kept.equals(delayed)));
-    }
-
-        /** The id under which {@link #phaseSequenceEndOfTurnShares} tracks the game-wide {@code GAME_} stores; it is
-     *  the nil UUID, which no player or permanent has. */
-    public static final UUID GAME_END_OF_TURN_STATE_ID = new UUID(0L, 0L);
-
-    /**
-     * Captures the game-wide "until end of turn" / "this turn" stores named by the {@code GAME_}
-     * {@link EndOfTurnStateField}s (damage prevention flags, shields and sets, the turn-long life, search
-     * and attack restrictions, player protections, casting / activation restrictions and permissions,
-     * "this turn" zone-change replacements, graveyard card animations, Circle of Protection colour shields, damage
-     * doublings, bonuses and replacements, enter-tapped and extra-counter replacements, block requirements, extra
-     * loyalty activations, the mana-fixing / mana-replacement stores, player-granted static effects, damage life
-     * floors and spell limits, the one-shot or turn-long redirection / prevention shields that are added and
-     * removed whole, the pending "next spell you cast this turn" grants, spell colour overrides, the per-card
-     * "this turn" casting permissions and granted alternative costs, the unpaired pending "next spell / ability this
-     * turn" copy, Storm, uncounterable and any-mana-type grants, the "this turn" delayed copy / draw / untap
-     * triggers, the source-linked exile and foretold cast grants, the whole-turn chosen-source prevention with its
-     * colour and life-gain riders, the one-shot "next damage from a matching source" shields, the pending extra
-     * counters for the next enchantment creature entry, the pending "next instant or sorcery / loyalty / exhaust
-     * ability this turn" copy triggers with their sources, Sen Triplets' hand permission, the per-card exile / graveyard
-     * play permissions that end this turn with their current-turn any-mana-type riders, the source-linked "until end
-     * of turn, you may play cards exiled with it" grants, and the shield lists whose records are rewritten in place or
-     * replaced by a reduced copy when partly used, the "this turn" delayed triggered abilities, the pending "the next time you would draw a card this turn" replacements and
-     * Mystic Reflection's pending entry copies, Plagiarize's draw redirections, the permanents whose
-     * source subtype choice lasts until end of turn, Call for Aid's sacrifice restriction, the chosen skipped steps or phases, and the turn-history records of speed
-     * increases, foretelling, first-non-draw-step draw replacements, exiled
-     * cards, cards leaving graveyards and creature exiles), which the cleanup step clears
-     * (CR 514.2). Used to split that state between the players active when it was created under Runed Terror's sequential phases.
-     */
-    public EndOfTurnStateShare captureGameEndOfTurnState() {
-        Map<EndOfTurnStateField, Object> raw = new EnumMap<>(EndOfTurnStateField.class);
-        for (EndOfTurnStateField field : EndOfTurnStateField.values()) {
-            raw.put(field, gameEndOfTurnStateValue(field));
-        }
-        return EndOfTurnStateShare.of(raw);
-    }
-
-    /**
-     * Adds {@code share} onto the current game-wide "until end of turn" state: flags become true, the
-     * shield grows and set elements (or map entries) are added. The cleanup step calls this after
-     * clearing those stores, to re-apply what other players created under Runed Terror's sequential
-     * phases.
-     */
-    public void addGameEndOfTurnState(EndOfTurnStateShare share) {
-        share.values().forEach(this::addGameEndOfTurnStateValue);
-    }
-
-    private Object gameEndOfTurnStateValue(EndOfTurnStateField field) {
-        return switch (field) {
-            case GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN -> synchronizedCopy(temporaryGlobalTriggeredAbilities)
-                    .stream()
-                    .filter(TemporaryGlobalTriggeredAbility::endsThisTurn)
-                    .toList();
-            default -> null;
-        };
-    }
-
-    @SuppressWarnings("unchecked")
-    private void addGameEndOfTurnStateValue(EndOfTurnStateField field, Object value) {
-        switch (field) {
-            // The cleanup step keeps the control-loss ones until control is recomputed, so they may still be listed.
-            case GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN ->
-                    ((List<TemporaryGlobalTriggeredAbility>) value).stream()
-                            .filter(delayed -> temporaryGlobalTriggeredAbilities.stream()
-                                    .noneMatch(listed -> listed == delayed))
-                            .forEach(temporaryGlobalTriggeredAbilities::add);
-            default -> {
-            }
-        }
+        temporaryGlobalTriggeredAbilities.removeIf(delayed -> delayed.watchesControlLoss()
+                && endsAtThisCleanup(delayed));
     }
 
     private static <T> List<T> synchronizedCopy(List<T> list) {
         synchronized (list) {
             return new ArrayList<>(list);
         }
-    }
-
-    private static <K> void addCounts(Map<K, Integer> map, Map<K, Integer> counts) {
-        counts.forEach((key, count) -> map.merge(key, count, Integer::sum));
     }
 
     /** Marks the beginning of an upkeep for effects that last through the end of that upkeep. */
@@ -7411,8 +7342,7 @@ public class GameData {
     /**
      * Clears the "this turn" stores the cleanup step clears (CR 514.2). What limits an ability or replacement to once
      * each turn is not one of them: a cleanup step in which players get priority is still part of the turn (CR
-     * 514.3a), so {@link #beginTurnRecords} clears those. Under sequential phases the cleanup step puts
-     * back the part of them recorded while another player was active afterwards ({@link #addGameEndOfTurnState}).
+     * 514.3a), so {@link #beginTurnRecords} clears those.
      */
     public void clearCleanupStepRecords() {
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();

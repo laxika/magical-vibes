@@ -73,7 +73,7 @@ public class ReturnEnchantedCreatureAndReattachAuraOnDeathEffectHandler implemen
         long auraStay = entry.sourceCardGraveyardEntryVersion();
         if (gameQueryService.findCardInGraveyardById(gameData, auraCardId) != null
                 && (auraStay < 0 || auraStay == gameData.graveyardEntryVersion(auraCardId))) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY),
                             new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards())

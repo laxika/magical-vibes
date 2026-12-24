@@ -86,7 +86,7 @@ public class ExileTargetSpellWithDelayCountersEffectHandler implements NormalEff
         // no stated end, but it can do nothing once that card has left exile (CR 400.7), so it ends then.
         CardsStillInZone stillExiled = new CardsStillInZone(Zone.EXILE,
                 gameData.exileEntryVersionsOf(List.of(exiledCardId)));
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atEveryStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.CHOSEN_PLAYER),
                         TriggerOptions.DEFAULT.withInterveningIf(stillExiled),

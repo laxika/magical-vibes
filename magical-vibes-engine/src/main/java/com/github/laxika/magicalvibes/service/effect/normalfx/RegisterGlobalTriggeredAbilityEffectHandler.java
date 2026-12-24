@@ -75,7 +75,7 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
                 : DelayedReferents.NONE;
         // A "when you next ..." one is used up the first time it triggers (CR 603.7b); each keeps the number the
         // resolution noted ("copy that spell X times").
-        gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
+        gameData.addDelayedAbility(new TemporaryGlobalTriggeredAbility(
                 entry.getControllerId(), entry.getCard(), ability, null, untilEndOfNextTurn, untilNextTurn,
                 untilNextTurn || untilEndOfNextTurn ? gameData.turnNumber : -1, expirationPlayerId,
                 watchedPermanentId, entry.getSourcePermanentId(), watchedPlayerId,

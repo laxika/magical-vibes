@@ -483,7 +483,7 @@ effect record (with a field for what the resolution chose: a colour, a name, a c
 the `Duration` the card states. Readers ask `GameData.hasFloatingEffectOnPlayer` / `floatingEffectsOnPlayer` /
 `floatingPlayerEffects`, `hasFloatingEffectOnPermanent` / `floatingEffectsOnPermanent`, `floatingEffectsOfTypes`
 (whatever it applies to), and for damage prevention (CR 615) `hasPrevention…` / `preventionEffects…` by
-`PreventionScope`. No `GameData` field, cleanup reset or `EndOfTurnStateField` holds such an effect, and the clock ends
+`PreventionScope`. No `GameData` field or cleanup reset holds such an effect, and the clock ends
 it (Runed Terror's per-player cleanup included). Several of one kind combine as the rule says: any of a set, the
 newest (maximum life, fixed land colour), the strictest (a spell limit), a sum (damage bonuses).
 
@@ -1149,9 +1149,8 @@ fingerprint), same build otherwise: steady state 433.9 → 753.0 sweeps/s, one t
   `DurationClock` ends each effect at its rules event or as its "for as long as" condition stops holding (CR 611.2a,
   611.2b). No `Permanent` or `GameData` field mirrors such an effect, and `Permanent`'s `GameData`-less accessors
   (`hasKeyword`, `getEffectiveColor(s)`, `getEffectivePower/Toughness`, the type checks) are intrinsic only: ask
-  `GameQueryService` with a `GameData`. `EndOfTurnStateField` holds only turn history and per-turn bookkeeping
-  (blocked-without-blockers, saddled, regeneration counts, crew and tap-for-ability records, the "this turn" delayed
-  abilities, the per-turn player and card sets), reset at cleanup.
+  `GameQueryService` with a `GameData`. What a permanent did this turn is read from the turn history
+  (`architecture/game-state.md`).
 - **Delayed triggered abilities are not floating effects**: each is a `TemporaryGlobalTriggeredAbility`
   (`architecture/triggers.md`), including boons, watcher lists and opening-hand reveals.
 - **Rules effects stay out of the layers.** A static blocking, attacking or untap restriction ("creatures you control

@@ -41,7 +41,7 @@ public class ConjureCardNamedIntoHandEffectHandler implements NormalEffectHandle
         card.freeze();
         gameData.addCardToHand(entry.getControllerId(), card);
         if (conjure.discardAtNextEndStep()) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                     entry.getSourcePermanentId(), null, new DiscardSpecificCardEffect(card.getId())));
         }

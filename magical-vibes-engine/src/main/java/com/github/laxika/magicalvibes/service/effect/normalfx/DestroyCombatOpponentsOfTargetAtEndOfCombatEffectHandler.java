@@ -59,7 +59,7 @@ public class DestroyCombatOpponentsOfTargetAtEndOfCombatEffectHandler implements
         Set<UUID> combatOpponentIds = combatOpponentIds(gameData, target.getId(), destroyEffect);
         List<UUID> remembered = new ArrayList<>(List.of(target.getId()));
         remembered.addAll(combatOpponentIds);
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
                 Triggers.endOfCombat(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(),
                 target.getId(), DelayedReferents.permanents(remembered),
                 new DestroyCombatOpponentsOfTargetAtEndOfCombatEffect(destroyEffect.onlyCreaturesBlockedByTarget())));

@@ -122,14 +122,14 @@ public class DistributeCountersAmongTargetsEffectHandler implements NormalEffect
         Map<UUID, Integer> assignments = assignments(gameData, entry, e);
         step.counters().forEach((targetId, placed) -> {
             if (e.removeAtNextCleanup()) {
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.cleanup(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(),
                         targetId, RemoveCountersEffect.fromTarget(e.counterType(), placed)));
             }
             if (e.removeAtNextEndStep()) {
                 // The removal amount is the amount assigned to this target, not the number placed, so a
                 // doubled placement still removes only the assigned counters.
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                         entry.getSourcePermanentId(), targetId,
                         RemoveCountersEffect.fromTarget(e.counterType(), assignments.get(targetId))));

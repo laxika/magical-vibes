@@ -56,7 +56,7 @@ public class RegisterDelayedReturnTargetAndSacrificedCardsEffectHandler implemen
         }
         if (!remembered.isEmpty()) {
             List<UUID> ids = remembered.stream().map(MovedCard::cardId).toList();
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(), new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                             new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE))
                                     .underControlOf(Subjects.you())),

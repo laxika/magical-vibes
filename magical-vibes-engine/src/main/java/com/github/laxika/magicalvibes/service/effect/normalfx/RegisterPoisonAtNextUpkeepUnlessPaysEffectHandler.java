@@ -40,7 +40,7 @@ public class RegisterPoisonAtNextUpkeepUnlessPaysEffectHandler implements Normal
         UUID playerId = entry.getTargetId();
         if (playerId == null) return;
 
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.upkeep(ActivePlayer.CHOSEN_PLAYER),
                         new GivePoisonCountersEffect(e.amount(), Subjects.targetPlayer())),

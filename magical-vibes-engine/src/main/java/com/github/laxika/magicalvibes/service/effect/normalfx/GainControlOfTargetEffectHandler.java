@@ -194,7 +194,7 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             // "When you lose control of the creature, tap it" (Ray of Command, Magus of the Unseen): a delayed
             // triggered ability about the stolen permanent, with no stated duration (CR 603.7b, 603.7c).
             if (e.tapWhenControlLost()) {
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                         entry.getControllerId(), entry.getCard(),
                         new TriggeredAbility(Triggers.youLoseControlOfThis(),
                                 new TapPermanentsEffect(Subjects.triggering())),

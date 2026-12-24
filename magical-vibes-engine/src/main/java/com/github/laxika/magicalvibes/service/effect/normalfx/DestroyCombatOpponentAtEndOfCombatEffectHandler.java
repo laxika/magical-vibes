@@ -58,7 +58,7 @@ public class DestroyCombatOpponentAtEndOfCombatEffectHandler implements NormalEf
         if (destroyEffect.putCounterOnSourceIfDestroyed()) {
             // Infinite Authority: "At the beginning of the next end step, if that creature was
             // destroyed this way, put a +1/+1 counter on the first creature."
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(Triggers.endOfCombat(),
                             new DestroyTargetPermanentEffect(destroyEffect.cannotBeRegenerated()),
@@ -70,7 +70,7 @@ public class DestroyCombatOpponentAtEndOfCombatEffectHandler implements NormalEf
                     DelayedReferents.permanents(List.of(targetId))
                             .withTriggeringPermanent(entry.getTriggeringPermanentId())));
         } else {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endOfCombat(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(),
                     targetId, new DestroyTargetPermanentEffect(destroyEffect.cannotBeRegenerated())));
         }

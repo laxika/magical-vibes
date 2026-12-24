@@ -35,7 +35,7 @@ public class RegisterDelayedControllerSpellCastTriggerEffectHandler implements N
         var registered = (RegisterDelayedControllerSpellCastTriggerEffect) effect;
         var e = registered.withSpellFilter(PredicateEvaluationService.bindSourceChosenName(registered.spellFilter(),
                 sourceChosenName(gameData, entry)));
-        gameData.temporaryGlobalTriggeredAbilities.add(e.delayed(entry.getControllerId(), entry.getCard(),
+        gameData.addDelayedAbility(e.delayed(entry.getControllerId(), entry.getCard(),
                 entry.getSourcePermanentId(), gameData.turnNumber).keepingNotedAmount(entry.getResolutionResults()));
         log.info("Game {} - {} creates a delayed spell-cast ability ({})",
                 gameData.id, entry.getCard().getName(), e.duration());

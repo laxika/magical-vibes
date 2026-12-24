@@ -52,7 +52,7 @@ public class EpicService {
         // "At the beginning of each of your upkeeps for the rest of the game, copy this spell": a delayed triggered
         // ability the spell made as it resolved, made by the spell and controlled by its controller (CR 702.50a,
         // 603.7e), that triggers at every one of their upkeeps (CR 603.7b).
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atEveryStep(controllerId,
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(controllerId,
                 prototype, new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                 new EpicUpkeepCopyEffect(entry.getTargetId())), null, null, DelayedReferents.NONE, null));
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), "'s Epic ability is registered."));

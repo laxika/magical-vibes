@@ -1690,7 +1690,7 @@ public class CardChoiceHandlerService {
                         }
                     }
                     if (revealedHandChoice.returnAtNextEndStep()) {
-                        gameData.temporaryGlobalTriggeredAbilities.add(
+                        gameData.addDelayedAbility(
                                 DelayedExiledCardReturns.toHandAtNextEndStep(gameData, player.getId(),
                                         gameData.pendingEffectResolutionEntry == null ? exiled
                                                 : gameData.pendingEffectResolutionEntry.getCard(),
@@ -2190,7 +2190,7 @@ public class CardChoiceHandlerService {
             if (returnExiledSourceCardId == null) {
                 Card sourceCard = gameData.pendingEffectResolutionEntry == null
                         ? card : gameData.pendingEffectResolutionEntry.getCard();
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.ANY), playerId, sourceCard, null, permanent.getId(),
                         SacrificeSelfEffect.ofTriggeringPermanent()));
             } else {

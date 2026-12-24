@@ -43,7 +43,7 @@ public class SacrificeCreatedPermanentsAtEndStepEffectHandler implements NormalE
                 Integer.MAX_VALUE, filter, Subjects.you()).withSimultaneousChoices();
         ActivePlayer whose = ((SacrificeCreatedPermanentsAtEndStepEffect) effect).controllerEndStepOnly()
                 ? ActivePlayer.YOU : ActivePlayer.ANY;
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(whose), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(), null,
                 sacrifice));
         log.info("Game {} - {} permanent(s) scheduled for sacrifice at end step by {}",

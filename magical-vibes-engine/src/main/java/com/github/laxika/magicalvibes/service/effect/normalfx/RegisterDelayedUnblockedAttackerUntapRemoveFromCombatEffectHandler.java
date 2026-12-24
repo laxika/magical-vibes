@@ -24,7 +24,7 @@ public class RegisterDelayedUnblockedAttackerUntapRemoveFromCombatEffectHandler 
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.creatureAttacksUnblocked(),
                         new UntapPermanentsEffect(Subjects.triggering()),

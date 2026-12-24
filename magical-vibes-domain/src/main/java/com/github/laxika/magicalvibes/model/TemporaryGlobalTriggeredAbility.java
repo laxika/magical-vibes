@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.trigger.ControlChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -62,6 +63,9 @@ import java.util.UUID;
  * @param uses               how many times it triggers before it ends, when it triggers only a limited number of
  *                           times: a "two-time boon" triggers twice and ends as it triggers the second time; 1 for any
  *                           other
+ * @param activePlayerIdWhenMade the player who was active as it was made ({@link GameData#addDelayedAbility}):
+ *                           while players take their phases in turns, one that ends this turn ends at that player's
+ *                           cleanup step (Runed Terror ruling); {@code null} until it is registered
  */
 public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard, TriggeredAbility ability,
                                               TargetFilter targetFilter,
@@ -79,7 +83,8 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
                                               String payToPrevent,
                                               boolean repeats,
                                               Condition lastsWhile,
-                                              int uses) {
+                                              int uses,
+                                              UUID activePlayerIdWhenMade) {
 
     public TemporaryGlobalTriggeredAbility {
         if (referents == null) {
@@ -109,7 +114,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
                                            Condition lastsWhile) {
         this(controllerId, sourceCard, ability, targetFilter, untilEndOfNextTurn, untilNextTurn,
                 registrationTurnNumber, expirationPlayerId, watchedPermanentId, sourcePermanentId, watchedPlayerId,
-                linkedExiledCardId, untilTriggered, next, boon, referents, payToPrevent, repeats, lastsWhile, 1);
+                linkedExiledCardId, untilTriggered, next, boon, referents, payToPrevent, repeats, lastsWhile, 1, null);
     }
 
     /** {@code ability} that doesn't repeat. */
@@ -266,7 +271,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
                                                        UUID sourcePermanentId, int uses) {
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, null, false, false, -1, null,
                 null, sourcePermanentId, null, null, true, false, true, DelayedReferents.NONE, null, false, null,
-                uses);
+                uses, null);
     }
 
     /** This delayed ability, its targets, chosen as it goes on the stack (CR 603.3d), restricted to {@code filter}. */
@@ -274,7 +279,18 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, filter,
                 untilEndOfNextTurn, untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId,
                 sourcePermanentId, watchedPlayerId, linkedExiledCardId, untilTriggered, next, boon, referents,
-                payToPrevent, repeats, lastsWhile, uses);
+                payToPrevent, repeats, lastsWhile, uses, activePlayerIdWhenMade);
+    }
+
+    /** This delayed ability, made while {@code activePlayerId} was the active player. */
+    TemporaryGlobalTriggeredAbility madeUnder(UUID activePlayerId) {
+        if (Objects.equals(activePlayerId, activePlayerIdWhenMade)) {
+            return this;
+        }
+        return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, targetFilter,
+                untilEndOfNextTurn, untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId,
+                sourcePermanentId, watchedPlayerId, linkedExiledCardId, untilTriggered, next, boon, referents,
+                payToPrevent, repeats, lastsWhile, uses, activePlayerId);
     }
 
     /** This delayed ability with {@code remaining} uses left. */
@@ -282,7 +298,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, targetFilter,
                 untilEndOfNextTurn, untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId,
                 sourcePermanentId, watchedPlayerId, linkedExiledCardId, untilTriggered, next, boon, referents,
-                payToPrevent, repeats, lastsWhile, remaining);
+                payToPrevent, repeats, lastsWhile, remaining, activePlayerIdWhenMade);
     }
 
     /**
@@ -372,7 +388,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, newAbility, targetFilter,
                 untilEndOfNextTurn, untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId,
                 sourcePermanentId, watchedPlayerId, linkedExiledCardId, untilTriggered, next, boon, referents,
-                payToPrevent, repeats, lastsWhile, uses);
+                payToPrevent, repeats, lastsWhile, uses, activePlayerIdWhenMade);
     }
 
     /**
@@ -383,7 +399,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, targetFilter, untilEndOfNextTurn,
                 untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId, sourcePermanentId,
                 playerId, linkedExiledCardId, untilTriggered, next, boon, referents, payToPrevent, repeats,
-                lastsWhile, uses);
+                lastsWhile, uses, activePlayerIdWhenMade);
     }
 
     /** This ability with the other objects it refers to and the turn it waits past {@code newReferents}. */
@@ -391,7 +407,7 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, targetFilter, untilEndOfNextTurn,
                 untilNextTurn, registrationTurnNumber, expirationPlayerId, watchedPermanentId, sourcePermanentId,
                 watchedPlayerId, linkedExiledCardId, untilTriggered, next, boon, newReferents, payToPrevent, repeats,
-                lastsWhile, uses);
+                lastsWhile, uses, activePlayerIdWhenMade);
     }
 
     /**

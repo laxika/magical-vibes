@@ -63,7 +63,7 @@ public class CreateTokenCopyOfTargetPermanentUnlessPayEnergyEqualToManaValueEffe
             // ones such as Queen Allenal's Soldier included.
             tokenCopySupport.createTokenCopiesChoosingAttackTargets(gameData, entry,
                     Collections.singletonList(PermanentCopierService.cardToCopy(targetPermanent)), sourcePermanent, controllerId,
-                    copyEffect.copyEffect(), token -> gameData.temporaryGlobalTriggeredAbilities.add(
+                    copyEffect.copyEffect(), token -> gameData.addDelayedAbility(
                             TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(ActivePlayer.ANY),
                                     controllerId, entry.getCard(), token.getId(), token.getId(),
                                     UnlessPaysEffect.unlessYouPay(new PayEnergyCost(new SourcePermanentManaValue()),

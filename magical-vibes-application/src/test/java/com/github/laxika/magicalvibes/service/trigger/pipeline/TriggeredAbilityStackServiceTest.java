@@ -417,14 +417,12 @@ class TriggeredAbilityStackServiceTest {
         UUID makerPermanentId = UUID.randomUUID();
         Card stolen = createCreature("Stolen Bear", 2, 2);
         Permanent stolenPermanent = new Permanent(stolen);
-        TemporaryGlobalTriggeredAbility once = TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
+        TemporaryGlobalTriggeredAbility once = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new DrawCardEffect(1)),
-                stolenPermanent.getId(), makerPermanentId, false);
-        TemporaryGlobalTriggeredAbility thisTurn = TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
+                stolenPermanent.getId(), makerPermanentId, false));
+        TemporaryGlobalTriggeredAbility thisTurn = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new DrawCardEffect(1)),
-                stolenPermanent.getId(), makerPermanentId, true);
-        gd.temporaryGlobalTriggeredAbilities.add(once);
-        gd.temporaryGlobalTriggeredAbilities.add(thisTurn);
+                stolenPermanent.getId(), makerPermanentId, true));
         var ctx = dies(stolen, PLAYER2_ID, stolenPermanent);
 
         stackService.trigger(gd, TriggerCandidate.of(once), ctx.event(), ctx.trigger());
@@ -447,11 +445,10 @@ class TriggeredAbilityStackServiceTest {
         Card marked = createCreature("Marked Bear", 2, 2);
         Permanent markedPermanent = new Permanent(marked);
         var condition = new TriggeringPermanentMatches(new PermanentHasCountersPredicate(CounterType.EGG));
-        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
+        TemporaryGlobalTriggeredAbility delayed = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                         TriggerOptions.DEFAULT.withInterveningIf(condition), new DrawCardEffect(1)),
-                markedPermanent.getId(), makerPermanentId, false);
-        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+                markedPermanent.getId(), makerPermanentId, false));
         when(conditionEvaluationService.isMet(eq(gd), eq(condition),
                 argThat((ConditionContext context) -> markedPermanent.getId().equals(context.triggeringPermanentId()))))
                 .thenReturn(true);
@@ -469,11 +466,9 @@ class TriggeredAbilityStackServiceTest {
     void nextDelayedAbilityEndsOnceItTriggers() {
         Card maker = createCreature("Teach by Example", 0, 0);
         TriggeredAbility copy = new TriggeredAbility(Triggers.youCastSpell(), new DrawCardEffect(1));
-        TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(PLAYER1_ID, maker, copy,
-                null);
-        TemporaryGlobalTriggeredAbility thisTurn = new TemporaryGlobalTriggeredAbility(PLAYER1_ID, maker, copy);
-        gd.temporaryGlobalTriggeredAbilities.add(next);
-        gd.temporaryGlobalTriggeredAbilities.add(thisTurn);
+        TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(PLAYER1_ID, maker, copy,
+                null));
+        TemporaryGlobalTriggeredAbility thisTurn = gd.addDelayedAbility(new TemporaryGlobalTriggeredAbility(PLAYER1_ID, maker, copy));
 
         for (TemporaryGlobalTriggeredAbility delayed : List.of(next, thisTurn)) {
             assertThat(stackService.put(gd, new TriggeredAbilityRequest(copy, maker, null, PLAYER1_ID,
@@ -492,8 +487,7 @@ class TriggeredAbilityStackServiceTest {
         var condition = new CastForAlternateCost();
         TriggeredAbility drain = new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(condition), new GainLifeEffect(5));
-        TemporaryGlobalTriggeredAbility boon = TemporaryGlobalTriggeredAbility.boon(PLAYER1_ID, maker, drain, null);
-        gd.temporaryGlobalTriggeredAbilities.add(boon);
+        TemporaryGlobalTriggeredAbility boon = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.boon(PLAYER1_ID, maker, drain, null));
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any(ConditionContext.class)))
                 .thenReturn(false, true);
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(drain, maker, null, PLAYER1_ID,
@@ -515,9 +509,8 @@ class TriggeredAbilityStackServiceTest {
         var condition = new CastForAlternateCost();
         TriggeredAbility ability = new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
                 TriggerOptions.DEFAULT.withInterveningIf(condition), new GainLifeEffect(1));
-        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.atNextStep(PLAYER1_ID, maker,
-                ability, null, null, null, DelayedReferents.NONE);
-        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+        TemporaryGlobalTriggeredAbility delayed = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(PLAYER1_ID, maker,
+                ability, null, null, null, DelayedReferents.NONE));
         when(conditionEvaluationService.isMet(eq(gd), eq(condition), any(ConditionContext.class))).thenReturn(false);
 
         assertThat(stackService.put(gd, new TriggeredAbilityRequest(ability, maker, null, PLAYER1_ID,

@@ -462,7 +462,7 @@ public class PermanentRemovalService {
     private void returnAtNextEndStep(GameData gameData, Permanent target, UUID controllerId) {
         for (Card card : target.cardsLeavingBattlefield()) {
             if (!isToken(gameData, card) && gameData.findExiledCard(card.getId()) != null) {
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         controllerId, card,
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY),
                                 new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))),

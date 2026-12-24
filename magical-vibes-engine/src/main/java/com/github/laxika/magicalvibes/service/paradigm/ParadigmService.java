@@ -80,7 +80,7 @@ public class ParadigmService {
             // Paradigm's delayed triggered ability, made by the spell as it resolved, its source a copy of it
             // (CR 702.192a, 603.7d): "at the beginning of each of your precombat main phases for the rest of the game".
             Card prototype = copySupport.createCopyCard(card);
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atEveryStep(controllerId,
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(controllerId,
                     prototype, new TriggeredAbility(Triggers.precombatMainPhase(ActivePlayer.YOU),
                             new ParadigmCastCopyEffect()), null, null, DelayedReferents.NONE, null));
             gameLogService.append(gameData, GameLog.cardThen(card, " paradigm is registered."));

@@ -38,7 +38,7 @@ public class RegisterDelayedBlockOrBecomesBlockedTriggerEffectHandler implements
         for (TriggeredAbility ability : new TriggeredAbility[] {
                 new TriggeredAbility(Triggers.blocks(), e.effect()),
                 new TriggeredAbility(Triggers.becomesBlocked(), TriggerOptions.EACH_BLOCKER, e.effect())}) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                     entry.getControllerId(), entry.getCard(), ability, permanentId, permanentId, true)
                     .withReferents(thisCombat));
         }

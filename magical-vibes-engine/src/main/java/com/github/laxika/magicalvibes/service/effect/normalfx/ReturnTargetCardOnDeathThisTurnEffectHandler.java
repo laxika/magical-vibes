@@ -50,7 +50,7 @@ public class ReturnTargetCardOnDeathThisTurnEffectHandler implements NormalEffec
         if (register.returnUnderController()) {
             returnIt = returnIt.underControlOf(Subjects.you());
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.dies(filter, ObjectRelation.THIS),
                         returnIt),

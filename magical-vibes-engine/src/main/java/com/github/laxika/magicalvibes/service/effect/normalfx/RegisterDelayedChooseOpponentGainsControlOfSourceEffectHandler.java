@@ -21,7 +21,7 @@ public class RegisterDelayedChooseOpponentGainsControlOfSourceEffectHandler impl
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                 entry.getSourcePermanentId(), null, new ChooseOpponentGainsControlOfSourceEffect()));
     }

@@ -54,7 +54,7 @@ public class ExileTopCardAndCreateTokenEffectHandler implements NormalEffectHand
             UUID tokenPermanentId = entry.getCreatedPermanentIds().getLast();
             // "When that token leaves the battlefield, put the exiled card into your hand": a delayed triggered
             // ability about the token, with no stated duration (CR 603.7b).
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                     controllerId, entry.getCard(),
                     new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
                             new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE))),

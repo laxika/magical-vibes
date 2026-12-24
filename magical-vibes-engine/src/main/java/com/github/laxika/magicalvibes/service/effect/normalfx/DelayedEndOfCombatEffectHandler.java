@@ -36,7 +36,7 @@ public class DelayedEndOfCombatEffectHandler implements NormalEffectHandlerBean 
         DelayedReferents referents = thatCreatureId == null ? DelayedReferents.NONE
                 : DelayedReferents.permanents(List.of(thatCreatureId))
                 .withPermanentAttachments(entry.lastKnownPermanentAttachments(thatCreatureId));
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.endOfCombat(), delayedEffect.effect()),
                 entry.getSourcePermanentId(), thatCreatureId, null,

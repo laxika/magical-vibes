@@ -37,7 +37,7 @@ public class RegisterGlobalTriggeredAbilityAboutTargetUntilEndOfTurnEffectHandle
         if (targetIds.isEmpty() || gameQueryService.findPermanentById(gameData, targetIds.getFirst()) == null) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(), registration.ability(), targetIds.getFirst(),
                 entry.getSourcePermanentId(), true));
     }

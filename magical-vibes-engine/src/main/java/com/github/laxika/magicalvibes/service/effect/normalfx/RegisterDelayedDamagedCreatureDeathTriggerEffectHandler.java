@@ -42,7 +42,7 @@ public class RegisterDelayedDamagedCreatureDeathTriggerEffectHandler implements 
         if (damageSourceId == null) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.creatureDies(new PermanentDealtDamageThisTurnBySourcePredicate(
                         damageSourceId), delayed.allControllers() ? ObjectRelation.ANY : ObjectRelation.YOU_CONTROL),

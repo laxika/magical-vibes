@@ -81,7 +81,7 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
         if (e.delayedTrigger()) {
             // "When it dies under your control this turn": a delayed triggered ability about the target, controlled by
             // the effect's controller, not an ability the permanent gains (CR 603.7c).
-            gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
+            gameData.addDelayedAbility(new TemporaryGlobalTriggeredAbility(
                     entry.getControllerId(), entry.getCard(), (TriggeredAbility) e.grantedAbility(),
                     null, false, false, gameData.turnNumber, null, target.getId()));
             return;

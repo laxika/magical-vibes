@@ -153,9 +153,9 @@ Why: one reveal finishes before the next.
 ## Sequential phases (Runed Terror)
 
 ### "This turn" state ends at its creator's cleanup step (CR 514.2)
-An "until end of turn" effect is a floating effect with `Duration.UNTIL_END_OF_TURN`; the duration clock ends it at its creator's share of the cleanup step. Every other store the cleanup step clears (turn history, per-turn bookkeeping) has an `EndOfTurnStateField` (how to add one: the enum's Javadoc).
-Owner: `DurationClock`, `EndOfTurnStateField`, `TurnCleanupService`.
-Why: an untracked store ends at another player's cleanup step.
+An "until end of turn" effect is a floating effect with `Duration.UNTIL_END_OF_TURN`; the duration clock ends it at the cleanup step of the player who was active as it began. A "this turn" delayed triggered ability notes that player too (`GameData.addDelayedAbility`, the only way to register one; `endsAtThisCleanup`), and what happened "this turn" ends with that player's turn history (`GameData.endTurnHistoryOf`).
+Owner: `DurationClock`, `GameData`, `TurnCleanupService`.
+Why: a "this turn" record that doesn't know its active player ends at another player's cleanup step.
 
 ### Each player's phase is an entry of its own (CR 500.8, 500.11)
 When a phase ends or is skipped while Runed Terror's effect is active, `GameData.upcomingPhases` is given one entry per player for that phase and each later one of the turn, and the player of the entry taken next becomes the active player. An added phase carries its player and stays directly after that player's own phase; "after the second main phase" means that player's. When the effect ends, the other players' entries are dropped. Combat phases are renumbered both times (`GameData.changeUpcomingPhases`).

@@ -82,7 +82,7 @@ public class ResolvedPermanentSpellEntrySupport {
                     permanent.getId(), null, null, Duration.UNTIL_CONTROL_LOST, 0));
         }
         if (entry.isDashCostPaid() && entry.getCard().getKeywords().contains(Keyword.DASH)) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                     permanent.getId(), permanent.getId(), ReturnToHandEffect.self()));
         }

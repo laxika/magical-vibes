@@ -107,7 +107,7 @@ public final class DelayedPermanentActions {
             if (action.returnsSourceIfSacrificed()) {
                 referents = referents.withStepResults(sourceInItsExile(gameData, sourceCard));
             }
-            abilities.add(TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard, ability,
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard, ability,
                     sourcePermanentId, action.permanentId(), null, referents));
         }
     }

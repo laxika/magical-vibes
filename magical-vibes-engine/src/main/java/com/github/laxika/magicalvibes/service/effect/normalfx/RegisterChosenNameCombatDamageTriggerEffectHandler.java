@@ -26,7 +26,7 @@ public class RegisterChosenNameCombatDamageTriggerEffectHandler implements Norma
             return;
         }
         var register = (RegisterChosenNameCombatDamageTriggerEffect) effect;
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.creatureDealsCombatDamageToPlayer()
                         .withFilter(new PermanentNamedPredicate(name)),

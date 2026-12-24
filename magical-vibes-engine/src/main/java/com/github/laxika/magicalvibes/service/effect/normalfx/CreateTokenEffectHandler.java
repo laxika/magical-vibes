@@ -242,7 +242,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             // (CR 603.7a, 603.7b, 603.7e).
             for (UUID createdId : createdIds) {
                 if (gameQueryService.findPermanentById(gameData, createdId) != null) {
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                             entry.getControllerId(), entry.getCard(),
                             new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), deathReturn), createdId,
                             entry.getSourcePermanentId(), false).withReferents(deathReturnReferents));

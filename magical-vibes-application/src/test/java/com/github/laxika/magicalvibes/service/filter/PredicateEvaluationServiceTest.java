@@ -506,7 +506,7 @@ class PredicateEvaluationServiceTest {
             Card noncreature = new Card();
             noncreature.setType(CardType.SORCERY);
             Card creature = createCreature("Bear", 2, 2, CardColor.GREEN);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id,
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id,
                     new Card(), RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(
                             new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
                             List.of(new CascadeEffect())).delayedAbility(), null));

@@ -328,11 +328,11 @@ class KarnLiberatedTest extends BaseCardTest {
         void restartEndsDelayedAbilities() {
             Permanent karn = addReadyKarn(player1);
             karn.setCounterCount(CounterType.LOYALTY, 14);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(),
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(),
                     new GrizzlyBears(), new TriggeredAbility(Triggers.youActivateNonManaAbility()
                             .withKind(AbilityTrigger.AbilityKind.EXHAUST), CopySpellOrAbilityEffect.triggering()),
                     null));
-            gd.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(player2.getId(),
+            gd.addDelayedAbility(new TemporaryGlobalTriggeredAbility(player2.getId(),
                     new GrizzlyBears(), RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(
                             CardPredicateUtils.instantOrSorcery(), List.of(new CopyTriggeringSpellEffect()))
                             .delayedAbility()));

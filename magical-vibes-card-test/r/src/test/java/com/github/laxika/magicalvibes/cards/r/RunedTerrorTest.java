@@ -1314,13 +1314,16 @@ class RunedTerrorTest extends BaseCardTest {
         var firstNext = TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(), new GrizzlyBears(), copyNext,
                 null);
         var firstEach = new TemporaryGlobalTriggeredAbility(player1.getId(), new GrizzlyBears(), copyEach);
-        gd.temporaryGlobalTriggeredAbilities.addAll(List.of(firstNext, firstEach));
+        gd.addDelayedAbility(firstNext);
+        gd.addDelayedAbility(firstEach);
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        var secondNext = TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(), new Shock(), copyNext, null);
-        var secondEach = new TemporaryGlobalTriggeredAbility(player2.getId(), new Shock(), copyEach);
-        var usedNext = TemporaryGlobalTriggeredAbility.nextThisTurn(player2.getId(), new Shock(), copyNext, null);
-        gd.temporaryGlobalTriggeredAbilities.addAll(List.of(secondNext, secondEach, usedNext));
+        var secondNext = gd.addDelayedAbility(
+                TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(), new Shock(), copyNext, null));
+        var secondEach = gd.addDelayedAbility(
+                new TemporaryGlobalTriggeredAbility(player2.getId(), new Shock(), copyEach));
+        var usedNext = gd.addDelayedAbility(
+                TemporaryGlobalTriggeredAbility.nextThisTurn(player2.getId(), new Shock(), copyNext, null));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         gd.temporaryGlobalTriggeredAbilities.remove(usedNext);
@@ -1763,13 +1766,12 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Card source = new GrizzlyBears();
         var effect = new GainLifeEffect(1);
-        gd.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
+        gd.addDelayedAbility(new TemporaryGlobalTriggeredAbility(
                 player1.getId(), source, new TriggeredAbility(Triggers.creatureBlocks(), effect)));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        var globalTrigger = new TemporaryGlobalTriggeredAbility(
-                player2.getId(), source, new TriggeredAbility(Triggers.creatureBlocks(), effect));
-        gd.temporaryGlobalTriggeredAbilities.add(globalTrigger);
+        var globalTrigger = gd.addDelayedAbility(new TemporaryGlobalTriggeredAbility(
+                player2.getId(), source, new TriggeredAbility(Triggers.creatureBlocks(), effect)));
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(globalTrigger);
@@ -1953,13 +1955,12 @@ class RunedTerrorTest extends BaseCardTest {
         UUID otherEquipment = UUID.randomUUID();
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1.getId(),
                 new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), ownCreature, Duration.UNTIL_END_OF_TURN));
-        gd.temporaryGlobalTriggeredAbilities.add(controlLossUnattach(player1, source, ownEquipment));
+        gd.addDelayedAbility(controlLossUnattach(player1, source, ownEquipment));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player2.getId(),
                 new ControllerCantSacrificeTargetThisTurnEffect(Subjects.target()), otherCreature, Duration.UNTIL_END_OF_TURN));
-        var otherUnattach = controlLossUnattach(player2, source, otherEquipment);
-        gd.temporaryGlobalTriggeredAbilities.add(otherUnattach);
+        var otherUnattach = gd.addDelayedAbility(controlLossUnattach(player2, source, otherEquipment));
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 

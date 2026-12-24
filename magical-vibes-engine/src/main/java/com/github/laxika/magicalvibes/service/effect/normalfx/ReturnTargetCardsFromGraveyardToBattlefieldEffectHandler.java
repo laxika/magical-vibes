@@ -379,7 +379,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
                 >= effect.sacrificeAtEndStepIfManaValueAtLeast()) {
             // "If its mana value is 4 or greater, sacrifice it at the beginning of your next end step": the mana value
             // is judged as it returns, and the delayed ability is made only then.
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.YOU), entry.getControllerId(), entry.getCard(),
                     entry.getSourcePermanentId(), permanent.getId(), SacrificeSelfEffect.ofTriggeringPermanent()));
         }

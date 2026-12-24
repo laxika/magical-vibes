@@ -82,7 +82,7 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
                     .returnAll(true).underOwnersControl(true)
                     .enterWithCounter(e.counterType()).enterWithCounterCount(e.counterAmount())
                     .grantColor(e.grantColor()).grantSubtype(e.grantSubtype()).build();
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
                     ActivePlayer.ANY), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(), null,
                     returnEffect));
             return;
@@ -104,7 +104,7 @@ public class RegisterDelayedReturnDyingCreatureUnderControlEffectHandler impleme
                 ? new CardEffect[]{delayedEffect,
                         new RegisterSourceControlLossSacrificeTriggerEffect(Subjects.returnedThisResolution())}
                 : new CardEffect[]{delayedEffect};
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, delayedEffects),
                 sourcePermanentId, null, null, DelayedReferents.graveyardCards(stays)));

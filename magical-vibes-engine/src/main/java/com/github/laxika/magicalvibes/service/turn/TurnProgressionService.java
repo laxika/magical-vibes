@@ -297,7 +297,6 @@ public class TurnProgressionService {
         if (next != null && gameData.upcomingPhases.isSequential()) {
             UUID nextPlayerId = gameData.upcomingPhases.currentPlayerId(gameData.activePlayerId);
             if (!nextPlayerId.equals(gameData.activePlayerId)) {
-                turnCleanupService.attributeEndOfTurnStateToActivePlayer(gameData);
                 gameData.activePlayerId = nextPlayerId;
                 gameData.resetPriorityToActivePlayer();
                 log.info("Game {} - {} takes the next phase of the sequence", gameData.id,

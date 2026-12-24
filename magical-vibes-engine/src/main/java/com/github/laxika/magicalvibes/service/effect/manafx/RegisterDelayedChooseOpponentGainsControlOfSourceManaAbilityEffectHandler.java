@@ -36,7 +36,7 @@ public class RegisterDelayedChooseOpponentGainsControlOfSourceManaAbilityEffectH
         if (permanent == null) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.ANY), playerId, permanent.getCard(), permanent.getId(), null,
                 new ChooseOpponentGainsControlOfSourceEffect()));
         log.info("Game {} - {} registers its control change at the next end step", gameData.id,

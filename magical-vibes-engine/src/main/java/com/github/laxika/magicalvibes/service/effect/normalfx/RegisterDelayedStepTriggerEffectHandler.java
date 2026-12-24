@@ -197,7 +197,7 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
      */
     private static void register(GameData gameData, StackEntry entry, TemporaryGlobalTriggeredAbility delayed) {
         DelayedReferents referents = delayed.referents().madeNowBy(gameData, entry.getSourcePermanentId());
-        gameData.temporaryGlobalTriggeredAbilities.add(delayed.withReferents(referents)
+        gameData.addDelayedAbility(delayed.withReferents(referents)
                 .keepingNotedAmount(entry.getResolutionResults()));
     }
 

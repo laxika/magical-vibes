@@ -63,7 +63,7 @@ public class ResolveEffectOnTargetDeathThisTurnEffectHandler implements NormalEf
         // triggers and as it resolves (CR 603.4).
         TriggerOptions options = e.interveningIf() == null ? TriggerOptions.DEFAULT
                 : TriggerOptions.DEFAULT.withInterveningIf(e.interveningIf());
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), options, delayedEffect),
                 target.getId(), entry.getSourcePermanentId(), true));

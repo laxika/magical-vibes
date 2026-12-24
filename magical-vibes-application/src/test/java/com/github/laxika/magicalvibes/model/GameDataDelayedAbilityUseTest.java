@@ -29,10 +29,8 @@ class GameDataDelayedAbilityUseTest {
     @Test
     @DisplayName("Using a one-time boon ends it; a two-time boon stays with one use left")
     void useEndsTheLastUseAndCountsDownTheOthers() {
-        TemporaryGlobalTriggeredAbility oneTime = boon(1);
-        TemporaryGlobalTriggeredAbility twoTime = boon(2);
-        gameData.temporaryGlobalTriggeredAbilities.add(oneTime);
-        gameData.temporaryGlobalTriggeredAbilities.add(twoTime);
+        TemporaryGlobalTriggeredAbility oneTime = gameData.addDelayedAbility(boon(1));
+        TemporaryGlobalTriggeredAbility twoTime = gameData.addDelayedAbility(boon(2));
 
         gameData.useDelayedAbility(oneTime);
         gameData.useDelayedAbility(twoTime);
@@ -44,8 +42,7 @@ class GameDataDelayedAbilityUseTest {
     @Test
     @DisplayName("Abilities triggering together still see a delayed ability used meanwhile, which ends once all have")
     void triggeringTogetherHoldsUsesUntilAllHaveTriggered() {
-        TemporaryGlobalTriggeredAbility boon = boon(1);
-        gameData.temporaryGlobalTriggeredAbilities.add(boon);
+        TemporaryGlobalTriggeredAbility boon = gameData.addDelayedAbility(boon(1));
 
         gameData.triggeringTogether(() -> {
             gameData.useDelayedAbility(boon);
@@ -58,8 +55,7 @@ class GameDataDelayedAbilityUseTest {
     @Test
     @DisplayName("A use held inside nested triggering waits for the outermost to finish")
     void nestedTriggeringTogetherHoldsUsesForTheOutermost() {
-        TemporaryGlobalTriggeredAbility boon = boon(1);
-        gameData.temporaryGlobalTriggeredAbilities.add(boon);
+        TemporaryGlobalTriggeredAbility boon = gameData.addDelayedAbility(boon(1));
 
         gameData.triggeringTogether(() -> {
             gameData.triggeringTogether(() -> gameData.useDelayedAbility(boon));
@@ -72,8 +68,7 @@ class GameDataDelayedAbilityUseTest {
     @Test
     @DisplayName("Held uses still apply when triggering stops with an exception")
     void heldUsesApplyWhenTriggeringFails() {
-        TemporaryGlobalTriggeredAbility boon = boon(1);
-        gameData.temporaryGlobalTriggeredAbilities.add(boon);
+        TemporaryGlobalTriggeredAbility boon = gameData.addDelayedAbility(boon(1));
 
         assertThatThrownBy(() -> gameData.triggeringTogether(() -> {
             gameData.useDelayedAbility(boon);
@@ -81,8 +76,7 @@ class GameDataDelayedAbilityUseTest {
         })).isInstanceOf(IllegalStateException.class);
 
         assertThat(gameData.temporaryGlobalTriggeredAbilities).isEmpty();
-        TemporaryGlobalTriggeredAbility later = boon(1);
-        gameData.temporaryGlobalTriggeredAbilities.add(later);
+        TemporaryGlobalTriggeredAbility later = gameData.addDelayedAbility(boon(1));
         gameData.useDelayedAbility(later);
         assertThat(gameData.temporaryGlobalTriggeredAbilities).isEmpty();
     }

@@ -40,7 +40,7 @@ public class RegisterLoseLifeAtNextDrawStepUnlessPaysEffectHandler implements No
         UUID playerId = entry.getTargetId();
         if (playerId == null) return;
 
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.drawStep(ActivePlayer.CHOSEN_PLAYER),
                         new LoseLifeEffect(e.lifeLoss(), Subjects.triggeringPlayer())),

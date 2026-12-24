@@ -224,7 +224,7 @@ class FaceDownRemainingPromptTest extends BaseCardTest {
         /** Player 1 owes "{1} before your next upkeep" about {@code permanent}, holds priority and can pay. */
         private void owePaymentAbout(Permanent permanent) {
             CardEffect damage = DealDamageEffect.to(Subjects.triggering(), 3);
-            harness.inMutationScope(() -> gd.temporaryGlobalTriggeredAbilities.add(
+            harness.inMutationScope(() -> gd.addDelayedAbility(
                     TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(player2.getId(), new QuenchableFire(),
                             new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU), damage), null,
                             permanent.getId(), null, "{1}")));

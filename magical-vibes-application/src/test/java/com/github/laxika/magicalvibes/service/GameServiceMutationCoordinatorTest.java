@@ -23,7 +23,7 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
     @Test
     void drawStepPaymentCompletesInsideOneOuterAction() {
         GrizzlyBears source = new GrizzlyBears();
-        gd.temporaryGlobalTriggeredAbilities.add(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+        gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
                 player1.getId(), player1.getId(), source, 1, 1));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player1);
@@ -39,10 +39,9 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
     @Test
     void nonactivePlayerRetainsPriorityToPayMultipleObligations() {
         GrizzlyBears source = new GrizzlyBears();
-        TemporaryGlobalTriggeredAbility obligation = DelayedObligations.loseLifeAtDrawStepUnlessPaid(
-                player2.getId(), player2.getId(), source, 1, 1);
-        gd.temporaryGlobalTriggeredAbilities.add(obligation);
-        gd.temporaryGlobalTriggeredAbilities.add(obligation);
+        TemporaryGlobalTriggeredAbility obligation = gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+                player2.getId(), player2.getId(), source, 1, 1));
+        gd.addDelayedAbility(obligation);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();
@@ -59,9 +58,8 @@ class GameServiceMutationCoordinatorTest extends BaseCardTest {
     @Test
     void drawStepPaymentRequiresPriorityBeforeSpendingMana() {
         GrizzlyBears source = new GrizzlyBears();
-        TemporaryGlobalTriggeredAbility obligation = DelayedObligations.loseLifeAtDrawStepUnlessPaid(
-                player2.getId(), player2.getId(), source, 1, 1);
-        gd.temporaryGlobalTriggeredAbilities.add(obligation);
+        TemporaryGlobalTriggeredAbility obligation = gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+                player2.getId(), player2.getId(), source, 1, 1));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();

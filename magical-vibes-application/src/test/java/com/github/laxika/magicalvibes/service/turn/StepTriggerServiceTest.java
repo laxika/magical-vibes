@@ -204,16 +204,14 @@ class StepTriggerServiceTest {
     @Test
     void drawStepTriggersOnlyActivePlayersPaymentObligations() {
         Card source = new Card();
-        TemporaryGlobalTriggeredAbility activeObligation = TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
+        TemporaryGlobalTriggeredAbility activeObligation = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
                 player1Id, source, new TriggeredAbility(Triggers.drawStep(ActivePlayer.CHOSEN_PLAYER),
                         new LoseLifeEffect(1, Subjects.triggeringPlayer())),
-                null, null, player1Id, "{1}");
-        TemporaryGlobalTriggeredAbility opponentObligation = TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
+                null, null, player1Id, "{1}"));
+        TemporaryGlobalTriggeredAbility opponentObligation = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepUnlessPaid(
                 player1Id, source, new TriggeredAbility(Triggers.drawStep(ActivePlayer.CHOSEN_PLAYER),
                         new LoseLifeEffect(1, Subjects.triggeringPlayer())),
-                null, null, player2Id, "{1}");
-        gd.temporaryGlobalTriggeredAbilities.add(activeObligation);
-        gd.temporaryGlobalTriggeredAbilities.add(opponentObligation);
+                null, null, player2Id, "{1}"));
 
         sut.handleDrawStepTriggers(gd);
 
@@ -503,7 +501,7 @@ class StepTriggerServiceTest {
         @DisplayName("Random discard delayed trigger waits for the controller's next upkeep")
         void randomDiscardDelayedTriggerWaitsForControllerUpkeep() {
             Card source = createCardWithName("Casey Jones, Vigilante");
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.upkeep(ActivePlayer.YOU), player1Id, source, null, null,
                     new DiscardEffect(3, Subjects.you(), true)));
 
@@ -1489,7 +1487,7 @@ class StepTriggerServiceTest {
             Card card = createCardWithName("Archangel Avacyn");
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.upkeep(ActivePlayer.ANY), player1Id, card, perm.getId(), perm.getId(),
                     new com.github.laxika.magicalvibes.model.effect.TransformToBackFaceEffect()));
 
@@ -1848,7 +1846,7 @@ class StepTriggerServiceTest {
     void cleanupStepTriggersDelayedCleanupAbilitiesWithoutResolvingThem() {
         Card source = createCardWithName("Cleanup source");
         var effect = new LoseLifeEffect(2);
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.cleanup(), player1Id, source, null, null, effect));
 
         sut.handleCleanupTriggers(gd);
@@ -2338,7 +2336,7 @@ class StepTriggerServiceTest {
             Card card = createCardWithName("Delayed token");
             Permanent permanent = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(permanent);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.YOU), player1Id, card, null, permanent.getId(),
                     new ExileTargetPermanentEffect()));
 
@@ -2365,7 +2363,7 @@ class StepTriggerServiceTest {
             Card targetCard = createCardWithName("Target Creature");
             Permanent target = new Permanent(targetCard);
             gd.playerBattlefields.get(player1Id).add(target);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), player1Id, sourceCard, null, target.getId(),
                     SacrificeSelfEffect.ofTriggeringPermanent()));
 
@@ -2383,7 +2381,7 @@ class StepTriggerServiceTest {
         @DisplayName("Memory Jar delayed hand exchange is pushed onto the stack at the next end step")
         void memoryJarDelayedHandExchangeIsPushed() {
             Card source = createCardWithName("Memory Jar");
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), player1Id, source, null, null,
                     new DiscardHandEffect(Subjects.eachPlayer()),
                     new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE))));
@@ -2404,7 +2402,7 @@ class StepTriggerServiceTest {
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
             for (int i = 0; i < 2; i++) {
-                gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.ANY), player1Id, card, perm.getId(), null,
                         PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, 2)));
             }
@@ -2421,7 +2419,7 @@ class StepTriggerServiceTest {
         @DisplayName("Delayed destroy-all-permanents trigger pushes a global wipe onto the stack")
         void delayedDestroyAllPermanentsPushed() {
             Card sourceCard = createCardWithName("Bearer of the Heavens");
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), player1Id, sourceCard, null, null,
                     DestroyTargetPermanentEffect.all(new PermanentTruePredicate())));
 
@@ -2438,7 +2436,7 @@ class StepTriggerServiceTest {
         @DisplayName("Delayed discard trigger pushes a controller discard onto the stack")
         void delayedDiscardPushed() {
             Card sourceCard = createCardWithName("Ideas Unbound");
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), player1Id, sourceCard, null, null,
                     new DiscardEffect(3, Subjects.you())));
 
@@ -2502,7 +2500,7 @@ class StepTriggerServiceTest {
         void firesTriggerForActivePlayer() {
             Card card = createCardWithName("Chancellor of the Tangle");
             GainLifeEffect effect = new GainLifeEffect(1);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.precombatMainPhase(ActivePlayer.YOU), player1Id, card, null, null, effect));
 
             sut.handlePrecombatMainTriggers(gd);
@@ -2517,7 +2515,7 @@ class StepTriggerServiceTest {
         void doesNotFireTriggerForNonActivePlayer() {
             Card card = createCardWithName("Chancellor of the Tangle");
             GainLifeEffect effect = new GainLifeEffect(1);
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.precombatMainPhase(ActivePlayer.YOU), player2Id, card, null, null, effect));
 
             sut.handlePrecombatMainTriggers(gd);

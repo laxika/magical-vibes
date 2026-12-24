@@ -64,7 +64,7 @@ public class CreateTokenCopyOfSacrificedPermanentEffectHandler implements Normal
         tokenCopySupport.createTokenCopiesWithTokenRider(gameData, entry,
                 Collections.nCopies(copyEffect.amount(), PermanentCopierService.cardToCopy(sacrificedByTrigger)), controllerId,
                 new CreateTokenCopyOfTargetPermanentEffect(true, false).withHasteUntilEndOfTurn(),
-                token -> gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                token -> gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endStep(ActivePlayer.YOU), controllerId, entry.getCard(),
                         token.getId(), token.getId(),
                         UnlessPaysEffect.unlessYouPay(TOKEN_SACRIFICE_COST, new SacrificeSelfEffect()))));

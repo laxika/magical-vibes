@@ -46,7 +46,7 @@ public class TapCombatOpponentsOfTargetAtEndOfCombatEffectHandler implements Nor
             if (creatureIds.isEmpty()) {
                 return;
             }
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
                     Triggers.endOfCombat(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(),
                     creatureIds.getFirst(), DelayedReferents.permanents(creatureIds),
                     new TapCombatOpponentsOfTargetAtEndOfCombatEffect(false)));

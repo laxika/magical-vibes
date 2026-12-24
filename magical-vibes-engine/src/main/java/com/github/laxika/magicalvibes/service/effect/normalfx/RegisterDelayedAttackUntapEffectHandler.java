@@ -23,7 +23,7 @@ public class RegisterDelayedAttackUntapEffectHandler implements NormalEffectHand
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.youAttack(),
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()))),

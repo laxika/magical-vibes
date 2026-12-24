@@ -115,7 +115,7 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
             exiledCards.addAll(additionalCards);
             ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, exiledCards);
             if (exiled != null) {
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                         entry.getControllerId(), entry.getCard(),
                         new TriggeredAbility(List.of(new TriggerCondition(Triggers.leavesBattlefield(ObjectRelation.THIS)),
                                 new TriggerCondition(Triggers.becomesUntapped())), TriggerOptions.DEFAULT,

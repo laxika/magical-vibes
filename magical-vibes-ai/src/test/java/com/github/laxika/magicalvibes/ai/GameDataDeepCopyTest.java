@@ -646,10 +646,9 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsUntilTriggeredDelayedAbilitiesIndependently() {
         Card source = new GrizzlyBears();
         UUID watchedId = UUID.randomUUID();
-        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.about(player1.getId(), source,
+        TemporaryGlobalTriggeredAbility delayed = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(player1.getId(), source,
                 new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS), new DrawCardEffect(1)),
-                watchedId, null, false);
-        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+                watchedId, null, false));
 
         GameData copy = gd.simulationCopy();
         copy.temporaryGlobalTriggeredAbilities.clear();
@@ -1539,7 +1538,7 @@ class GameDataDeepCopyTest {
         StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Block trigger", List.of());
         entry.rememberLastKnownPermanentAttachments(departedId, attachments);
         gd.stack.add(entry);
-        gd.temporaryGlobalTriggeredAbilities.add(
+        gd.addDelayedAbility(
                 com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility.atNextStep(
                         com.github.laxika.magicalvibes.model.trigger.Triggers.endOfCombat(), player1.getId(),
                         new SerraAngel(), null, departedId,
@@ -1579,11 +1578,10 @@ class GameDataDeepCopyTest {
     @Test
     @DisplayName("Deep copy keeps a \"when you next ...\" delayed ability, which triggers once, in a list of its own")
     void deepCopyKeepsNextDelayedAbilities() {
-        TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(),
+        TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(),
                 new SerraAngel(), RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(
                         CardPredicateUtils.instantOrSorceryWithManaValueAtMost(2),
-                        List.of(new CopyTriggeringSpellEffect())).delayedAbility(), null);
-        gd.temporaryGlobalTriggeredAbilities.add(next);
+                        List.of(new CopyTriggeringSpellEffect())).delayedAbility(), null));
 
         GameData copy = gd.simulationCopy();
         assertThat(copy.temporaryGlobalTriggeredAbilities).singleElement()
@@ -1596,9 +1594,8 @@ class GameDataDeepCopyTest {
     @Test
     @DisplayName("Deep copy keeps a boon's remaining uses, and using it in the copy leaves the original's")
     void deepCopyKeepsBoonUses() {
-        TemporaryGlobalTriggeredAbility boon = TemporaryGlobalTriggeredAbility.boon(player1.getId(), new SerraAngel(),
-                new TriggeredAbility(Triggers.youSacrificeOneOrMorePermanents(), new DrawCardEffect(1)), null, 2);
-        gd.temporaryGlobalTriggeredAbilities.add(boon);
+        TemporaryGlobalTriggeredAbility boon = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.boon(player1.getId(), new SerraAngel(),
+                new TriggeredAbility(Triggers.youSacrificeOneOrMorePermanents(), new DrawCardEffect(1)), null, 2));
 
         GameData copy = gd.simulationCopy();
         copy.useDelayedAbility(copy.temporaryGlobalTriggeredAbilities.getFirst());

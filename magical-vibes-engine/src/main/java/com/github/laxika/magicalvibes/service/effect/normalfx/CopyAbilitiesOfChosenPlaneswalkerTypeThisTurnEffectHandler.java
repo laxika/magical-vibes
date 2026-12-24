@@ -43,7 +43,7 @@ public class CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffectHandler implemen
         gameData.chosenSpellSubtype = null;
 
         var copies = (CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffect) effect;
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(), copies.delayedAbility(type), entry.getSourcePermanentId()));
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 " copies abilities of " + type.getDisplayName() + " planeswalkers activated this turn."));

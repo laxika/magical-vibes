@@ -66,7 +66,7 @@ public final class PendingExileReturns {
                 timedPlayerId = timingPlayerId;
             }
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(controllerId,
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(controllerId,
                 sourceCard, new TriggeredAbility(new StepTrigger(moment, player), effects), null, null,
                 timedPlayerId, referents));
     }

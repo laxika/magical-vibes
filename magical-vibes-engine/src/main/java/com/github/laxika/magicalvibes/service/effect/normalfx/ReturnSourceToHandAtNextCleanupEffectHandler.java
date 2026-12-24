@@ -37,7 +37,7 @@ public class ReturnSourceToHandAtNextCleanupEffectHandler implements NormalEffec
         if (source == null) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.cleanup(), entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(), null,
                 ReturnToHandEffect.allPermanentsMatching(
                         new PermanentIsSpecificPermanentPredicate(source.getId()))));

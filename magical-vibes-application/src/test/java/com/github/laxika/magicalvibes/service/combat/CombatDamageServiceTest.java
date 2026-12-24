@@ -1538,7 +1538,7 @@ class CombatDamageServiceTest {
             stubbedDelayedDrawPredicate();
             addAttacker("Small creature", 2, 2);
             addAttacker("Large creature", 3, 3);
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                     player1Id, createCard("Subira", 2, 3), new TriggeredAbility(
                             Triggers.creatureYouControlDealsCombatDamageToPlayer()
                                     .withFilter(new PermanentPowerAtMostPredicate(2)), new DrawCardEffect(1)), null));

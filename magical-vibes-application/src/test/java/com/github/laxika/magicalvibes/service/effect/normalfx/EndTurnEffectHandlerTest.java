@@ -51,13 +51,10 @@ class EndTurnEffectHandlerTest {
     @Test
     void endingExtraTurnExpiresOnlyItsOwnDelayedLoss() {
         Card source = new Card();
-        var thisTurn = loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(7L));
-        var laterTurn = loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(8L));
-        var nextEndStep = loseGameAtEndStep(source, DelayedReferents.NONE.afterTurn(1));
+        var thisTurn = gd.addDelayedAbility(loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(7L)));
+        var laterTurn = gd.addDelayedAbility(loseGameAtEndStep(source, DelayedReferents.NONE.duringExtraTurn(8L)));
+        var nextEndStep = gd.addDelayedAbility(loseGameAtEndStep(source, DelayedReferents.NONE.afterTurn(1)));
         gd.currentExtraTurn = new ExtraTurnGrant(7L, player1Id, false, false, false);
-        gd.temporaryGlobalTriggeredAbilities.add(thisTurn);
-        gd.temporaryGlobalTriggeredAbilities.add(laterTurn);
-        gd.temporaryGlobalTriggeredAbilities.add(nextEndStep);
 
         turnSupport.skipToCleanupStep(gd);
 
@@ -204,7 +201,7 @@ class EndTurnEffectHandlerTest {
             @Test
             @DisplayName("Keeps the delayed at-end-of-combat abilities for the next end of combat (CR 603.7b)")
             void keepsDelayedEndOfCombatAbilities() {
-                gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+                gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                         Triggers.endOfCombat(), player1Id, createCard("Geist of Saint Traft", CardType.CREATURE),
                         null, UUID.randomUUID(), new ExileTargetPermanentEffect()));
 

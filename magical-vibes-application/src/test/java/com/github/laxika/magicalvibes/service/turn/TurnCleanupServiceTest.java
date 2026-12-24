@@ -211,7 +211,7 @@ class TurnCleanupServiceTest {
         @Test
         @DisplayName("Clears temporary global triggered abilities")
         void clearsTemporaryGlobalTriggeredAbilities() {
-            gd.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(
+            gd.addDelayedAbility(new TemporaryGlobalTriggeredAbility(
                     player1Id, createCardWithName("Shriveling Rot"),
                     new TriggeredAbility(Triggers.creatureDealtDamage(), new LoseLifeEffect(1))));
 
@@ -223,7 +223,7 @@ class TurnCleanupServiceTest {
         @Test
         @DisplayName("Ends a \"when you next ... this turn\" delayed ability that hasn't triggered")
         void clearsNextDelayedAbilityThatHasNotTriggered() {
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id,
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id,
                     createCardWithName("Teach by Example"),
                     new TriggeredAbility(Triggers.youCastSpell(), new LoseLifeEffect(1)), null));
 
@@ -237,14 +237,12 @@ class TurnCleanupServiceTest {
         void keepsUntilTriggeredDelayedAbilityAboutAPermanentStillOnTheBattlefield() {
             Permanent watched = new Permanent(createCardWithName("Merieke Ri Berit"));
             Permanent gone = new Permanent(createCardWithName("Coffin Queen"));
-            TemporaryGlobalTriggeredAbility kept = TemporaryGlobalTriggeredAbility.about(player1Id,
+            TemporaryGlobalTriggeredAbility kept = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(player1Id,
                     watched.getCard(), new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                            new LoseLifeEffect(1)), watched.getId(), watched.getId(), false);
-            TemporaryGlobalTriggeredAbility orphaned = TemporaryGlobalTriggeredAbility.about(player1Id,
+                            new LoseLifeEffect(1)), watched.getId(), watched.getId(), false));
+            TemporaryGlobalTriggeredAbility orphaned = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(player1Id,
                     gone.getCard(), new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                            new LoseLifeEffect(1)), gone.getId(), gone.getId(), false);
-            gd.temporaryGlobalTriggeredAbilities.add(kept);
-            gd.temporaryGlobalTriggeredAbilities.add(orphaned);
+                            new LoseLifeEffect(1)), gone.getId(), gone.getId(), false));
             when(gameQueryService.findPermanentById(gd, watched.getId())).thenReturn(watched);
 
             sut.resetEndOfTurnModifiers(gd);

@@ -50,7 +50,7 @@ public class RegisterDelayedDrawStepTriggerWhileSourceTappedEffectHandler implem
                 || source.getUntapSequence() != sourceSnapshot.getUntapSequence()) {
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atEveryStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.drawStep(ActivePlayer.YOU), e.triggerEffect()), source.getId(),
                 target.getId(), DelayedReferents.permanents(List.of(target.getId())),

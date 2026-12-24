@@ -38,7 +38,7 @@ public class RegisterGlobalTriggeredAbilityManaAbilityEffectHandler implements M
         }
         boolean untilNextTurn = Duration.UNTIL_YOUR_NEXT_TURN.equals(registration.duration());
         boolean untilEndOfNextTurn = Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(registration.duration());
-        gameData.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(playerId,
+        gameData.addDelayedAbility(new TemporaryGlobalTriggeredAbility(playerId,
                 permanent.getCard(), (TriggeredAbility) registration.grantedAbility(), null, untilEndOfNextTurn,
                 untilNextTurn, untilNextTurn || untilEndOfNextTurn ? gameData.turnNumber : -1, null, null,
                 permanent.getId(), null, null, false, registration.next()));

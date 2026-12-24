@@ -354,10 +354,9 @@ class NafsAspTest extends BaseCardTest {
     @DisplayName("Two identical obligations are offered as one payment until both are paid, one at a time")
     void identicalObligationsArePaidOneAtATime() throws Exception {
         NafsAsp aspCard = new NafsAsp();
-        TemporaryGlobalTriggeredAbility obligation = DelayedObligations.loseLifeAtDrawStepUnlessPaid(
-                player1.getId(), player2.getId(), aspCard, 1, 1);
-        gd.temporaryGlobalTriggeredAbilities.add(obligation);
-        gd.temporaryGlobalTriggeredAbilities.add(obligation);
+        TemporaryGlobalTriggeredAbility obligation = gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+                player1.getId(), player2.getId(), aspCard, 1, 1));
+        gd.addDelayedAbility(obligation);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         passToPlayer2InPlayer1EndStep();
 

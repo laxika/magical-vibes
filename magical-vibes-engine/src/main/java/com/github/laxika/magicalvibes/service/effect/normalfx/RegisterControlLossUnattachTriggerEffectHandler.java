@@ -49,7 +49,7 @@ public class RegisterControlLossUnattachTriggerEffectHandler implements NormalEf
                     ? TriggerOptions.DEFAULT.withInterveningIf(new TriggeringPermanentMatches(
                             new PermanentAttachedToCreatureControlledBySourceControllerPredicate()))
                     : TriggerOptions.DEFAULT;
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(Triggers.youLoseControlOfThis(), options,
                             new UnattachEquipmentFromTargetPermanentsEffect(Subjects.triggering())),

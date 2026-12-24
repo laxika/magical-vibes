@@ -51,7 +51,7 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
         }
 
         if (exile.atNextEndStep()) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
                     ActivePlayer.ANY), entry.getControllerId(), entry.getCard(), sourceId, null,
                     new ExileTokensCreatedWithSourceEffect(sourceId)));
             return;

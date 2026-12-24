@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.EndOfTurnStateShare;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamagePersistenceEffect;
@@ -40,8 +39,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -143,13 +140,6 @@ public class TurnCleanupService {
         // Runed Terror ruling (CR 514.2): while players take their phases sequentially, an "until end
         // of turn" effect ends only at the cleanup step of the player who was active when it began.
         boolean phaseSequence = gameData.runedTerrorPhaseSequenceActive && gameData.activePlayerId != null;
-        Map<UUID, EndOfTurnStateShare> retainedState = phaseSequence
-                ? releaseActivePlayerEndOfTurnState(gameData)
-                : Map.of();
-        if (!phaseSequence) {
-            gameData.phaseSequenceEndOfTurnShares.clear();
-            gameData.phaseSequenceAttributedEndOfTurnState.clear();
-        }
         gameData.rulesEvents.occur(new TurnEvent.Cleanup(gameData.activePlayerId));
 
         List<DamagePersistence> persistences = new ArrayList<>();
@@ -205,7 +195,7 @@ public class TurnCleanupService {
         // A "this turn" one that waits for its controller to lose control of a permanent ends after control is
         // recomputed (applyCleanupResets), so it triggers as the control effect that ends with it ends.
         gameData.temporaryGlobalTriggeredAbilities.removeIf(watcher ->
-                watcher.endsThisTurn() && !watcher.watchesControlLoss()
+                gameData.endsAtThisCleanup(watcher) && !watcher.watchesControlLoss()
                         || watcher.untilTriggered() && watcher.watchedPermanentId() != null
                         && !watcher.waitsForStep()
                         && gameQueryService.findPermanentById(gameData, watcher.watchedPermanentId()) == null
@@ -215,8 +205,6 @@ public class TurnCleanupService {
                         && gameData.turnNumber != watcher.registrationTurnNumber()));
         gameData.drawStepFirstDrawTaken.clear();
         gameData.activeMysticReflectionsForEntryBatch.clear();
-        EndOfTurnStateShare retainedGameState = retainedState.getOrDefault(
-                GameData.GAME_END_OF_TURN_STATE_ID, EndOfTurnStateShare.EMPTY);
 
         // Defensive reset of graveyard-leave batching state (always balanced via try/finally,
         // but guard against any leaked batch depth across turns).
@@ -229,9 +217,6 @@ public class TurnCleanupService {
             gameData.endTurnHistoryOf(gameData.activePlayerId);
         }
 
-        int currentTurn = gameData.turnNumber;
-        gameData.addGameEndOfTurnState(retainedGameState);
-
         // Clear persistent mana tracking so the next drain empties pools fully
         for (UUID playerId : gameData.orderedPlayerIds) {
             ManaPool manaPool = gameData.playerManaPools.get(playerId);
@@ -239,72 +224,6 @@ public class TurnCleanupService {
                 manaPool.clearPersistentMana();
             }
         }
-    }
-
-    /**
-     * Credits the active player with every permanent's and player's "until end of turn" / "this turn"
-     * state that no player's share accounts for yet, i.e. what was created since the last attribution.
-     * Called under Runed Terror's sequential phases whenever the active player is about to change and
-     * at each cleanup step, so each player's share can end at that player's own cleanup step (Runed
-     * Terror ruling, CR 514.2). A flag or set element that was already present when another player's
-     * effect set it again stays credited to the first player only.
-     *
-     * @param gameData the current game state to modify
-     */
-    public void attributeEndOfTurnStateToActivePlayer(GameData gameData) {
-        UUID activePlayerId = gameData.activePlayerId;
-        if (activePlayerId == null) {
-            return;
-        }
-        captureEndOfTurnStates(gameData).forEach((objectId, current) -> {
-            EndOfTurnStateShare attributed =
-                    gameData.phaseSequenceAttributedEndOfTurnState.getOrDefault(objectId, EndOfTurnStateShare.EMPTY);
-            EndOfTurnStateShare fresh = current.since(attributed);
-            if (fresh.isEmpty()) {
-                return;
-            }
-            gameData.phaseSequenceAttributedEndOfTurnState.put(objectId, attributed.plus(fresh));
-            Map<UUID, EndOfTurnStateShare> shares =
-                    gameData.phaseSequenceEndOfTurnShares.computeIfAbsent(objectId, id -> new LinkedHashMap<>());
-            EndOfTurnStateShare previous = shares.remove(activePlayerId);
-            shares.put(activePlayerId, previous == null ? fresh : previous.plus(fresh));
-        });
-    }
-
-    /**
-     * Attributes the outstanding state to the active player, drops that player's shares and returns,
-     * per permanent or player id, the combined shares of the other players (limited to what is still
-     * present), which outlive this cleanup step.
-     */
-    private Map<UUID, EndOfTurnStateShare> releaseActivePlayerEndOfTurnState(GameData gameData) {
-        attributeEndOfTurnStateToActivePlayer(gameData);
-        Map<UUID, EndOfTurnStateShare> current = captureEndOfTurnStates(gameData);
-        Map<UUID, EndOfTurnStateShare> retained = new HashMap<>();
-        gameData.phaseSequenceEndOfTurnShares.entrySet().removeIf(entry -> {
-            UUID objectId = entry.getKey();
-            Map<UUID, EndOfTurnStateShare> shares = entry.getValue();
-            shares.remove(gameData.activePlayerId);
-            EndOfTurnStateShare now = current.get(objectId);
-            if (now == null || shares.isEmpty()) {
-                gameData.phaseSequenceAttributedEndOfTurnState.remove(objectId);
-                return true;
-            }
-            EndOfTurnStateShare kept = EndOfTurnStateShare.sum(shares.values()).cappedBy(now);
-            retained.put(objectId, kept);
-            gameData.phaseSequenceAttributedEndOfTurnState.put(objectId, kept);
-            return false;
-        });
-        gameData.phaseSequenceAttributedEndOfTurnState.keySet()
-                .retainAll(gameData.phaseSequenceEndOfTurnShares.keySet());
-        return retained;
-    }
-
-    /** The current "until end of turn" state of every battlefield permanent, by id, plus
-     *  the game-wide state under {@link GameData#GAME_END_OF_TURN_STATE_ID}. */
-    private Map<UUID, EndOfTurnStateShare> captureEndOfTurnStates(GameData gameData) {
-        Map<UUID, EndOfTurnStateShare> states = new HashMap<>();
-        states.put(GameData.GAME_END_OF_TURN_STATE_ID, gameData.captureGameEndOfTurnState());
-        return states;
     }
 
     private boolean isCreatureForCleanup(GameData gameData, Permanent permanent) {

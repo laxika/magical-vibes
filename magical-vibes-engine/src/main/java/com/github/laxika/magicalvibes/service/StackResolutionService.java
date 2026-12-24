@@ -482,7 +482,7 @@ public class StackResolutionService {
         permanent.setRepeatedAdditionalCosts(entry.getRepeatedAdditionalCosts());
         if (permanent.isSacrificeAtNextCleanup()) {
             permanent.setSacrificeAtNextCleanup(false);
-            gameData.temporaryGlobalTriggeredAbilities.add(
+            gameData.addDelayedAbility(
                     com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility.atNextStep(
                             com.github.laxika.magicalvibes.model.trigger.Triggers.cleanup(), entry.getControllerId(),
                             entry.getCard(), null, null,
@@ -1287,7 +1287,7 @@ public class StackResolutionService {
         }
 
         gameData.addToExile(entry.getOwnerId(), card);
-        gameData.temporaryGlobalTriggeredAbilities.add(
+        gameData.addDelayedAbility(
                 DelayedExiledCardReturns.rebound(gameData, entry.getControllerId(), card));
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
         return true;

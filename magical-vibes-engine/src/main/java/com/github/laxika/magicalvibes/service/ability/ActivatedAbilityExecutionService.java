@@ -1277,14 +1277,14 @@ public class ActivatedAbilityExecutionService {
                 // delayed triggered ability about nothing, which the mana ability creates as it resolves (CR 603.7a).
                 DelayedReferents referents = delayed.afterThisTurn()
                         ? DelayedReferents.NONE.afterTurn(gameData.turnNumber) : DelayedReferents.NONE;
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
                         permanent.getCard(), new TriggeredAbility(delayed.step(),
                                 delayed.effects().toArray(CardEffect[]::new)),
                         permanent.getId(), null, null, referents));
             } else if (effect instanceof RegisterDelayedControllerSpellCastTriggerEffect delayed) {
                 // "When you next cast an artifact spell this turn" on a mana ability (Solar Array): a delayed triggered
                 // ability the mana ability creates as it resolves (CR 603.7a), with the permanent as its source.
-                gameData.temporaryGlobalTriggeredAbilities.add(delayed.delayed(playerId,
+                gameData.addDelayedAbility(delayed.delayed(playerId,
                         permanent.getCard(), permanent.getId(), gameData.turnNumber));
             } else if (effect instanceof PutCountersEffect counters
                     && counters.subject() instanceof PermanentSubject.Source) {
@@ -1316,7 +1316,7 @@ public class ActivatedAbilityExecutionService {
                     && delayed.permanent() instanceof PermanentSubject.Source) {
                 // "Sacrifice this creature at the beginning of the next end step" on a mana ability (Initiates of the
                 // Ebon Hand): a delayed triggered ability about the permanent, which is its source (CR 603.7a, 603.7e).
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
                         permanent.getCard(), new TriggeredAbility(delayed.step(),
                                 delayed.effects().toArray(CardEffect[]::new)),
                         permanent.getId(), permanent.getId(), null,

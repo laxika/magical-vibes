@@ -30,7 +30,7 @@ public class RegisterDelayedEndStepTriggerEffectHandler implements NormalEffectH
         Card triggerCard = entry.getCard().createRuntimeCopy();
         triggerCard.clearRuntimeSpellTargets();
         if (registration.aboutActivePlayer()) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), triggerCard,
                     new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), registration.triggerEffect()),
                     entry.getSourcePermanentId(), null, gameData.activePlayerId, DelayedReferents.NONE));
@@ -77,7 +77,7 @@ public class RegisterDelayedEndStepTriggerEffectHandler implements NormalEffectH
                                      RegisterDelayedEndStepTriggerEffect registration) {
         DelayedReferents referents = registration.targetGroups().isEmpty()
                 ? DelayedReferents.permanents(affectedPermanentIds) : DelayedReferents.NONE;
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), triggerCard,
                 new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), registration.triggerEffect()),
                 entry.getSourcePermanentId(), affectedPermanentIds.getFirst(), null, referents));

@@ -216,7 +216,7 @@ public class MayMiscHandlerService {
         if (accepted) {
             // A delayed triggered ability the reveal made, with the revealed card as its source (CR 603.7g); it acts
             // on each opponent's first spell, its triggering spell, without targeting it.
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.forTheRestOfTheGame(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.forTheRestOfTheGame(
                     ability.controllerId(), ability.sourceCard(), new TriggeredAbility(
                             Triggers.opponentCastsSpell().firstThisGame(),
                             UnlessPaysEffect.counterUnlessPays(effect.genericManaAmount()))));
@@ -239,7 +239,7 @@ public class MayMiscHandlerService {
         if (accepted) {
             // "At the beginning of your first main phase of the game": the next precombat main phase of the revealing
             // player's (CR 603.7g, 505.1). It adds mana as it resolves, on the stack (CR 605.1b).
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.precombatMainPhase(ActivePlayer.YOU), ability.controllerId(), ability.sourceCard(), null,
                     null, new AwardManaEffect(effect.color(), effect.amount())));
 
@@ -262,7 +262,7 @@ public class MayMiscHandlerService {
         if (accepted) {
             // "At the beginning of the first upkeep" is the game's next upkeep, "your first upkeep" the revealing
             // player's next one (CR 603.7g).
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.upkeep(effect.revealersFirstUpkeep() ? ActivePlayer.YOU : ActivePlayer.ANY),
                     ability.controllerId(), ability.sourceCard(), null, null, effect.effect()));
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " reveals ",

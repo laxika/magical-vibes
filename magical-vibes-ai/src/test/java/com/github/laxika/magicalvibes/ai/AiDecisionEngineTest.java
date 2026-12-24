@@ -3079,7 +3079,7 @@ class AiDecisionEngineTest {
     }
 
     private Permanent owesNafsAspPaymentWithOnePlains() {
-        gd.temporaryGlobalTriggeredAbilities.add(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+        gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
                 human.getId(), aiPlayer.getId(), new NafsAsp(), 1, 1));
         harness.setHand(aiPlayer, List.of());
         return addUntappedLand(aiPlayer, Plains.class);
@@ -3134,7 +3134,7 @@ class AiDecisionEngineTest {
         harness.clearPriorityPassed();
         plains.untap();
         gd.playerLifeTotals.put(aiPlayer.getId(), 1);
-        gd.temporaryGlobalTriggeredAbilities.add(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
+        gd.addDelayedAbility(DelayedObligations.loseLifeAtDrawStepUnlessPaid(
                 human.getId(), aiPlayer.getId(), new NafsAsp(), 1, 1));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

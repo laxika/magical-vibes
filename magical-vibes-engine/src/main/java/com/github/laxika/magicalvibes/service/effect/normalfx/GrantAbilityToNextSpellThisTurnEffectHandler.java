@@ -28,7 +28,7 @@ public class GrantAbilityToNextSpellThisTurnEffectHandler implements NormalEffec
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var grant = (GrantAbilityToNextSpellThisTurnEffect) effect;
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(
                 entry.getControllerId(), entry.getCard(), grant.grantedAbility(), entry.getSourcePermanentId()));
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())

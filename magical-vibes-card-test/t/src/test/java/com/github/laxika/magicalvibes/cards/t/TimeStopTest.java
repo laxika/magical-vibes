@@ -403,10 +403,9 @@ class TimeStopTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
-        TemporaryGlobalTriggeredAbility sacrifice = TemporaryGlobalTriggeredAbility.atNextStep(
+        TemporaryGlobalTriggeredAbility sacrifice = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endOfCombat(), player1.getId(), creature.getCard(), creature.getId(), null,
-                new SacrificeSelfEffect());
-        gd.temporaryGlobalTriggeredAbilities.add(sacrifice);
+                new SacrificeSelfEffect()));
 
         harness.castAndResolveInstant(player1, 0);
 

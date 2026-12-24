@@ -304,10 +304,9 @@ class SpellTriggersTest {
     @DisplayName("A \"when you next activate a loyalty ability\" delayed ability triggers on its controller's next one only")
     void delayedActivationAbilityTriggersOnTheNextMatchingActivationOnly() {
         Card maker = createCard("Jaya's Phoenix");
-        TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, maker,
+        TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, maker,
                 new TriggeredAbility(Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.LOYALTY),
-                        CopySpellOrAbilityEffect.triggering()), null);
-        gd.temporaryGlobalTriggeredAbilities.add(next);
+                        CopySpellOrAbilityEffect.triggering()), null));
         when(triggerIndex.delayedAbilities(gd))
                 .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));
         Card walker = createCard("Chandra");
@@ -375,9 +374,8 @@ class SpellTriggersTest {
     void nextSpellKeywordGrantIsTheSpellsAbilityAndIsUsedUp() {
         everySpellMatches();
         Card maker = createCard("Sloppity Bilepiper");
-        TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, maker,
-                GrantAbilityToNextSpellThisTurnEffect.cascade(new CardTypePredicate(CardType.CREATURE)).grantedAbility(), null);
-        gd.temporaryGlobalTriggeredAbilities.add(next);
+        TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, maker,
+                GrantAbilityToNextSpellThisTurnEffect.cascade(new CardTypePredicate(CardType.CREATURE)).grantedAbility(), null));
         when(triggerIndex.delayedAbilities(gd))
                 .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));
         Card spell = createCard("Grizzly Bears");
@@ -398,11 +396,10 @@ class SpellTriggersTest {
         Permanent loki = createPermanent("Loki Laufeyson");
         loki.setLastKnownPower(3);
         gd.departedPermanentSnapshots.put(loki.getCard().getId(), loki);
-        TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, loki.getCard(),
+        TemporaryGlobalTriggeredAbility next = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, loki.getCard(),
                 RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(null, List.of(new CopyTriggeringSpellEffect()))
                         .withStackEntryFilter(new StackEntryManaValueAtMostSourcePowerPredicate()).delayedAbility(),
-                loki.getId());
-        gd.temporaryGlobalTriggeredAbilities.add(next);
+                loki.getId()));
         when(triggerIndex.delayedAbilities(gd))
                 .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));
         Card spell = createInstant("Lightning Bolt");
@@ -523,7 +520,7 @@ class SpellTriggersTest {
         @DisplayName("A delayed ability triggers on the caster's first spell of the game only")
         void delayedAbility() {
             Card source = createCard("Chancellor of the Annex");
-            gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.forTheRestOfTheGame(player1Id,
+            gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.forTheRestOfTheGame(player1Id,
                     source, new TriggeredAbility(Triggers.youCastSpell().firstThisGame(), draw)));
             when(triggerIndex.delayedAbilities(gd))
                     .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));

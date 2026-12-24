@@ -42,7 +42,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
     @Test
     @DisplayName("\"At the beginning of the next end step\" triggers once, controlled by its maker's controller")
     void nextEndStepTriggersOnceForItsController() {
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.ANY), player2.getId(), maker, null, null, new GainLifeEffect(3)));
         int life = gd.getLife(player2.getId());
 
@@ -63,7 +63,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
     @Test
     @DisplayName("\"At the beginning of your next end step\" waits for its controller's end step")
     void yourNextEndStepSkipsAnotherPlayersEndStep() {
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.YOU), player2.getId(), maker, null, null, new GainLifeEffect(3)));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -84,7 +84,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
     @Test
     @DisplayName("A delayed ability that waits past this turn doesn't trigger at this turn's end step")
     void waitsPastItsTurn() {
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(player1.getId(), maker,
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(player1.getId(), maker,
                 new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new GainLifeEffect(3)), null, null, null,
                 DelayedReferents.NONE.afterTurn(gd.turnNumber)));
 
@@ -98,7 +98,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
     @Test
     @DisplayName("\"At the beginning of the next cleanup step\" triggers in the cleanup step")
     void nextCleanupStepTriggers() {
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.cleanup(), player1.getId(), maker, null, null, new GainLifeEffect(3)));
 
         harness.forceStep(TurnStep.END_STEP);
@@ -114,7 +114,7 @@ class DelayedStepAbilityTest extends BaseCardTest {
     @DisplayName("A delayed ability about a permanent that left still triggers, naming that permanent")
     void triggersAfterItsPermanentLeft() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endStep(ActivePlayer.ANY), player1.getId(), maker, null, bears.getId(),
                 new DestroyTargetPermanentEffect()));
         gd.playerBattlefields.get(player2.getId()).remove(bears);

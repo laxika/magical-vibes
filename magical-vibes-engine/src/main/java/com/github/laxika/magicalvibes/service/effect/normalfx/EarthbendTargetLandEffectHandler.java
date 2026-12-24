@@ -83,11 +83,11 @@ public class EarthbendTargetLandEffectHandler implements NormalEffectHandlerBean
             // (CR 701.66a): about the land, with no stated duration (CR 603.7b); it can go to only one of the two
             // zones, so each is its own registration, with the return from that zone.
             UUID returnControllerId = entry.getControllerId();
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(returnControllerId,
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(returnControllerId,
                     entry.getCard(), new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
                             new ReturnEarthbendedLandEffect(returnControllerId, false)),
                     target.getId(), entry.getSourcePermanentId(), false));
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(returnControllerId,
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(returnControllerId,
                     entry.getCard(), new TriggeredAbility(Triggers.exiledFrom(Set.of(Zone.BATTLEFIELD), null,
                             ObjectRelation.THIS), new ReturnEarthbendedLandEffect(returnControllerId, true)),
                     target.getId(), entry.getSourcePermanentId(), false));

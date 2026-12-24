@@ -35,7 +35,7 @@ public class RegisterDelayedSelfReturnTransformedEffectHandler implements Normal
 
         // "When this creature dies this turn, return it to the battlefield transformed": about the source, with this
         // turn as its stated duration (CR 603.7b), its card the source's (CR 603.7e).
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), source.getOriginalCard(),
                 new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new ReturnSourceTransformedFromGraveyardEffect()),
                 source.getId(), source.getId(), true));

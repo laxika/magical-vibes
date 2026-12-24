@@ -71,7 +71,7 @@ public class RegisterDelayedWatchedCreaturesCombatDamageEffectHandler implements
                 e.effects().toArray(CardEffect[]::new)).withGrantingPermanentId(entry.getSourcePermanentId());
         DelayedReferents referents = DelayedReferents.NONE.madeNowBy(gameData, entry.getSourcePermanentId());
         for (UUID watchedId : watched) {
-            gameData.temporaryGlobalTriggeredAbilities.add((e.untilEndOfTurn()
+            gameData.addDelayedAbility((e.untilEndOfTurn()
                     ? TemporaryGlobalTriggeredAbility.about(entry.getControllerId(), entry.getCard(), ability,
                     watchedId, entry.getSourcePermanentId(), true)
                     : new TemporaryGlobalTriggeredAbility(entry.getControllerId(), entry.getCard(), ability, null,

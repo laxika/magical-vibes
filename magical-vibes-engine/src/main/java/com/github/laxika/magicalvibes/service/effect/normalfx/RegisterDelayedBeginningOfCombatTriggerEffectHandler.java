@@ -29,7 +29,7 @@ public class RegisterDelayedBeginningOfCombatTriggerEffectHandler implements Nor
             triggerCard.target(group.filter(), group.minTargets(), group.maxTargets());
         }
         triggerCard.registerEffectTargetIndex(registration.triggerEffect(), 0);
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
                 Triggers.beginningOfCombat(ActivePlayer.ANY), entry.getControllerId(), triggerCard,
                 entry.getSourcePermanentId(), null, DelayedReferents.NONE, registration.triggerEffect()));
     }

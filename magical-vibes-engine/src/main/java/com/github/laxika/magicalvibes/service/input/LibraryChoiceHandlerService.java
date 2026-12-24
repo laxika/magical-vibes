@@ -1704,7 +1704,7 @@ public class LibraryChoiceHandlerService
                 // card is put into its owner's graveyard then.
                 Card sourceCard = (sourceCards != null && !sourceCards.isEmpty()) ? sourceCards.getFirst()
                         : chosenCard;
-                gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
+                gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(playerId,
                         sourceCard, new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                                 TriggerOptions.DEFAULT.withEventCondition(new TriggeringCardInExile()),
                                 new PutExiledCardsIntoOwnersGraveyardEffect(

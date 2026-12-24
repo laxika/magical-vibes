@@ -36,7 +36,7 @@ public class RegisterDelayedCreateTokenAtNextUpkeepEffectHandler implements Norm
                 ? e.tokenEffect().withAmount(amountEvaluationService.evaluate(gameData, thisWay,
                 AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())))
                 : e.tokenEffect();
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.upkeep(e.anyPlayerNextUpkeep() ? ActivePlayer.ANY : ActivePlayer.YOU),
                 entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId(), null, tokens));
 

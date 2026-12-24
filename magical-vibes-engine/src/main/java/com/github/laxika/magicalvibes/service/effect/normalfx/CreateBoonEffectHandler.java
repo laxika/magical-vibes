@@ -32,7 +32,7 @@ public class CreateBoonEffectHandler implements NormalEffectHandlerBean {
         if (boonEffect.targetFilter() != null) {
             boon = boon.withTargetFilter(boonEffect.targetFilter());
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(boon);
+        gameData.addDelayedAbility(boon);
         String playerName = gameData.playerIdToName.get(entry.getControllerId());
         gameLogService.append(gameData, GameLog.text(
                 playerName + " gets a " + boonEffect.uses() + "-time boon."));

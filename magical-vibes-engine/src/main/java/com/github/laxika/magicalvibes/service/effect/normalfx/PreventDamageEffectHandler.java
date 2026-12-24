@@ -195,7 +195,7 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
                 entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(), inForce,
                 recipient.getId(), inForce.duration()));
         if (later) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+            gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                     Triggers.endStep(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                     entry.getSourcePermanentId(), recipient.getId(),
                     new ForPreventedDamageEffect(prevention.id(), rider.effects())));

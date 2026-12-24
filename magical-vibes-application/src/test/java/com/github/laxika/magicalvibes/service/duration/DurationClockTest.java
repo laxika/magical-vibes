@@ -304,10 +304,9 @@ class DurationClockTest extends BaseCardTest {
     }
 
     private TemporaryGlobalTriggeredAbility addDrawStepAbility(Permanent source, Condition lastsWhile) {
-        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.atEveryStep(player1.getId(),
+        TemporaryGlobalTriggeredAbility delayed = gd.addDelayedAbility(TemporaryGlobalTriggeredAbility.atEveryStep(player1.getId(),
                 source.getCard(), new TriggeredAbility(Triggers.drawStep(ActivePlayer.YOU), BoostEffect.target(1, 1)),
-                source.getId(), null, DelayedReferents.NONE, lastsWhile);
-        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+                source.getId(), null, DelayedReferents.NONE, lastsWhile));
         return delayed;
     }
 

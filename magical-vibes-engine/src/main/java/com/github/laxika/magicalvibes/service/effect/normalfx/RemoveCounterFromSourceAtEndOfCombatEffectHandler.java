@@ -46,7 +46,7 @@ public class RemoveCounterFromSourceAtEndOfCombatEffectHandler implements Normal
             permanentCounterSupport.removeCounterFromPermanent(gameData, self, e.counterType(), 1);
             return;
         }
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStep(
                 Triggers.endOfCombat(), entry.getControllerId(), entry.getCard(), self.getId(), null,
                 RemoveCountersEffect.fromSelf(e.counterType(), 1)));
         gameLogService.append(gameData, GameLog.cardThen(self.getCard(

@@ -33,7 +33,7 @@ public class UntapAttackedCreaturesEachCombatThisTurnEffectHandler implements No
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.thisTurn(
+        gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(Triggers.beginningOfCombat(ActivePlayer.ANY),
                         new UntapPermanentsEffect(Subjects.controlledBy(Subjects.eachPlayer(),

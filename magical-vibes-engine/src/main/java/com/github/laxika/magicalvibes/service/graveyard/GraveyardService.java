@@ -556,10 +556,10 @@ public class GraveyardService {
                 outcome.riders(MoveRider.Counters.class).forEach(counters ->
                         gameData.addExiledCardCounters(card.getId(), counters.type(), counters.count()));
                 outcome.riders(MoveRider.Rebound.class).forEach(rebound ->
-                        gameData.temporaryGlobalTriggeredAbilities.add(
+                        gameData.addDelayedAbility(
                                 DelayedExiledCardReturns.rebound(gameData, rebound.controllerId(), card)));
                 outcome.riders(MoveRider.ReturnToHandAtNextEndStep.class).forEach(returned ->
-                        gameData.temporaryGlobalTriggeredAbilities.add(DelayedExiledCardReturns.toHandAtNextEndStep(
+                        gameData.addDelayedAbility(DelayedExiledCardReturns.toHandAtNextEndStep(
                                 gameData, returned.controllerId(), returned.sourceCard(), null,
                                 List.of(card.getId()), 0, false)));
                 if (!outcome.riders(MoveRider.Plotted.class).isEmpty()) {

@@ -47,7 +47,7 @@ final class AdditionalCombatBeginningSupport {
                             entry.getSourcePermanentId(), entry.getControllerId(), beginningEffect, null,
                             Duration.duringCombatPhase(combatPhase)));
                 } else {
-                    gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
+                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.atNextStepThisTurn(
                             Triggers.beginningOfCombat(ActivePlayer.ANY), entry.getControllerId(), entry.getCard(),
                             entry.getSourcePermanentId(), null, DelayedReferents.NONE.duringCombatPhase(combatPhase),
                             beginningEffect));
