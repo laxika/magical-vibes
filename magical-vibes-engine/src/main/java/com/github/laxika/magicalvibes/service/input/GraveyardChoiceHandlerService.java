@@ -760,6 +760,13 @@ public class GraveyardChoiceHandlerService {
                 throw new IllegalStateException("Selected cards do not have enough total mana value");
             }
             var costCards = gameData.graveyardTargetOperation.castCostCards;
+            List<Card> costObjects = multiGraveyardChoice.cards().stream()
+                    .filter(card -> uniqueIds.contains(card.getId())).toList();
+            if (costCards.minimumCardTypes() > 0 && gameQueryService.cardTypesAmong(costObjects, gameData,
+                    player.getId()).size() < costCards.minimumCardTypes()) {
+                throw new IllegalStateException("The cards exiled must have " + costCards.minimumCardTypes()
+                        + " or more card types among them");
+            }
             gameData.graveyardTargetOperation.castCostCards = null;
             castSessionService.answerCostCards(gameData, cardIds, costCards);
             return;

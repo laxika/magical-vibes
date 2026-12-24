@@ -5,12 +5,10 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.service.cast.CastingCostService;
-import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 
 import java.util.UUID;
@@ -27,18 +25,13 @@ import java.util.function.BooleanSupplier;
 public final class AiCastPayment {
 
     private final AiManaManager manaManager;
-    private final CastingCostService castingCostService;
-    private final AdditionalSpellCostService additionalSpellCostService;
     private final boolean skipChoiceSources;
 
     /**
      * @param skipChoiceSources whether a mana source whose ability would ask a question when tapped is left untapped
      */
-    public AiCastPayment(AiManaManager manaManager, CastingCostService castingCostService,
-                         AdditionalSpellCostService additionalSpellCostService, boolean skipChoiceSources) {
+    public AiCastPayment(AiManaManager manaManager, boolean skipChoiceSources) {
         this.manaManager = manaManager;
-        this.castingCostService = castingCostService;
-        this.additionalSpellCostService = additionalSpellCostService;
         this.skipChoiceSources = skipChoiceSources;
     }
 
@@ -60,33 +53,32 @@ public final class AiCastPayment {
 
     /**
      * Taps {@code playerId}'s mana sources for the total cost of the cast {@code step} asks to pay (CR 601.2f,
-     * 601.2g): its mana, X and cost changes ({@link CastAnnouncer#paymentCost}). Returns whether their mana pool then
-     * covers that cost. A cost the pool already covers is one the engine still found short, so every source is tapped
-     * when the cast must be made, and else it isn't paid.
+     * 601.2g), as the engine's payment found it ({@link ManaDue}). Returns whether their mana pool then covers that
+     * cost. A cost the pool already covers is one the engine still found short, so every source is tapped when the cast
+     * must be made, and else it isn't paid; nor is one no mana can pay.
      */
     public boolean floatManaForCastPayment(GameData gameData, UUID playerId, ChoiceContext.CastStepChoice step,
                                            boolean mustPay, AiManaManager.ManaTapAction tap) {
-        Card face = step.face();
-        CastAnnouncer.PaymentCost cost = CastAnnouncer.paymentCost(gameData, step.cast(), face,
-                additionalSpellCostService);
-        Zone zone = step.cast().castSource() == null ? Zone.HAND : step.cast().castSource().zone();
-        int generic = castingCostService.getCastCostModifier(gameData, playerId, face, cost.xValue(), zone)
-                + cost.xGeneric();
-        ManaCost total = new ManaCost(cost.manaCost());
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(face);
-        if (total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
-                0, generic)) {
+        ManaDue due = step.manaDue();
+        if (due == null) {
+            return false;
+        }
+        if (covers(gameData, playerId, due)) {
             if (!mustPay) {
                 return false;
             }
-            manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(),
-                    generic + manaManager.buildVirtualManaPool(gameData, playerId).getTotal(), tap, skipChoiceSources,
-                    paidFor);
+            manaManager.tapSourcesFor(gameData, playerId, due,
+                    manaManager.buildVirtualManaPool(gameData, playerId).getTotal(), tap, skipChoiceSources);
             return true;
         }
-        manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(), generic, tap, skipChoiceSources, paidFor);
-        return total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
-                0, generic);
+        manaManager.tapSourcesFor(gameData, playerId, due, 0, tap, skipChoiceSources);
+        return covers(gameData, playerId, due);
+    }
+
+    private boolean covers(GameData gameData, UUID playerId, ManaDue due) {
+        return new ManaCost(due.manaCost()).canPay(gameData.playerManaPools.get(playerId),
+                manaManager.contextFor(gameData, playerId, due.paidFor()).withPermissions(due.permissions()), 0,
+                due.additionalGeneric());
     }
 
     /**

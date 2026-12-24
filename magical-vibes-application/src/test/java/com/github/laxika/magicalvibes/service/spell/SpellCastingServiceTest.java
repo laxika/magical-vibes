@@ -721,8 +721,8 @@ class SpellCastingServiceTest {
     }
 
     @Test
-    @DisplayName("A flashback cast naming no card for its flashback cost's discard asks for it before paying")
-    void flashbackWithoutFixedDiscardAsksForIt() {
+    @DisplayName("A flashback cast announced in full without a card for its flashback cost's discard is refused before paying")
+    void flashbackWithoutFixedDiscardIsRefused() {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
         spell.addCastingOption(new FlashbackCast(List.of(
@@ -734,9 +734,9 @@ class SpellCastingServiceTest {
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
 
-        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build());
+        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Must discard exactly 1 cards");
 
-        verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), eq(List.of(0)), anyString(), eq(1), any());
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();

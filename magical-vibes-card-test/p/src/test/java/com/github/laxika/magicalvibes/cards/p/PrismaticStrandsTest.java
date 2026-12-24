@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -62,17 +63,18 @@ class PrismaticStrandsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Flashback naming no creature to tap asks which untapped white creature to tap")
+    @DisplayName("Flashback begun step by step asks which untapped white creature to tap")
     void flashbackNamingNoCreatureAsksWhichToTap() {
         Permanent hawk = addCreatureReady(player1, new SuntailHawk());
+        Permanent other = addCreatureReady(player1, new SuntailHawk());
         harness.setGraveyard(player1, List.of(new PrismaticStrands()));
 
-        harness.castFlashback(player1, 0);
+        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, hawk.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hawk.getId()));
 
         assertThat(hawk.isTapped()).isTrue();
+        assertThat(other.isTapped()).isFalse();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Prismatic Strands"));
         harness.assertNotInGraveyard(player1, "Prismatic Strands");
     }

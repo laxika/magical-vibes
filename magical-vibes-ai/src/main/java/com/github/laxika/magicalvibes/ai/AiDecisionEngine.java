@@ -248,8 +248,7 @@ public abstract class AiDecisionEngine {
         this.targetSelector = new AiTargetSelector(gameQueryService, targetValidationService,
                 targetLegalityService, boardEvaluator);
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
-        this.castPayment = new AiCastPayment(manaManager, castingCostService,
-                actionAvailabilityService.additionalSpellCostService(), true);
+        this.castPayment = new AiCastPayment(manaManager, true);
         this.valuationByValue = CostValuation.byValue(new SpellEvaluator(gameQueryService, boardEvaluator,
                 actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService()));
     }

@@ -73,6 +73,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -911,9 +912,8 @@ public class CastCosts {
         return switch (source) {
             case CastSource.Graveyard graveyard -> graveyardPermissionCosts(gameData, playerId, graveyard);
             case CastSource.LibraryTop top -> libraryTopPermissionCosts(gameData, playerId, face, top.permissionId());
-            case CastSource.Exile exile -> parts(castingPermissionService
-                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face).orElse(0) > 0
-                    ? List.of(new CounterRemoval()) : List.of());
+            case CastSource.Exile exile -> parts(counterRemoval(castingPermissionService
+                    .findAdditionalCounterCostFromSource(gameData, playerId, exile.cardId(), face)));
             default -> List.of();
         };
     }
@@ -1070,11 +1070,15 @@ public class CastCosts {
     }
 
     /**
-     * The counters a permission's counter-removal cost removes from permanents its caster controls, when the
-     * permission lists no cost record for it: an exile permission's, or a library-top permission's whose costs
+     * The {@code count} counters a permission's counter-removal cost removes from creatures its caster controls, when
+     * the permission lists no cost record for it: an exile permission's, or a library-top permission's whose costs
      * can't all be paid.
      */
-    public record CounterRemoval() {
+    public record CounterRemoval(int count) {
+    }
+
+    private static List<CounterRemoval> counterRemoval(OptionalInt count) {
+        return count.orElse(0) > 0 ? List.of(new CounterRemoval(count.getAsInt())) : List.of();
     }
 
     private List<PayableCost> graveyardPermissionCosts(GameData gameData, UUID playerId,
@@ -1132,10 +1136,9 @@ public class CastCosts {
         }
         List<Object> costs = new ArrayList<>(castingPermissionService.findTopLibraryAdditionalCosts(
                 gameData, playerId, face, permissionId));
-        if (costs.stream().noneMatch(RemoveCountersFromControlledCreaturesCastingCost.class::isInstance)
-                && castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, face, permissionId)
-                .orElse(0) > 0) {
-            costs.add(new CounterRemoval());
+        if (costs.stream().noneMatch(RemoveCountersFromControlledCreaturesCastingCost.class::isInstance)) {
+            costs.addAll(counterRemoval(castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData,
+                    playerId, face, permissionId)));
         }
         return parts(costs);
     }

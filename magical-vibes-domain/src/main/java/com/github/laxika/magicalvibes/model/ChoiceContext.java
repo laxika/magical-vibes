@@ -122,10 +122,17 @@ public sealed interface ChoiceContext {
      * revealed for the additional cost at {@link #COST_POSITION}, {@link #NONE} for none), or for X whether it is
      * announced as {@link #MODAL_X}, none for the Phyrexian mana step; {@code chosenModes} the modes already chosen
      * while the next one is asked, or, for the repeats step, the times each earlier option of the repeatable cost is
-     * paid.
+     * paid; {@code manaDue}, for the payment step alone, the mana its caster's pool fell short of.
      */
     record CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
-                          List<Integer> chosenModes) implements ChoiceContext {
+                          List<Integer> chosenModes, ManaDue manaDue) implements ChoiceContext {
+
+        /** A step that asks for no mana. */
+        public CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
+                              List<Integer> chosenModes) {
+            this(cast, step, face, answers, chosenModes, null);
+        }
+
         /** The answer that stops choosing modes. */
         public static final int FINISH_MODES = -1;
         /** The answer that reveals no card for an optional reveal cost. */

@@ -12,9 +12,11 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaDue;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
@@ -340,11 +342,28 @@ public class AiManaManager {
     void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
                                   int costModifier, ManaTapAction action, boolean skipChoiceSources,
                                   Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
+        tapLandsForCostExcluding(gameData, aiPlayerId, cost, costModifier, action, skipChoiceSources,
+                excludedPermanentIds, paidFor, ManaSpendPermissions.NONE);
+    }
+
+    /** Taps mana sources for {@code due}, spent as it may be, and {@code moreGeneric} generic mana besides. */
+    void tapSourcesFor(GameData gameData, UUID playerId, ManaDue due, int moreGeneric, ManaTapAction action,
+                       boolean skipChoiceSources) {
+        tapLandsForCostExcluding(gameData, playerId, new ManaCost(due.manaCost()),
+                due.additionalGeneric() + moreGeneric, action, skipChoiceSources, Set.of(), due.paidFor(),
+                due.permissions());
+    }
+
+    private void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
+                                          int costModifier, ManaTapAction action, boolean skipChoiceSources,
+                                          Set<UUID> excludedPermanentIds, ManaPaidFor paidFor,
+                                          ManaSpendPermissions permissions) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
                 : Set.copyOf(excludedPermanentIds);
-        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor);
+        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor)
+                .withPermissions(permissions);
 
         if (cost.canPay(currentPool, context, costModifier)) {
             return;

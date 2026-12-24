@@ -22,6 +22,6 @@ public class FalcoSparaPactweaver extends Card {
         addStaticEffect(new AllowCastFromTopOfLibraryEffect(
                 Set.of(CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT, CardType.INSTANT,
                         CardType.SORCERY, CardType.PLANESWALKER, CardType.BATTLE, CardType.KINDRED),
-                List.of(new RemoveCountersFromControlledCreaturesCastingCost(1, CounterType.ANY))));
+                List.of(RemoveCountersFromControlledCreaturesCastingCost.anyKind(1))));
     }
 }

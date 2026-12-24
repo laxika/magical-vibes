@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DwarvenDriller;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -149,22 +150,24 @@ class LavaDartTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Mana cannot replace the Mountain sacrifice: a flashback naming none asks for a Mountain first")
+    @DisplayName("Mana cannot replace the Mountain sacrifice: a begun flashback asks for a Mountain first")
     void flashbackRequiresSacrificeEvenWithManaAvailable() {
         harness.setGraveyard(player1, List.of(new LavaDart()));
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new Mountain());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castFlashback(player1, 0, player2.getId());
+        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Lava Dart");
         harness.assertOnBattlefield(player1, "Mountain");
 
-        harness.handlePermanentChosen(player1, mountain.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(mountain.getId()));
 
-        harness.assertNotOnBattlefield(player1, "Mountain");
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         harness.passBothPriorities();
         harness.assertLife(player2, 19);

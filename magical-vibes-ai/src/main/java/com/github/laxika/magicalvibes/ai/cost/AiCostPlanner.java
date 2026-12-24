@@ -46,6 +46,8 @@ import java.util.UUID;
  *   <li>a cost its caster may decline is paid only when {@link CostValuation#worthPaying} says so: tapping or returning
  *       any number of permanents then takes all of them, teamwork the least valuable creatures that reach its power,
  *       evidence the cheapest cards that reach its total mana value (CR 701.59a);</li>
+ *   <li>a cost whose cards must have a number of card types among them (Nethergoyf's escape) takes, one by one, the
+ *       card that adds the most types, the cheapest of those;</li>
  *   <li>a forage exiles its three cheapest graveyard cards when it can, else sacrifices a Food (CR 701.61a); convoke
  *       taps the fewest creatures the cast names itself (CR 702.51a); delve exiles the fewest cards the mana needs, the
  *       lowest mana value first (CR 702.66a).</li>
@@ -85,6 +87,9 @@ public final class AiCostPlanner {
         }
         if (part.minimumTotalManaValue() != null) {
             return evidence(gameData, part);
+        }
+        if (part.minimumCardTypes() > 0) {
+            return cardTypes(gameData, playerId, part);
         }
         if (part.minimum() == 0 && scalesWithCount(cost)) {
             return part.objectIds().stream().limit(part.maximum()).toList();
@@ -175,7 +180,7 @@ public final class AiCostPlanner {
                 costCards.zone() == Zone.HAND ? CostAction.DISCARD : CostAction.EXILE_FROM_GRAVEYARD);
         CostCandidates part = new CostCandidates(costCards.key(), action, List.of(), choice.cards(),
                 costCards.zone(), List.of(), List.of(), choice.minCount(), choice.maxCount(), 0,
-                choice.minimumTotalManaValue(), choice.prompt().renderPublic());
+                choice.minimumTotalManaValue(), costCards.minimumCardTypes(), choice.prompt().renderPublic());
         List<UUID> chosen = choose(gameData, playerId, spell, part);
         return chosen == null ? null : new InteractionAnswer.CardsChosen(chosen);
     }
@@ -318,6 +323,37 @@ public final class AiCostPlanner {
         return chosen.stream().map(Card::getId).toList();
     }
 
+    /**
+     * Cards with {@code part}'s number of card types among them, each the one that adds the most types to those taken
+     * before it, the lowest mana value of those; {@code null} when all of them have too few.
+     */
+    private List<UUID> cardTypes(GameData gameData, UUID playerId, CostCandidates part) {
+        List<Card> left = new ArrayList<>(part.cards());
+        left.sort(Comparator.comparingInt(gameData::manaValueOf));
+        List<Card> chosen = new ArrayList<>();
+        int types = 0;
+        while (types < part.minimumCardTypes() || chosen.size() < part.minimum()) {
+            Card best = null;
+            int most = -1;
+            for (Card card : left) {
+                List<Card> with = new ArrayList<>(chosen);
+                with.add(card);
+                int reached = gameQueryService.cardTypesAmong(with, gameData, playerId).size();
+                if (reached > most) {
+                    best = card;
+                    most = reached;
+                }
+            }
+            if (best == null || chosen.size() >= part.maximum()) {
+                return null;
+            }
+            chosen.add(best);
+            left.remove(best);
+            types = most;
+        }
+        return chosen.stream().map(Card::getId).toList();
+    }
+
     /** A forage (CR 701.61a): its three cheapest graveyard cards when it offers three, else its cheapest Food. */
     private List<UUID> forage(GameData gameData, CostCandidates part) {
         if (part.cards().size() >= ForageCost.GRAVEYARD_CARD_COUNT) {
@@ -391,7 +427,7 @@ public final class AiCostPlanner {
     private static CostCandidates atLeastOne(CostCandidates part) {
         return new CostCandidates(part.key(), part.action(), part.permanents(), part.cards(), part.cardZone(),
                 part.exiledCards(), part.creatureTypes(), 1, part.maximum(), part.minimumTotalPower(),
-                part.minimumTotalManaValue(), part.prompt());
+                part.minimumTotalManaValue(), part.minimumCardTypes(), part.prompt());
     }
 
     private record Valued(UUID id, double value) {

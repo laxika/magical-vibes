@@ -166,8 +166,7 @@ public class GameSimulator {
         this.combatBlockService = combatBlockService;
         this.castDispatch = new PlayCardRequestDispatchService(gameService);
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
-                new AiCastPayment(manaManager, castingCostService,
-                        actionAvailabilityService.additionalSpellCostService(), false),
+                new AiCastPayment(manaManager, false),
                 polarityClassifier, sizeGatedRemovalPump,
                 new AiCostPlanner(gameQueryService, castingCostService, CostValuation.byValue(spellEvaluator)));
     }

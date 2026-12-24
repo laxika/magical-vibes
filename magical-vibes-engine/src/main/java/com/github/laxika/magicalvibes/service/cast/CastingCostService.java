@@ -2500,11 +2500,11 @@ public class CastingCostService {
         return Stream.concat(gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream(),
                         gameQueryService.handAlternativeCosts(gameData, playerId, card, null, sourceZone).stream())
                 .filter(cost -> cost.id().equals(alternativeCostId))
-                .findFirst().map(this::manaOf).orElse(null);
+                .findFirst().map(CastingCostService::manaOf).orElse(null);
     }
 
     /** The mana {@code cost} pays, "" for one without mana. */
-    private String manaOf(HandAlternativeCost cost) {
+    public static String manaOf(HandAlternativeCost cost) {
         return cost.cast() == null ? ""
                 : cost.cast().getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse("");
     }

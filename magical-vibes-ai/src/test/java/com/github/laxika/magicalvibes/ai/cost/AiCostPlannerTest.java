@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -112,6 +113,19 @@ class AiCostPlannerTest {
                 null, List.of(), List.of(), 0, Integer.MAX_VALUE, 5, null, "");
 
         assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cost by card types takes few cards, the ones with the most types")
+    void cardTypesTakeTheCardsWithTheMostTypes() {
+        Card thopter = new Ornithopter();
+        Card land = new Swamp();
+        CostCandidates part = new CostCandidates(UNKNOWN_KEY, CostAction.EXILE_FROM_GRAVEYARD, List.of(),
+                List.of(new GrizzlyBears(), new SerraAngel(), land, thopter), Zone.GRAVEYARD, List.of(), List.of(), 1,
+                Integer.MAX_VALUE, 0, null, 3, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part))
+                .containsExactlyInAnyOrder(thopter.getId(), land.getId());
     }
 
     @Test

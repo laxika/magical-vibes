@@ -10,6 +10,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
+import com.github.laxika.magicalvibes.cards.f.Firebolt;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -35,6 +41,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -55,8 +62,7 @@ class AiCastPaymentTest {
         AiManaManager manaManager = new AiManaManager(harness.getGameQueryService(),
                 harness.getGameActionAvailabilityService().potentialManaService(),
                 harness.getGameActionAvailabilityService().manaSpendRules());
-        castPayment = new AiCastPayment(manaManager, harness.getCastingCostService(),
-                harness.getGameActionAvailabilityService().additionalSpellCostService(), true);
+        castPayment = new AiCastPayment(manaManager, true);
     }
 
     private AiManaManager.ManaTapAction tap() {
@@ -173,5 +179,75 @@ class AiCastPaymentTest {
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    private PendingInteraction.ColorChoice atPayment() {
+        gd.status = GameStatus.RUNNING;
+        PendingInteraction.ColorChoice payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(payment.context()).isInstanceOfSatisfying(ChoiceContext.CastStepChoice.class,
+                step -> assertThat(step.step()).isEqualTo(CastStep.PAYMENT));
+        return payment;
+    }
+
+    private void mainPhaseWith(int lands, Supplier<Card> land) {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        for (int i = 0; i < lands; i++) {
+            harness.addToBattlefield(player, land.get());
+        }
+    }
+
+    private long tappedPermanents() {
+        return gd.playerBattlefields.get(player.getId()).stream().filter(Permanent::isTapped).count();
+    }
+
+    private void payAndExpect(int tapped) {
+        PendingInteraction.ColorChoice payment = atPayment();
+
+        assertThat(castPayment.answerPayment(gd, player.getId(), payment, () -> true, tap()))
+                .isEqualTo(CastAnnouncer.PAY);
+        assertThat(tappedPermanents()).isEqualTo(tapped);
+        harness.getGameService().handleInteractionAnswer(gd, player,
+                new InteractionAnswer.ListOptionChosen(CastAnnouncer.PAY));
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A flashback cast taps lands for its flashback cost, not its mana cost")
+    void tapsForTheFlashbackCost() {
+        mainPhaseWith(6, Mountain::new);
+        harness.setGraveyard(player, List.of(new Firebolt()));
+        harness.beginCast(player, PlayCardRequest.forCard(0).flashback(true).build());
+        harness.handlePermanentChosen(player, harness.getPlayer2().getId());
+
+        payAndExpect(5);
+    }
+
+    @Test
+    @DisplayName("A foretold card's cast taps lands for its foretell cost, not its mana cost")
+    void tapsForTheForetellCost() {
+        mainPhaseWith(4, Island::new);
+        Card raven = new AuguryRaven();
+        harness.setHand(player, List.of(raven));
+        harness.addMana(player, ManaColor.BLUE, 2);
+        harness.foretell(player, 0);
+        gd.turnNumber++;
+        harness.beginCast(player, PlayCardRequest.builder().fromExileCardId(raven.getId()).build());
+
+        payAndExpect(2);
+    }
+
+    @Test
+    @DisplayName("A cast convoke helps pay taps lands only for the rest of its cost")
+    void tapsForTheCostConvokeLeaves() {
+        mainPhaseWith(7, Forest::new);
+        Permanent bears = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
+        harness.setHand(player, List.of(new SiegeWurm()));
+        harness.beginCast(player, PlayCardRequest.forCard(0).build());
+        harness.handleMultiplePermanentsChosen(player, List.of(bears.getId()));
+
+        payAndExpect(6);
     }
 }

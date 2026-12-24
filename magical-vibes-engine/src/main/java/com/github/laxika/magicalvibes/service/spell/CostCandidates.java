@@ -34,11 +34,13 @@ import java.util.UUID;
  *                              bound
  * @param minimumTotalManaValue the least total mana value the cards chosen must have (collect evidence, CR 701.59a),
  *                              {@code null} for no bound
+ * @param minimumCardTypes      the fewest card types the cards chosen must have among them (Nethergoyf's escape), 0 for no
+ *                              bound
  * @param prompt                the question its caster is asked
  */
 public record CostCandidates(CostKey key, CostAction action, List<UUID> permanents, List<Card> cards, Zone cardZone,
                              List<UUID> exiledCards, List<CardSubtype> creatureTypes, int minimum, int maximum,
-                             int minimumTotalPower, Integer minimumTotalManaValue, String prompt) {
+                             int minimumTotalPower, Integer minimumTotalManaValue, int minimumCardTypes, String prompt) {
 
     public CostCandidates {
         Objects.requireNonNull(key, "key");
@@ -47,6 +49,14 @@ public record CostCandidates(CostKey key, CostAction action, List<UUID> permanen
         cards = List.copyOf(cards);
         exiledCards = List.copyOf(exiledCards);
         creatureTypes = List.copyOf(creatureTypes);
+    }
+
+    /** A cost that asks for no number of card types among the cards it takes. */
+    public CostCandidates(CostKey key, CostAction action, List<UUID> permanents, List<Card> cards, Zone cardZone,
+                          List<UUID> exiledCards, List<CardSubtype> creatureTypes, int minimum, int maximum,
+                          int minimumTotalPower, Integer minimumTotalManaValue, String prompt) {
+        this(key, action, permanents, cards, cardZone, exiledCards, creatureTypes, minimum, maximum, minimumTotalPower,
+                minimumTotalManaValue, 0, prompt);
     }
 
     /** A cost that takes between {@code minimum} and {@code maximum} of the permanents {@code permanents}. */

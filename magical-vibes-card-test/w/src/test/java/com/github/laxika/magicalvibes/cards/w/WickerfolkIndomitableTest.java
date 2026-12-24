@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -72,13 +73,14 @@ class WickerfolkIndomitableTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A graveyard cast naming no permanent to sacrifice asks for it before paying anything")
+    @DisplayName("A graveyard cast begun step by step asks which permanent to sacrifice before paying anything")
     void omittedSacrificeIsAskedForBeforePaying() {
+        harness.addToBattlefield(player1, new WickerfolkIndomitable());
         harness.addToBattlefield(player1, new WickerfolkIndomitable());
         harness.setGraveyard(player1, List.of(new WickerfolkIndomitable()));
         prepareGraveyardCast();
 
-        harness.castFromGraveyard(player1, 0);
+        harness.beginCast(player1, PlayCardRequest.forCard(0).flashback(true).build());
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.stack).isEmpty();

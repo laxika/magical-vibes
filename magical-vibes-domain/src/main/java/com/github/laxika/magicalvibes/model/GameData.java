@@ -8975,10 +8975,11 @@ public class GameData {
         if (card == null) {
             return;
         }
-        castSourceGraveyardCard = null;
         List<Card> graveyard = playerGraveyards.get(castSourceGraveyardOwnerId);
+        int index = castSourceGraveyardIndex;
+        forgetGraveyardCastCard();
         synchronized (graveyard) {
-            graveyard.add(Math.min(castSourceGraveyardIndex, graveyard.size()), card);
+            graveyard.add(Math.min(index, graveyard.size()), card);
         }
     }
 
@@ -8995,6 +8996,8 @@ public class GameData {
     /** Forgets the card of a cast from a graveyard that completed: it left the graveyard for the stack. */
     public void forgetGraveyardCastCard() {
         castSourceGraveyardCard = null;
+        castSourceGraveyardOwnerId = null;
+        castSourceGraveyardIndex = 0;
     }
 
     /**

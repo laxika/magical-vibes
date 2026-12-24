@@ -88,9 +88,12 @@ public class GraveyardTargetOperationState {
      * A cast through the cast session waiting for the cards one of its costs takes, named for that cost's {@code key}:
      * the graveyard cards it exiles for delve when {@code step} is {@link CastStep#DELVE}, else the graveyard or hand
      * cards ({@code zone}) its costs step asks for an additional cost (CR 601.2b, 601.2h). The answer names them by
-     * their places in that zone without the card cast, which is out of its zone as the cast pays (CR 601.2a).
+     * their places in that zone without the card cast, which is out of its zone as the cast pays (CR 601.2a). The cards
+     * chosen must have at least {@code minimumCardTypes} card types among them (Nethergoyf's escape), 0 for no such
+     * bound.
      */
-    public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone) {
+    public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone,
+                                int minimumCardTypes) {
     }
 
     /** Nefarious Lich: {@code playerId} chooses exactly {@code count} cards to exile instead of taking damage. */
