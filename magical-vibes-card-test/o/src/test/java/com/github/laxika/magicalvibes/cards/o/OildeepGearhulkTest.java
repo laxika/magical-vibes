@@ -4,10 +4,12 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -148,5 +150,20 @@ class OildeepGearhulkTest extends BaseCardTest {
         harness.castCreature(player1, 0, targetPlayerId);
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({OildeepGearhulk.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {1}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new OildeepGearhulk());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

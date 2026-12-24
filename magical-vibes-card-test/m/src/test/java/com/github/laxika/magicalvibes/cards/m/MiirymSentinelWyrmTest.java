@@ -105,4 +105,19 @@ class MiirymSentinelWyrmTest extends BaseCardTest {
                 });
         assertThat(gd.stack).isEmpty();
     }
+
+    @Test
+    @CardUsed({MiirymSentinelWyrm.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {2}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new MiirymSentinelWyrm());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
+    }
 }

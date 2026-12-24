@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectPlayerDamageToSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -16,6 +17,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AncientAdamantoise extends Card {
 
     public AncientAdamantoise() {
+        addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(3));
+
         addStaticEffect(new DamageNotRemovedDuringCleanupEffect());
         addStaticEffect(new RedirectPlayerDamageToSelfEffect(true));
         addTrigger(Triggers.dies(ObjectRelation.THIS), SequenceEffect.of(

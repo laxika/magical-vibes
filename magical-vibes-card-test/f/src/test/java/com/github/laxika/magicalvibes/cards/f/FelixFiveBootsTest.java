@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.h.HoardRobber;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.o.OhranFrostfang;
 import com.github.laxika.magicalvibes.cards.o.OrochiSoulReaver;
@@ -106,5 +108,20 @@ class FelixFiveBootsTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(gd.playerBattlefields.get(player1.getId()).stream().filter(Permanent::isFaceDown)).hasSize(2);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({FelixFiveBoots.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {2}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new FelixFiveBoots());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

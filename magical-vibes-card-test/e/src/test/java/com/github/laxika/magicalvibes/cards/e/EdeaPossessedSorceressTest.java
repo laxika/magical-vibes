@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -112,5 +114,20 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({EdeaPossessedSorceress.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {2}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new EdeaPossessedSorceress());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

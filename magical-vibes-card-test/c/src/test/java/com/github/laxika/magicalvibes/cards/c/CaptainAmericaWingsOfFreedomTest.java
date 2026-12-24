@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AgentMariaHill;
 import com.github.laxika.magicalvibes.cards.h.HydraulicHelper;
@@ -121,5 +122,20 @@ class CaptainAmericaWingsOfFreedomTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, lateHero)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, lateHero)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({CaptainAmericaWingsOfFreedom.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {1}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new CaptainAmericaWingsOfFreedom());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

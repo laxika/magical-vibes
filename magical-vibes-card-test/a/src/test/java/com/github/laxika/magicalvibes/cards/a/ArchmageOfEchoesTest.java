@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FaerieNoble;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HighFaeNegotiator;
 import com.github.laxika.magicalvibes.cards.h.HypnoticSprite;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.w.WanderingMage;
 import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
@@ -221,5 +222,20 @@ class ArchmageOfEchoesTest extends BaseCardTest {
                 .satisfies(sprite -> assertThat(sprite.getCard().isToken()).isFalse());
         assertThat(findPermanents(player1, "Hypnotic Sprite")).singleElement()
                 .satisfies(sprite -> assertThat(sprite.getCard().isToken()).isTrue());
+    }
+
+    @Test
+    @CardUsed({ArchmageOfEchoes.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {2}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new ArchmageOfEchoes());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

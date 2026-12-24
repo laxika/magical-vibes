@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.cards.m.MarneusCalgar;
 import com.github.laxika.magicalvibes.cards.m.ModelOfUnity;
 import com.github.laxika.magicalvibes.cards.p.PleaForPower;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -259,5 +261,20 @@ class TivitSellerOfSecretsTest extends BaseCardTest {
         assertThat(choice.options())
                 .containsExactlyElementsOf(ChoiceContext.AdditionalVoteChoice.OPTIONS);
         return choice;
+    }
+
+    @Test
+    @CardUsed({TivitSellerOfSecrets.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {3}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new TivitSellerOfSecrets());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

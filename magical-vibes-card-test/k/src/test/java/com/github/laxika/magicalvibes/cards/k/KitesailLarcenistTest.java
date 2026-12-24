@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.OrazcaPuzzleDoor;
 import com.github.laxika.magicalvibes.cards.q.QuicksandWhirlpool;
+import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -161,5 +162,20 @@ class KitesailLarcenistTest extends BaseCardTest {
         assertThat(gqs.isArtifact(gd, permanent)).isTrue();
         assertThat(gqs.isCreature(gd, permanent)).isFalse();
         assertThat(gqs.computeStaticBonus(gd, permanent).grantedSubtypes()).contains(CardSubtype.TREASURE);
+    }
+
+    @Test
+    @CardUsed({KitesailLarcenist.class, Unsummon.class})
+    @DisplayName("Ward counters an opponent's spell that targets it when they can't pay {1}")
+    void wardCountersAnOpponentsSpell() {
+        Permanent warded = harness.addToBattlefieldAndReturn(player1, new KitesailLarcenist());
+        harness.setHand(player2, List.of(new Unsummon()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        harness.castInstant(player2, 0, warded.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(warded);
+        harness.assertInGraveyard(player2, "Unsummon");
     }
 }

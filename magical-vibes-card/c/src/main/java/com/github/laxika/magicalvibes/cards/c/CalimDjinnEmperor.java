@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -30,6 +31,8 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 public class CalimDjinnEmperor extends Card {
 
     public CalimDjinnEmperor() {
+        addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
+
         var otherCalim = new CardAllOfPredicate(List.of(
                 new CardNamedPredicate("Calim, Djinn Emperor"),
                 new CardNotPredicate(new CardIsSelfPredicate())));

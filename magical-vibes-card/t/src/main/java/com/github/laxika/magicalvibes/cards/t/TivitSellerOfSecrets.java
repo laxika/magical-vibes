@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.MayVoteAdditionalTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -20,6 +21,8 @@ public class TivitSellerOfSecrets extends Card {
     public static final String BRIBERY = "Bribery";
 
     public TivitSellerOfSecrets() {
+        addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(3));
+
         addTrigger(Triggers.enters(ObjectRelation.THIS), councilsDilemma());
         addTrigger(Triggers.dealsCombatDamageToPlayer(), councilsDilemma());
         addStaticEffect(new MayVoteAdditionalTimeEffect());

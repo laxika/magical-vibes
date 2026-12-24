@@ -21,6 +21,8 @@ import java.util.Set;
 public class ElendaAndAzor extends Card {
 
     public ElendaAndAzor() {
+        addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(2));
+
         addTrigger(Triggers.attacks(), UnlessPaysEffect.youMayPayX("{X}{W}{U}{B}", new DrawCardEffect(new XValue())));
         addTrigger(Triggers.endStep(ActivePlayer.ANY), UnlessPaysEffect.youMayPayLife(4, new CreateTokenEffect(
                         new CardsDrawnThisTurn(), "Vampire Knight", 1, 1, CardColor.BLACK,

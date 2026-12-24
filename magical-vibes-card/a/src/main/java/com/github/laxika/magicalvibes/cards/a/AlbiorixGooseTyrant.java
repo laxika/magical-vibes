@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -18,6 +19,8 @@ public class AlbiorixGooseTyrant extends Card {
     public AlbiorixGooseTyrant() {
         setBackFaceCard(new WildGooseChase());
         addCastingOption(new AdventureCast("{G}{U}"));
+
+        addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), UnlessPaysEffect.counterUnlessPays(1));
 
         PerpetuallyBoostCardEffect sacrificeBoost = new PerpetuallyBoostCardEffect(this, 1, 1);
         addTrigger(Triggers.sacrificed(new PermanentIsTokenPredicate(), ObjectRelation.YOU_CONTROL), sacrificeBoost);
