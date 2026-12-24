@@ -270,7 +270,8 @@ class EasyAiDecisionEngineTest {
                         targetValidationService,
                         Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                         new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(gameQueryService,
-                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService))));
+                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService)),
+                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService)));
         return engine;
     }
 
@@ -2258,7 +2259,8 @@ class EasyAiDecisionEngineTest {
                         targetValidationService,
                         Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class),
                         new com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService(gameQueryService,
-                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService))));
+                                new com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService(gameQueryService)),
+                        new com.github.laxika.magicalvibes.service.target.TargetabilityService(gameQueryService)));
         engine.handleEvent(AiDecisionKind.GAME_STATE);
 
         // Should NOT attempt to cast A?€�t spell casting restricted

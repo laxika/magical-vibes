@@ -92,13 +92,13 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -199,17 +199,25 @@ class TargetLegalityServiceTest {
     @Mock
     private TargetValidationService targetValidationService;
 
-    @InjectMocks
     private TargetLegalityService sut;
 
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
 
+    /** {@code target} has {@code restriction} on what may target it. */
+    private void restrict(Permanent target, TargetingRestrictionEffect restriction) {
+        when(gameQueryService.getActiveStaticEffects(eq(gd), eq(target), any())).thenReturn(List.of(restriction));
+    }
+
     @BeforeEach
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
+        lenient().when(gameQueryService.computeStaticBonus(any(), any()))
+                .thenReturn(GameQueryService.StaticBonus.NONE);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
+        sut = new TargetLegalityService(gameQueryService, predicateEvaluationService, targetValidationService, null, null,
+                new TargetabilityService(gameQueryService));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", player1Id, "Player1");
@@ -2321,8 +2329,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Burn",
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gd, target, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2341,8 +2348,8 @@ class TargetLegalityServiceTest {
                     new PermanentIsCreaturePredicate(), "Target must be a creature"));
             StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Destroy",
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
-            doThrow(new IllegalStateException("Target must be a creature"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
+                    .thenReturn(Optional.of("Target must be a creature"));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2356,8 +2363,8 @@ class TargetLegalityServiceTest {
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
             entry.setTargetFilter(new PermanentPredicateTargetFilter(
                     new PermanentIsArtifactPredicate(), "Target must be an artifact"));
-            doThrow(new IllegalStateException("Target must be an artifact"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
+                    .thenReturn(Optional.of("Target must be an artifact"));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2372,7 +2379,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Burn",
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedBySpellColor(gd, target, CardColor.RED, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.RED)));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2385,7 +2392,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Burn",
                     spell.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, spell, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
@@ -2398,6 +2405,7 @@ class TargetLegalityServiceTest {
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, player1Id, "ability",
                     List.of(), 0, target.getId(), Map.of());
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
+            restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.RED)));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
         }
@@ -2652,7 +2660,7 @@ class TargetLegalityServiceTest {
                     List.of(etbTarget.getId()));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
-            verify(predicateEvaluationService).validateTargetFilter(eq(etbFilter), eq(etbTarget), any());
+            verify(predicateEvaluationService).checkTargetFilter(eq(etbFilter), eq(etbTarget), any());
         }
 
         @Test
@@ -2678,7 +2686,7 @@ class TargetLegalityServiceTest {
                     UUID.randomUUID());
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
-            verify(predicateEvaluationService).validateTargetFilter(eq(triggerFilter), eq(target), any());
+            verify(predicateEvaluationService).checkTargetFilter(eq(triggerFilter), eq(target), any());
         }
 
         @Test
@@ -2712,7 +2720,7 @@ class TargetLegalityServiceTest {
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
 
-            verify(predicateEvaluationService).validateTargetFilter(any(), eq(target),
+            verify(predicateEvaluationService).checkTargetFilter(any(), eq(target),
                     org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
             verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
                     org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())), eq(false));
@@ -2739,7 +2747,7 @@ class TargetLegalityServiceTest {
                     List.of(target.getId()));
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
-            verify(predicateEvaluationService).validateTargetFilter(eq(secondFilter), eq(target), any());
+            verify(predicateEvaluationService).checkTargetFilter(eq(secondFilter), eq(target), any());
         }
 
         // ----- Multi-target card IDs (graveyard) -----

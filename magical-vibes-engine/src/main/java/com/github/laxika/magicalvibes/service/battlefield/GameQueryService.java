@@ -512,7 +512,7 @@ public class GameQueryService {
                               int basePowerOverride, int baseToughnessOverride, boolean losesAllAbilities,
                               boolean losesAllNonManaAbilities, boolean ptSwitched, String name,
                               boolean turnFaceUpPrevented, boolean tokenized) {
-        static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false, 1,
+        public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false, 1,
                 List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), false, false, false, false,
                 Set.of(), false, 0, 0, false, false, false, null, false, false);
 
@@ -4943,6 +4943,9 @@ public class GameQueryService {
 
     /** Returns the permanent's current card types after continuous type-changing effects. */
     public Set<CardType> getEffectiveCardTypes(GameData gameData, Permanent permanent) {
+        if (hasLastKnownCardTypes(gameData, permanent)) {
+            return permanent.getLastKnownCardTypes();
+        }
         StaticBonus bonus = computeStaticBonus(gameData, permanent);
         if (bonus.cardTypeOverriding()) {
             return Set.copyOf(bonus.grantedCardTypes());
@@ -5599,7 +5602,7 @@ public class GameQueryService {
      * nothing. {@link ConditionalEffect} and {@link EnchantedPermanentConditionalEffect} wrappers are
      * unwrapped to their currently active restriction.
      */
-    private List<AttachedRestriction> attachedPermanentRestrictions(GameData gameData, Permanent permanent) {
+    public List<AttachedRestriction> attachedPermanentRestrictions(GameData gameData, Permanent permanent) {
         List<AttachedRestriction> restrictions = new ArrayList<>();
         UUID permanentControllerId = findPermanentController(gameData, permanent.getId());
         gameData.forEachPermanent((controllerId, source) -> {
@@ -5673,7 +5676,7 @@ public class GameQueryService {
     }
 
     /** One {@link AttachedPermanentRestrictionEffect} restriction and the attachment imposing it. */
-    private record AttachedRestriction(Permanent source, CardEffect restriction) {
+    public record AttachedRestriction(Permanent source, CardEffect restriction) {
     }
 
     /** Whether a resolution's {@code CantGetCountersEffect} keeps {@code playerId} from getting counters (Suncleanser). */
@@ -8919,13 +8922,13 @@ public class GameQueryService {
                 .anyMatch(com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect.class::isInstance);
     }
 
-    private boolean hasProtectionFromOpponentCreature(GameData gameData, Permanent target, Permanent source) {
+    private boolean hasProtectionFromOpponentCreature(GameData gameData, Permanent target, Permanent source,
+                                                      UUID sourceControllerId) {
         if (target == null || source == null || !isCreature(gameData, source)
                 || !hasOpponentCreatureProtection(gameData, target)) {
             return false;
         }
         UUID targetControllerId = findPermanentController(gameData, target.getId());
-        UUID sourceControllerId = findPermanentController(gameData, source.getId());
         return targetControllerId != null && sourceControllerId != null
                 && !targetControllerId.equals(sourceControllerId);
     }
@@ -8934,7 +8937,8 @@ public class GameQueryService {
                                                        UUID sourceControllerId) {
         Permanent sourcePermanent = source == null ? null : findPermanentByCardId(gameData, source.getId());
         if (sourcePermanent != null) {
-            return hasProtectionFromOpponentCreature(gameData, target, sourcePermanent);
+            return hasProtectionFromOpponentCreature(gameData, target, sourcePermanent,
+                    findPermanentController(gameData, sourcePermanent.getId()));
         }
         if (target == null || source == null || sourceControllerId == null
                 || !cardTypesOfSource(gameData, source).contains(CardType.CREATURE)
@@ -9715,17 +9719,22 @@ public class GameQueryService {
      */
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source,
                                            Set<CardColor> sourceColors) {
-        if (target != null && source != null && (hasProtectionFromOpponentCreature(gameData, target, source)
-                || hasProtectionFromOpponents(gameData, target,
-                findPermanentController(gameData, source.getId())))) return true;
+        return hasProtectionFromSource(gameData, target, source, sourceColors, null);
+    }
+
+    /**
+     * As {@link #hasProtectionFromSource(GameData, Permanent, Permanent, Set)}, for a source that may have left the
+     * battlefield, judged as it last existed there: its controller is {@code lastControllerId} then.
+     */
+    public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source,
+                                           Set<CardColor> sourceColors, UUID lastControllerId) {
         if (target == null) {
             return false;
         }
-        if (hasProtectionFromOpponentCreature(gameData, target, source)) {
-            return true;
-        }
-        if (hasProtectionFromOpponents(gameData, target,
-                findPermanentController(gameData, source.getId()))) {
+        UUID currentControllerId = findPermanentController(gameData, source.getId());
+        UUID sourceControllerId = currentControllerId != null ? currentControllerId : lastControllerId;
+        if (hasProtectionFromOpponentCreature(gameData, target, source, sourceControllerId)
+                || hasProtectionFromOpponents(gameData, target, sourceControllerId)) {
             return true;
         }
         // Layer-5 aware: protection applies if the source has ANY protected color.

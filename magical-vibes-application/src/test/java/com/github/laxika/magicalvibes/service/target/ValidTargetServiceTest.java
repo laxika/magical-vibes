@@ -132,6 +132,8 @@ class ValidTargetServiceTest {
     @BeforeEach
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
+        lenient().when(gameQueryService.computeStaticBonus(any(), any()))
+                .thenReturn(GameQueryService.StaticBonus.NONE);
         PrintedCharacteristics.stubCasts(predicateEvaluationService, gameQueryService);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -150,7 +152,8 @@ class ValidTargetServiceTest {
         // structural + "any target" enumeration behaviour under test is isolated from validator coverage.
         TargetLegalityService targetLegalityService = new TargetLegalityService(
                 gameQueryService, predicateEvaluationService, targetValidationService,
-                amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService));
+                amountEvaluationService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
+                new TargetabilityService(gameQueryService));
         // The "any target" narrowing evaluates TargetPredicates.anyTarget() for real, so it gets a
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.

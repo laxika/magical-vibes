@@ -229,6 +229,7 @@ public class TargetLegalityService {
     private final TargetValidationService targetValidationService;
     private final AmountEvaluationService amountEvaluationService;
     private final TargetGroupAssignmentService targetGroupAssignmentService;
+    private final TargetabilityService targetabilityService;
 
     public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
         return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, null, null, null);
@@ -2829,7 +2830,7 @@ public class TargetLegalityService {
             return filterAllows;
         }
         return targetValidationService.checkEffectTargets(naming,
-                new TargetValidationContext(gameData, candidateId, null, castFaceCard(entry), entry.getXValue(),
+                new TargetValidationContext(gameData, candidateId, null, TargetabilityService.castFace(entry), entry.getXValue(),
                         entry.getControllerId(), null)).isEmpty();
     }
 
@@ -4599,137 +4600,8 @@ public class TargetLegalityService {
             return !spellTargetLegal && !anyPermanentTargetLegal;
         }
 
-        boolean targetFizzled = false;
-        if (entry.getTargetId() != null) {
-            if (entry.getTargetZone() == Zone.EXILE) {
-                targetFizzled = !exileTargetExists(gameData, entry, entry.getTargetId());
-                if (!targetFizzled) {
-                    List<CardEffect> exileTargetEffects = entry.getEffectsToResolve().stream()
-                            .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
-                            .toList();
-                    targetFizzled = targetValidationService.checkEffectTargets(
-                            exileTargetEffects,
-                            new TargetValidationContext(gameData, entry.getTargetId(), Zone.EXILE,
-                                    entry.getCard(), entry.getXValue(), entry.getControllerId(),
-                                    entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                                    entry.getTriggeringPermanentPowerAtTrigger())
-                                    .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                    .withStepResults(entry.getResolutionResults()).withGainLink(entry.getGainLink()),
-                            entry.isTeamworkCostPaid()).isPresent();
-                }
-            } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
-                targetFizzled = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId()) == null
-                        || isReturnedToItsZone(gameData, entry, entry.getTargetId());
-                if (!targetFizzled) {
-                    List<CardEffect> graveyardTargetEffects = entry.getEffectsToResolve().stream()
-                            .filter(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
-                            .toList();
-                    targetFizzled = targetValidationService.checkEffectTargets(
-                            graveyardTargetEffects,
-                            new TargetValidationContext(gameData, entry.getTargetId(), Zone.GRAVEYARD,
-                                    entry.getCard(), entry.getXValue(), entry.getControllerId(),
-                                    entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                                    entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry))
-                                    .withEventValue(eventValueOf(entry))
-                                    .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid()).isPresent();
-                }
-            } else if (entry.getTargetZone() == Zone.HAND) {
-                targetFizzled = !isHandTargetLegalOnResolution(gameData, entry, entry.getTargetId());
-            } else if (entry.getTargetZone() == Zone.STACK) {
-                targetFizzled = !isPrimaryTargetLegalOnResolution(gameData, entry, entry.getTargetId());
-            } else {
-                Permanent targetPerm = gameQueryService.findPermanentById(gameData, entry.getTargetId());
-                if (targetPerm == null && !gameData.playerIds.contains(entry.getTargetId())) {
-                    targetFizzled = true;
-                } else if (targetPerm == null && gameData.playerIds.contains(entry.getTargetId())) {
-                    // Player target: check hexproof/shroud at resolution time
-                    if (isBlockedByPeaceTalksForEntry(gameData, entry)) {
-                        targetFizzled = true;
-                    } else {
-                    String playerReason = checkPlayerUntargetableReason(
-                            gameData, entry.getTargetId(), entry.getControllerId(), entry.getCard(),
-                            entryProtectionSource(gameData, entry));
-                    if (playerReason != null) {
-                        targetFizzled = true;
-                    }
-                    if (!targetFizzled) {
-                        targetFizzled = !isBattlefieldTargetLegalOnResolution(gameData, entry,
-                                entry.getTargetId(), primaryTargetFilter(gameData, entry));
-                    }
-                    }
-                } else if (targetPerm != null) {
-                    targetFizzled = untargetableReason(gameData, targetPerm, entry.getControllerId()) != null
-                            || violatesOpponentChosenTargetControl(gameData, entry, entry.getTargetId());
-                    if (!targetFizzled && isBlockedByPeaceTalksForEntry(gameData, entry)) {
-                        targetFizzled = true;
-                    }
-                    if (!targetFizzled
-                            && (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)) {
-                        targetFizzled = isBlockedByAbilityTargetingRestriction(
-                                gameData, targetPerm, entry.getControllerId(), entry.getCard(),
-                                entry.getSourcePermanentId());
-                    }
-                    if (!targetFizzled) {
-                        targetFizzled = isSpellProtected(gameData, targetPerm, entry);
-                    }
-                    if (!targetFizzled
-                            && (entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                            || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)) {
-                        targetFizzled = isProtectedFromSource(gameData, targetPerm, entry);
-                    }
-                    if (!targetFizzled) {
-                        targetFizzled = isHexproofFromColorBlocked(gameData, targetPerm, entry);
-                    }
-                    if (!targetFizzled) {
-                        targetFizzled = isNonColorSourceRestricted(gameData, targetPerm, entry);
-                    }
-                    if (!targetFizzled) {
-                        // A triggered ability falls back to the card-level target filter only when one
-                        // of its effects is actually bound to that declared target group. Otherwise the
-                        // filter belongs to a different ability of the same card (e.g. Soulstinger's
-                        // ETB "target creature you control") and must not fizzle this trigger, whose
-                        // own effect targets any creature. Cast spells / activated abilities are
-                        // unaffected — their effects are always bound to their target group.
-                        TargetFilter effectiveTargetFilter = primaryTargetFilter(gameData, entry);
-                        effectiveTargetFilter = targetFilterForCast(
-                                effectiveTargetFilter, entry.isKicked(), entry.isGiftPromised(),
-                                entry.isTeamworkCostPaid());
-                        if (effectiveTargetFilter != null) {
-                            try {
-                                predicateEvaluationService.validateTargetFilter(effectiveTargetFilter, targetPerm,
-                                filterContext(gameData,
-                                                entry.getCard() != null ? entry.getCard().getId() : null,
-                                                entry.getControllerId(), defendingPlayerId(gameData, entry))
-                                                .withXValue(entry.getXValue())
-                                                .withEventValue(eventValueOf(entry))
-                                                .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
-                                                .withTriggeringPermanentId(entry.getTriggeringPermanentId())
-                                                .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                                .withActivatedAbilitySource(
-                                                        entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY)
-                                                .withMadness(entry.isMadness())
-                                                .withGainLink(entry.getGainLink()));
-                            } catch (IllegalStateException e) {
-                                targetFizzled = true;
-                            }
-                        }
-                        if (!targetFizzled && entry.getTargetCardIds().isEmpty()
-                                && targetValidationService.checkEffectTargets(
-                                entry.getEffectsToResolve(),
-                                new TargetValidationContext(gameData, entry.getTargetId(), entry.getTargetZone(),
-                                        castFaceCard(entry), entry.getXValue(), entry.getControllerId(),
-                                        entry.getSourcePermanentSnapshot(), false, entry.getSourcePermanentId(),
-                                        entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry),
-                                        entry.getTriggeringPermanentId())
-                                        .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                        .withEventValue(eventValueOf(entry)).withGainLink(entry.getGainLink()),
-                                        entry.isTeamworkCostPaid()).isPresent()) {
-                            targetFizzled = true;
-                        }
-                    }
-                }
-            }
-        }
+        boolean targetFizzled = entry.getTargetId() != null
+                && !isPrimaryTargetLegalOnResolution(gameData, entry, entry.getTargetId());
 
         // Multi-target spell with both targetId and targetIds (e.g., kicked spells with additional targets).
         // Per MTG CR 608.2b: fizzle only when ALL targets become illegal.
@@ -5071,7 +4943,7 @@ public class TargetLegalityService {
                     new TargetValidationContext(gameData, targetId, Zone.GRAVEYARD,
                             entry.getCard(), entry.getXValue(), entry.getControllerId(),
                             entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                            entry.getTriggeringPermanentPowerAtTrigger())
+                            entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry))
                             .withEventValue(eventValueOf(entry))
                             .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid()).isEmpty();
         }
@@ -5184,16 +5056,13 @@ public class TargetLegalityService {
                                                           TargetFilter targetFilter) {
         targetFilter = targetFilterForCast(targetFilter, entry.isKicked(), entry.isGiftPromised(),
                 entry.isTeamworkCostPaid());
+        TargetSource source = targetabilityService.of(gameData, entry, targetFilter);
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
             if (!gameData.playerIds.contains(targetId)) {
                 return false;
             }
-            if (isBlockedByPeaceTalksForEntry(gameData, entry)) {
-                return false;
-            }
-            if (checkPlayerUntargetableReason(gameData, targetId, entry.getControllerId(), entry.getCard(),
-                    entryProtectionSource(gameData, entry)) != null) {
+            if (targetabilityService.playerReason(gameData, targetId, source).isPresent()) {
                 return false;
             }
             if (targetFilter instanceof PlayerPredicateTargetFilter playerFilter) {
@@ -5207,52 +5076,27 @@ public class TargetLegalityService {
             return true;
         }
 
-        if (violatesOpponentChosenTargetControl(gameData, entry, targetId)) {
+        if (violatesOpponentChosenTargetControl(gameData, entry, targetId)
+                || targetabilityService.reason(gameData, target, source).isPresent()) {
             return false;
         }
-
-        if (untargetableReason(gameData, target, entry.getControllerId()) != null) {
+        if (targetFilter != null && predicateEvaluationService.checkTargetFilter(targetFilter, target,
+                filterContext(gameData, entry.getCard() != null ? entry.getCard().getId() : null,
+                        entry.getControllerId(), defendingPlayerId(gameData, entry)).withXValue(entry.getXValue())
+                        .withEventValue(eventValueOf(entry))
+                        .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
+                        .withActivatedAbilitySource(entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY)
+                        .withMadness(entry.isMadness())
+                        .withTriggeringPermanentId(entry.getTriggeringPermanentId())
+                        .withTriggeringPermanentSnapshot(entry.getTriggeringPermanentSnapshot())
+                        .withTriggeringPlayerId(entry.getTriggeringPlayerId())
+                        .withGainLink(entry.getGainLink())).isPresent()) {
             return false;
-        }
-        if (isBlockedByPeaceTalksForEntry(gameData, entry)) {
-            return false;
-        }
-        if ((entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
-                && isBlockedByAbilityTargetingRestriction(
-                gameData, target, entry.getControllerId(), entry.getCard(), entry.getSourcePermanentId())) {
-            return false;
-        }
-        if (isProtectedFromSource(gameData, target, entry) || isSpellProtected(gameData, target, entry)
-                || isHexproofFromColorBlocked(gameData, target, entry)
-                || isNonColorSourceRestricted(gameData, target, entry)) {
-            return false;
-        }
-        if (entry.getCard() != null
-                && gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
-                && sourceCanTargetOnlyWalls(entry.getCard(), entry.getEffectsToResolve(), targetFilter)) {
-            return false;
-        }
-        if (targetFilter != null) {
-            try {
-                predicateEvaluationService.validateTargetFilter(targetFilter, target,
-                        filterContext(gameData, entry.getCard() != null ? entry.getCard().getId() : null,
-                                entry.getControllerId(), defendingPlayerId(gameData, entry)).withXValue(entry.getXValue())
-                                .withEventValue(eventValueOf(entry))
-                                .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
-                                .withActivatedAbilitySource(entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY)
-                                .withMadness(entry.isMadness())
-                                .withTriggeringPermanentId(entry.getTriggeringPermanentId())
-                                .withTriggeringPermanentSnapshot(entry.getTriggeringPermanentSnapshot())
-                                .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                .withGainLink(entry.getGainLink()));
-            } catch (IllegalStateException e) {
-                return false;
-            }
         }
         if (entry.getTargetIds().isEmpty() && entry.getTargetCardIds().isEmpty()
                 && targetValidationService.checkEffectTargets(entry.getEffectsToResolve(),
-                new TargetValidationContext(gameData, targetId, entry.getTargetZone(), entry.getCard(), entry.getXValue(),
+                new TargetValidationContext(gameData, targetId, entry.getTargetZone(),
+                        TargetabilityService.castFace(entry), entry.getXValue(),
                         entry.getControllerId(), entry.getSourcePermanentSnapshot(), false, entry.getSourcePermanentId(),
                         entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry),
                         entry.getTriggeringPermanentId()).withTriggeringPlayerId(entry.getTriggeringPlayerId())
@@ -5285,30 +5129,6 @@ public class TargetLegalityService {
                     filter.predicateFor(kicked, giftPromised), filter.errorMessageFor(giftPromised));
         }
         return targetFilter;
-    }
-
-    private boolean isProtectedFromSource(GameData gameData, Permanent target, StackEntry entry) {
-        Card sourceCard = castFaceCard(entry);
-        if (sourceCard == null) {
-            return false;
-        }
-        return gameQueryService.hasProtectionFromSource(gameData, target, sourceCard, entry.getControllerId());
-    }
-
-    /**
-     * The card whose characteristics the spell has on the stack. A spell cast as its Adventure or Omen
-     * face has only that face's characteristics (CR 721.3b for an Omen, CR 716.3b for an Adventure), so colors and subtypes for
-     * protection and hexproof checks come from the back face rather than the physical front card.
-     */
-    private Card castFaceCard(StackEntry entry) {
-        Card card = entry.getCard();
-        if (card != null && (entry.isCastWithOmen() || entry.isCastWithAdventure())) {
-            Card printedCard = entry.getPhysicalCard() != null ? entry.getPhysicalCard() : card;
-            if (printedCard.getBackFaceCard() != null) {
-                return printedCard.getBackFaceCard();
-            }
-        }
-        return card;
     }
 
     private UUID targetPredicateController(StackEntry entry) {
@@ -5471,35 +5291,6 @@ public class TargetLegalityService {
         return false;
     }
 
-    /**
-     * Checks if the target permanent is protected from the resolving spell's color
-     * (e.g. via Autumn's Veil or a static TargetingRestrictionEffect blocking that spell color).
-     * Only applies when the entry is a spell (not a triggered/activated ability).
-     */
-    private boolean isSpellProtected(GameData gameData, Permanent targetPerm, StackEntry entry) {
-        if (entry.getCard() == null) return false;
-        StackEntryType entryType = entry.getEntryType();
-        if (entryType == StackEntryType.TRIGGERED_ABILITY || entryType == StackEntryType.ACTIVATED_ABILITY) {
-            return false;
-        }
-        if (gameQueryService.hasProtectionFromSourceSubtypes(gameData, targetPerm, castFaceCard(entry))) {
-            return true;
-        }
-        Set<CardColor> spellColors = effectiveSpellColors(gameData, entry);
-        return spellColors.stream().anyMatch(color ->
-                gameQueryService.hasProtectionFrom(gameData, targetPerm, color)
-                        || gameQueryService.cantBeTargetedBySpellColor(gameData, targetPerm, color,
-                        entry.getControllerId()))
-                || gameQueryService.hexproofFromCardTypeOf(gameData, targetPerm, castFaceCard(entry),
-                entry.getControllerId()).isPresent()
-                || gameQueryService.cantBeTargetedByAnySpell(gameData, targetPerm)
-                || (entry.getCard().isAura() && gameQueryService.cantBeTargetedByAuraSpells(gameData, targetPerm));
-    }
-
-    private Set<CardColor> effectiveSpellColors(GameData gameData, StackEntry entry) {
-        return effectiveSourceColors(gameData, entry);
-    }
-
     Set<CardColor> effectiveSourceColors(GameData gameData, Card sourceCard) {
         if (sourceCard == null) {
             return Set.of();
@@ -5512,40 +5303,6 @@ public class TargetLegalityService {
             }
         }
         return gameQueryService.getEffectiveCardColors(gameData, sourceCard);
-    }
-
-    private Set<CardColor> effectiveSourceColors(GameData gameData, StackEntry entry) {
-        if (entry.getSourcePermanentId() != null) {
-            Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            if (sourcePermanent != null) {
-                return Set.copyOf(gameQueryService.getEffectiveColors(gameData, sourcePermanent));
-            }
-        }
-        return gameQueryService.getEffectiveCardColors(gameData, castFaceCard(entry));
-    }
-
-    private boolean isNonColorSourceRestricted(GameData gameData, Permanent targetPerm, StackEntry entry) {
-        if (entry.getCard() == null) return false;
-        return gameQueryService.cantBeTargetedByNonColorSources(
-                gameData, targetPerm, grantedAbilitySourceCard(gameData, entry), entry.getControllerId());
-    }
-
-    /**
-     * The card whose characteristics the entry's source has. An ability an Aura or Equipment grants to
-     * its creature has that creature as its source (CR 113.7), not the attached permanent that
-     * carries the ability's definition.
-     */
-    private Card grantedAbilitySourceCard(GameData gameData, StackEntry entry) {
-        if (entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY && entry.getSourcePermanentId() != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-            if (source != null && !source.getCard().getId().equals(entry.getCard().getId())) {
-                Permanent carrier = gameQueryService.findPermanentByCardId(gameData, entry.getCard().getId());
-                if (carrier != null && carrier.isAttached() && carrier.getAttachedTo().equals(source.getId())) {
-                    return source.getCard();
-                }
-            }
-        }
-        return entry.getCard();
     }
 
     private GameText nonColorSourceRestrictionMessage(GameData gameData, Permanent target) {
@@ -5569,26 +5326,6 @@ public class TargetLegalityService {
      */
     public boolean opponentHexproofLifted(GameData gameData, Permanent target, UUID sourcePlayerId) {
         return gameQueryService.opponentHexproofLifted(gameData, target, sourcePlayerId);
-    }
-
-    private boolean isHexproofFromColorBlocked(GameData gameData, Permanent targetPerm, StackEntry entry) {
-        if (entry.getCard() == null) return false;
-        Set<CardColor> sourceColors = effectiveSourceColors(gameData, entry);
-        if (gameQueryService.hasHexproofFromColorCount(gameData, targetPerm, sourceColors.size())
-                && !opponentHexproofLifted(gameData, targetPerm, entry.getControllerId())) {
-            UUID targetController = gameQueryService.findPermanentController(gameData, targetPerm.getId());
-            if (targetController != null && !targetController.equals(entry.getControllerId())) {
-                return true;
-            }
-        }
-        for (CardColor sourceColor : sourceColors) {
-            if (gameQueryService.cantBeTargetedByColorSources(gameData, targetPerm, sourceColor)) return true;
-            if (!gameQueryService.hasHexproofFromColor(gameData, targetPerm, sourceColor)) continue;
-            if (opponentHexproofLifted(gameData, targetPerm, entry.getControllerId())) continue;
-            UUID targetController = gameQueryService.findPermanentController(gameData, targetPerm.getId());
-            if (targetController != null && !targetController.equals(entry.getControllerId())) return true;
-        }
-        return false;
     }
 
     private static String colorCountWord(int sourceColorCount) {
@@ -5650,12 +5387,6 @@ public class TargetLegalityService {
             }
         }
         return null;
-    }
-
-    private boolean isBlockedByAbilityTargetingRestriction(GameData gameData, Permanent target,
-                                                           UUID sourcePlayerId, Card sourceCard,
-                                                           UUID sourcePermanentId) {
-        return abilityRestrictionReason(gameData, target, sourceCard, sourcePlayerId, sourcePermanentId) != null;
     }
 
     /**
@@ -5813,17 +5544,6 @@ public class TargetLegalityService {
                 ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         return new GameQueryService.ProtectionSource(sourceCard, sourcePermanent, sourcePlayerId,
                 effectiveSourceColors(gameData, sourceCard));
-    }
-
-    /**
-     * A resolving entry as player protection judges it: its card, its source permanent while that is on the
-     * battlefield, its controller, and the colors {@link #effectiveSpellColors} gives it.
-     */
-    private GameQueryService.ProtectionSource entryProtectionSource(GameData gameData, StackEntry entry) {
-        Permanent sourcePermanent = entry.getSourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        return new GameQueryService.ProtectionSource(entry.getCard(), sourcePermanent, entry.getControllerId(),
-                effectiveSpellColors(gameData, entry));
     }
 
     private void validatePlayerTargetable(GameData gameData, UUID targetPlayerId, UUID sourcePlayerId) {
@@ -6003,15 +5723,6 @@ public class TargetLegalityService {
             return "Players and permanents can't be the targets of spells or activated abilities";
         }
         return null;
-    }
-
-    /** Peace Talks only blocks spells and activated abilities — not triggered abilities. */
-    private boolean isBlockedByPeaceTalksForEntry(GameData gameData, StackEntry entry) {
-        if (!gameQueryService.isPeaceTalksActive(gameData)) {
-            return false;
-        }
-        StackEntryType type = entry.getEntryType();
-        return type != StackEntryType.TRIGGERED_ABILITY;
     }
 
     private static String pluralName(CardType type) {
