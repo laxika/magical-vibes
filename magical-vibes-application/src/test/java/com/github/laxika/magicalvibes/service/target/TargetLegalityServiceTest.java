@@ -210,6 +210,15 @@ class TargetLegalityServiceTest {
         when(gameQueryService.getActiveStaticEffects(eq(gd), eq(target), any())).thenReturn(List.of(restriction));
     }
 
+    /** {@code target} has protection from {@code color}, whatever kind of source asks. */
+    private void protectFrom(Permanent target, CardColor color) {
+        when(gameQueryService.hasProtectionFrom(gd, target, color)).thenReturn(true);
+        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Card.class), any()))
+                .thenReturn(true);
+        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Permanent.class), any(), any()))
+                .thenReturn(true);
+    }
+
     @BeforeEach
     void setUp() {
         PrintedCharacteristics.stubCardTypes(gameQueryService);
@@ -922,7 +931,7 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetHasProtectionFromSpellColor() {
             Permanent target = addPermanent(player2Id, createCreature("Crusader", CardColor.WHITE));
             Card spell = createTargetingSpell("Dark Bolt", CardColor.BLACK);
-            when(gameQueryService.hasProtectionFrom(gd, target, CardColor.BLACK)).thenReturn(true);
+            protectFrom(target, CardColor.BLACK);
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
@@ -934,7 +943,7 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetCantBeTargetedBySpellColor() {
             Permanent target = addPermanent(player2Id, createCreature("Strider", CardColor.GREEN));
             Card spell = createTargetingSpell("Blue Bolt", CardColor.BLUE);
-            when(gameQueryService.cantBeTargetedBySourceColor(gd, target, CardColor.BLUE, player1Id, true)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.BLUE)));
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
@@ -947,12 +956,11 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gd, target, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
+                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
         }
 
         @Test
@@ -1018,6 +1026,7 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetHasProtectionFromSourceCardType() {
             Permanent target = addPermanent(player2Id, createCreature("Protected", CardColor.WHITE));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
+            when(gameQueryService.hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
             when(gameQueryService.hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
@@ -1026,27 +1035,15 @@ class TargetLegalityServiceTest {
         }
 
         @Test
-        @DisplayName("throws when target has protection from source subtype")
-        void throwsWhenTargetHasProtectionFromSourceSubtype() {
-            Permanent target = addPermanent(player2Id, createCreature("Protected", CardColor.WHITE));
-            Card spell = createTargetingSpell("Burn", CardColor.RED);
-            when(gameQueryService.hasProtectionFromSourceSubtypes(gd, target, spell)).thenReturn(true);
-
-            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("has protection from source's subtype");
-        }
-
-        @Test
         @DisplayName("throws when target can't be targeted by non-color sources")
         void throwsWhenTargetCantBeTargetedByNonColorSources() {
             Permanent target = addPermanent(player2Id, createCreature("Gaea's Revenge", CardColor.GREEN));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
-            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, spell, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this source");
+                    .hasMessageContaining("can't be the target of non-green spells or abilities");
         }
 
         @Test
@@ -1055,16 +1052,16 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player1Id, createCreature("Gaea's Revenge", CardColor.GREEN));
             target.setFaceDown(2, 2, Set.of(CardType.CREATURE));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
-            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, spell, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOfSatisfying(GameActionException.class, failure -> {
                         assertThat(failure.messageFor(player1Id))
-                                .isEqualTo("Gaea's Revenge can't be targeted by this source");
+                                .isEqualTo("Gaea's Revenge can't be the target of non-green spells or abilities");
                         assertThat(failure.messageFor(player2Id))
-                                .isEqualTo("a face-down permanent can't be targeted by this source");
+                                .isEqualTo("a face-down permanent can't be the target of non-green spells or abilities");
                         assertThat(failure.getMessage())
-                                .isEqualTo("a face-down permanent can't be targeted by this source");
+                                .isEqualTo("a face-down permanent can't be the target of non-green spells or abilities");
                     });
         }
 
@@ -1319,13 +1316,12 @@ class TargetLegalityServiceTest {
             Card sourceCard = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gd, target, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
             assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
                     List.of(), target.getId(), null, sourceCard, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
+                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
         }
 
         @Test
@@ -1407,12 +1403,12 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Gaea's Revenge", CardColor.GREEN));
             Card sourceCard = createCreature("Source", CardColor.RED);
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test");
-            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, sourceCard, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
             assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id, ability,
                     List.of(), target.getId(), null, sourceCard, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this source");
+                    .hasMessageContaining("can't be the target of non-green spells or abilities");
         }
 
         @Test
@@ -1722,13 +1718,12 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gd, target, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.opponentSpellsAndAbilities());
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(target.getId()), source))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this player's spells or abilities");
+                    .hasMessageContaining("can't be the target of spells or abilities opponents control");
         }
 
         @Test
@@ -1740,8 +1735,8 @@ class TargetLegalityServiceTest {
                     List.of(new PermanentPredicateTargetFilter(
                             new PermanentIsArtifactPredicate(), "Target must be an artifact")),
                     1, 1);
-            doThrow(new IllegalStateException("Target must be an artifact"))
-                    .when(predicateEvaluationService).validateTargetFilter(any(), eq(target), any());
+            when(predicateEvaluationService.checkTargetFilter(any(), eq(target), any()))
+                    .thenReturn(Optional.of("Target must be an artifact"));
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(target.getId()), source))
@@ -1755,12 +1750,12 @@ class TargetLegalityServiceTest {
             Card source = createCreature("Source", CardColor.RED);
             Permanent target = addPermanent(player2Id, createCreature("Gaea's Revenge", CardColor.GREEN));
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
-            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, source, player1Id)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromNonColorSources(CardColor.GREEN));
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(target.getId()), source))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("can't be targeted by this source");
+                    .hasMessageContaining("can't be the target of non-green spells or abilities");
         }
 
         @Test
@@ -1770,8 +1765,7 @@ class TargetLegalityServiceTest {
             Permanent legal = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
             Permanent protectedTarget = addPermanent(player2Id, createCreature("Knight", CardColor.WHITE));
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
-            when(gameQueryService.hasProtectionFrom(any(), any(), any()))
-                    .thenAnswer(invocation -> invocation.getArgument(1) == protectedTarget);
+            protectFrom(protectedTarget, CardColor.RED);
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(legal.getId(), protectedTarget.getId()), source))
@@ -1786,7 +1780,7 @@ class TargetLegalityServiceTest {
             Permanent target = addPermanent(player2Id, createCreature("Shanna", CardColor.GREEN));
             ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test", List.of(), 1, 2);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(gameQueryService.cantBeTargetOfOpponentAbilities(gd, target)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.opponentAbilities());
 
             assertThatThrownBy(() -> sut.validateMultiTargetAbility(gd, player1Id, ability,
                     List.of(target.getId()), source))
@@ -1967,7 +1961,7 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLACK);
             Permanent target = addPermanent(player2Id, createCreature("Crusader", CardColor.WHITE));
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
-            when(gameQueryService.hasProtectionFrom(gd, target, CardColor.BLACK)).thenReturn(true);
+            protectFrom(target, CardColor.BLACK);
 
             assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
                     List.of(target.getId()), player1Id))
@@ -1982,7 +1976,7 @@ class TargetLegalityServiceTest {
             spell.setColor(CardColor.BLUE);
             Permanent target = addPermanent(player2Id, createCreature("Strider", CardColor.GREEN));
             when(gameQueryService.isCreature(gd, target)).thenReturn(true);
-            when(gameQueryService.cantBeTargetedBySourceColor(gd, target, CardColor.BLUE, player1Id, true)).thenReturn(true);
+            restrict(target, TargetingRestrictionEffect.fromSpellColors(Set.of(CardColor.BLUE)));
 
             assertThatThrownBy(() -> sut.validateMultiSpellTargets(gd, spell,
                     List.of(target.getId()), player1Id))

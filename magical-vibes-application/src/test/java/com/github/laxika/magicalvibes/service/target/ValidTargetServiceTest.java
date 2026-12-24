@@ -158,7 +158,8 @@ class ValidTargetServiceTest {
         // real PredicateEvaluationService over the same mocked GameQueryService the rest of the
         // structural core uses — the mocked one would reject every candidate.
         validTargetService = new ValidTargetService(
-                gameQueryService, predicateEvaluationService, targetLegalityService, targetValidationService,
+                gameQueryService, predicateEvaluationService, targetLegalityService,
+                new TargetabilityService(gameQueryService), targetValidationService,
                 new TargetPredicateEvaluationService(
                         new PredicateEvaluationService(gameQueryService), targetLegalityService));
         lenient().when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.empty());
@@ -267,51 +268,6 @@ class ValidTargetServiceTest {
         }
 
         @Test
-        @DisplayName("returns false when permanent has protection from spell color")
-        void returnsFalse_whenProtectionFromColor() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.hasProtectionFrom(gameData, perm, CardColor.RED)).thenReturn(true);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns false when permanent has protection from source card type")
-        void returnsFalse_whenProtectionFromCardType() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.hasProtectionFromSourceCardTypes(gameData, perm, spell)).thenReturn(true);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns false when permanent has protection from source subtypes")
-        void returnsFalse_whenProtectionFromSubtypes() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.hasProtectionFromSourceSubtypes(gameData, perm, spell)).thenReturn(true);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
         @DisplayName("returns false when permanent has shroud")
         void returnsFalse_whenShroud() {
             Card spell = createCard();
@@ -360,71 +316,6 @@ class ValidTargetServiceTest {
             boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
 
             assertThat(result).isTrue();
-        }
-
-        @Test
-        @DisplayName("returns false when opponent's permanent has granted hexproof")
-        void returnsFalse_whenOpponentHasGrantedHexproof() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gameData, perm, player1Id)).thenReturn(true);
-            when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player2Id);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns true when own permanent has granted hexproof")
-        void returnsTrue_whenOwnGrantedHexproof() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            // The query accounts for ownership: granted hexproof permits the controller's targets.
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gameData, perm, player1Id)).thenReturn(false);
-            when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(player1Id);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isTrue();
-        }
-
-        @Test
-        @DisplayName("returns false when permanent can't be targeted by spell color")
-        void returnsFalse_whenCantBeTargetedBySpellColor() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.cantBeTargetedBySourceColor(gameData, perm, CardColor.RED, player1Id, true)).thenReturn(true);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
-        }
-
-        @Test
-        @DisplayName("returns false when permanent can't be targeted by non-color sources")
-        void returnsFalse_whenCantBeTargetedByNonColorSources() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            when(gameQueryService.cantBeTargetedByNonColorSources(gameData, perm, spell, player1Id)).thenReturn(true);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
-            assertThat(result).isFalse();
         }
 
         @Test
@@ -2055,24 +1946,6 @@ class ValidTargetServiceTest {
             boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
 
             // null controller → hexproof check skipped → true
-            assertThat(result).isTrue();
-        }
-
-        @Test
-        @DisplayName("granted hexproof with null controller does not crash")
-        void grantedHexproof_nullControllerDoesNotCrash() {
-            Card spell = createCard();
-            spell.setColor(CardColor.RED);
-            Card creatureCard = createCreatureCard();
-            Permanent perm = new Permanent(creatureCard);
-
-            // Granted hexproof does not restrict targeting without a known opposing controller.
-            when(gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(
-                    gameData, perm, player1Id)).thenReturn(false);
-            when(gameQueryService.findPermanentController(gameData, perm.getId())).thenReturn(null);
-
-            boolean result = validTargetService.canPermanentBeTargetedBySpell(gameData, perm, spell, player1Id);
-
             assertThat(result).isTrue();
         }
 

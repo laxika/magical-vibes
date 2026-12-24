@@ -27,7 +27,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Optional;
@@ -200,47 +199,6 @@ class TargetValidationServiceSpecTest {
 
         assertThat(check(new AnyTargetHarmfulEffect(), land.getId()))
                 .contains("Target must be a creature, planeswalker, battle, or player");
-    }
-
-    @Test
-    @DisplayName("harmful spec runs the protection check on a permanent target")
-    void harmfulSpecRunsProtection() {
-        Permanent creature = permanentOnBattlefield("Pro-Red Bear", CardType.CREATURE);
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        when(gameQueryService.hasProtectionFrom(gd, creature, CardColor.RED)).thenReturn(true);
-
-        assertThat(check(new CreatureHarmfulEffect(), creature.getId()))
-                .isPresent()
-                .get().asString().contains("protection");
-    }
-
-    @Test
-    @DisplayName("protection check names a face-down target only to the players who may look at it (CR 708.5, 708.6)")
-    void protectionCheckNamesFaceDownTargetOnlyToItsController() {
-        Permanent creature = permanentOnBattlefield("Pro-Red Bear", CardType.CREATURE);
-        creature.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        gd.playerBattlefields.put(player1Id, new ArrayList<>(List.of(creature)));
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        when(gameQueryService.hasProtectionFrom(gd, creature, CardColor.RED)).thenReturn(true);
-
-        GameText reason = sut.checkEffectTargets(List.of(new CreatureHarmfulEffect()),
-                new TargetValidationContext(gd, creature.getId(), null, sourceCard)).orElseThrow();
-
-        assertThat(reason.renderFor(player1Id)).isEqualTo("Pro-Red Bear has protection from red");
-        assertThat(reason.renderFor(player2Id)).isEqualTo("a face-down permanent has protection from red");
-        assertThat(reason.renderPublic()).isEqualTo("a face-down permanent has protection from red");
-    }
-
-    @Test
-    @DisplayName("benign spec runs the protection check on a permanent target too (CR 702.16b)")
-    void benignSpecRunsProtection() {
-        Permanent creature = permanentOnBattlefield("Pro-Red Bear", CardType.CREATURE);
-        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-        when(gameQueryService.hasProtectionFrom(gd, creature, CardColor.RED)).thenReturn(true);
-
-        assertThat(check(new CreatureBenignEffect(), creature.getId()))
-                .isPresent()
-                .get().asString().contains("protection");
     }
 
     @Test

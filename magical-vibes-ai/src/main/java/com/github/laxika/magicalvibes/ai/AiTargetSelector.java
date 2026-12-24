@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
@@ -127,7 +128,7 @@ class AiTargetSelector {
         this.targetValidationService = targetValidationService;
         this.targetLegalityService = targetLegalityService;
         this.validTargetService = new ValidTargetService(gameQueryService, predicateEvaluationService,
-                targetLegalityService, targetValidationService,
+                targetLegalityService, new TargetabilityService(gameQueryService), targetValidationService,
                 new TargetPredicateEvaluationService(predicateEvaluationService, targetLegalityService));
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);

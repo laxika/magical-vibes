@@ -229,6 +229,8 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -323,6 +325,7 @@ public class SpellCastingService {
     private final TurnProgressionService turnProgressionService;
 
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -6192,6 +6195,7 @@ public class SpellCastingService {
             PermanentPredicate assignmentRestriction =
                     dividedEffect.targetSpec().targetPredicate().permanentRestriction().orElseThrow();
             FilterContext assignmentContext = new FilterContext(gameData, card.getId(), playerId, null, null);
+            TargetSource source = targetabilityService.spell(gameData, card, playerId, List.of(dividedEffect), null);
             for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
                 UUID target = assignment.getKey();
                 boolean isPlayer = gameData.playerIds.contains(target);
@@ -6205,8 +6209,7 @@ public class SpellCastingService {
                         throw new IllegalStateException(
                                 "Target must be a creature, planeswalker, battle, or player");
                     }
-                    targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, card, playerId,
-                            List.of(dividedEffect), null)
+                    targetabilityService.reason(gameData, perm, source)
                             .ifPresent(reason -> { throw new GameActionException(reason); });
                 }
                 if (assignment.getValue() <= 0) {
@@ -6241,6 +6244,8 @@ public class SpellCastingService {
             FilterContext assignmentContext = FilterContext.of(gameData)
                     .withSourceCardId(card.getId())
                     .withSourceControllerId(playerId);
+            TargetSource source = targetabilityService.spell(gameData, card, playerId, List.of(distributeCounters),
+                    card.getTargetFilter());
             for (Map.Entry<UUID, Integer> assignment : counterAssignments.entrySet()) {
                 Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
                 if (target == null || distributeCounters.targetRestriction() == null
@@ -6256,8 +6261,7 @@ public class SpellCastingService {
                         target, distributeCounters.targetRestriction(), assignmentContext)) {
                     throw new IllegalStateException("Target is not a legal target");
                 }
-                targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
-                                List.of(distributeCounters), card.getTargetFilter())
+                targetabilityService.reason(gameData, target, source)
                         .ifPresent(reason -> { throw new GameActionException(reason); });
                 if (assignment.getValue() <= 0) {
                     throw new IllegalStateException("Each counter assignment must be positive");
@@ -13963,6 +13967,7 @@ public class SpellCastingService {
         PermanentPredicate assignmentRestriction = preventDivided.targetSpec().targetPredicate()
                 .permanentRestriction().orElseThrow();
         FilterContext assignmentContext = new FilterContext(gameData, card.getId(), playerId, null, null);
+        TargetSource source = targetabilityService.spell(gameData, card, playerId, List.of(preventDivided), null);
         for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
             if (!gameData.playerIds.contains(assignment.getKey())) {
                 Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
@@ -13973,8 +13978,10 @@ public class SpellCastingService {
                         target, assignmentRestriction, assignmentContext)) {
                     throw new IllegalStateException("Target must be a creature, planeswalker, battle, or player");
                 }
-                targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
-                                List.of(preventDivided), null)
+                targetabilityService.reason(gameData, target, source)
+                        .ifPresent(reason -> { throw new GameActionException(reason); });
+            } else {
+                targetabilityService.playerReason(gameData, assignment.getKey(), source)
                         .ifPresent(reason -> { throw new GameActionException(reason); });
             }
             if (assignment.getValue() <= 0) {
@@ -14074,6 +14081,7 @@ public class SpellCastingService {
     private void validateDividedDamageTargetability(GameData gameData, Card card, UUID playerId,
                                                      Map<UUID, Integer> assignments,
                                                      DealDividedDamageEffect dividedEffect) {
+        TargetSource source = targetabilityService.spell(gameData, card, playerId, List.of(dividedEffect), null);
         for (UUID assignedTargetId : assignments.keySet()) {
             if (gameData.playerIds.contains(assignedTargetId)) {
                 targetLegalityService.validateSpellPlayerTarget(gameData, assignedTargetId, playerId, card,
@@ -14084,8 +14092,7 @@ public class SpellCastingService {
             }
             Permanent target = gameQueryService.findPermanentById(gameData, assignedTargetId);
             if (target != null) {
-                targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
-                                List.of(dividedEffect), null)
+                targetabilityService.reason(gameData, target, source)
                         .ifPresent(reason -> { throw new GameActionException(reason); });
             }
         }
@@ -14199,7 +14206,7 @@ public class SpellCastingService {
             }
         }
         if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
-            targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, playerFilter);
+            targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
         }
     }
 

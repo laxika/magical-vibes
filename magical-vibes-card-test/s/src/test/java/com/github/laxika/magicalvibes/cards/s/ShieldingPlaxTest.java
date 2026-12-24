@@ -55,7 +55,7 @@ class ShieldingPlaxTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("can't be targeted");
+                .hasMessageContaining("can't be the target of spells or abilities opponents control");
     }
 
     @Test
@@ -71,7 +71,7 @@ class ShieldingPlaxTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("can't be targeted");
+                .hasMessageContaining("can't be the target of spells or abilities opponents control");
         assertThat(omnibian.isTapped()).isFalse();
     }
 
@@ -100,7 +100,7 @@ class ShieldingPlaxTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("can't be targeted");
+                .hasMessageContaining("can't be the target of spells or abilities opponents control");
     }
 
     @Test
@@ -133,7 +133,7 @@ class ShieldingPlaxTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("can't be targeted");
+                .hasMessageContaining("can't be the target of spells or abilities opponents control");
     }
 
     @Test

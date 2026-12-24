@@ -127,6 +127,7 @@ class TargetabilityServiceTest extends BaseCardTest {
             assertThat(source.colors()).containsExactly(CardColor.WHITE);
             assertThat(reason(proWhite, source)).isEqualTo("Voice of Truth has protection from white");
             assertThat(harness.getTargetLegalityService().isTargetIllegalOnResolution(gd, atWhite)).isTrue();
+            assertThat(harness.getTargetLegalityService().isTargetIllegalOnResolution(gd, atRed)).isFalse();
         }
 
         @Test
@@ -313,6 +314,8 @@ class TargetabilityServiceTest extends BaseCardTest {
             assertThat(reason(bears, activated(giant, player1.getId()))).isEqualTo(stopped);
             assertThat(playerReason(trigger(giant, null))).isNull();
             assertThat(reason(bears, trigger(giant, null))).isNull();
+            assertThat(harness.getTargetLegalityService().isLegalNewTarget(gd,
+                    abilityOf(giant, null, player2.getId()), 0, bears.getId())).isTrue();
         }
     }
 }

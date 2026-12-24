@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +29,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.springframework.stereotype.Service;
@@ -39,7 +37,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -268,7 +265,6 @@ public class TargetValidationService {
                 throw new IllegalStateException(rejectionMessage(predicate, restriction, target, filterContext));
             }
         }
-        checkProtection(ctx, target);
     }
 
     private Card gameDataHandCard(TargetValidationContext ctx, UUID controllerId, UUID targetId) {
@@ -465,52 +461,6 @@ public class TargetValidationService {
         if (!gameQueryService.isCreature(ctx.gameData(), target)) {
             throw new IllegalStateException("Target must be a creature");
         }
-    }
-
-    public void checkProtection(TargetValidationContext ctx, Permanent target) {
-        Permanent sourcePermanent = ctx.sourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(ctx.gameData(), ctx.sourcePermanentId());
-        if (sourcePermanent != null && ctx.sourceCard() != null
-                && sourcePermanent.getId().equals(ctx.triggeringPermanentId())
-                && !sourcePermanent.getCard().getId().equals(ctx.sourceCard().getId())) {
-            // The permanent recorded as the damage source (e.g. the attacker for Rage Forger's ping)
-            // is not the ability's source; targeting protection looks at the ability's own source.
-            sourcePermanent = null;
-        }
-        Set<CardColor> sourceColors = sourcePermanent == null
-                ? gameQueryService.getEffectiveCardColors(ctx.gameData(), ctx.sourceCard())
-                : gameQueryService.getEffectiveColors(ctx.gameData(), sourcePermanent);
-        for (CardColor effectiveColor : sourceColors) {
-            if (gameQueryService.hasProtectionFrom(ctx.gameData(), target, effectiveColor)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
-                        " has protection from "
-                        + effectiveColor.name().toLowerCase()));
-            }
-        }
-        if (sourcePermanent != null && gameQueryService.hasProtectionFromSource(
-                ctx.gameData(), target, sourcePermanent)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
-                    " has protection from the source"));
-        }
-        if (hasProtectionFromSourceController(ctx, target)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
-                    " has protection from the source's controller"));
-        }
-        if (gameQueryService.hasProtectionFromSourceCardTypes(ctx.gameData(), target, ctx.sourceCard())) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
-                    " has protection from " + ctx.sourceCard().getType().getDisplayName().toLowerCase() + "s"));
-        }
-        if (gameQueryService.hasProtectionFromSourceSubtypes(ctx.gameData(), target, ctx.sourceCard())) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
-                    " has protection from source's subtype"));
-        }
-    }
-
-    private boolean hasProtectionFromSourceController(TargetValidationContext ctx, Permanent target) {
-        UUID sourceControllerId = ctx.sourceControllerId() != null
-                ? ctx.sourceControllerId()
-                : findSourcePermanentController(ctx);
-        return gameQueryService.hasProtectionFromOpponents(ctx.gameData(), target, sourceControllerId);
     }
 
     public void requireTargetPlayer(TargetValidationContext ctx) {

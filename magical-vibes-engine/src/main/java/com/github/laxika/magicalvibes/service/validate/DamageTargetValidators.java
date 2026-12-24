@@ -54,7 +54,6 @@ public class DamageTargetValidators {
         if (!target.getCard().hasType(CardType.PLANESWALKER)) {
             throw new IllegalStateException("Target must be an opponent or planeswalker");
         }
-        tvs.checkProtection(ctx, target);
     }
 
     @ValidatesTarget(DealDividedDamageEffect.class)
@@ -82,6 +81,5 @@ public class DamageTargetValidators {
         // only re-stated CR 115.4 from the *printed* type line, which layer 4 can change. All that
         // is left for the escape hatch is the zone.
         Permanent target = tvs.requireBattlefieldTarget(ctx);
-        tvs.checkProtection(ctx, target);
     }
 }

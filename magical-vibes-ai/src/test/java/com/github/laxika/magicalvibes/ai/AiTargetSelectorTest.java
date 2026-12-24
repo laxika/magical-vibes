@@ -949,11 +949,8 @@ class AiTargetSelectorTest {
         void setUp() {
             mockGqs = mock(GameQueryService.class);
             mockTvs = mock(TargetValidationService.class);
-            // The shared spell-target core delegates structural legality to TargetLegalityService;
-            // stub it to report every candidate structurally legal so the distribution logic runs.
             TargetLegalityService mockTls = mock(TargetLegalityService.class);
-            lenient().when(mockTls.checkSpellPermanentTargetableReason(any(), any(), any(), any()))
-                    .thenReturn(Optional.empty());
+            lenient().when(mockGqs.computeStaticBonus(any(), any())).thenReturn(GameQueryService.StaticBonus.NONE);
             unitSelector = new AiTargetSelector(mockGqs, mockTvs, mockTls);
 
             aiId = UUID.randomUUID();

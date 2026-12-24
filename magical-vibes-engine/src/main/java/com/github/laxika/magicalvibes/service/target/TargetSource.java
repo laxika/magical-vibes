@@ -35,4 +35,9 @@ public record TargetSource(Kind kind, Card card, Permanent permanent, UUID contr
     public boolean isSpell() {
         return kind == Kind.SPELL;
     }
+
+    /** This source with {@code effects} as the ones that declare its targets. */
+    public TargetSource withEffects(List<CardEffect> effects) {
+        return new TargetSource(kind, card, permanent, controllerId, colors, effects, filters);
+    }
 }

@@ -70,6 +70,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.turn.UntapStepService;
 import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
@@ -103,6 +104,7 @@ public class GameTestHarness {
     private static BlockLegalityService staticBlockLegalityService;
     private static TargetValidationService staticTargetValidationService;
     private static TargetLegalityService staticTargetLegalityService;
+    private static TargetabilityService staticTargetabilityService;
     private static ValidTargetService staticValidTargetService;
     private static GameSetupService staticGameSetupService;
     private static LegendRuleService staticLegendRuleService;
@@ -147,6 +149,7 @@ public class GameTestHarness {
         staticBlockLegalityService = context.getBean(BlockLegalityService.class);
         staticTargetValidationService = context.getBean(TargetValidationService.class);
         staticTargetLegalityService = context.getBean(TargetLegalityService.class);
+        staticTargetabilityService = context.getBean(TargetabilityService.class);
         staticValidTargetService = context.getBean(ValidTargetService.class);
         staticGameSetupService = context.getBean(GameSetupService.class);
         staticLegendRuleService = context.getBean(LegendRuleService.class);
@@ -300,6 +303,7 @@ public class GameTestHarness {
         this.gameData.playersAutoOrderingTriggers.add(player1.getId());
         this.gameData.playersAutoOrderingTriggers.add(player2.getId());
         this.declaredEtbTargets = new DeclaredEtbTargets(gameData, gameService, targetLegalityService,
+                staticTargetabilityService,
                 GameTestEngineContext.get().getBean(ETBTokenTargetService.class), List.of(player1, player2));
         this.declaredDivisions = new DeclaredDivisions(gameData, gameService, List.of(player1, player2));
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);

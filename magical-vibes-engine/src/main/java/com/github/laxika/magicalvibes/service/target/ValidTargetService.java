@@ -75,6 +75,7 @@ public class ValidTargetService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final TargetValidationService targetValidationService;
     private final TargetPredicateEvaluationService targetPredicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
@@ -83,12 +84,14 @@ public class ValidTargetService {
     public ValidTargetService(GameQueryService gameQueryService,
                               PredicateEvaluationService predicateEvaluationService,
                               TargetLegalityService targetLegalityService,
+                              TargetabilityService targetabilityService,
                               TargetValidationService targetValidationService,
                               TargetPredicateEvaluationService targetPredicateEvaluationService,
                               AmountEvaluationService amountEvaluationService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = targetabilityService;
         this.targetValidationService = targetValidationService;
         this.targetPredicateEvaluationService = targetPredicateEvaluationService;
         this.amountEvaluationService = amountEvaluationService;
@@ -97,21 +100,12 @@ public class ValidTargetService {
     public ValidTargetService(GameQueryService gameQueryService,
                               PredicateEvaluationService predicateEvaluationService,
                               TargetLegalityService targetLegalityService,
+                              TargetabilityService targetabilityService,
                               TargetValidationService targetValidationService,
                               TargetPredicateEvaluationService targetPredicateEvaluationService) {
-        this(gameQueryService, predicateEvaluationService, targetLegalityService, targetValidationService,
-                targetPredicateEvaluationService, new AmountEvaluationService(predicateEvaluationService, gameQueryService));
-    }
-
-    /**
-     * Legacy 2-arg constructor for contexts that only enumerate player targets for triggers
-     * (e.g. StepTriggerService's upkeep pipeline) and never route a permanent through the shared
-     * spell-target core. The structural and validator collaborators are left null; calling any
-     * permanent-legality method on such an instance would NPE by design.
-     */
-    public ValidTargetService(GameQueryService gameQueryService,
-                              PredicateEvaluationService predicateEvaluationService) {
-        this(gameQueryService, predicateEvaluationService, null, null, null);
+        this(gameQueryService, predicateEvaluationService, targetLegalityService, targetabilityService,
+                targetValidationService, targetPredicateEvaluationService,
+                new AmountEvaluationService(predicateEvaluationService, gameQueryService));
     }
 
     /**
@@ -1469,7 +1463,7 @@ public class ValidTargetService {
                                                   boolean teamworkCostPaid) {
         // Structural targeting rules (protection, can't-be-targeted, shroud, hexproof, hexproof-from-color)
         // are owned by the shared spell-target core; enumeration adds only the card's TargetFilter.
-        if (!targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, spellCard, castingPlayerId).isEmpty()) {
+        if (!canPermanentBeTargetedBySpellCore(gameData, perm, spellCard, castingPlayerId)) {
             return false;
         }
 
@@ -1582,7 +1576,8 @@ public class ValidTargetService {
      * Used by multi-target spells where per-position filters handle type restriction.
      */
     private boolean canPermanentBeTargetedBySpellCore(GameData gameData, Permanent perm, Card spellCard, UUID castingPlayerId) {
-        return targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, spellCard, castingPlayerId).isEmpty();
+        return targetabilityService.reason(gameData, perm,
+                targetabilityService.spell(gameData, spellCard, castingPlayerId)).isEmpty();
     }
 
     /**

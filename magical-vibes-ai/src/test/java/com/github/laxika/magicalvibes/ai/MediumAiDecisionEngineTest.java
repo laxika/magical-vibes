@@ -2024,6 +2024,8 @@ class MediumAiDecisionEngineTest {
 
         @BeforeEach
         void setUpMocks() {
+            Mockito.lenient().when(mockGameQueryService.computeStaticBonus(any(), any()))
+                    .thenReturn(GameQueryService.StaticBonus.NONE);
             UUID gameId = UUID.randomUUID();
             mockAiPlayer = new Player(UUID.randomUUID(), "AI");
             Player mockOpponent = new Player(UUID.randomUUID(), "Opponent");

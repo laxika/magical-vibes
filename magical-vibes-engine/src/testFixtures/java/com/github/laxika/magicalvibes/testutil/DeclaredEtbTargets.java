@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetSource;
+import com.github.laxika.magicalvibes.service.target.TargetabilityService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,15 +51,18 @@ final class DeclaredEtbTargets {
     private final GameData gameData;
     private final GameService gameService;
     private final TargetLegalityService targetLegalityService;
+    private final TargetabilityService targetabilityService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final List<Player> players;
     private final List<Declaration> declarations = new ArrayList<>();
 
     DeclaredEtbTargets(GameData gameData, GameService gameService, TargetLegalityService targetLegalityService,
+                       TargetabilityService targetabilityService,
                        ETBTokenTargetService etbTokenTargetService, List<Player> players) {
         this.gameData = gameData;
         this.gameService = gameService;
         this.targetLegalityService = targetLegalityService;
+        this.targetabilityService = targetabilityService;
         this.etbTokenTargetService = etbTokenTargetService;
         this.players = players;
     }
@@ -144,12 +149,14 @@ final class DeclaredEtbTargets {
      * colors decide the protection that applies.
      */
     private void validateEtbPermanentsTargetable(Card card, List<UUID> targets, UUID controllerId) {
+        TargetSource source = targetabilityService.triggeredAbility(gameData, card, (UUID) null, controllerId,
+                List.of(), null);
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
                 if (!targets.contains(permanent.getId())) {
                     continue;
                 }
-                targetLegalityService.checkSpellPermanentTargetableReason(gameData, permanent, card, controllerId)
+                targetabilityService.reason(gameData, permanent, source)
                         .ifPresent(reason -> {
                             throw new GameActionException(reason);
                         });

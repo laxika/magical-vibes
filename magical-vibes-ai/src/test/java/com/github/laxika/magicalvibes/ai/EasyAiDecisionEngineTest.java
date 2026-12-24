@@ -218,6 +218,8 @@ class EasyAiDecisionEngineTest {
 
     @BeforeEach
     void setUp() {
+        Mockito.lenient().when(gameQueryService.computeStaticBonus(any(), any()))
+                .thenReturn(GameQueryService.StaticBonus.NONE);
         UUID gameId = UUID.randomUUID();
         aiPlayer = new Player(UUID.randomUUID(), "AI");
         Player opponent = new Player(UUID.randomUUID(), "Opponent");
