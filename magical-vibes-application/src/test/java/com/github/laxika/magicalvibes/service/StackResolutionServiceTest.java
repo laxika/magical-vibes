@@ -167,6 +167,9 @@ class StackResolutionServiceTest {
                 .thenAnswer(inv -> inv.getArgument(4));
         lenient().when(gameQueryService.replaceCounters(any(), any(), any(), anyInt(), any()))
                 .thenAnswer(inv -> inv.getArgument(3));
+        lenient().when(gameQueryService.replaceCounters(any(), any(), any(), anyInt(), any(),
+                        any(com.github.laxika.magicalvibes.model.CounterCause.class)))
+                .thenAnswer(inv -> inv.getArgument(3));
         lenient().when(gameQueryService.replaceCounters(any(), any(), any(), any(), anyInt(), any()))
                 .thenAnswer(inv -> inv.getArgument(4));
     }

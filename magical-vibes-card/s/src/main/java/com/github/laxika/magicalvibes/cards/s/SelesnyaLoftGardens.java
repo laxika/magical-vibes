@@ -16,7 +16,8 @@ public class SelesnyaLoftGardens extends Card {
 
     public SelesnyaLoftGardens() {
         addStaticEffect(new MultiplyTokenCreationEffect(2));
-        addStaticEffect(AddOnePlusOneCountersEffect.twice(CounterType.ANY, AddOnePlusOneCountersEffect.anyPermanent()));
+        addStaticEffect(AddOnePlusOneCountersEffect.twice(CounterType.ANY, AddOnePlusOneCountersEffect.anyPermanent())
+                .byAnEffect());
         addTrigger(Triggers.chaosEnsues(),
                 GrantStaticEffectToPlayerEffect.untilEndOfTurn(
                         new AddOneOfEachManaTypeProducedByLandEffect()));

@@ -320,6 +320,15 @@ public class CastSessionService {
     }
 
     /**
+     * Makes {@code cast} again, stopped before it paid anything to ask for the order of the replacements of the counters
+     * its costs put (CR 616.1), with {@code counters} as they leave them.
+     */
+    public void answerCostCounters(GameData gameData, GameData.SpellCastReplay cast,
+                                   List<ChoiceContext.PlannedCounters> counters) {
+        castAgain(gameData, cast.withRequest(cast.request().toBuilder().costCounters(counters).build()));
+    }
+
+    /**
      * Takes the number announced for the cast {@code context} names: its X, the times an option of its repeatable
      * additional cost is paid, or how many Phyrexian mana symbols it pays with life.
      */

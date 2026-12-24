@@ -138,7 +138,7 @@ public final class TestCostHandlers {
                                              GameLogService gameLogService) {
         PermanentTapPaymentSupport tap = new PermanentTapPaymentSupport(gameQueryService, predicateEvaluationService,
                 null, null);
-        CounterPaymentSupport counters = new CounterPaymentSupport(gameQueryService, null, null);
+        CounterPaymentSupport counters = new CounterPaymentSupport(gameQueryService, null, null, null);
         SacrificePermanentCostHandler sacrificeHandler = new SacrificePermanentCostHandler(sacrifice, gameQueryService);
         ExileCardsFromGraveyardCostHandler graveyardExileHandler =
                 new ExileCardsFromGraveyardCostHandler(graveyard, gameQueryService);

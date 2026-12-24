@@ -18,7 +18,7 @@ import java.util.UUID;
 
 /**
  * The question of a cast stopped before paying anything that the active interaction asks: {@code cast} the stopped
- * cast, {@code step} what is asked (a {@link CastStep} name, or {@link #COUNTER_TYPE}, {@link #TARGET_GROUP},
+ * cast, {@code step} what is asked (a {@link CastStep} name, or {@link #COUNTER_TYPE}, {@link #COUNTER_ORDER}, {@link #TARGET_GROUP},
  * {@link #ALTERNATIVE_COST}, {@link #COST_OBJECT}, {@link #GRAVEYARD_TARGETS} or {@link #DEATH_REPLACEMENT} for a question a cast stops for outside
  * its steps), and {@code cancellable} whether its caster may give the cast up now ({@link CastSessionService#cancel}):
  * not a cast an effect makes them make if able ({@link CastSource.ResolutionCast#mustCast}), nor one asking another
@@ -30,6 +30,8 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
 
     /** The kind of counter a counter-removal cost removes next. */
     public static final String COUNTER_TYPE = "COUNTER_TYPE";
+    /** The order of the replacements of the counters an additional cost puts (CR 616.1). */
+    public static final String COUNTER_ORDER = "COUNTER_ORDER";
     /** Which "up to one target [quality] card" a graveyard card that fits several is chosen for (CR 601.2c). */
     public static final String TARGET_GROUP = "TARGET_GROUP";
     /** Which cost a cast an effect makes while it resolves pays (CR 601.2b, 118.9a). */
@@ -89,6 +91,9 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             case ChoiceContext.CastStepChoice step -> of(step.cast(), step.step().name());
             case ChoiceContext.CastCounterTypeChoice counter -> of(counter.cast(), COUNTER_TYPE);
             case ChoiceContext.CastTargetGroupChoice group -> of(group.cast(), TARGET_GROUP);
+            case ChoiceContext.PlannedCountersOrder order
+                    when order.then() instanceof ChoiceContext.AfterPlannedCounters.CastCost cost ->
+                    of(cost.cast(), COUNTER_ORDER);
             case ChoiceContext.CastAlternativeCostChoice cost -> of(cost.cast(), ALTERNATIVE_COST);
             case ChoiceContext.CounterDistributionAssignment division
                     when division.spellCast() instanceof PermanentChoiceContext.CastStepTargets targets ->

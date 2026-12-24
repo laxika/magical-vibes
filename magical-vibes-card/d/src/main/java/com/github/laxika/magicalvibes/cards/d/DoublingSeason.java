@@ -22,6 +22,7 @@ public class DoublingSeason extends Card {
 
     public DoublingSeason() {
         addStaticEffect(new MultiplyTokenCreationEffect(2));
-        addStaticEffect(AddOnePlusOneCountersEffect.twice(CounterType.ANY, AddOnePlusOneCountersEffect.youControl()));
+        addStaticEffect(AddOnePlusOneCountersEffect.twice(CounterType.ANY, AddOnePlusOneCountersEffect.youControl())
+                .byAnEffect());
     }
 }

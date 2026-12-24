@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.DamageBonusGrant;
@@ -6051,13 +6052,13 @@ public class GameQueryService {
                                 boolean affectedPermanentIsEntering) {
         return replaceCounters(gameData, controllerId, counterType, count,
                 affectedPermanentIsCreature, affectedPermanentIsArtifact, affectedPermanent,
-                affectedPermanentIsEntering, false);
+                affectedPermanentIsEntering, CounterCause.EFFECT);
     }
 
     private int replaceCounters(GameData gameData, UUID controllerId, CounterType counterType,
                                 int count, boolean affectedPermanentIsCreature,
                                 boolean affectedPermanentIsArtifact, Permanent affectedPermanent,
-                                boolean affectedPermanentIsEntering, boolean modularAbility) {
+                                boolean affectedPermanentIsEntering, CounterCause cause) {
         if (count <= 0 || controllerId == null) {
             return count;
         }
@@ -6074,10 +6075,10 @@ public class GameQueryService {
                     if (effect instanceof AddOnePlusOneCountersEffect placement) {
                         applies = placementReplacementApplies(gameData, placement, permanent, controllerId,
                                 affectedPermanent, controllerId, null, counterType,
-                                affectedPermanentIsCreature, affectedPermanentIsArtifact, modularAbility);
+                                affectedPermanentIsCreature, affectedPermanentIsArtifact, cause);
                     } else {
                         applies = effect instanceof CounterReplacementEffect replacement
-                                && (!replacement.appliesOnlyToModularAbility() || modularAbility)
+                                && replacement.replacesCountersPutBy(cause)
                                 && !replacement.appliesToAllPermanents()
                                 && replacement.appliesTo(counterType, affectedPermanentIsCreature,
                                 affectedPermanentIsArtifact, permanent, affectedPermanent);
@@ -6120,20 +6121,19 @@ public class GameQueryService {
                                                 UUID affectedControllerId, UUID placingPlayerId,
                                                 CounterType counterType, boolean creature, boolean artifact) {
         return placementReplacementApplies(gameData, replacement, source, sourceControllerId, affected,
-                affectedControllerId, placingPlayerId, counterType, creature, artifact, false);
+                affectedControllerId, placingPlayerId, counterType, creature, artifact, CounterCause.EFFECT);
     }
 
     /**
-     * Whether a counter-placement replacement applies to this placement; {@code modularAbility} says a modular triggered
-     * ability is putting the counters, which a replacement of only those ({@code modularAbilityOnly}) needs.
+     * Whether a counter-placement replacement applies to this placement, whose counters are put for {@code cause}.
      */
     private boolean placementReplacementApplies(GameData gameData, AddOnePlusOneCountersEffect replacement,
                                                 Permanent source, UUID sourceControllerId, Permanent affected,
                                                 UUID affectedControllerId, UUID placingPlayerId,
                                                 CounterType counterType, boolean creature, boolean artifact,
-                                                boolean modularAbility) {
+                                                CounterCause cause) {
         if (replacement.permanents() == null || !replacement.replacesKind(counterType)
-                || replacement.modularAbilityOnly() && !modularAbility) {
+                || !replacement.replacesCountersPutBy(cause)) {
             return false;
         }
         UUID placer = placingPlayerId != null ? placingPlayerId : affectedControllerId;
@@ -6451,13 +6451,13 @@ public class GameQueryService {
 
     public int replaceCounters(GameData gameData, Permanent permanent, CounterType counterType,
                                int count, UUID placingPlayerId) {
-        return replaceCounters(gameData, permanent, counterType, count, placingPlayerId, false);
+        return replaceCounters(gameData, permanent, counterType, count, placingPlayerId, CounterCause.EFFECT);
     }
 
     public int replaceCounters(GameData gameData, Permanent permanent, CounterType counterType,
-                               int count, UUID placingPlayerId, boolean modularAbility) {
+                               int count, UUID placingPlayerId, CounterCause cause) {
         int result = count;
-        for (var modifier : counterReplacementsFor(gameData, permanent, counterType, placingPlayerId, modularAbility)) {
+        for (var modifier : counterReplacementsFor(gameData, permanent, counterType, placingPlayerId, cause)) {
             result = MaroGoneNutsSupport.apply(gameData, modifier.effect(),
                     ((CounterReplacementEffect) modifier.effect()).replace(counterType, result));
         }
@@ -6468,19 +6468,19 @@ public class GameQueryService {
     /** The individually applicable replacements for an impending placement on a live permanent. */
     public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> counterReplacementsFor(
             GameData gameData, Permanent permanent, CounterType counterType,
-            UUID placingPlayerId, boolean modularAbility) {
+            UUID placingPlayerId, CounterCause cause) {
         return withQueryScope(gameData, () -> counterReplacementsForInScope(
-                gameData, permanent, counterType, placingPlayerId, modularAbility));
+                gameData, permanent, counterType, placingPlayerId, cause));
     }
 
     private List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> counterReplacementsForInScope(
             GameData gameData, Permanent permanent, CounterType counterType,
-            UUID placingPlayerId, boolean modularAbility) {
+            UUID placingPlayerId, CounterCause cause) {
         UUID affectedControllerId = findPermanentController(gameData, permanent.getId());
         boolean creature = isCreature(gameData, permanent);
         boolean artifact = isArtifact(gameData, permanent);
         return List.copyOf(collectCounterReplacements(gameData, permanent, affectedControllerId, creature,
-                artifact, counterType, placingPlayerId, modularAbility));
+                artifact, counterType, placingPlayerId, cause));
     }
 
     /**
@@ -6489,12 +6489,12 @@ public class GameQueryService {
      */
     public List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> enteringCounterReplacementsFor(
             GameData gameData, Permanent permanent, UUID controllerId, CounterType counterType,
-            UUID placingPlayerId, boolean modularAbility) {
+            UUID placingPlayerId, CounterCause cause) {
         boolean creature = entersWithCardType(gameData, controllerId, permanent, CardType.CREATURE);
         boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
         List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> modifiers =
                 withQueryScope(gameData, () -> collectCounterReplacements(gameData, permanent, controllerId,
-                        creature, artifact, counterType, placingPlayerId, modularAbility));
+                        creature, artifact, counterType, placingPlayerId, cause));
         for (CardEffect effect : ownEnteringPlacementReplacements(gameData, permanent, controllerId,
                 placingPlayerId, counterType)) {
             modifiers.add(counterReplacement(modifiers.size() + 1,
@@ -6537,7 +6537,7 @@ public class GameQueryService {
     private List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> collectCounterReplacements(
             GameData gameData, Permanent permanent, UUID affectedControllerId, boolean creature,
             boolean artifact, CounterType counterType,
-            UUID placingPlayerId, boolean modularAbility) {
+            UUID placingPlayerId, CounterCause cause) {
         List<com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement> modifiers = new ArrayList<>();
         gameData.forEachBattlefield((sourceControllerId, battlefield) -> {
             boolean sourceControlsAffected = Objects.equals(sourceControllerId, affectedControllerId);
@@ -6546,14 +6546,14 @@ public class GameQueryService {
                 for (CardEffect effect : staticEffectsIncludingTemporary(
                         gameData, source, sourceControllerId)) {
                     if (!(effect instanceof CounterReplacementEffect replacement)) continue;
-                    if (replacement.appliesOnlyToModularAbility() && !modularAbility) continue;
+                    if (!replacement.replacesCountersPutBy(cause)) continue;
                     boolean applies;
                     if (replacement instanceof AddOnePlusOneCountersEffect placement) {
                         // Spacecraft, Planet and Vehicle are read from the layered subtypes, so a Planet turned
                         // into a Forest no longer counts.
                         applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
                                 permanent, affectedControllerId, placingPlayerId, counterType, creature, artifact,
-                                modularAbility);
+                                cause);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
                     } else if (replacement.appliesGlobally()) {
@@ -6579,7 +6579,7 @@ public class GameQueryService {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
                     if (effect instanceof CounterReplacementEffect replacement
                             && planarPlacementReplacementApplies(gameData, replacement, permanent,
-                            affectedControllerId, placingPlayerId, counterType, creature, artifact)) {
+                            affectedControllerId, placingPlayerId, counterType, creature, artifact, cause)) {
                         modifiers.add(counterReplacement(modifiers.size() + 1,
                                 GameText.plain(planar.getCard().getName()), effect));
                     }
@@ -6637,7 +6637,7 @@ public class GameQueryService {
                 if (effect instanceof CounterReplacementEffect replacement
                         && planarPlacementReplacementApplies(gameData, replacement, affectedPermanent,
                         affectedControllerId, null, counterType, affectedPermanentIsCreature,
-                        affectedPermanentIsArtifact)) {
+                        affectedPermanentIsArtifact, CounterCause.EFFECT)) {
                     result = MaroGoneNutsSupport.apply(
                             gameData, effect, replacement.replace(counterType, result));
                 }
@@ -6653,11 +6653,12 @@ public class GameQueryService {
     private boolean planarPlacementReplacementApplies(GameData gameData, CounterReplacementEffect replacement,
                                                       Permanent affected, UUID affectedControllerId,
                                                       UUID placingPlayerId, CounterType counterType,
-                                                      boolean creature, boolean artifact) {
+                                                      boolean creature, boolean artifact,
+                                                      CounterCause cause) {
         UUID planarControllerId = gameData.planechase.controllerId;
         if (replacement instanceof AddOnePlusOneCountersEffect placement) {
             return placementReplacementApplies(gameData, placement, null, planarControllerId, affected,
-                    affectedControllerId, placingPlayerId, counterType, creature, artifact);
+                    affectedControllerId, placingPlayerId, counterType, creature, artifact, cause);
         }
         return replacement.appliesTo(counterType, creature,
                 Objects.equals(planarControllerId, affectedControllerId), false, false);
@@ -6687,23 +6688,23 @@ public class GameQueryService {
                 && permanent.getCard().getSubtypes().contains(CardSubtype.VEHICLE)) {
             return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
                     replacePlusOnePlusOneCounters(gameData, controllerId, count, true, permanent, true),
-                    controllerId, false);
+                    controllerId, CounterCause.EFFECT);
         }
         boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
         return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
                 replaceCounters(gameData, controllerId, counterType, count, creature, artifact,
-                        permanent, true), controllerId, false);
+                        permanent, true), controllerId, CounterCause.EFFECT);
     }
 
     public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
                                CounterType counterType, int count, UUID placingPlayerId) {
         return replaceCounters(gameData, permanent, controllerId, counterType, count,
-                placingPlayerId, false);
+                placingPlayerId, CounterCause.EFFECT);
     }
 
     public int replaceCounters(GameData gameData, Permanent permanent, UUID controllerId,
                                CounterType counterType, int count, UUID placingPlayerId,
-                               boolean modularAbility) {
+                               CounterCause cause) {
         boolean creature = entersWithCardType(gameData, controllerId, permanent, CardType.CREATURE);
         boolean artifact = entersWithCardType(gameData, controllerId, permanent, CardType.ARTIFACT);
         final int[] result = {count};
@@ -6714,12 +6715,12 @@ public class GameQueryService {
                 for (CardEffect effect : staticEffectsIncludingTemporary(
                         gameData, source, sourceControllerId)) {
                     if (!(effect instanceof CounterReplacementEffect replacement)) continue;
-                    if (replacement.appliesOnlyToModularAbility() && !modularAbility) continue;
+                    if (!replacement.replacesCountersPutBy(cause)) continue;
                     boolean applies;
                     if (replacement instanceof AddOnePlusOneCountersEffect placement) {
                         applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
                                 permanent, controllerId, placingPlayerId, counterType, creature, artifact,
-                                modularAbility);
+                                cause);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
                     } else if (replacement.appliesGlobally()) {
@@ -6747,7 +6748,7 @@ public class GameQueryService {
                 result[0], permanent);
         return recordEntryCounterPlacement(gameData, permanent, controllerId, counterType, count,
                 limitCounters(gameData, permanent, controllerId, counterType, result[0]),
-                placingPlayerId, modularAbility);
+                placingPlayerId, cause);
     }
 
     /**
@@ -6757,13 +6758,13 @@ public class GameQueryService {
      */
     private int recordEntryCounterPlacement(GameData gameData, Permanent permanent, UUID controllerId,
                                             CounterType counterType, int count, int placed,
-                                            UUID placingPlayerId, boolean modularAbility) {
+                                            UUID placingPlayerId, CounterCause cause) {
         if (permanent == null || controllerId == null || count <= 0
                 || findPermanentById(gameData, permanent.getId()) != null) {
             return placed;
         }
         var replacements = enteringCounterReplacementsFor(gameData, permanent, controllerId, counterType,
-                placingPlayerId, modularAbility);
+                placingPlayerId, cause);
         if (counterReplacementOrderMatters(gameData, counterType, count, replacements)) {
             permanent.getPendingEntryCounterPlacements().add(
                     new com.github.laxika.magicalvibes.model.ChoiceContext.EntryCounterPlacement(
@@ -6944,11 +6945,11 @@ public class GameQueryService {
         if (!affectedPermanentIsCreature && !affectedPermanentIsNonCreatureVehicle) {
             return recordEntryCounterPlacement(gameData, permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE,
                     count, replaceCounters(gameData, controllerId, CounterType.PLUS_ONE_PLUS_ONE, count,
-                            false, isArtifact(gameData, permanent), permanent, true), controllerId, false);
+                            false, isArtifact(gameData, permanent), permanent, true), controllerId, CounterCause.EFFECT);
         }
         return recordEntryCounterPlacement(gameData, permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE,
                 count, replacePlusOnePlusOneCounters(gameData, controllerId, count,
-                        affectedPermanentIsNonCreatureVehicle, permanent, true), controllerId, false);
+                        affectedPermanentIsNonCreatureVehicle, permanent, true), controllerId, CounterCause.EFFECT);
     }
 
     /**

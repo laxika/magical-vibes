@@ -66,33 +66,50 @@ public class PlannedCounterReplacementSupport {
         return applyReplacementsFrom(gameData, placements, order.index() + 1, order.then());
     }
 
+    /** Whether {@link #applyReplacements} would ask a player for the order of the replacements of {@code placements}. */
+    public boolean ordersMatter(GameData gameData, List<ChoiceContext.PlannedCounters> placements) {
+        return placements.stream().anyMatch(placement -> {
+            int count = countBeforeReplacements(gameData, placement);
+            return count > 0 && affectedPlayer(gameData, placement) != null
+                    && gameQueryService.counterReplacementOrderMatters(gameData, placement.type(), count,
+                    replacementsFor(gameData, placement));
+        });
+    }
+
     private Optional<List<ChoiceContext.PlannedCounters>> applyReplacementsFrom(
             GameData gameData, List<ChoiceContext.PlannedCounters> placements, int from,
             ChoiceContext.AfterPlannedCounters then) {
         for (int index = from; index < placements.size(); index++) {
             ChoiceContext.PlannedCounters placement = placements.get(index);
-            if (placement.onPlayer()) {
-                int count = countForPlayer(gameData, placement);
-                List<ChoiceContext.CounterReplacement> replacements = count <= 0 ? List.of()
-                        : gameQueryService.playerCounterReplacementsFor(gameData, placement.recipientId(),
-                        placement.playerKind(), placement.placerId());
-                if (orderOrApply(gameData, placements, index, count, replacements, then)) {
-                    return Optional.empty();
-                }
-                continue;
-            }
-            Permanent permanent = gameQueryService.findPermanentById(gameData, placement.recipientId());
-            if (permanent == null || cantHave(gameData, permanent, placement.type())) {
+            int count = countBeforeReplacements(gameData, placement);
+            if (count <= 0) {
                 placements.set(index, placement.withCount(0));
                 continue;
             }
-            List<ChoiceContext.CounterReplacement> replacements = gameQueryService.counterReplacementsFor(
-                    gameData, permanent, placement.type(), placement.placerId(), placement.modular());
-            if (orderOrApply(gameData, placements, index, placement.count(), replacements, then)) {
+            if (orderOrApply(gameData, placements, index, count, replacementsFor(gameData, placement), then)) {
                 return Optional.empty();
             }
         }
         return Optional.of(placements.stream().filter(placement -> placement.count() > 0).toList());
+    }
+
+    /** How many counters {@code placement} would put before any replacement a player orders applies. */
+    private int countBeforeReplacements(GameData gameData, ChoiceContext.PlannedCounters placement) {
+        if (placement.onPlayer()) {
+            return countForPlayer(gameData, placement);
+        }
+        Permanent permanent = gameQueryService.findPermanentById(gameData, placement.recipientId());
+        return permanent == null || cantHave(gameData, permanent, placement.type()) ? 0 : placement.count();
+    }
+
+    private List<ChoiceContext.CounterReplacement> replacementsFor(GameData gameData,
+                                                                   ChoiceContext.PlannedCounters placement) {
+        return placement.onPlayer()
+                ? gameQueryService.playerCounterReplacementsFor(gameData, placement.recipientId(),
+                placement.playerKind(), placement.placerId())
+                : gameQueryService.counterReplacementsFor(gameData,
+                gameQueryService.findPermanentById(gameData, placement.recipientId()), placement.type(),
+                placement.placerId(), placement.cause());
     }
 
     /**

@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The controller of a permanent getting some of the counters put at once picks which of the replacement effects that
@@ -24,6 +28,8 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
     private final ProliferateContinuation proliferateContinuation;
     private final CounterChoiceContinuation counterChoiceContinuation;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
+    private final ObjectProvider<AbilityActivationPipeline> abilityActivationPipeline;
+    private final ObjectProvider<CastSessionService> castSessionService;
 
     @Override
     public Set<Class<? extends ChoiceContext.PlannedCountersOrder>> contextTypes() {
@@ -48,6 +54,18 @@ public class PlannedCountersOrderContinuation implements ListChoiceContinuation<
             case ChoiceContext.AfterPlannedCounters.NextCounterChoice choice -> {
                 simultaneousCounterSupport.putReplaced(gameData, choice.entry(), counters.get());
                 yield counterChoiceContinuation.askNext(gameData, choice.answered());
+            }
+            case ChoiceContext.AfterPlannedCounters.ActivationCost ignored -> {
+                // The affected player may be another one than the player who activates the ability.
+                UUID payerId = gameData.pendingActivation.playerId();
+                abilityActivationPipeline.getObject().answer(gameData,
+                        new Player(payerId, gameData.playerIdToName.get(payerId)),
+                        request -> request.costCounters(counters.get()));
+                yield Epilogue.NONE;
+            }
+            case ChoiceContext.AfterPlannedCounters.CastCost cost -> {
+                castSessionService.getObject().answerCostCounters(gameData, cost.cast(), counters.get());
+                yield Epilogue.NONE;
             }
         };
     }

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.RegenerationShield;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -359,7 +360,7 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
 
         if (!counterBlocked && !replacementsApplied && count > 0) {
             var modifiers = gameQueryService.counterReplacementsFor(gameData, target, e.counterType(),
-                    placerId, false);
+                    placerId, CounterCause.EFFECT);
             if (gameQueryService.counterReplacementOrderMatters(gameData, e.counterType(), count, modifiers)) {
                 beginReplacementChoice(gameData, new ChoiceContext.CounterReplacementOrder(
                         entry, targetId, count, modifiers, e, subsequentTargets, count, batch, placerId,

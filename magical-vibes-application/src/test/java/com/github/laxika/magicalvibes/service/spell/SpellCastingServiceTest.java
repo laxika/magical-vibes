@@ -484,7 +484,7 @@ class SpellCastingServiceTest {
                         predicateEvaluationService, gameLogService, null));
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "counterPaymentSupport",
                 new com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport(gameQueryService, null,
-                        gameLogService));
+                        gameLogService, null));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");

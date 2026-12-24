@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -118,6 +119,16 @@ public class AbilityActivationPipeline {
      * @throws IllegalStateException when the ability can't be activated as requested; nothing is paid then
      */
     public void activate(GameData gameData, Player player, ActivationRequest request) {
+        List<ChoiceContext.PlannedCounters> previous = gameData.costCounters;
+        gameData.costCounters = request.costCounters();
+        try {
+            activateRequested(gameData, player, request);
+        } finally {
+            gameData.costCounters = previous;
+        }
+    }
+
+    private void activateRequested(GameData gameData, Player player, ActivationRequest request) {
         switch (request.source()) {
             case ActivationSource.OnBattlefield ignored ->
                     abilityActivationService.activateAbility(gameData, player, request);
@@ -243,6 +254,10 @@ public class AbilityActivationPipeline {
                 ? ninjutsuAttacker(gameData, playerId, source, ability, request.payment(CostKey.ability(0))) : null;
         if (manaCost != null && abilityActivationService.askPhyrexianLifeFor(gameData, playerId,
                 activating(source.card()), manaCost, request.x(), costChange, ability, source.card(), costs,
+                request)) {
+            return;
+        }
+        if (activationCosts.askCounterOrderFirst(costContext, ability, List.of(), costs, costObjects, request.x(),
                 request)) {
             return;
         }

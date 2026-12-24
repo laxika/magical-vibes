@@ -242,7 +242,8 @@ class ActivatedAbilityExecutionServiceTest {
         // The completion pays the activation's costs through the real activation costs and their handlers.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
                 new ActivationCosts(costHandlers, lifeSupport, departureService, playerInputService,
-                        interactionHandlerRegistry, mutationCoordinator, gameQueryService, sacrificeSupport));
+                        interactionHandlerRegistry, mutationCoordinator, gameQueryService, sacrificeSupport,
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport.class)));
         lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
                 .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
         // The cost handlers find a cost's permanents on the battlefield, under the control of the player whose

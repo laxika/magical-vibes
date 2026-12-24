@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 
@@ -8,9 +9,9 @@ public interface CounterReplacementEffect extends CardEffect {
 
     int replace(CounterType counterType, int count);
 
-    /** Whether this replacement applies only when a modular triggered ability places counters. */
-    default boolean appliesOnlyToModularAbility() {
-        return false;
+    /** Whether this replacement applies to counters put for {@code cause}. */
+    default boolean replacesCountersPutBy(CounterCause cause) {
+        return true;
     }
 
     /** Whether this replacement applies to counters put on permanents regardless of controller. */

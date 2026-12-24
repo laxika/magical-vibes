@@ -45,6 +45,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -150,6 +151,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -1961,11 +1964,28 @@ class GameQueryServiceTest {
             addPermanent(player1Id, marker);
             Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
 
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, true))
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+                    CounterCause.MODULAR_ABILITY))
                     .isEqualTo(2);
-            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, false))
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id,
+                    CounterCause.EFFECT))
                     .isEqualTo(1);
             assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(1);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(CounterCause.class)
+        @DisplayName("an \"if an effect would put\" replacement ignores costs, combat damage and turn-based actions")
+        void effectOnlyReplacementNeedsAnEffect(CounterCause cause) {
+            Card marker = createEnchantment("Doubling Season");
+            marker.addStaticEffect(AddOnePlusOneCountersEffect.twice(CounterType.ANY,
+                    AddOnePlusOneCountersEffect.youControl()).byAnEffect());
+            addPermanent(player1Id, marker);
+            Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
+            boolean effect = cause == CounterCause.EFFECT || cause == CounterCause.MODULAR_ABILITY;
+
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, cause))
+                    .isEqualTo(effect ? 2 : 1);
         }
 
         @Test

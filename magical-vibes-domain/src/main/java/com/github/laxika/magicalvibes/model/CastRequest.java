@@ -69,9 +69,11 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
                           List<CounterType> chosenCounterTypes, List<Integer> chosenTargetGroups, CastAssist assist,
-                          Set<CastStep> openSteps) {
+                          Set<CastStep> openSteps,
+                                List<ChoiceContext.PlannedCounters> costCounters) {
 
     public CastRequest {
+        costCounters = costCounters == null ? null : List.copyOf(costCounters);
         targetIds = copyOrEmpty(targetIds);
         damageAssignments = damageAssignments == null ? null
                 : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
@@ -172,6 +174,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private List<Integer> chosenTargetGroups = List.of();
         private CastAssist assist;
         private Set<CastStep> openSteps = Set.of();
+        private List<ChoiceContext.PlannedCounters> costCounters;
 
         private Builder() {
         }
@@ -209,6 +212,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             chosenTargetGroups = request.chosenTargetGroups;
             assist = request.assist;
             openSteps = request.openSteps;
+            costCounters = request.costCounters;
         }
 
         public Builder cardIndex(int cardIndex) {
@@ -403,13 +407,22 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        /**
+         * The counters its costs put, as the replacement orders chosen for them leave them (CR 616.1); {@code null} when
+         * none was asked.
+         */
+        public Builder costCounters(List<ChoiceContext.PlannedCounters> costCounters) {
+            this.costCounters = costCounters;
+            return this;
+        }
+
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
                     forceAlternateCost, adventure, prototyped, overloaded, castFaceDown, flashforwardCast, namedWay,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist, openSteps);
+                    costPayments, costChoices, chosenCounterTypes, chosenTargetGroups, assist, openSteps, costCounters);
         }
     }
 }

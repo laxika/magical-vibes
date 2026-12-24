@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -223,42 +224,44 @@ public class PermanentCounterSupport {
 
     public int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
                                        CounterType counterType, int count) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, false, null);
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT, null);
     }
 
     public int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                       CounterType counterType, int count, boolean modularAbility) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, modularAbility, null);
+                                       CounterType counterType, int count, CounterCause cause) {
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause, null);
     }
 
     public int placeCounterOnPermanentForPlayer(GameData gameData, StackEntry entry, Permanent target,
                                                 CounterType counterType, int count, UUID placingPlayerId) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, false, placingPlayerId);
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT,
+                placingPlayerId);
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                        CounterType counterType, int count, boolean modularAbility,
+                                        CounterType counterType, int count, CounterCause cause,
                                         UUID placingPlayerIdOverride) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, modularAbility,
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause,
                 placingPlayerIdOverride, false);
     }
 
     /** Applies the chosen replacement result without applying those replacements a second time. */
     public int placeCounterOnPermanentAfterReplacements(GameData gameData, StackEntry entry, Permanent target,
                                                         CounterType counterType, int count) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, false, null, true);
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT, null, true);
     }
 
     /** {@link #placeCounterOnPermanentAfterReplacements} for counters {@code placingPlayerId} puts. */
     public int placeCounterOnPermanentAfterReplacements(GameData gameData, StackEntry entry, Permanent target,
                                                         CounterType counterType, int count, UUID placingPlayerId) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, false, placingPlayerId, true);
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT,
+                placingPlayerId, true);
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                        CounterType counterType, int count, boolean modularAbility,
+                                        CounterType counterType, int count, CounterCause cause,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, modularAbility,
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause,
                 placingPlayerIdOverride, replacementsApplied, false);
     }
 
@@ -271,8 +274,8 @@ public class PermanentCounterSupport {
      */
     public int placeCounterInBatch(GameData gameData, StackEntry entry, Permanent target, CounterType counterType,
                                    int count, UUID placingPlayerId, boolean replacementsApplied) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, false, placingPlayerId,
-                replacementsApplied, true);
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, CounterCause.EFFECT,
+                placingPlayerId, replacementsApplied, true);
     }
 
     /**
@@ -396,10 +399,10 @@ public class PermanentCounterSupport {
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                        CounterType counterType, int count, boolean modularAbility,
+                                        CounterType counterType, int count, CounterCause cause,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied,
                                         boolean batched) {
-        return placeCounterOnPermanent(gameData, entry, target, counterType, count, modularAbility,
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, cause,
                 placingPlayerIdOverride, replacementsApplied, batched, true);
     }
 
@@ -410,12 +413,19 @@ public class PermanentCounterSupport {
      */
     public int putCountersAsCost(GameData gameData, Permanent target, CounterType counterType, int count,
                                  UUID placingPlayerId) {
-        return placeCounterOnPermanent(gameData, null, target, counterType, count, false, placingPlayerId, false,
-                false, false);
+        return placeCounterOnPermanent(gameData, null, target, counterType, count, CounterCause.COST,
+                placingPlayerId, false, false, false);
+    }
+
+    /** {@link #putCountersAsCost} for {@code count} counters whose replacements were applied in a chosen order. */
+    public int putReplacedCountersAsCost(GameData gameData, Permanent target, CounterType counterType, int count,
+                                         UUID placingPlayerId) {
+        return placeCounterOnPermanent(gameData, null, target, counterType, count, CounterCause.COST,
+                placingPlayerId, true, false, false);
     }
 
     private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
-                                        CounterType counterType, int count, boolean modularAbility,
+                                        CounterType counterType, int count, CounterCause cause,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied,
                                         boolean batched, boolean logged) {
         if (gameQueryService.cantHaveCounters(gameData, target)) return 0;
@@ -429,7 +439,7 @@ public class PermanentCounterSupport {
                 ? gameQueryService.limitCounters(gameData, target,
                 gameQueryService.findPermanentController(gameData, target.getId()), counterType, count)
                 : gameQueryService.replaceCounters(gameData, target, counterType, count,
-                counterPlacingPlayerId, modularAbility);
+                counterPlacingPlayerId, cause);
 
         String counterName = switch (counterType) {
             case CHARGE -> { for (int i = 0; i < count; i++) target.setCounterCount(CounterType.CHARGE, target.getCounterCount(CounterType.CHARGE) + 1); yield "charge"; }

@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.CastAssist;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
@@ -491,6 +492,31 @@ public class SpellCastingService {
         CostObjects creature = CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId));
         handler.validate(context, cost, announcedX, creature);
         handler.pay(context, cost, announcedX, creature);
+    }
+
+    /**
+     * Once a cast's costs are validated and before any is paid, stops it to ask for the order of the replacements of the
+     * counters its additional cost puts on a creature, when the order changes how many are put (CR 616.1, 601.2h); it is
+     * cast again with the counters the order leaves ({@link CastRequest#costCounters()}). Not asked by a cast that has
+     * already paid something, which can't be made again.
+     */
+    private void askCostCounterOrderFirst(GameData gameData, Player player, Card card, CastStartState castStart,
+                                          CastRequest request,
+                                          AdditionalSpellCostService.ExtractedCosts extractedCosts,
+                                          AdditionalSpellCostService.CostSelection selection, int announcedX) {
+        PutCounterOnControlledCreatureCost cost =
+                additionalSpellCostService.withChosenAlternative(extractedCosts, selection, card).putCounterCost();
+        if (cost == null || selection.sacrificePermanentId() == null || request.costCounters() != null
+                || !castStart.equals(CastStartState.of(gameData, player.getId()))) {
+            return;
+        }
+        List<ChoiceContext.PlannedCounters> counters = costHandlerRegistry.handlerFor(cost).countersPut(
+                CostContext.spellCast(gameData, player, card), cost, announcedX,
+                CostObjects.permanents(List.of(selection.sacrificePermanentId())));
+        if (counterPaymentSupport.orderMatters(gameData, counters)) {
+            throw new CastStepStop(request, cast -> counterPaymentSupport.askOrder(gameData, counters,
+                    new ChoiceContext.AfterPlannedCounters.CastCost(cast)));
+        }
     }
 
     /**
@@ -2546,6 +2572,8 @@ public class SpellCastingService {
                 ? sourceCards.get(cardIndex) : null;
         UUID attemptedId = attempted == null ? null : attempted.getId();
         CastCostDetermination previousCosts = gameData.castCostDetermination;
+        List<ChoiceContext.PlannedCounters> previousCostCounters = gameData.costCounters;
+        gameData.costCounters = request.costCounters();
         if (previousCosts == null || !previousCosts.isLockedFor(attemptedId)) {
             gameData.castCostDetermination = new CastCostDetermination(attemptedId);
         }
@@ -2668,6 +2696,7 @@ public class SpellCastingService {
             return false;
         } finally {
             gameData.castCostDetermination = previousCosts;
+            gameData.costCounters = previousCostCounters;
         }
     }
 
@@ -5798,6 +5827,8 @@ public class SpellCastingService {
         }
         validateKickerAndBuybackCosts(gameData, player, card, kicked, kickerEffect, buyback, buybackEffect,
                 optionalObjects);
+        askCostCounterOrderFirst(gameData, player, card, castStart, ctx.request(), additionalCosts, paymentCostSelection,
+                resolvedXValue);
 
         askCastCostSacrificesFirst(gameData, player, castStart, withSourceSacrifices(
                 sourceUse, castCostSacrificeIds(

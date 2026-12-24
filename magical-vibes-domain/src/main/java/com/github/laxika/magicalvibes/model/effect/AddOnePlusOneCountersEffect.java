@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -37,12 +38,14 @@ import java.util.UUID;
  *                    {@link PlayerRelation#SELF} ("if you would put"), {@link PlayerRelation#OPPONENT} ("if an opponent
  *                    would put"); a placement that names no player is put by the affected object's controller
  * @param change      the replaced number
- * @param modularAbilityOnly whether only counters a modular triggered ability puts are replaced ("if a modular
- *                    triggered ability would put", CR 702.43a; {@link #byModularAbility()})
+ * @param putBy       what must be putting the counters: {@link PutBy#ANYTHING} ("would be put"),
+ *                    {@link PutBy#AN_EFFECT} ("if an effect would put", {@link #byAnEffect()}) or
+ *                    {@link PutBy#MODULAR_ABILITY} ("if a modular triggered ability would put",
+ *                    {@link #byModularAbility()})
  */
 public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPredicate permanents,
                                           PlayerRelation players, PlayerRelation placedBy, Change change,
-                                          boolean modularAbilityOnly)
+                                          PutBy putBy)
         implements CounterReplacementEffect, DoublingEffect {
 
     /** How the number of counters is replaced. */
@@ -55,10 +58,21 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
         HALF_ROUNDED_DOWN
     }
 
+    /** What puts the counters a replacement applies to. */
+    public enum PutBy {
+        /** An effect, a cost, damage or a turn-based action. */
+        ANYTHING,
+        /** Only an effect: not a cost paid, combat damage or a turn-based action (CR 614.16). */
+        AN_EFFECT,
+        /** Only a modular triggered ability (CR 702.43a). */
+        MODULAR_ABILITY
+    }
+
     public AddOnePlusOneCountersEffect {
         Objects.requireNonNull(counterType, "counterType");
         Objects.requireNonNull(placedBy, "placedBy");
         Objects.requireNonNull(change, "change");
+        Objects.requireNonNull(putBy, "putBy");
         if (players == PlayerRelation.OPPONENT) {
             throw new IllegalArgumentException("players is SELF, ANY or null");
         }
@@ -66,7 +80,7 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
 
     public AddOnePlusOneCountersEffect(CounterType counterType, PermanentPredicate permanents,
                                        PlayerRelation players, PlayerRelation placedBy, Change change) {
-        this(counterType, permanents, players, placedBy, change, false);
+        this(counterType, permanents, players, placedBy, change, PutBy.ANYTHING);
     }
 
     /** Hardened Scales: "If one or more +1/+1 counters would be put on a creature you control, that many plus one". */
@@ -121,13 +135,13 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
     /** "If you would put": only counters the source's controller puts. */
     public AddOnePlusOneCountersEffect placedByYou() {
         return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.SELF, change,
-                modularAbilityOnly);
+                putBy);
     }
 
     /** "If an opponent would put": only counters an opponent of the source's controller puts. */
     public AddOnePlusOneCountersEffect placedByAnOpponent() {
         return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.OPPONENT, change,
-                modularAbilityOnly);
+                putBy);
     }
 
     /**
@@ -135,18 +149,31 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
      * those a permanent enters with or another ability puts.
      */
     public AddOnePlusOneCountersEffect byModularAbility() {
-        return new AddOnePlusOneCountersEffect(counterType, permanents, players, placedBy, change, true);
+        return new AddOnePlusOneCountersEffect(counterType, permanents, players, placedBy, change,
+                PutBy.MODULAR_ABILITY);
+    }
+
+    /**
+     * "If an effect would put": only the counters an effect puts, not those put to pay a cost, by combat damage or as a
+     * turn-based action (CR 614.16).
+     */
+    public AddOnePlusOneCountersEffect byAnEffect() {
+        return new AddOnePlusOneCountersEffect(counterType, permanents, players, placedBy, change, PutBy.AN_EFFECT);
     }
 
     @Override
-    public boolean appliesOnlyToModularAbility() {
-        return modularAbilityOnly;
+    public boolean replacesCountersPutBy(CounterCause cause) {
+        return switch (putBy) {
+            case ANYTHING -> true;
+            case AN_EFFECT -> cause.isEffect();
+            case MODULAR_ABILITY -> cause == CounterCause.MODULAR_ABILITY;
+        };
     }
 
     /** "On a permanent or player": the counters any player would get too. */
     public AddOnePlusOneCountersEffect alsoOnPlayers() {
         return new AddOnePlusOneCountersEffect(counterType, permanents, PlayerRelation.ANY, placedBy, change,
-                modularAbilityOnly);
+                putBy);
     }
 
     /** Whether it replaces counters of {@code kind} ({@code null}: a player's counters, which have no kind here). */

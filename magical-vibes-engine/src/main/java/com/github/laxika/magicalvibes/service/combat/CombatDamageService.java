@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -2805,7 +2806,7 @@ public class CombatDamageService {
         UUID placingPlayerId = sourceControllerId != null ? sourceControllerId
                 : gameQueryService.findPermanentController(gameData, target.getId());
         int counters = gameQueryService.replaceCounters(gameData, target, CounterType.MINUS_ONE_MINUS_ONE, damage,
-                placingPlayerId);
+                placingPlayerId, CounterCause.COMBAT_DAMAGE);
         if (counters <= 0) {
             return;
         }

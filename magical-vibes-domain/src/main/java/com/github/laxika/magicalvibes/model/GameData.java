@@ -2787,6 +2787,13 @@ public class GameData {
      *  the Mind Sculptor). */
     public int activationLoyaltyCountersRemoved;
 
+    /**
+     * The counters the activation or cast being made puts to pay its costs, as the replacement effects whose order
+     * their affected player chose before anything was paid leave them (CR 616.1); {@code null} when no order was asked,
+     * and outside an activation or a cast.
+     */
+    public List<ChoiceContext.PlannedCounters> costCounters;
+
     /** Player and count for a discard event whose cards are being processed one at a time. */
     public UUID discardEventPlayerId;
     public int discardEventCardCount;
@@ -11506,6 +11513,7 @@ public class GameData {
         copy.trackingActivationLifePaid = this.trackingActivationLifePaid;
         copy.activationLifePaid = this.activationLifePaid;
         copy.activationLoyaltyCountersRemoved = this.activationLoyaltyCountersRemoved;
+        copy.costCounters = this.costCounters; // immutable
         copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);
         copy.lostPrintedAbilityWatcherIdsBeforeLeave.addAll(this.lostPrintedAbilityWatcherIdsBeforeLeave);
         copy.movingPermanentsAsCost = this.movingPermanentsAsCost;

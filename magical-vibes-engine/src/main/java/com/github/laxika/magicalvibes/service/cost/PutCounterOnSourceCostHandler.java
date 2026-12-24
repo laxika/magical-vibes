@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -55,9 +56,15 @@ public class PutCounterOnSourceCostHandler implements CostHandler<PutCounterOnSo
     }
 
     @Override
+    public List<ChoiceContext.PlannedCounters> countersPut(CostContext context, PutCounterOnSourceCost cost, int xValue,
+                                                           CostObjects objects) {
+        return support.placement(context, support.source(context, objects), cost.counterType(), cost.count());
+    }
+
+    @Override
     public PaidCost pay(CostContext context, PutCounterOnSourceCost cost, int xValue, CostObjects objects) {
         Permanent source = support.source(context, objects);
-        support.put(context, source, cost.counterType(), cost.count());
+        support.put(context, countersPut(context, cost, xValue, objects));
         return new PaidCost(List.of(), source == null ? List.of() : List.of(source.getId()), null);
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+
+import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 
 /**
@@ -39,6 +42,15 @@ public interface CostHandler<C extends CostEffect> {
      * @throws IllegalStateException naming what is wrong with the choice
      */
     void validate(CostContext context, C cost, int xValue, CostObjects objects);
+
+    /**
+     * The counters paying {@code cost} with {@code objects} puts on permanents, before any replacement applies, so an
+     * activation or a cast can ask for their order before it pays anything (CR 616.1).
+     */
+    default List<ChoiceContext.PlannedCounters> countersPut(CostContext context, C cost, int xValue,
+                                                            CostObjects objects) {
+        return List.of();
+    }
 
     /**
      * Pays {@code cost} with {@code objects}, which {@link #validate} accepted, and logs the payment. A cost that

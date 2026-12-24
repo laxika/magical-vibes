@@ -48,9 +48,11 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
                                 Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                                 boolean opponentTargetChosen, List<CostPayment> costPayments,
                                 List<CounterType> chosenCounterTypes, List<CostKey> closedCosts,
-                                Integer phyrexianLifeCount, ManaPaymentIntent paymentIntent) {
+                                Integer phyrexianLifeCount, ManaPaymentIntent paymentIntent,
+                                List<ChoiceContext.PlannedCounters> costCounters) {
 
     public ActivationRequest {
+        costCounters = costCounters == null ? null : List.copyOf(costCounters);
         Objects.requireNonNull(source, "source");
         targetIds = copyOrEmpty(targetIds);
         damageAssignments = damageAssignments == null ? null
@@ -117,6 +119,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         private List<CostKey> closedCosts = List.of();
         private Integer phyrexianLifeCount;
         private ManaPaymentIntent paymentIntent;
+        private List<ChoiceContext.PlannedCounters> costCounters;
 
         private Builder(ActivationSource source) {
             this.source = Objects.requireNonNull(source, "source");
@@ -136,6 +139,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             closedCosts = request.closedCosts;
             phyrexianLifeCount = request.phyrexianLifeCount;
             paymentIntent = request.paymentIntent;
+            costCounters = request.costCounters;
         }
 
         /** The ability's index among its object's abilities in its zone; {@code null}, as the wire sends none, is 0. */
@@ -227,10 +231,19 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             return this;
         }
 
+        /**
+         * The counters its costs put, as the replacement orders chosen for them leave them (CR 616.1); {@code null} when
+         * none was asked.
+         */
+        public Builder costCounters(List<ChoiceContext.PlannedCounters> costCounters) {
+            this.costCounters = costCounters;
+            return this;
+        }
+
         public ActivationRequest build() {
             return new ActivationRequest(source, abilityIndex, xValue, targetId, targetZone, targetIds,
                     damageAssignments, opponentTargetChosen, costPayments, chosenCounterTypes, closedCosts,
-                    phyrexianLifeCount, paymentIntent);
+                    phyrexianLifeCount, paymentIntent, costCounters);
         }
     }
 }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -572,7 +573,8 @@ public class StepTriggerService {
         Map<Permanent, Integer> placedBySaga = new LinkedHashMap<>();
         for (Permanent saga : sagas) {
             int previousLoreCount = saga.getCounterCount(CounterType.LORE);
-            int placed = gameQueryService.replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId);
+            int placed = gameQueryService.replaceCounters(gameData, saga, CounterType.LORE, 1, activePlayerId,
+                    CounterCause.TURN_BASED_ACTION);
             for (int step = 1; step <= placed; step++) {
                 loreSteps.add(Map.entry(saga, previousLoreCount + step));
             }

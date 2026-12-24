@@ -90,7 +90,9 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPo
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
@@ -105,6 +107,7 @@ import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -318,6 +321,9 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private PermanentCounterSupport permanentCounterSupport;
+    @Autowired
+    @Lazy
+    private CounterPaymentSupport counterPaymentSupport;
     @Autowired
     @Lazy
     private DestructionSupport destructionSupport;
@@ -700,6 +706,11 @@ public class ResolutionCostPaymentService {
                     yield Outcome.NOT_PAID;
                 }
                 // The payer performs the cost's action, so they put the counters (CR 118.12a).
+                if (counterPaymentSupport.askOrder(gameData, List.of(ChoiceContext.PlannedCounters.onPlayer(payerId,
+                                PlayerCounterType.POISON, poison.count(), payerId).putBy(CounterCause.COST)),
+                        new ChoiceContext.AfterPlannedCounters.Resolution(payment.entry(), Map.of(), Map.of()))) {
+                    yield Outcome.ASKING;
+                }
                 lifeSupport.applyPoisonCounters(gameData, payerId, poison.count(), payment.sourceCard().getName(),
                         payerId);
                 yield afterImmediatePayment(gameData);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -124,11 +125,17 @@ public class PutCounterOnControlledCreatureCostHandler
     }
 
     @Override
+    public List<ChoiceContext.PlannedCounters> countersPut(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
+                                                           CostObjects objects) {
+        return objects.permanentIds().isEmpty() ? List.of() : support.placement(context,
+                gameQueryService.findPermanentById(context.gameData(), objects.permanentIds().getFirst()),
+                cost.counterType(), amount(context, cost, xValue));
+    }
+
+    @Override
     public PaidCost pay(CostContext context, PutCounterOnControlledCreatureCost cost, int xValue,
                         CostObjects objects) {
-        Permanent creature = gameQueryService.findPermanentById(context.gameData(),
-                objects.permanentIds().getFirst());
-        support.put(context, creature, cost.counterType(), amount(context, cost, xValue));
+        support.put(context, countersPut(context, cost, xValue, objects));
         return new PaidCost(List.of(), objects.permanentIds(), null);
     }
 

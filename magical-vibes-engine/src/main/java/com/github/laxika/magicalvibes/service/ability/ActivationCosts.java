@@ -95,6 +95,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatur
 import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.RevealTwoCardsSharingColorCostHandler;
 import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
+import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
@@ -128,13 +129,16 @@ public class ActivationCosts {
     private final GameMutationCoordinator mutationCoordinator;
     private final GameQueryService gameQueryService;
     private final PermanentSacrificePaymentSupport sacrificeSupport;
+    private final CounterPaymentSupport counterPaymentSupport;
 
     public ActivationCosts(CostHandlerRegistry costHandlerRegistry, @Lazy LifeSupport lifeSupport,
                            @Lazy DepartureService departureService, @Lazy PlayerInputService playerInputService,
                            @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                            @Lazy GameMutationCoordinator mutationCoordinator,
                            @Lazy GameQueryService gameQueryService,
-                           @Lazy PermanentSacrificePaymentSupport sacrificeSupport) {
+                           @Lazy PermanentSacrificePaymentSupport sacrificeSupport,
+                           @Lazy CounterPaymentSupport counterPaymentSupport) {
+        this.counterPaymentSupport = counterPaymentSupport;
         this.gameQueryService = gameQueryService;
         this.sacrificeSupport = sacrificeSupport;
         this.costHandlerRegistry = costHandlerRegistry;
@@ -1356,6 +1360,39 @@ public class ActivationCosts {
         gameData.pendingDeathReplacementChoiceReplay = new GameData.ActivationReplay(context.payer(), request);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         return true;
+    }
+
+    /**
+     * Asks, before anything is paid, for the order of the replacements of the counters the activation puts as a cost,
+     * {@code loyalty} (a loyalty or spark cost's) and those {@code costs} put with {@code objects}, when it changes how
+     * many are put (CR 616.1, 601.2h via 602.2b). When one is asked, {@code request} is held in
+     * {@link GameData#pendingActivation} and made again with the counters the orders leave
+     * ({@link ActivationRequest#costCounters()}).
+     *
+     * @return {@code true} when the activation stopped to ask
+     */
+    boolean askCounterOrderFirst(CostContext context, ActivatedAbility ability,
+                                 List<ChoiceContext.PlannedCounters> loyalty, List<CostEffect> costs,
+                                 List<CostObjects> objects, int xValue, ActivationRequest request) {
+        if (request.costCounters() != null) {
+            return false;
+        }
+        List<ChoiceContext.PlannedCounters> counters = new ArrayList<>(loyalty);
+        for (int part = 0; part < costs.size(); part++) {
+            counters.addAll(countersPut(context, ability, costs.get(part), objects.get(part), xValue));
+        }
+        if (!counterPaymentSupport.askOrder(context.gameData(), counters,
+                new ChoiceContext.AfterPlannedCounters.ActivationCost())) {
+            return false;
+        }
+        context.gameData().pendingActivation = new PendingActivation(context.payerId(), request, null);
+        return true;
+    }
+
+    private <C extends CostEffect> List<ChoiceContext.PlannedCounters> countersPut(
+            CostContext context, ActivatedAbility ability, C cost, CostObjects named, int xValue) {
+        return costHandlerRegistry.find(cost).isEmpty() ? List.of() : costHandlerRegistry.handlerFor(cost)
+                .countersPut(context, cost, xValue, objectsFor(context, ability, cost, named));
     }
 
     /**

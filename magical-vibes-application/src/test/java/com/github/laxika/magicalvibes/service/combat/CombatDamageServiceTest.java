@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatDamagePhase1State;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -447,7 +448,7 @@ class CombatDamageServiceTest {
                 .thenReturn(false);
         // No Vizier of Remedies-style reducer in these scenarios: every -1/-1 counter lands.
         when(gameQueryService.replaceCounters(eq(gameData), any(Permanent.class), eq(CounterType.MINUS_ONE_MINUS_ONE),
-                anyInt(), any())).thenAnswer(invocation -> invocation.getArgument(3));
+                anyInt(), any(), any(CounterCause.class))).thenAnswer(invocation -> invocation.getArgument(3));
     }
 
     /** Stubs for infect damage to player (poison counters via accumulatePlayerDamage path). */

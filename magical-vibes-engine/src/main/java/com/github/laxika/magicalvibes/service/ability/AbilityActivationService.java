@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -139,6 +140,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 
 /**
  * Activates the abilities of permanents, the battlefield route of the {@link AbilityActivationPipeline}, and the
@@ -2021,6 +2023,11 @@ public class AbilityActivationService {
                     && paysPhyrexianWithLife(gameData, playerId, abilityPaidFor(permanent, ability),
                     effectiveManaCost, effectiveXValue, genericChange) ? 1 : 0;
         }
+        if (nothingChanged && activationCosts.askCounterOrderFirst(costContext, ability,
+                loyaltyCountersPut(gameData, playerId, permanent, ability, effectiveXValue), ActivationCosts.costsOf(costs),
+                costObjects, xOnceCostsAreChosen, request)) {
+            return;
+        }
         List<UUID> chosenSacrificeIds = new ArrayList<>();
         for (int part = 0; part < costs.size(); part++) {
             if (activationCosts.sacrifices(costs.get(part).cost(), costObjects.get(part))) {
@@ -2666,6 +2673,27 @@ public class AbilityActivationService {
         return (PayLifeCostHandler) costHandlerRegistry.handlerFor(LIFE_COST_KEY);
     }
 
+    /**
+     * The counters the loyalty or spark cost of {@code ability} puts, before any replacement applies: none for a cost
+     * that removes some, or one paid with toughness.
+     */
+    private List<ChoiceContext.PlannedCounters> loyaltyCountersPut(GameData gameData, UUID playerId,
+                                                                   Permanent permanent, ActivatedAbility ability,
+                                                                   int effectiveXValue) {
+        if (ability.getLoyaltyCost() == null || ability.isToughnessAsLoyalty()) {
+            return List.of();
+        }
+        int count = ability.isSparkAbility() ? ability.getLoyaltyCost()
+                : activationLegality.loyaltyCostChange(gameData, playerId, permanent, ability, effectiveXValue);
+        if (count <= 0) {
+            return List.of();
+        }
+        return List.of((ability.isSparkAbility()
+                ? ChoiceContext.PlannedCounters.onPlayer(playerId, PlayerCounterType.SPARK, count, playerId)
+                : new ChoiceContext.PlannedCounters(permanent.getId(), CounterType.LOYALTY, count, playerId))
+                .putBy(CounterCause.COST));
+    }
+
     private void payLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int effectiveXValue) {
         int loyaltyCost = activationLegality.loyaltyCostChange(gameData, playerId, permanent, ability, effectiveXValue);
         gameData.activationLoyaltyCountersRemoved =
@@ -2676,8 +2704,9 @@ public class AbilityActivationService {
         } else if (loyaltyCost > 0) {
             // A positive loyalty cost puts counters, so counter-placement replacements apply
             // (Vorinclex doubles the full cost, including Carth's additional +1).
-            int placed = gameQueryService.replaceCounters(gameData, permanent, CounterType.LOYALTY,
-                    loyaltyCost, playerId);
+            int placed = CounterPaymentSupport.decided(gameData, loyaltyCountersPut(gameData, playerId, permanent,
+                    ability, effectiveXValue).getFirst()).orElseGet(() -> gameQueryService.replaceCounters(gameData,
+                    permanent, CounterType.LOYALTY, loyaltyCost, playerId, CounterCause.COST));
             permanent.setCounterCount(CounterType.LOYALTY,
                     permanent.getCounterCount(CounterType.LOYALTY) + placed);
             if (placed > 0) {
@@ -2697,8 +2726,9 @@ public class AbilityActivationService {
         int sparkCost = ability.getLoyaltyCost();
         // A positive cost puts spark counters, so counter-placement replacements apply, as to a loyalty cost.
         int change = sparkCost > 0
-                ? gameQueryService.replacePlayerCounters(gameData, playerId, PlayerCounterType.SPARK, sparkCost,
-                playerId)
+                ? CounterPaymentSupport.decided(gameData, ChoiceContext.PlannedCounters.onPlayer(playerId,
+                PlayerCounterType.SPARK, sparkCost, playerId)).orElseGet(() -> gameQueryService.replacePlayerCounters(
+                gameData, playerId, PlayerCounterType.SPARK, sparkCost, playerId))
                 : sparkCost;
         gameData.playerSparkCounters.put(playerId,
                 gameData.playerSparkCounters.getOrDefault(playerId, 0) + change);

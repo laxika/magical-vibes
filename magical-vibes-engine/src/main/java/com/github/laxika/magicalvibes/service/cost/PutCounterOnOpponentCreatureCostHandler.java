@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
@@ -74,16 +75,29 @@ public class PutCounterOnOpponentCreatureCostHandler implements CostHandler<PutC
     }
 
     @Override
-    public PaidCost pay(CostContext context, PutCounterOnOpponentCreatureCost cost, int xValue,
-                        CostObjects objects) {
+    public List<ChoiceContext.PlannedCounters> countersPut(CostContext context, PutCounterOnOpponentCreatureCost cost, int xValue,
+                                                           CostObjects objects) {
+        Map<UUID, Integer> counts = counts(cost, objects);
+        return counts.entrySet().stream().flatMap(count -> support.placement(context,
+                gameQueryService.findPermanentById(context.gameData(), count.getKey()), cost.counterType(),
+                count.getValue()).stream()).toList();
+    }
+
+    /** How many counters each creature {@code objects} names gets: every one on the only one named, or one a naming. */
+    private static Map<UUID, Integer> counts(PutCounterOnOpponentCreatureCost cost, CostObjects objects) {
         Map<UUID, Integer> counts = new LinkedHashMap<>();
         if (objects.permanentIds().size() == 1) {
             counts.put(objects.permanentIds().getFirst(), cost.count());
         } else {
             objects.permanentIds().forEach(id -> counts.merge(id, 1, Integer::sum));
         }
-        counts.forEach((id, count) -> support.put(context,
-                gameQueryService.findPermanentById(context.gameData(), id), cost.counterType(), count));
-        return new PaidCost(List.of(), List.copyOf(counts.keySet()), null);
+        return counts;
+    }
+
+    @Override
+    public PaidCost pay(CostContext context, PutCounterOnOpponentCreatureCost cost, int xValue,
+                        CostObjects objects) {
+        support.put(context, countersPut(context, cost, xValue, objects));
+        return new PaidCost(List.of(), List.copyOf(counts(cost, objects).keySet()), null);
     }
 }

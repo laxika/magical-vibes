@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -201,7 +202,8 @@ class AbilityActivationServiceTest {
         // The real activation costs ask the same handlers whether a cost can be paid.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
                 new ActivationCosts(costHandlers, null, null, playerInputService, interactionHandlerRegistry,
-                        mutationCoordinator, gameQueryService, null));
+                        mutationCoordinator, gameQueryService, null,
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport.class)));
         // The real tap payment finds the permanents that could be tapped for waterbend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "permanentTapPaymentSupport",
                 new com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport(gameQueryService,
@@ -1277,7 +1279,8 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             // No counter-placement replacement (Vorinclex): the +1 cost places exactly one counter.
-            when(gameQueryService.replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id)).thenReturn(1);
+            when(gameQueryService.replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id,
+                    CounterCause.COST)).thenReturn(1);
 
             activate(player1, 0, null, null, null, null);
 

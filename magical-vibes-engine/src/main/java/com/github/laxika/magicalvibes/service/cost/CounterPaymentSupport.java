@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +22,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -44,13 +48,16 @@ public class CounterPaymentSupport {
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final GameLogService gameLogService;
+    private final PlannedCounterReplacementSupport plannedCounterReplacementSupport;
 
     public CounterPaymentSupport(@Lazy GameQueryService gameQueryService,
                                  @Lazy PermanentCounterSupport permanentCounterSupport,
-                                 @Lazy GameLogService gameLogService) {
+                                 @Lazy GameLogService gameLogService,
+                                 @Lazy PlannedCounterReplacementSupport plannedCounterReplacementSupport) {
         this.gameQueryService = gameQueryService;
         this.permanentCounterSupport = permanentCounterSupport;
         this.gameLogService = gameLogService;
+        this.plannedCounterReplacementSupport = plannedCounterReplacementSupport;
     }
 
     /** One permanent's counters a payment removes, one kind for each counter. */
@@ -71,23 +78,74 @@ public class CounterPaymentSupport {
     }
 
     /**
-     * The payer puts {@code count} counters of {@code counterType} on {@code target}, as the replacements that apply
-     * leave them, and logs it. Returns how many were put: none on a permanent that can't get them.
+     * {@code count} counters of {@code counterType} the payer puts on {@code target}, before any replacement applies:
+     * empty when it puts none, as on a permanent that can't get them.
      */
-    public int put(CostContext context, Permanent target, CounterType counterType, int count) {
+    public List<ChoiceContext.PlannedCounters> placement(CostContext context, Permanent target,
+                                                         CounterType counterType, int count) {
+        return target == null || count <= 0 || !canGet(context.gameData(), target, counterType) ? List.of()
+                : List.of(new ChoiceContext.PlannedCounters(target.getId(), counterType, count, context.payerId())
+                .putBy(CounterCause.COST));
+    }
+
+    /**
+     * Puts {@code placements}, the counters of one payment, as the replacements that apply leave them, and logs them.
+     * The order of those replacements was chosen before an activation or a cast paid anything
+     * ({@link GameData#costCounters}); a payment made while something resolves asks for it here, and the answer puts the
+     * counters before the resolution goes on (CR 616.1).
+     */
+    public void put(CostContext context, List<ChoiceContext.PlannedCounters> placements) {
         GameData gameData = context.gameData();
-        if (target == null || count <= 0 || permanentCounterSupport == null
-                || !canGet(gameData, target, counterType)) {
-            return 0;
+        if (permanentCounterSupport == null || context.purpose() == CostPurpose.RESOLUTION
+                && askOrder(gameData, placements, new ChoiceContext.AfterPlannedCounters.Resolution(context.entry(),
+                Map.of(), Map.of()))) {
+            return;
         }
-        int placed = permanentCounterSupport.putCountersAsCost(gameData, target, counterType, count,
-                context.payerId());
-        if (placed > 0 && gameLogService != null) {
-            gameLogService.append(gameData, context.endLogLine(GameLog.builder()
-                    .text(context.payer().getUsername() + " puts " + counterWords(placed, counterType) + " on ")
-                    .card(target.getCard())).build());
+        for (ChoiceContext.PlannedCounters placement : placements) {
+            Permanent target = gameQueryService.findPermanentById(gameData, placement.recipientId());
+            OptionalInt decided = decided(gameData, placement);
+            int placed = decided.isPresent()
+                    ? permanentCounterSupport.putReplacedCountersAsCost(gameData, target, placement.type(),
+                    decided.getAsInt(), context.payerId())
+                    : permanentCounterSupport.putCountersAsCost(gameData, target, placement.type(),
+                    placement.count(), context.payerId());
+            if (placed > 0 && gameLogService != null) {
+                gameLogService.append(gameData, context.endLogLine(GameLog.builder()
+                        .text(context.payer().getUsername() + " puts " + counterWords(placed, placement.type())
+                                + " on ")
+                        .card(target.getCard())).build());
+            }
         }
-        return placed;
+    }
+
+    /**
+     * Asks the affected player for the order of the replacements of {@code placements}, counters put as a cost, when it
+     * changes how many are put, {@code then} saying how the payment goes on (CR 616.1). Nothing may have been paid of an
+     * activation or a cast, which is made again with the answer.
+     *
+     * @return whether a player is asked
+     */
+    public boolean askOrder(GameData gameData, List<ChoiceContext.PlannedCounters> placements,
+                            ChoiceContext.AfterPlannedCounters then) {
+        return orderMatters(gameData, placements)
+                && plannedCounterReplacementSupport.applyReplacements(gameData, placements, then).isEmpty();
+    }
+
+    /** Whether {@link #askOrder} would ask. */
+    public boolean orderMatters(GameData gameData, List<ChoiceContext.PlannedCounters> placements) {
+        return plannedCounterReplacementSupport != null && !placements.isEmpty()
+                && plannedCounterReplacementSupport.ordersMatter(gameData, placements);
+    }
+
+    /**
+     * How many of the counters {@code placement} would put as a cost the replacement order chosen before the activation
+     * or cast in progress paid anything leaves, or empty when none was chosen.
+     */
+    public static OptionalInt decided(GameData gameData, ChoiceContext.PlannedCounters placement) {
+        return gameData.costCounters == null ? OptionalInt.empty() : OptionalInt.of(gameData.costCounters.stream()
+                .filter(counters -> counters.recipientId().equals(placement.recipientId())
+                        && counters.type() == placement.type() && counters.playerKind() == placement.playerKind())
+                .mapToInt(ChoiceContext.PlannedCounters::count).findFirst().orElse(0));
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterCause;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -35,6 +36,7 @@ public class PutCounterOnTargetForEachDyingSourceCounterEffectHandler implements
             return;
         }
         simultaneousCounterSupport.put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(target.getId(),
-                e.counterType(), null, count, entry.getControllerId(), e.modular())));
+                e.counterType(), null, count, entry.getControllerId(),
+                e.modular() ? CounterCause.MODULAR_ABILITY : CounterCause.EFFECT)));
     }
 }

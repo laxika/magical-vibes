@@ -341,7 +341,7 @@ public sealed interface ChoiceContext {
      * them, which some replacements ask.
      */
     record PlannedCounters(UUID recipientId, CounterType type, PlayerCounterType playerKind, int count, UUID placerId,
-                           boolean modular) {
+                           CounterCause cause) {
 
         public PlannedCounters {
             if ((type == null) == (playerKind == null)) {
@@ -352,12 +352,12 @@ public sealed interface ChoiceContext {
 
         /** Counters of {@code type} put on the permanent {@code permanentId}. */
         public PlannedCounters(UUID permanentId, CounterType type, int count, UUID placerId) {
-            this(permanentId, type, null, count, placerId, false);
+            this(permanentId, type, null, count, placerId, CounterCause.EFFECT);
         }
 
         /** Counters of {@code kind} the player {@code playerId} gets. */
         public static PlannedCounters onPlayer(UUID playerId, PlayerCounterType kind, int count, UUID placerId) {
-            return new PlannedCounters(playerId, null, kind, count, placerId, false);
+            return new PlannedCounters(playerId, null, kind, count, placerId, CounterCause.EFFECT);
         }
 
         public boolean onPlayer() {
@@ -366,7 +366,12 @@ public sealed interface ChoiceContext {
 
         /** This placement of {@code count} counters. */
         public PlannedCounters withCount(int count) {
-            return new PlannedCounters(recipientId, type, playerKind, count, placerId, modular);
+            return new PlannedCounters(recipientId, type, playerKind, count, placerId, cause);
+        }
+
+        /** This placement for {@code cause}. */
+        public PlannedCounters putBy(CounterCause cause) {
+            return new PlannedCounters(recipientId, type, playerKind, count, placerId, cause);
         }
     }
 
@@ -421,6 +426,18 @@ public sealed interface ChoiceContext {
          * then asks the next one.
          */
         record NextCounterChoice(StackEntry entry, ChoiceContext answered) implements AfterPlannedCounters {}
+
+        /**
+         * The counters pay costs of the activation {@link GameData#pendingActivation} holds, which nothing has been
+         * paid for yet: it is made again with them ({@link ActivationRequest#costCounters()}).
+         */
+        record ActivationCost() implements AfterPlannedCounters {}
+
+        /**
+         * The counters pay an additional cost of {@code cast}, which nothing has been paid for yet: it is made again
+         * with them ({@link CastRequest#costCounters()}).
+         */
+        record CastCost(GameData.SpellCastReplay cast) implements AfterPlannedCounters {}
     }
 
     /**
