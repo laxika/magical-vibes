@@ -102,9 +102,10 @@ public class DepartureService {
         /**
          * @param permanent the permanent as it was on the battlefield
          * @param snapshot  its last-known information, or {@code null} when the event couldn't touch it
-         * @param removed   whether it left the battlefield
+         * @param leftFor   the zone it left for, which a replacement effect may have changed, or {@code null} if it
+         *                  stayed on the battlefield
          */
-        void departed(DepartureIntent intent, Permanent permanent, DepartureSnapshot snapshot, boolean removed);
+        void departed(DepartureIntent intent, Permanent permanent, DepartureSnapshot snapshot, Zone leftFor);
     }
 
     /**
@@ -115,7 +116,7 @@ public class DepartureService {
      * @param afterEach     runs for each permanent that didn't survive, in intent order, inside the event
      */
     public record Hooks(Runnable beforePerform, AfterEach afterEach) {
-        public static final Hooks NONE = new Hooks(() -> { }, (intent, permanent, snapshot, removed) -> { });
+        public static final Hooks NONE = new Hooks(() -> { }, (intent, permanent, snapshot, leftFor) -> { });
 
         public static Hooks afterEach(AfterEach afterEach) {
             return new Hooks(NONE.beforePerform(), afterEach);
@@ -165,7 +166,9 @@ public class DepartureService {
     public Outcome depart(GameData gameData, DepartureBatch batch, Hooks hooks) {
         boolean stateBased = batch.isStateBased();
         boolean owned = stateBased || batch.isOwnedByResolutionStep();
-        if (!owned) {
+        if (!batch.canAskQuestions()) {
+            batch = batch.withStage(DepartureStage.PERFORM);
+        } else if (!owned) {
             DepartureBatch answered = answeredRerunBatch(gameData, batch);
             if (answered != null) {
                 batch = answered;
@@ -439,8 +442,8 @@ public class DepartureService {
                     gameLogService.append(gameData, GameLog.isIndestructible(departing.permanent().getCard()));
                 }
             }
-        }, (intent, permanent, snapshot, removed) -> {
-            if (!removed) {
+        }, (intent, permanent, snapshot, leftFor) -> {
+            if (leftFor == null) {
                 return;
             }
             if (intent.cause() == DepartureCause.SACRIFICE) {
@@ -624,18 +627,11 @@ public class DepartureService {
     }
 
     /**
-     * Whether a destroy or sacrifice can't touch the permanent at all (its controller's own effects can't affect
-     * it, or a triggered ability can't move the creature token): nothing is asked about it and it stays.
+     * Whether the batch can't touch the permanent at all ({@link PermanentRemovalService#canDepart}): nothing is
+     * asked about it and it stays.
      */
     private boolean isUnaffected(GameData gameData, Departing departing) {
-        DepartureCause cause = departing.intent().cause();
-        if (cause != DepartureCause.DESTROY && cause != DepartureCause.SACRIFICE) {
-            return false;
-        }
-        Permanent permanent = departing.permanent();
-        return gameQueryService.cantBeAffectedByOwnEffects(gameData, permanent, gameData.causingControllerId())
-                || cause == DepartureCause.SACRIFICE
-                        && !gameQueryService.triggeredAbilityCanMoveCreatureToken(gameData, permanent);
+        return !permanentRemovalService.canDepart(gameData, departing.permanent(), departing.intent());
     }
 
     private boolean isIndestructible(GameData gameData, Departing departing) {
@@ -683,7 +679,7 @@ public class DepartureService {
                                          Map<Departing, List<DeathExileReplacement>> questions) {
         DepartureBatch choosing = batch;
         for (Departing departing : inApnapOrder(gameData, locate(gameData, choosing, intent ->
-                !choosing.survivorIds().contains(intent.permanentId())
+                intent.toGraveyard() && !choosing.survivorIds().contains(intent.permanentId())
                         && !choosing.replacementAnswers().containsKey(intent.permanentId())))) {
             if (isUnaffected(gameData, departing)) {
                 continue;
@@ -717,7 +713,7 @@ public class DepartureService {
         Set<UUID> leavingIds = new HashSet<>();
         batch.intents().forEach(intent -> leavingIds.add(intent.permanentId()));
         for (Departing departing : inApnapOrder(gameData, locate(gameData, choosing, intent ->
-                !choosing.survivorIds().contains(intent.permanentId())))) {
+                intent.toGraveyard() && !choosing.survivorIds().contains(intent.permanentId())))) {
             UUID dyingId = departing.intent().permanentId();
             if (isUnaffected(gameData, departing) || choosing.awaitingAnswerIds().contains(dyingId)) {
                 continue;
@@ -745,7 +741,9 @@ public class DepartureService {
     private DepartureBatch perform(GameData gameData, DepartureBatch batch, Map<UUID, List<UUID>> cardIds,
                                    Hooks hooks) {
         // Something now changes, so a caller stopped later can't be run again from the start.
-        gameData.deathReplacementsCanRerunEffect = false;
+        if (batch.canAskQuestions() || !locate(gameData, batch, intent -> true).isEmpty()) {
+            gameData.deathReplacementsCanRerunEffect = false;
+        }
         // An answer for a permanent that isn't leaving with the batch (a Lich's Duel Mastery a plane's life loss
         // sacrifices) waits for that permanent's own departure, which consumes it.
         Set<UUID> intentIds = new HashSet<>();
@@ -779,8 +777,11 @@ public class DepartureService {
                 if (isUnaffected(gameData, leaving)) {
                     continue;
                 }
-                taken.add(snapshot(gameData, leaving, combatOpponents.get(leaving.permanent().getId())));
                 Permanent permanent = leaving.permanent();
+                // One an enclosing event is moving too is judged as it was before that event (CR 603.10a).
+                DepartureSnapshot enclosing = gameData.leavingTogether.get(permanent.getId());
+                taken.add(enclosing != null ? enclosing
+                        : snapshot(gameData, leaving, combatOpponents.get(permanent.getId())));
                 List<UUID> ids = new ArrayList<>(2);
                 if (permanent.getOriginalCard() != null) {
                     ids.add(permanent.getOriginalCard().getId());
@@ -806,17 +807,20 @@ public class DepartureService {
         }
         permanentRemovalService.beginDeathReplacementChoiceBatch(gameData);
         permanentRemovalService.holdExileReturns(gameData);
+        // What the caller does as each one leaves (a sacrifice, say) triggers together with its leaving (CR 603.3b).
+        gameData.rulesEvents.beginBatch();
         try {
             for (Departing leaving : departing) {
                 DepartureSnapshot snapshot = batch.snapshots().get(leaving.intent().permanentId());
-                boolean removed = snapshot != null && permanentRemovalService.departToGraveyard(gameData,
+                Zone leftFor = snapshot == null ? null : permanentRemovalService.depart(gameData,
                         leaving.permanent(), leaving.intent(),
                         batch.replacementAnswers().get(leaving.intent().permanentId()));
-                hooks.afterEach().departed(leaving.intent(), leaving.permanent(), snapshot, removed);
+                hooks.afterEach().departed(leaving.intent(), leaving.permanent(), snapshot, leftFor);
             }
         } finally {
             // The batch's zone changes are matched against triggers as it ends, while the snapshots above still
             // show what left together, so look-back abilities see it (CR 603.10a).
+            gameData.rulesEvents.endBatch();
             if (leaveBatch) {
                 permanentRemovalService.endPermanentLeaveBatch(gameData);
                 if (--gameData.simultaneousSacrificeDepth == 0) {
@@ -955,6 +959,9 @@ public class DepartureService {
             }
             if (containsCard(gameData.playerDecks.get(playerId), cardId)) {
                 return new Location(Zone.LIBRARY, playerId, cardId);
+            }
+            if (containsCard(gameData.playerCommandZones.get(playerId), cardId)) {
+                return new Location(Zone.COMMAND, playerId, cardId);
             }
         }
         return null;

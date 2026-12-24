@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -110,7 +111,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 List<Card> cards = leavingCards(target);
                 boolean removed = linkedSourceId == null
                         ? remove(gameData, exile, target)
-                        : permanentRemovalService.removePermanentToExile(gameData, target, linkedSourceId);
+                        : permanentRemovalService.removePermanentTo(gameData, target, Destination.exiledWith(linkedSourceId));
                 if (removed) {
                     if (linkedSourceId != null) {
                         linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, target, cards);
@@ -249,7 +250,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                         gameQueryService.getEffectiveToughness(gameData, permanent));
             }
             if (exile.outsideGame()) {
-                if (!permanentRemovalService.removePermanentToOutsideGame(gameData, permanent)) {
+                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.outsideGame())) {
                     continue;
                 }
                 gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
@@ -257,7 +258,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 List<Card> cards = leavingCards(permanent);
                 if (linkedSourceId == null
                         ? !remove(gameData, exile, permanent)
-                        : !permanentRemovalService.removePermanentToExile(gameData, permanent, linkedSourceId)) {
+                        : !permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exiledWith(linkedSourceId))) {
                     continue;
                 }
                 if (linkedSourceId != null) {
@@ -278,7 +279,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
     /** Exiles {@code permanent} unlinked to the source, face down for "exile it face down" (CR 406.3). */
     private boolean remove(GameData gameData, ExileTargetPermanentEffect exile, Permanent permanent) {
         return exile.exiledFaceDown()
-                ? permanentRemovalService.removePermanentToExileFaceDown(gameData, permanent)
+                ? permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exileFaceDown())
                 : permanentRemovalService.removePermanentToExile(gameData, permanent);
     }
 

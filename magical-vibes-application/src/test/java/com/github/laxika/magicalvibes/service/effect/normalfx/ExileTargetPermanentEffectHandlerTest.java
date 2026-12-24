@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -289,7 +290,7 @@ class ExileTargetPermanentEffectHandlerTest {
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                 "The Foretold Soldier", List.of(effect), null, source.getId());
         when(subjectResolutionService.permanents(gd, entry, effect, effect.subject())).thenReturn(List.of(source));
-        when(permanentRemovalService.removePermanentToExileFaceDown(gd, source)).thenReturn(true);
+        when(permanentRemovalService.removePermanentTo(gd, source, Destination.exileFaceDown())).thenReturn(true);
 
         exileTargetPermanentHandler.resolve(gd, entry, effect);
 
@@ -323,7 +324,7 @@ class ExileTargetPermanentEffectHandlerTest {
         }
 
         private void stubExileWithSource(UUID sourceId) {
-            when(permanentRemovalService.removePermanentToExile(gd, target, sourceId)).thenAnswer(inv -> {
+            when(permanentRemovalService.removePermanentTo(gd, target, Destination.exiledWith(sourceId))).thenAnswer(inv -> {
                 gd.addToExile(player2Id, targetCard, sourceId);
                 return true;
             });
@@ -428,14 +429,14 @@ class ExileTargetPermanentEffectHandlerTest {
             lenient().when(gameQueryService.findPermanentById(gd, token.getId())).thenReturn(token);
             Permanent source = addPermanent(player1Id, createCard("Exclusion Ritual"));
             lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
-            when(permanentRemovalService.removePermanentToExile(gd, token, source.getId())).thenReturn(true);
+            when(permanentRemovalService.removePermanentTo(gd, token, Destination.exiledWith(source.getId()))).thenReturn(true);
             var effect = new ExileTargetPermanentEffect().imprintedOnSource();
             StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
                     "Exclusion Ritual", List.of(effect), token.getId(), source.getId());
 
             exileTargetPermanentHandler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToExile(gd, token, source.getId());
+            verify(permanentRemovalService).removePermanentTo(gd, token, Destination.exiledWith(source.getId()));
             assertThat(gd.getImprintedCard(source.getCard())).isNull();
         }
 

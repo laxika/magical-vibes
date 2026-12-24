@@ -237,4 +237,19 @@ class UnsummonTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Unsummon");
     }
+
+    @Test
+    @DisplayName("A creature exiled instead isn't said to have returned to its owner's hand")
+    void creatureExiledInstead() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setExileIfLeavesBattlefield(true);
+        harness.setHand(player1, List.of(new Unsummon()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(bears.getCard());
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).noneMatch(line -> line.contains("is returned to its owner's hand"));
+    }
 }

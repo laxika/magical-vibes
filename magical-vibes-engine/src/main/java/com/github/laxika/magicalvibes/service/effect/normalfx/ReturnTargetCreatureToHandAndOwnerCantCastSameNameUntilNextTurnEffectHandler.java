@@ -53,11 +53,10 @@ public class ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffe
             ownerId = gameQueryService.findPermanentController(gameData, target.getId());
         }
 
-        if (!permanentRemovalService.removePermanentToHand(gameData, target)) {
-            return;
+        if (permanentRemovalService.removePermanentToHand(gameData, target)) {
+            gameLogService.append(gameData,
+                    GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
         }
-        gameLogService.append(gameData,
-                GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
         log.info("Game {} - {} returned to owner's hand by {}",
                 gameData.id, creatureNames, entry.getCard().getName());
         permanentRemovalService.removeOrphanedAuras(gameData);

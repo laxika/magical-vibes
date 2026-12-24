@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -262,8 +263,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         void aetherspoutsLastAnswerMovesThem() {
             Permanent top = permanent("Bear", alice.getId());
             Permanent bottom = permanent("Elf", alice.getId());
-            when(permanentRemovalService.removePermanentToLibraryTop(gameData, top)).thenReturn(true);
-            when(permanentRemovalService.removePermanentToLibraryBottom(gameData, bottom)).thenReturn(true);
+            when(permanentRemovalService.removePermanentTo(gameData, top, Destination.libraryTop())).thenReturn(true);
+            when(permanentRemovalService.removePermanentTo(gameData, bottom, Destination.libraryBottom())).thenReturn(true);
 
             Epilogue epilogue = continuation.apply(gameData, alice,
                     new MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary(
@@ -271,8 +272,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     List.of(top.getId()));
 
             verify(permanentRemovalService).removeTogether(eq(gameData), eq(List.of(top, bottom)), any());
-            verify(permanentRemovalService).removePermanentToLibraryTop(gameData, top);
-            verify(permanentRemovalService).removePermanentToLibraryBottom(gameData, bottom);
+            verify(permanentRemovalService).removePermanentTo(gameData, top, Destination.libraryTop());
+            verify(permanentRemovalService).removePermanentTo(gameData, bottom, Destination.libraryBottom());
             verify(permanentRemovalService).removeOrphanedAuras(gameData);
             assertThat(epilogue).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }

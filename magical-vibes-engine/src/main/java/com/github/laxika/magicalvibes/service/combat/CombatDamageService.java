@@ -549,7 +549,7 @@ public class CombatDamageService {
         applyPendingDralnuReplacements(gameData, state);
         List<Permanent> shuffledIn = List.copyOf(state.permanentsToShuffleAfterDamage.values());
         permanentRemovalService.removeTogether(gameData, shuffledIn, () -> shuffledIn.forEach(permanent ->
-                permanentRemovalService.removePermanentToLibraryShuffled(gameData, permanent)));
+                permanentRemovalService.shufflePermanentIntoOwnerLibrary(gameData, permanent)));
         state.permanentsToShuffleAfterDamage.clear();
     }
 
@@ -1856,7 +1856,7 @@ public class CombatDamageService {
     public void queueShuffleAfterCombatDamage(GameData gameData, Permanent target) {
         CombatDamageState state = activeCombatDamageState(gameData);
         if (state == null) {
-            permanentRemovalService.removePermanentToLibraryShuffled(gameData, target);
+            permanentRemovalService.shufflePermanentIntoOwnerLibrary(gameData, target);
             return;
         }
         state.permanentsToShuffleAfterDamage.put(target.getId(), target);

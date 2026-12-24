@@ -167,8 +167,8 @@ public class KillingChoiceContinuation implements PermanentChoiceContinuation<Pe
         departureService.departNow(gameData, DepartureBatch.of(toRemove.stream()
                         .map(perm -> new DepartureIntent(perm.getId(), DepartureCause.OTHER))
                         .toList()),
-                DepartureService.Hooks.afterEach((intent, perm, snapshot, removed) -> {
-                    if (!removed) {
+                DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
+                    if (leftFor == null) {
                         return;
                     }
                     gameLogService.append(gameData,

@@ -75,7 +75,7 @@ public class ReturnPermanentToHandCostHandler implements ChosenPermanentsCostHan
     @Override
     public PaidCost pay(CostContext context, ReturnPermanentToHandCost cost, int xValue, CostObjects objects) {
         PaidCost paid = support.move(context, support.permanents(context.gameData(), objects.permanentIds()),
-                PermanentMovePaymentSupport.Destination.HAND, null);
+                PermanentMovePaymentSupport.MoveTo.HAND, null);
         return cost.anyNumber() ? paid.withXValue(paid.permanentIds().size()) : paid;
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -127,7 +128,7 @@ public class PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler implements
                 .filter(java.util.Objects::nonNull).toList();
         permanentRemovalService.removeTogether(gameData, departing, () -> {
             for (Permanent permanent : departing) {
-                if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
+                if (permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryTop())) {
                     gameLogService.append(gameData,
                             GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
                     log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());

@@ -171,7 +171,7 @@ class CalderaBreakerTest extends BaseCardTest {
         Permanent breaker = findPermanent(player1, "Caldera Breaker");
 
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToExile(gd, breaker, null));
+                harness.getPermanentRemovalService().removePermanentToExile(gd, breaker));
         resolveAllTriggers();
 
         assertThat(gd.getCardsExiledByPermanent(breaker.getId()))

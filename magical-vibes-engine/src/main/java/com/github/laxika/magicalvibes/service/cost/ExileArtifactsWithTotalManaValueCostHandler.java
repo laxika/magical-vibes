@@ -128,7 +128,7 @@ public class ExileArtifactsWithTotalManaValueCostHandler implements CostHandler<
             chosen.add(artifact);
         }
         int total = totalManaValue(gameData, objects.permanentIds());
-        return move.move(context, chosen, PermanentMovePaymentSupport.Destination.EXILE,
+        return move.move(context, chosen, PermanentMovePaymentSupport.MoveTo.EXILE,
                 cost.trackWithSource() ? context.sourcePermanentId() : null).withXValue(total);
     }
 }

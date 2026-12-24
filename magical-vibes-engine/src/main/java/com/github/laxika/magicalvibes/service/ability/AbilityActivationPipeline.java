@@ -606,7 +606,7 @@ public class AbilityActivationPipeline {
         int stackBefore = gameData.stack.size();
         UUID attackTargetId = attacker.getAttackTarget();
         if (source.zone() == Zone.LIBRARY) {
-            permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
+            permanentRemovalService.shufflePermanentIntoOwnerLibrary(gameData, attacker);
         } else {
             permanentRemovalService.removePermanentToHand(gameData, attacker);
             gameLogService.append(gameData, GameLog.cardThen(attacker.getCard(), " is returned to its owner's hand."));

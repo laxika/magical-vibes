@@ -88,7 +88,7 @@ public class ExileTargetCreatureWithHitCounterEffectHandler implements NormalEff
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source != null) {
-            boolean shuffled = permanentRemovalService.removePermanentToLibraryShuffled(gameData, source);
+            boolean shuffled = permanentRemovalService.shufflePermanentIntoOwnerLibrary(gameData, source);
             if (shuffled) {
                 gameLogService.append(gameData,
                         GameLog.cardThen(entry.getCard(), " is shuffled into its owner's library."));

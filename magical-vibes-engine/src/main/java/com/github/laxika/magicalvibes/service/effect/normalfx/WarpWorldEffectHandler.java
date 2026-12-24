@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.effect.w.WarpWorldEffect;
 import com.github.laxika.magicalvibes.model.Card;
@@ -75,7 +76,7 @@ public class WarpWorldEffectHandler implements NormalEffectHandlerBean {
         }
         permanentRemovalService.performSimultaneousRemovals(gameData, departing, () -> {
             for (Permanent permanent : departing) {
-                permanentRemovalService.removePermanentToLibraryUnshuffled(gameData, permanent);
+                permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryToShuffle());
             }
         });
 

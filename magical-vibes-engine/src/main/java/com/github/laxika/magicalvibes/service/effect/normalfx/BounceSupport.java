@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
@@ -38,6 +41,7 @@ public class BounceSupport {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final StateTriggerService stateTriggerService;
 
     public void applyReturnSelfToHand(GameData gameData, StackEntry entry) {
@@ -55,45 +59,34 @@ public class BounceSupport {
             return;
         }
 
-        UUID controllerId = gameQueryService.findPermanentController(gameData, toReturn.getId());
-        boolean returned = permanentRemovalService.removePermanentToHand(gameData, toReturn);
-        if (returned) {
-            entry.rememberRemovedPermanentController(toReturn.getId(), controllerId);
+        entry.rememberRemovedPermanentController(toReturn.getId(),
+                gameQueryService.findPermanentController(gameData, toReturn.getId()));
+        if (permanentRemovalService.removePermanentToHand(gameData, toReturn)) {
+            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));
+            log.info("Game {} - {} returned to hand", gameData.id, entry.getCard().getName());
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
-
-        gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));
-        log.info("Game {} - {} returned to hand", gameData.id, entry.getCard().getName());
     }
 
     public int applyReturnPermanentsToHand(GameData gameData, StackEntry entry, List<Permanent> toReturn) {
         int[] returnedControlledNontokens = {0};
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
-            // They leave together (CR 603.10a): each one's leave abilities look back at the battlefield as it was
-            // before any of them left (an Aura that removed a creature's abilities, returned with it).
-            permanentRemovalService.performSimultaneousRemovals(gameData, toReturn, () -> {
-                for (Permanent permanent : toReturn) {
-                    UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                    boolean controlledNontoken = entry.getControllerId().equals(controllerId)
-                            && !gameQueryService.isToken(gameData, permanent);
-                    boolean returned = permanentRemovalService.removePermanentToHand(gameData, permanent);
-                    if (returned) {
-                        entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
+        // They leave together (CR 603.10a): each one's leave abilities look back at the battlefield as it was
+        // before any of them left (an Aura that removed a creature's abilities, returned with it).
+        departureService.departNow(gameData, DepartureBatch.moving(toReturn, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
+                    if (leftFor != Zone.HAND) {
+                        return;
                     }
-                    if (returned && controlledNontoken) {
+                    if (entry.getControllerId().equals(snapshot.controllerId())
+                            && !snapshot.permanent().isLastKnownToken()) {
                         returnedControlledNontokens[0]++;
                     }
-
                     gameLogService.append(gameData,
                             GameLog.cardThen(permanent.getCard(), " is returned to its owner's hand."));
                     log.info("Game {} - {} returned to owner's hand by {}",
                             gameData.id, permanent.getCard().getName(), entry.getCard().getName());
-                }
-            });
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+                }));
 
         if (!toReturn.isEmpty()) {
             permanentRemovalService.removeOrphanedAuras(gameData);
@@ -113,22 +106,15 @@ public class BounceSupport {
             leaving.put(permanent.getId(), List.copyOf(permanent.cardsLeavingBattlefield()));
         }
         List<Permanent> returned = new ArrayList<>();
-        permanentRemovalService.beginPermanentLeaveBatch(gameData);
-        try {
-            permanentRemovalService.performSimultaneousRemovals(gameData, chosen, () -> {
-                for (Permanent permanent : chosen) {
-                    if (permanentRemovalService.removePermanentToHand(gameData, permanent, true)) {
+        departureService.departNow(gameData, DepartureBatch.moving(chosen, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
+                    if (leftFor == Zone.HAND) {
                         returned.add(permanent);
-                        entry.rememberRemovedPermanentController(permanent.getId(),
-                                known.get(permanent.getId()).controllerId());
                         gameLogService.append(gameData,
                                 GameLog.cardThen(permanent.getCard(), " is returned to its owner's hand."));
                     }
-                }
-            });
-        } finally {
-            permanentRemovalService.endPermanentLeaveBatch(gameData);
-        }
+                }));
         for (Permanent permanent : returned) {
             entry.addToStep(StepKind.RETURN, ReturnStepSupport.returned(gameData, permanent,
                     leaving.get(permanent.getId()), known.get(permanent.getId())));

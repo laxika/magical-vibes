@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
@@ -393,11 +394,12 @@ class CombatDamageServiceTest {
             gameData.playerBattlefields.values().forEach(bf -> bf.remove(dead));
             return null;
         }).when(permanentRemovalService).removePermanentToGraveyard(eq(gameData), any(Permanent.class));
-        lenient().when(permanentRemovalService.departToGraveyard(
+        lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.depart(
                 eq(gameData), any(Permanent.class), any(), any())).thenAnswer(inv -> {
             Permanent dead = inv.getArgument(1);
             gameData.playerBattlefields.values().forEach(bf -> bf.remove(dead));
-            return true;
+            return Zone.GRAVEYARD;
         });
         lenient().when(damagePreventionService.applyTargetSourcePreventionShield(
                 eq(gameData), any(UUID.class), any(UUID.class), anyInt(), eq(true)))
@@ -697,8 +699,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(blocker), any(), any());
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(20);
         }
 
@@ -710,8 +712,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(blocker), any(), any());
         }
     }
 
@@ -753,9 +755,9 @@ class CombatDamageServiceTest {
             combatDamageService.resolveCombatDamage(gameData);
 
             assertThat(attackerA.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attackerA), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attackerA), any(), any());
             // C took only the division's leftover damage (5 - 4 lethal to A = 1) and survives
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(attackerC), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(attackerC), any(), any());
             assertThat(attackerC.getMarkedDamage()).isEqualTo(1);
         }
     }
@@ -783,8 +785,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(atk1), any(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(atk1), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(blocker), any(), any());
             assertThat(gameData.playerLifeTotals.get(player2Id)).isEqualTo(18);
         }
 
@@ -823,8 +825,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(blocker), any(), any());
         }
 
         @Test
@@ -836,8 +838,8 @@ class CombatDamageServiceTest {
             combatDamageService.resolveCombatDamage(gameData);
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(blocker), any(), any());
         }
 
         @Test
@@ -848,8 +850,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(blocker), any(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(attacker), any(), any());
         }
     }
 
@@ -886,8 +888,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(blocker), any(), any());
         }
     }
 
@@ -1009,8 +1011,8 @@ class CombatDamageServiceTest {
 
             assertThat(attacker.getMarkedDamage()).isEqualTo(2);
             assertThat(blocker.getMarkedDamage()).isEqualTo(2);
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(blocker), any(), any());
         }
     }
 
@@ -1035,8 +1037,8 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gameData), eq(blocker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gameData), eq(blocker), any(), any());
         }
 
         @Test
@@ -1113,7 +1115,7 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gameData), eq(attacker), any(), any());
+            verify(permanentRemovalService).depart(eq(gameData), eq(attacker), any(), any());
             // CR 506.4: only the blocker's own removal from combat stops it from being a blocking creature.
             assertThat(blocker.isBlocking()).isTrue();
             assertThat(blocker.getBlockingTargetIds()).isEmpty();

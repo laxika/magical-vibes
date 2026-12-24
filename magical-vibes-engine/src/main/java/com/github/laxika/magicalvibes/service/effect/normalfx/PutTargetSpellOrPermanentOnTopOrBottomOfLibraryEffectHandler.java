@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -99,7 +100,7 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
     private void putOnBottom(GameData gameData, StackEntry entry, UUID targetId) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
         if (permanent != null) {
-            if (permanentRemovalService.removePermanentToLibraryBottom(gameData, permanent)) {
+            if (permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryBottom())) {
                 gameLogService.append(gameData,
                         GameLog.cardThen(permanent.getCard(), " is put on the bottom of its owner's library."));
                 log.info("Game {} - {} put on bottom of library", gameData.id, permanent.getCard().getName());

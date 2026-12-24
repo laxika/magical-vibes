@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -39,12 +42,27 @@ public class ReturnTargetPermanentToHandOrExileIfUnearthedEffectHandler implemen
                 : gameQueryService.findPermanentController(gameData, target.getId());
         boolean hasUnearth = gameQueryService.cardHasUnearthAbility(gameData, ownerId, target.getCard());
         boolean removed = hasUnearth
-                ? permanentRemovalService.removeUnearthedPermanentToHand(gameData, target)
+                ? exileThenReturnToHand(gameData, target)
                 : permanentRemovalService.removePermanentToHand(gameData, target);
         if (removed) {
             gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
                     " is returned to its owner's hand."));
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
+    }
+
+    private boolean exileThenReturnToHand(GameData gameData, Permanent target) {
+        List<Card> leavingCards = List.copyOf(target.cardsLeavingBattlefield());
+        if (!permanentRemovalService.removePermanentToExile(gameData, target)) {
+            return false;
+        }
+        for (Card leavingCard : leavingCards) {
+            ExiledCardEntry exiled = gameData.findExiledCard(leavingCard.getId());
+            if (exiled != null) {
+                gameData.removeFromExile(leavingCard.getId());
+                gameData.addCardToHand(exiled.ownerId(), exiled.card());
+            }
+        }
+        return true;
     }
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.TajuruPreserver;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -105,7 +106,7 @@ class FuneralMarchTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         attachFuneralMarch(player1, enchanted);
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, enchanted));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, enchanted, Destination.libraryTop()));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player2.getId())).contains(enchanted.getCard());

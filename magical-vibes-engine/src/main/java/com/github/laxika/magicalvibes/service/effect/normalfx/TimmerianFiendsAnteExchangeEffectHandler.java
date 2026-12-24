@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -107,10 +108,12 @@ public class TimmerianFiendsAnteExchangeEffectHandler implements NormalEffectHan
         Card artifactCard = artifact.getOriginalCard() != null ? artifact.getOriginalCard() : artifact.getCard();
 
         List<DepartureIntent> intents = new ArrayList<>();
-        intents.add(new DepartureIntent(artifact.getId(), DepartureCause.OTHER, controllerId));
+        intents.add(new DepartureIntent(artifact.getId(), DepartureCause.OTHER,
+                new Destination.Graveyard(controllerId)));
         Permanent fiendsPermanent = findOnBattlefield(gameData, fiendsCard);
         if (fiendsPermanent != null && !fiendsPermanent.getId().equals(artifact.getId())) {
-            intents.add(new DepartureIntent(fiendsPermanent.getId(), DepartureCause.OTHER, ownerId));
+            intents.add(new DepartureIntent(fiendsPermanent.getId(), DepartureCause.OTHER,
+                    new Destination.Graveyard(ownerId)));
         }
         departureService.departNow(gameData, DepartureBatch.of(intents), DepartureService.Hooks.NONE);
         permanentRemovalService.removeOrphanedAuras(gameData);

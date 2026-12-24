@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
+import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -98,23 +100,14 @@ class ReturnToHandEffectHandlerTest {
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         lenient().when(gameQueryService.opponentLifeLossMultiplier(eq(gd), any(UUID.class))).thenReturn(1);
-        // A batch of returns leaves together inside the removal service's simultaneous scope: run the removals.
-        lenient().doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(2).run();
-            return null;
-        }).when(permanentRemovalService).performSimultaneousRemovals(any(), any(), any());
-        lenient().doAnswer(invocation -> {
-            invocation.<Runnable>getArgument(2).run();
-            return null;
-        }).when(permanentRemovalService).removeTogether(any(), any(), any());
-
+        DepartureService departureService = TestDepartures.moving();
         bounceSupport = new BounceSupport(gameQueryService, gameLogService,
-                permanentRemovalService, stateTriggerService);
+                permanentRemovalService, departureService, stateTriggerService);
         LifeSupport lifeSupport = new LifeSupport(gameQueryService, gameLogService, permanentRemovalService, drawService);
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gameQueryService,
                 predicateEvaluationService, org.mockito.Mockito.mock(TargetLegalityService.class));
         handler = new ReturnToHandEffectHandler(gameQueryService, gameLogService, gameOutcomeService,
-                permanentRemovalService, predicateEvaluationService, bounceSupport, playerInteractionSupport, lifeSupport,
+                permanentRemovalService, departureService, predicateEvaluationService, bounceSupport, playerInteractionSupport, lifeSupport,
                 subjectResolutionService,
                 new AmountEvaluationService(predicateEvaluationService,
                         gameQueryService));
@@ -125,6 +118,10 @@ class ReturnToHandEffectHandlerTest {
         when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class),
                 eq(new PermanentHasSubtypePredicate(CardSubtype.AURA)), any()))
                 .thenAnswer(invocation -> invocation.<Permanent>getArgument(0).getCard().isAura());
+    }
+
+    private List<Permanent> onBattlefield() {
+        return gd.playerBattlefields.values().stream().flatMap(List::stream).toList();
     }
 
     private Card createCard(String name) {
@@ -183,32 +180,11 @@ class ReturnToHandEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenAnswer(
                     invocation -> gd.playerBattlefields.get(player2Id).contains(target) ? player2Id : null);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenAnswer(
-                    invocation -> gd.playerBattlefields.get(player2Id).remove(target));
 
             handler.resolve(gd, entry, effect);
 
             assertThat(gd.playerBattlefields.get(player2Id)).doesNotContain(target);
             assertThat(entry.getRemovedPermanentControllers()).containsEntry(target.getId(), player2Id);
-        }
-
-        @Test
-        @DisplayName("Does not remember a target's controller when the return fails")
-        void doesNotRememberControllerWhenReturnFails() {
-            Card card = createCard("Boomerang");
-            Permanent target = createCreature("Grizzly Bears");
-            gd.playerBattlefields.get(player2Id).add(target);
-            ReturnToHandEffect effect = ReturnToHandEffect.target();
-            StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), target.getId());
-
-            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
-            when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(false);
-
-            handler.resolve(gd, entry, effect);
-
-            assertThat(gd.playerBattlefields.get(player2Id)).contains(target);
-            assertThat(entry.getRemovedPermanentControllers()).isEmpty();
         }
 
         @Test
@@ -222,11 +198,10 @@ class ReturnToHandEffectHandlerTest {
             StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), target.getId());
 
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, target);
+            assertThat(onBattlefield()).doesNotContain(target);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Grizzly Bears is returned to its owner's hand.")));
         }
@@ -246,11 +221,6 @@ class ReturnToHandEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, melded.getId())).thenAnswer(
                     invocation -> gd.playerBattlefields.get(player1Id).contains(melded) ? melded : null);
-            when(permanentRemovalService.removePermanentToHand(gd, melded)).thenAnswer(invocation -> {
-                gd.playerBattlefields.get(player1Id).remove(melded);
-                gd.playerHands.get(player1Id).addAll(List.of(first, second));
-                return true;
-            });
 
             handler.resolve(gd, entry, effect);
 
@@ -305,7 +275,6 @@ class ReturnToHandEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.canPlayerLoseLife(gd, player2Id)).thenReturn(true);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
@@ -327,7 +296,6 @@ class ReturnToHandEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
@@ -350,7 +318,6 @@ class ReturnToHandEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
             when(gameQueryService.canPlayerLoseLife(gd, player2Id)).thenReturn(false);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
@@ -370,7 +337,6 @@ class ReturnToHandEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
             when(gameQueryService.findPermanentController(gd, target.getId())).thenReturn(player2Id);
-            when(permanentRemovalService.removePermanentToHand(gd, target)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
@@ -517,11 +483,10 @@ class ReturnToHandEffectHandlerTest {
 
             when(gameQueryService.findPermanentById(gd, aura.getId())).thenReturn(aura);
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(permanentRemovalService.removePermanentToHand(gd, host)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, host);
+            assertThat(onBattlefield()).doesNotContain(host);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) ->
                     e.plainText().equals("Grizzly Bears is returned to its owner's hand.")));
@@ -566,14 +531,13 @@ class ReturnToHandEffectHandlerTest {
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.findPermanentById(gd, ownAura.getId())).thenReturn(ownAura);
             when(gameQueryService.findPermanentById(gd, opponentAura.getId())).thenReturn(opponentAura);
-            when(permanentRemovalService.removePermanentToHand(eq(gd), any())).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, sourceAura);
-            verify(permanentRemovalService).removePermanentToHand(gd, ownAura);
-            verify(permanentRemovalService).removePermanentToHand(gd, opponentAura);
-            verify(permanentRemovalService).removePermanentToHand(gd, host);
+            assertThat(onBattlefield()).doesNotContain(sourceAura);
+            assertThat(onBattlefield()).doesNotContain(ownAura);
+            assertThat(onBattlefield()).doesNotContain(opponentAura);
+            assertThat(onBattlefield()).doesNotContain(host);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
         }
 
@@ -610,13 +574,12 @@ class ReturnToHandEffectHandlerTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(nonMatch), any(), any())).thenReturn(false);
             when(gameQueryService.findPermanentController(gd, match1.getId())).thenReturn(player1Id);
             when(gameQueryService.findPermanentController(gd, match2.getId())).thenReturn(player2Id);
-            when(permanentRemovalService.removePermanentToHand(eq(gd), any())).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, match1);
-            verify(permanentRemovalService).removePermanentToHand(gd, match2);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, nonMatch);
+            assertThat(onBattlefield()).doesNotContain(match1);
+            assertThat(onBattlefield()).doesNotContain(match2);
+            assertThat(onBattlefield()).contains(nonMatch);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
             assertThat(entry.getRemovedPermanentControllers())
                     .containsEntry(match1.getId(), player1Id)
@@ -640,13 +603,12 @@ class ReturnToHandEffectHandlerTest {
 
             when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class),
                     any(PermanentTruePredicate.class), any())).thenReturn(true);
-            when(permanentRemovalService.removePermanentToHand(eq(gd), any())).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, creature);
-            verify(permanentRemovalService).removePermanentToHand(gd, land);
-            verify(permanentRemovalService).removePermanentToHand(gd, artifact);
+            assertThat(onBattlefield()).doesNotContain(creature);
+            assertThat(onBattlefield()).doesNotContain(land);
+            assertThat(onBattlefield()).doesNotContain(artifact);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
         }
 
@@ -679,15 +641,14 @@ class ReturnToHandEffectHandlerTest {
 
             when(predicateEvaluationService.matchesPermanentPredicate(eq(source), any(), any())).thenReturn(false);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(other), any(), any())).thenReturn(true);
-            when(permanentRemovalService.removePermanentToHand(gd, other)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
             ArgumentCaptor<FilterContext> contextCaptor = ArgumentCaptor.forClass(FilterContext.class);
             verify(predicateEvaluationService).matchesPermanentPredicate(eq(other), any(), contextCaptor.capture());
             assertThat(contextCaptor.getValue().sourcePermanentSnapshot().getId()).isEqualTo(source.getId());
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, source);
-            verify(permanentRemovalService).removePermanentToHand(gd, other);
+            assertThat(onBattlefield()).contains(source);
+            assertThat(onBattlefield()).doesNotContain(other);
         }
     }
 
@@ -712,12 +673,11 @@ class ReturnToHandEffectHandlerTest {
 
             when(predicateEvaluationService.matchesPermanentPredicate(eq(nonland), any(), any())).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(land), any(), any())).thenReturn(false);
-            when(permanentRemovalService.removePermanentToHand(gd, nonland)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, nonland);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, land);
+            assertThat(onBattlefield()).doesNotContain(nonland);
+            assertThat(onBattlefield()).contains(land);
             verify(permanentRemovalService).removeOrphanedAuras(gd);
         }
 
@@ -758,13 +718,12 @@ class ReturnToHandEffectHandlerTest {
             when(predicateEvaluationService.matchesPermanentPredicate(eq(artifact1), any(), any())).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(artifact2), any(), any())).thenReturn(true);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(creature), any(), any())).thenReturn(false);
-            when(permanentRemovalService.removePermanentToHand(eq(gd), any())).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, artifact1);
-            verify(permanentRemovalService).removePermanentToHand(gd, artifact2);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, creature);
+            assertThat(onBattlefield()).doesNotContain(artifact1);
+            assertThat(onBattlefield()).doesNotContain(artifact2);
+            assertThat(onBattlefield()).contains(creature);
         }
 
         @Test
@@ -782,11 +741,10 @@ class ReturnToHandEffectHandlerTest {
             StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), player1Id);
 
             when(predicateEvaluationService.matchesPermanentPredicate(eq(borrowed), any(), any())).thenReturn(true);
-            when(permanentRemovalService.removePermanentToHand(gd, borrowed)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, borrowed);
+            assertThat(onBattlefield()).doesNotContain(borrowed);
         }
 
         @Test
@@ -806,12 +764,11 @@ class ReturnToHandEffectHandlerTest {
             StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), player1Id);
 
             when(predicateEvaluationService.matchesPermanentPredicate(eq(ownArtifact), any(), any())).thenReturn(true);
-            when(permanentRemovalService.removePermanentToHand(gd, ownArtifact)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, ownArtifact);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, stolen);
+            assertThat(onBattlefield()).doesNotContain(ownArtifact);
+            assertThat(onBattlefield()).contains(stolen);
         }
     }
 
@@ -833,12 +790,11 @@ class ReturnToHandEffectHandlerTest {
             StackEntry entry = entryWithSource(card, player1Id, List.of(effect), creature.getId());
 
             when(gameQueryService.findPermanentById(gd, equipment.getId())).thenReturn(equipment);
-            when(permanentRemovalService.removePermanentToHand(gd, equipment)).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, equipment);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, creature);
+            assertThat(onBattlefield()).doesNotContain(equipment);
+            assertThat(onBattlefield()).contains(creature);
         }
 
         @Test
@@ -879,14 +835,13 @@ class ReturnToHandEffectHandlerTest {
 
             stubAuraPredicate();
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
-            when(permanentRemovalService.removePermanentToHand(eq(gd), any())).thenReturn(true);
 
             handler.resolve(gd, entry, effect);
 
-            verify(permanentRemovalService).removePermanentToHand(gd, ownAura);
-            verify(permanentRemovalService).removePermanentToHand(gd, opponentAura);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, elsewhereAura);
-            verify(permanentRemovalService, never()).removePermanentToHand(gd, host);
+            assertThat(onBattlefield()).doesNotContain(ownAura);
+            assertThat(onBattlefield()).doesNotContain(opponentAura);
+            assertThat(onBattlefield()).contains(elsewhereAura);
+            assertThat(onBattlefield()).contains(host);
         }
 
         @Test

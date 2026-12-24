@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.cost;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -25,7 +28,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
 /**
@@ -36,7 +38,7 @@ import java.util.function.Predicate;
  *
  * <p>The permanents of one payment leave the battlefield as one event ({@link PermanentRemovalService#removeTogether}):
  * each one's leave abilities see the others leave, and a "whenever one or more ... leave the battlefield" ability
- * triggers once (CR 603.2c, 603.10a). Each move goes through the removal service's departure, which applies its own
+ * triggers once (CR 603.2c, 603.10a). The departure applies its own
  * replacements (an exile instead of the move); none of these moves asks a question before it is made.
  */
 @Component
@@ -45,6 +47,7 @@ public class PermanentMovePaymentSupport {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GameLogService gameLogService;
     @Autowired
     @Lazy
@@ -56,15 +59,17 @@ public class PermanentMovePaymentSupport {
     public PermanentMovePaymentSupport(@Lazy GameQueryService gameQueryService,
                                        @Lazy PredicateEvaluationService predicateEvaluationService,
                                        @Lazy PermanentRemovalService permanentRemovalService,
+                                       @Lazy DepartureService departureService,
                                        @Lazy GameLogService gameLogService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.permanentRemovalService = permanentRemovalService;
+        this.departureService = departureService;
         this.gameLogService = gameLogService;
     }
 
     /** Where a payment moves its permanents. */
-    public enum Destination {
+    public enum MoveTo {
 
         /** To their owner's hand ("return ... to its owner's hand"). */
         HAND(" returns ", " to its owner's hand"),
@@ -78,9 +83,17 @@ public class PermanentMovePaymentSupport {
         private final String verb;
         private final String where;
 
-        Destination(String verb, String where) {
+        MoveTo(String verb, String where) {
             this.verb = verb;
             this.where = where;
+        }
+
+        private Destination destination(UUID exiledWithId) {
+            return switch (this) {
+                case HAND -> Destination.hand();
+                case EXILE -> Destination.exiledWith(exiledWithId);
+                case LIBRARY_BOTTOM -> Destination.libraryBottom();
+            };
         }
     }
 
@@ -193,20 +206,20 @@ public class PermanentMovePaymentSupport {
     }
 
     /**
-     * The payer moves {@code permanents} to {@code destination} together, an exile linked to {@code exiledWithId}
+     * The payer moves {@code permanents} to {@code moveTo} together, an exile linked to {@code exiledWithId}
      * ("cards exiled with [it]", "until [it] leaves"; {@code null}: none), and each that leaves is logged unless
      * {@code unlogged} names it (an activated ability's own source, which its activation's line names). Returns the
      * cards that left, each as it last existed on the battlefield (CR 608.2h), and their permanents' ids.
      */
-    public PaidCost move(CostContext context, List<Permanent> permanents, Destination destination,
+    public PaidCost move(CostContext context, List<Permanent> permanents, MoveTo moveTo,
                          UUID exiledWithId, Set<UUID> unlogged) {
         return context.purpose() == CostPurpose.RESOLUTION
-                ? moveTogether(context, permanents, destination, exiledWithId, unlogged)
+                ? moveTogether(context, permanents, moveTo, exiledWithId, unlogged)
                 : context.gameData().payWithPermanents(
-                        () -> moveTogether(context, permanents, destination, exiledWithId, unlogged));
+                        () -> moveTogether(context, permanents, moveTo, exiledWithId, unlogged));
     }
 
-    private PaidCost moveTogether(CostContext context, List<Permanent> permanents, Destination destination,
+    private PaidCost moveTogether(CostContext context, List<Permanent> permanents, MoveTo moveTo,
                                   UUID exiledWithId, Set<UUID> unlogged) {
         List<Permanent> distinct = List.copyOf(new LinkedHashSet<>(permanents));
         if (distinct.isEmpty()) {
@@ -218,27 +231,18 @@ public class PermanentMovePaymentSupport {
                 .toList();
         List<Card> cards = new ArrayList<>();
         List<UUID> moved = new ArrayList<>();
-        BiPredicate<Permanent, Integer> moveOne = (permanent, index) -> {
-            if (!moveOne(gameData, permanent, destination, exiledWithId)) {
-                return false;
-            }
-            Card card = before.get(index) != null ? before.get(index) : permanent.getCard();
-            cards.add(card);
-            moved.add(permanent.getId());
-            if (!unlogged.contains(permanent.getId())) {
-                log(context, permanent, destination);
-            }
-            return true;
-        };
-        if (distinct.size() == 1) {
-            moveOne.test(distinct.getFirst(), 0);
-        } else {
-            permanentRemovalService.removeTogether(gameData, distinct, () -> {
-                for (int i = 0; i < distinct.size(); i++) {
-                    moveOne.test(distinct.get(i), i);
-                }
-            });
-        }
+        // Wherever a replacement sends one of them, it left, so it was paid with.
+        departureService.departNow(gameData, DepartureBatch.moving(distinct, moveTo.destination(exiledWithId)),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == null) {
+                        return;
+                    }
+                    cards.add(before.get(distinct.indexOf(permanent)));
+                    moved.add(permanent.getId());
+                    if (!unlogged.contains(permanent.getId())) {
+                        log(context, permanent, moveTo);
+                    }
+                }));
         if (!moved.isEmpty() && context.purpose() == CostPurpose.RESOLUTION) {
             // An Aura left attached to nothing by a resolution's payment goes before the resolution goes on.
             permanentRemovalService.removeOrphanedAuras(gameData);
@@ -270,26 +274,18 @@ public class PermanentMovePaymentSupport {
     }
 
     /** {@link #move} that logs every permanent. */
-    public PaidCost move(CostContext context, List<Permanent> permanents, Destination destination,
+    public PaidCost move(CostContext context, List<Permanent> permanents, MoveTo moveTo,
                          UUID exiledWithId) {
-        return move(context, permanents, destination, exiledWithId, Set.of());
-    }
-
-    private boolean moveOne(GameData gameData, Permanent permanent, Destination destination, UUID exiledWithId) {
-        return switch (destination) {
-            case HAND -> permanentRemovalService.removePermanentToHand(gameData, permanent);
-            case EXILE -> permanentRemovalService.removePermanentToExile(gameData, permanent, exiledWithId);
-            case LIBRARY_BOTTOM -> permanentRemovalService.removePermanentToLibraryBottom(gameData, permanent);
-        };
+        return move(context, permanents, moveTo, exiledWithId, Set.of());
     }
 
     /** "P returns X to its owner's hand to cast S.", "P exiles X as an activation cost.", and so on. */
-    private void log(CostContext context, Permanent permanent, Destination destination) {
+    private void log(CostContext context, Permanent permanent, MoveTo moveTo) {
         if (gameLogService == null) {
             return;
         }
-        GameLog.Builder line = GameLog.builder().text(payerName(context) + destination.verb).card(permanent.getCard())
-                .text(destination.where);
+        GameLog.Builder line = GameLog.builder().text(payerName(context) + moveTo.verb).card(permanent.getCard())
+                .text(moveTo.where);
         gameLogService.append(context.gameData(), context.endLogLine(line).build());
     }
 

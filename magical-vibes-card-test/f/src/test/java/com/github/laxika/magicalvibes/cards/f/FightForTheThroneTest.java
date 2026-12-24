@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -122,7 +123,7 @@ class FightForTheThroneTest extends BaseCardTest {
         castAndResolveFightForTheThrone(ownCreature, opposingCreature);
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToOutsideGame(gd, commander));
+                .removePermanentTo(gd, commander, Destination.outsideGame()));
         harness.passBothPriorities();
 
         assertThat(gd.monarchPlayerId).isNull();

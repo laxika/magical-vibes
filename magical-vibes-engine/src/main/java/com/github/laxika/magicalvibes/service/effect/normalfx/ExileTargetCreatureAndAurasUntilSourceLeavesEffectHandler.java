@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -87,7 +88,7 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
                     continue;
                 }
                 UUID trackingSourceId = targetIsToken ? null : sourcePermanentId;
-                if (!permanentRemovalService.removePermanentToExile(gameData, aura, trackingSourceId)) {
+                if (!permanentRemovalService.removePermanentTo(gameData, aura, Destination.exiledWith(trackingSourceId))) {
                     continue;
                 }
                 additionalCards.addAll(auraCards);
@@ -95,8 +96,8 @@ public class ExileTargetCreatureAndAurasUntilSourceLeavesEffectHandler
                     auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
                 }
             }
-            targetExiled.set(permanentRemovalService.removePermanentToExile(
-                    gameData, target, targetIsToken ? null : sourcePermanentId));
+            targetExiled.set(permanentRemovalService.removePermanentTo(
+                    gameData, target, Destination.exiledWith(targetIsToken ? null : sourcePermanentId)));
         });
         if (!targetExiled.get()) {
             return;

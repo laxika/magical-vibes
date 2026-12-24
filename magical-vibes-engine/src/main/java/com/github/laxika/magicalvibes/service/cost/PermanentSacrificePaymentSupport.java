@@ -212,8 +212,8 @@ public class PermanentSacrificePaymentSupport {
         try {
             DepartureService.Outcome.Done done = departureService.departNow(gameData,
                     DepartureBatch.of(distinct.stream().map(p -> DepartureIntent.sacrifice(p.getId())).toList()),
-                    DepartureService.Hooks.afterEach((intent, permanent, snapshot, removed) -> {
-                        if (!removed) {
+                    DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                        if (leftFor == null) {
                             return;
                         }
                         Card card = before.get(indexOf(distinct, permanent)).card();

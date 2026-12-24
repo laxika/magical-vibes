@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -31,7 +32,7 @@ class MythUnboundTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(commander.getId()))
                 .findFirst().orElseThrow();
         harness.inMutationScope(() ->
-                harness.getPermanentRemovalService().removePermanentToCommandZone(gd, commanderPermanent));
+                harness.getPermanentRemovalService().removePermanentTo(gd, commanderPermanent, Destination.commandZone()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
@@ -49,7 +50,7 @@ class MythUnboundTest extends BaseCardTest {
         Card drawnCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        harness.getPermanentRemovalService().removePermanentToCommandZone(gd, nonCommander);
+        harness.getPermanentRemovalService().removePermanentTo(gd, nonCommander, Destination.commandZone());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

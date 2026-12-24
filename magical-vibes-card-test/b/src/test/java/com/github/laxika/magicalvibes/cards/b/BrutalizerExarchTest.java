@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -211,7 +212,7 @@ class BrutalizerExarchTest extends BaseCardTest {
         castWithMode2(targetId);
         var target = gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(permanent -> permanent.getId().equals(targetId)).findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToLibraryBottom(gd, target);
+        harness.getPermanentRemovalService().removePermanentTo(gd, target, Destination.libraryBottom());
         List<Card> libraryBefore = List.copyOf(gd.playerDecks.get(player2.getId()));
 
         harness.passBothPriorities();

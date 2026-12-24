@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FlameJavelin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -70,7 +71,7 @@ class ReyhanLastOfTheAbzanTest extends BaseCardTest {
         reyhan.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToCommandZone(gd, reyhan));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, reyhan, Destination.commandZone()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
@@ -100,7 +101,7 @@ class ReyhanLastOfTheAbzanTest extends BaseCardTest {
         stolen.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToCommandZone(gd, stolen));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, stolen, Destination.commandZone()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)

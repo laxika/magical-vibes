@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -93,7 +94,8 @@ class DestroyTargetPermanentEffectHandlerTest {
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.class),
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class));
 
-        lenient().when(permanentRemovalService.departToGraveyard(any(), any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.depart(any(), any(), any(), any())).thenReturn(Zone.GRAVEYARD);
         lenient().when(permanentControlSupportProvider.getObject()).thenReturn(permanentControlSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(destructionSupport, "departureService",
                 new DepartureService(gameQueryService, permanentRemovalService, graveyardService,
@@ -171,7 +173,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService).departToGraveyard(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
+                verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
                 org.assertj.core.api.Assertions.assertThat(entry.getRemovedPermanentControllers())
                         .containsEntry(bears.getId(), player2Id);
                 verify(gameLogService).append(gd, GameLog.isDestroyed(bears.getCard()));
@@ -192,7 +194,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService).departToGraveyard(eq(gd), eq(spellbook), eq(DepartureIntent.destroy(spellbook.getId(), false)), any());
+                verify(permanentRemovalService).depart(eq(gd), eq(spellbook), eq(DepartureIntent.destroy(spellbook.getId(), false)), any());
                 verify(gameLogService).append(gd, GameLog.isDestroyed(spellbook.getCard()));
             }
 
@@ -209,7 +211,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService, never()).departToGraveyard(any(), any(), any(), any());
+                verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
             }
 
             @Test
@@ -227,7 +229,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService, never()).departToGraveyard(any(), any(), any(), any());
+                verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
                 verify(gameLogService, never()).append(eq(gd), eq(GameLog.isDestroyed(golem.getCard())));
             }
 
@@ -271,8 +273,11 @@ class DestroyTargetPermanentEffectHandlerTest {
                 when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
                 when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player2Id);
                 when(gameQueryService.hasEffectiveSubtype(gd, equipment, CardSubtype.EQUIPMENT)).thenReturn(true);
-                when(permanentRemovalService.departToGraveyard(eq(gd), eq(bears), any(), any()))
-                        .thenAnswer(invocation -> gd.playerBattlefields.get(player2Id).remove(bears));
+                when(permanentRemovalService.depart(eq(gd), eq(bears), any(), any()))
+                        .thenAnswer(invocation -> {
+                            gd.playerBattlefields.get(player2Id).remove(bears);
+                            return Zone.GRAVEYARD;
+                        });
 
                 destroyTargetPermanentHandler.resolve(gd, entry, new DestroyTargetPermanentEffect());
 
@@ -319,7 +324,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService).departToGraveyard(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
+                verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
                 verify(permanentControlSupport).applyCreateToken(eq(gd), eq(player2Id), eq(token), eq(1), any());
             }
 
@@ -359,7 +364,7 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 destroyTargetPermanentHandler.resolve(gd, entry, effect);
 
-                verify(permanentRemovalService).departToGraveyard(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
+                verify(permanentRemovalService).depart(eq(gd), eq(bears), eq(DepartureIntent.destroy(bears.getId(), false)), any());
                 verify(permanentControlSupport, never()).applyCreateToken(any(), any(), any(), anyInt(), any());
             }
 }

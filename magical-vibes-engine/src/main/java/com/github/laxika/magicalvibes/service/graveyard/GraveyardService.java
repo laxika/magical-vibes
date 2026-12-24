@@ -1167,7 +1167,7 @@ public class GraveyardService {
                     if (gameQueryService.hasKeyword(gameData, aura, Keyword.INDESTRUCTIBLE)) {
                         gameLogService.append(gameData, GameLog.isIndestructible(aura.getCard()));
                     }
-                }, (intent, permanent, snapshot, removed) -> destroyed[0] = snapshot != null));
+                }, (intent, permanent, snapshot, leftFor) -> destroyed[0] = snapshot != null));
         if (destroyed[0]) {
             permanentRemovalService.removeOrphanedAuras(gameData);
         }
@@ -1191,7 +1191,7 @@ public class GraveyardService {
                 protectedPermanent.getId(), Duration.UNTIL_END_OF_TURN);
         boolean[] removed = {false};
         departAuraForReplacement(gameData, DepartureIntent.sacrifice(aura.getId()),
-                DepartureService.Hooks.afterEach((intent, permanent, snapshot, left) -> removed[0] = left));
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> removed[0] = leftFor != null));
         boolean sacrificed = removed[0];
         if (!sacrificed) {
             return false;

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class ReturnSelfToHandCostHandler extends SourcePermanentMoveCostHandler<ReturnSelfToHandCost> {
 
     public ReturnSelfToHandCostHandler(PermanentMovePaymentSupport support, @Lazy GameQueryService gameQueryService) {
-        super(support, gameQueryService, PermanentMovePaymentSupport.Destination.HAND);
+        super(support, gameQueryService, PermanentMovePaymentSupport.MoveTo.HAND);
     }
 
     @Override

@@ -184,4 +184,23 @@ class PlowUnderTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, List.of(forestId)))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("A token isn't among the cards the library's owner orders")
+    void tokenIsNotOrderedInTheLibrary() {
+        Mountain token = new Mountain();
+        token.setToken(true);
+        UUID forestId = harness.addToBattlefieldAndReturn(player2, new Forest()).getId();
+        UUID tokenId = harness.addToBattlefieldAndReturn(player2, token).getId();
+        int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
+        harness.setHand(player1, List.of(new PlowUnder()));
+        giveMana();
+
+        harness.castAndResolveSorcery(player1, 0, List.of(forestId, tokenId));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore + 1);
+        assertThat(gd.playerDecks.get(player2.getId()).getFirst().getName()).isEqualTo("Forest");
+    }
 }

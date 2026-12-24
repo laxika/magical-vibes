@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -60,7 +61,7 @@ public class ExileTargetCreatureAndCopyEnchantedCreatureEffectHandler implements
         UUID ownerId = gameData.stolenCreatures.getOrDefault(target.getId(), targetControllerId);
 
         List<Card> leavingCards = target.cardsLeavingBattlefield();
-        if (!permanentRemovalService.removePermanentToExile(gameData, target, sourcePermanentId)) {
+        if (!permanentRemovalService.removePermanentTo(gameData, target, Destination.exiledWith(sourcePermanentId))) {
             return;
         }
 

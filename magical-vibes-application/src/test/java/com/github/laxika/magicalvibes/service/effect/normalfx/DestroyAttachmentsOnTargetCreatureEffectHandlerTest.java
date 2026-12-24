@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -79,7 +80,8 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         handler = new DestroyAttachmentsOnTargetCreatureEffectHandler(destructionSupport, gameQueryService);
 
-        lenient().when(permanentRemovalService.departToGraveyard(any(), any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.depart(any(), any(), any(), any())).thenReturn(Zone.GRAVEYARD);
         org.springframework.test.util.ReflectionTestUtils.setField(destructionSupport, "departureService",
                 new DepartureService(gameQueryService, permanentRemovalService, graveyardService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
@@ -145,7 +147,7 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(false, true));
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(scimitar), eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(scimitar), eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
             verify(gameLogService).append(gd, GameLog.isDestroyed(scimitar.getCard()));
         }
 
@@ -161,7 +163,7 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(false, true));
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(relic), eq(DepartureIntent.destroy(relic.getId(), false)), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(relic), eq(DepartureIntent.destroy(relic.getId(), false)), any());
         }
 
         @Test
@@ -182,8 +184,8 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(true, true));
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(scimitar), eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(pacifism), eq(DepartureIntent.destroy(pacifism.getId(), false)), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(scimitar), eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(pacifism), eq(DepartureIntent.destroy(pacifism.getId(), false)), any());
         }
 
         @Test
@@ -199,7 +201,7 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(false, true));
 
-            verify(permanentRemovalService, never()).departToGraveyard(any(), any(), any(), any());
+            verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
         }
 
         @Test
@@ -222,9 +224,9 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(false, true));
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(scimitar),
+            verify(permanentRemovalService).depart(eq(gd), eq(scimitar),
                     eq(DepartureIntent.destroy(scimitar.getId(), false)), any());
-            verify(permanentRemovalService, org.mockito.Mockito.times(1)).departToGraveyard(any(), any(), any(), any());
+            verify(permanentRemovalService, org.mockito.Mockito.times(1)).depart(any(), any(), any(), any());
         }
 
         @Test
@@ -237,6 +239,6 @@ class DestroyAttachmentsOnTargetCreatureEffectHandlerTest {
 
             handler.resolve(gd, entry, new DestroyAttachmentsOnTargetCreatureEffect(true, true));
 
-            verify(permanentRemovalService, never()).departToGraveyard(any(), any(), any(), any());
+            verify(permanentRemovalService, never()).depart(any(), any(), any(), any());
         }
 }

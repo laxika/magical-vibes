@@ -3,6 +3,9 @@ package com.github.laxika.magicalvibes.service.trigger;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.DepartureCause;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -1643,8 +1646,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         () -> Triggers.exiledWhileActivatingCraftAbility(ObjectRelation.THIS), CardType.CREATURE,
                         (test, cards) -> {
                             for (Permanent permanent : test.fixtureCreatures(cards)) {
-                                test.removal(removal -> removal.removePermanentToExileAsCraftMaterial(test.gd,
-                                        permanent, permanent.getId()));
+                                test.removal(removal -> removal.depart(test.gd, permanent,
+                                        new DepartureIntent(permanent.getId(), DepartureCause.CRAFT,
+                                                Destination.exiledWith(permanent.getId())), null));
                                 test.answerAll();
                             }
                         }),
@@ -1677,7 +1681,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         CardType.ENCHANTMENT, (test, cards) -> {
                             test.fixturePermanents(cards);
                             Permanent tucked = test.addCreatureReady(test.player1, new GrizzlyBears());
-                            test.removal(removal -> removal.removePermanentToLibraryTop(test.gd, tucked));
+                            test.removal(removal -> removal.removePermanentTo(test.gd, tucked, Destination.libraryTop()));
                         }).with(TriggerOptions.ONE_OR_MORE),
                 watch("a commander is put into the command zone", "putIntoCommandZone",
                         () -> Triggers.putIntoCommandZone(null, ObjectRelation.YOU_OWN), CardType.ENCHANTMENT,
@@ -1686,7 +1690,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             Card commander = card("Commander", CardType.CREATURE);
                             Permanent permanent = test.addCreatureReady(test.player1, commander);
                             test.gd.playerCommanders.put(test.player1.getId(), new ArrayList<>(List.of(commander)));
-                            test.removal(removal -> removal.removePermanentToCommandZone(test.gd, permanent));
+                            test.removal(removal -> removal.removePermanentTo(test.gd, permanent, Destination.commandZone()));
                         }),
                 watch("a creature you control is put into the command zone", "putIntoCommandZoneFrom",
                         () -> Triggers.putIntoCommandZoneFrom(Zone.BATTLEFIELD, Triggers.CREATURE,
@@ -1696,7 +1700,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             Card commander = card("Commander", CardType.CREATURE);
                             Permanent permanent = test.addCreatureReady(test.player1, commander);
                             test.gd.playerCommanders.put(test.player1.getId(), new ArrayList<>(List.of(commander)));
-                            test.removal(removal -> removal.removePermanentToCommandZone(test.gd, permanent));
+                            test.removal(removal -> removal.removePermanentTo(test.gd, permanent, Destination.commandZone()));
                         }),
                 watch("this enters from a graveyard", "entersFrom",
                         () -> Triggers.entersFrom(Zone.GRAVEYARD, null, ObjectRelation.THIS), CardType.CREATURE,

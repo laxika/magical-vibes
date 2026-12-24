@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
@@ -143,7 +144,7 @@ class WeaponizedScrapTest extends BaseCardTest {
         harness.castFromHand(player1, new WeaponizedScrap(), "{4}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, artifact));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, artifact, Destination.libraryTop()));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
@@ -154,7 +155,7 @@ class WeaponizedScrapTest extends BaseCardTest {
         harness.castFromHand(player1, new WeaponizedScrap(), "{4}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryBottom(gd, artifact));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, artifact, Destination.libraryBottom()));
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }

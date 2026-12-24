@@ -13,7 +13,7 @@ import java.util.UUID;
  * @param destination        the zone it ended up in ({@link Zone#BATTLEFIELD} if it stayed, for example
  *                           because it regenerated or is indestructible), or {@code null} if it is in no
  *                           zone (it was already gone, or a token ceased to exist)
- * @param destinationOwnerId the player whose graveyard, hand, library or exile it went to, or {@code null}
+ * @param destinationOwnerId the player whose graveyard, hand, library, exile or command zone it went to, or {@code null}
  * @param newCardId          its card's id in the new zone, or {@code null} when it didn't arrive in one
  * @param lastKnownPower     its power immediately before the event, or {@code null} if it wasn't a creature
  * @param lastKnownToughness its toughness immediately before the event, or {@code null} if it wasn't a creature

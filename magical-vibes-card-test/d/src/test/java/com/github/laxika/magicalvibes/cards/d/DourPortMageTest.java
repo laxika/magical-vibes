@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -144,7 +145,7 @@ class DourPortMageTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new DourPortMage()));
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, bears));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, bears, Destination.libraryTop()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears.getCard());

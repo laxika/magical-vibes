@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -84,7 +85,7 @@ class FeatherbrainedFilcherTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FeatherbrainedFilcher());
         var filcher = findPermanent(player1, "Featherbrained Filcher");
 
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, filcher));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, filcher, Destination.libraryTop()));
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(filcher.getCard());

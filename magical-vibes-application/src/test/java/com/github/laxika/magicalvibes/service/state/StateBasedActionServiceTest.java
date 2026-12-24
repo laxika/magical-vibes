@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.state;
 
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -151,10 +152,11 @@ class StateBasedActionServiceTest {
         lenient().when(gameQueryService.withQueryScope(any(), any())).thenAnswer(invocation ->
                 invocation.<Supplier<?>>getArgument(1).get());
         // A state-based death is reported from where the permanent ended up, so the mocked removal must remove.
-        lenient().when(permanentRemovalService.departToGraveyard(eq(gd), any(), any(), any())).thenAnswer(invocation -> {
+        lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.depart(eq(gd), any(), any(), any())).thenAnswer(invocation -> {
             Permanent dead = invocation.getArgument(1);
             gd.playerBattlefields.values().forEach(battlefield -> battlefield.remove(dead));
-            return true;
+            return Zone.GRAVEYARD;
         });
     }
 
@@ -272,7 +274,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), lethalDamage(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), lethalDamage(), any());
         }
 
         @Test
@@ -290,7 +292,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
             // CR 704.5h only spans "since the last state-based check" — the check consumes it,
             // so losing indestructible later must not retroactively kill the creature.
             assertThat(perm.isDamagedByDeathtouch()).isFalse();
@@ -316,7 +318,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
             assertThat(perm.isDamagedByDeathtouch()).isFalse();
         }
     }
@@ -337,7 +339,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Scornful Egotist is put into the graveyard (0 toughness).")));
         }
 
@@ -353,7 +355,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
         }
     }
 
@@ -375,7 +377,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), lethalDamage(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), lethalDamage(), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Grizzly Bears is destroyed (lethal damage).")));
         }
 
@@ -393,7 +395,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), lethalDamage(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), lethalDamage(), any());
         }
 
         @Test
@@ -418,7 +420,7 @@ class StateBasedActionServiceTest {
             sut.performStateBasedActions(gd);
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(creature);
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(creature), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(creature), any(), any());
         }
 
         @Test
@@ -449,8 +451,8 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(doomedCreature), lethalDamage(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(protectedCreature), any(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(doomedCreature), lethalDamage(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(protectedCreature), any(), any());
         }
 
         @Test
@@ -467,7 +469,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -489,7 +491,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -505,7 +507,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -521,7 +523,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Enfeebled Creature is put into the graveyard (0 toughness).")));
         }
     }
@@ -543,7 +545,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Jace Beleren has no loyalty counters and is put into the graveyard.")));
         }
 
@@ -560,7 +562,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
         }
 
         @Test
@@ -580,7 +582,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), putIntoGraveyard(), any());
             // Death reason is captured at collection time: creature checks fail (healthy toughness,
             // no lethal damage), but planeswalker check succeeds (0 loyalty)
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Gideon Jura has no loyalty counters and is put into the graveyard.")));
@@ -608,7 +610,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -623,7 +625,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
     }
 
@@ -720,7 +722,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -733,7 +735,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), finalChapterSacrifice(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), finalChapterSacrifice(), any());
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("The Eldest Reborn is sacrificed (final chapter reached).")));
         }
 
@@ -747,7 +749,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), finalChapterSacrifice(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), finalChapterSacrifice(), any());
         }
 
         @Test
@@ -760,7 +762,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -773,7 +775,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -791,7 +793,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -807,7 +809,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -826,7 +828,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), finalChapterSacrifice(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), finalChapterSacrifice(), any());
         }
 
         @Test
@@ -845,7 +847,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm), finalChapterSacrifice(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm), finalChapterSacrifice(), any());
         }
 
         @Test
@@ -862,7 +864,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
 
         @Test
@@ -879,7 +881,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
     }
 
@@ -1177,15 +1179,15 @@ class StateBasedActionServiceTest {
             when(gameQueryService.hasKeyword(eq(gd), any(), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
             doAnswer(inv -> {
                 battlefield.remove((Permanent) inv.getArgument(1));
-                return true;
-            }).when(permanentRemovalService).departToGraveyard(eq(gd), any(), any(), any());
+                return Zone.GRAVEYARD;
+            }).when(permanentRemovalService).depart(eq(gd), any(), any(), any());
 
             sut.performStateBasedActions(gd);
 
             // First pass: bear survives (2 damage < 3 toughness), lord dies. Second pass: the
             // bear's marked damage is now lethal (2 >= 2) and it must die before anything else.
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(lord), lethalDamage(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(bear), lethalDamage(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(lord), lethalDamage(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(bear), lethalDamage(), any());
         }
 
         @Test
@@ -1219,11 +1221,11 @@ class StateBasedActionServiceTest {
             when(gameQueryService.hasKeyword(gd, perm, Keyword.INDESTRUCTIBLE)).thenReturn(false);
             // The mocked removal leaves the permanent on the battlefield; the repeat loop
             // must not pick it up again.
-            when(permanentRemovalService.departToGraveyard(eq(gd), eq(perm), any(), any())).thenReturn(false);
+            when(permanentRemovalService.depart(eq(gd), eq(perm), any(), any())).thenReturn(null);
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, times(1)).departToGraveyard(eq(gd), eq(perm), lethalDamage(), any());
+            verify(permanentRemovalService, times(1)).depart(eq(gd), eq(perm), lethalDamage(), any());
         }
     }
 
@@ -1249,8 +1251,8 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm1), putIntoGraveyard(), any());
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(perm2), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm1), putIntoGraveyard(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(perm2), putIntoGraveyard(), any());
         }
 
         @Test
@@ -1270,8 +1272,8 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(dyingPerm), putIntoGraveyard(), any());
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(survivingPerm), any(), any());
+            verify(permanentRemovalService).depart(eq(gd), eq(dyingPerm), putIntoGraveyard(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(survivingPerm), any(), any());
         }
 
         @Test
@@ -1287,7 +1289,7 @@ class StateBasedActionServiceTest {
 
             sut.performStateBasedActions(gd);
 
-            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
+            verify(permanentRemovalService, never()).depart(eq(gd), eq(perm), any(), any());
         }
     }
 

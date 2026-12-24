@@ -15,7 +15,7 @@ import java.util.UUID;
 public class ExileSelfCostHandler extends SourcePermanentMoveCostHandler<ExileSelfCost> {
 
     public ExileSelfCostHandler(PermanentMovePaymentSupport support, @Lazy GameQueryService gameQueryService) {
-        super(support, gameQueryService, PermanentMovePaymentSupport.Destination.EXILE);
+        super(support, gameQueryService, PermanentMovePaymentSupport.MoveTo.EXILE);
     }
 
     @Override

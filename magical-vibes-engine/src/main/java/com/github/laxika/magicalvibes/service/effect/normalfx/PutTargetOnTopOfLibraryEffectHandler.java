@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutOnTopOfLibraryScope;
 import com.github.laxika.magicalvibes.model.effect.PutTargetOnTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -38,6 +41,7 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
 
     @Autowired
     @Lazy
@@ -74,8 +78,11 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
-        permanentRemovalService.removeTogether(gameData, tucked, () -> tucked.forEach(
-                permanent -> tuckRecordingOwner(gameData, permanent, bothAndShuffle, ownersToShuffle)));
+        if (bothAndShuffle) {
+            // "Then those players shuffle": also one whose card a replacement effect sent elsewhere.
+            tucked.forEach(permanent -> ownersToShuffle.add(gameData.defaultControllerOf(permanent.getId())));
+        }
+        tuck(gameData, tucked);
         for (UUID ownerId : ownersToShuffle) {
             LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
         }
@@ -83,37 +90,15 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
         permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
-    /**
-     * Puts the permanent on top of its owner's library. When {@code deferShuffle} is set, the owner is
-     * recorded instead of shuffled, so that both halves of "then those players shuffle" shuffle each
-     * owner's library once after both cards have moved.
-     */
-    private void tuckRecordingOwner(GameData gameData, Permanent permanent, boolean deferShuffle,
-                                    Set<UUID> ownersToShuffle) {
-        if (permanent == null) return;
-        UUID ownerId = gameData.stolenCreatures.get(permanent.getId());
-        if (ownerId == null) {
-            ownerId = gameData.ownerOf(permanent.getOriginalCard());
-        }
-        if (ownerId == null) {
-            ownerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        }
-        if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent, false)) {
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
-            log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
-            if (deferShuffle && ownerId != null) {
-                ownersToShuffle.add(ownerId);
-            }
-        }
-    }
-
-    private void tuck(GameData gameData, Permanent permanent, boolean shuffle) {
-        if (permanent == null) return;
-
-        if (permanentRemovalService.removePermanentToLibraryTop(gameData, permanent, shuffle)) {
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
-            log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
-        }
+    private void tuck(GameData gameData, List<Permanent> permanents) {
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.libraryTop()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    if (leftFor == Zone.LIBRARY) {
+                        gameLogService.append(gameData,
+                                GameLog.cardThen(permanent.getCard(), " is put on top of its owner's library."));
+                        log.info("Game {} - {} put on top of library", gameData.id, permanent.getCard().getName());
+                    }
+                }));
     }
 
     private static List<PutTargetOnTopOfLibraryEffect> siblingTargetEffects(StackEntry entry) {
@@ -166,8 +151,7 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
                 .map(targetId -> gameQueryService.findPermanentById(gameData, targetId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, targets,
-                () -> targets.forEach(target -> tuck(gameData, target, false)));
+        tuck(gameData, targets);
         permanentRemovalService.removeOrphanedAuras(gameData);
 
         gameData.playerDecks.forEach((ownerId, deck) -> {

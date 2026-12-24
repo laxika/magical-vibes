@@ -18,7 +18,9 @@ public enum DepartureCause {
      * The check performs it as {@link #STATE_BASED}, but abilities see a sacrifice.
      */
     STATE_BASED_SACRIFICE,
-    /** Put into the graveyard some other way, neither destroyed nor sacrificed. */
+    /** Exiled to pay the cost of a craft ability (CR 702.167a). */
+    CRAFT,
+    /** Moved some other way: neither destroyed nor sacrificed. */
     OTHER;
 
     /** Whether destruction replacements (indestructible, regeneration, shield counters) apply. */

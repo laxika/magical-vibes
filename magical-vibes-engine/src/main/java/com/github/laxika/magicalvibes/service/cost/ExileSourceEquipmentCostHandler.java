@@ -65,7 +65,7 @@ public class ExileSourceEquipmentCostHandler implements CostHandler<ExileSourceE
     public PaidCost pay(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
         Permanent equipment = equipment(context, objects);
         return equipment == null ? PaidCost.NOTHING : support.move(context, List.of(equipment),
-                PermanentMovePaymentSupport.Destination.EXILE, null, Set.of(equipment.getId()));
+                PermanentMovePaymentSupport.MoveTo.EXILE, null, Set.of(equipment.getId()));
     }
 
     private Permanent equipment(CostContext context, CostObjects objects) {

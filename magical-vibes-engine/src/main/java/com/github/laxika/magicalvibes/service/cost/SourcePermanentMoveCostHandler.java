@@ -20,10 +20,10 @@ public abstract class SourcePermanentMoveCostHandler<C extends CostEffect> imple
 
     private final PermanentMovePaymentSupport support;
     private final GameQueryService gameQueryService;
-    private final PermanentMovePaymentSupport.Destination destination;
+    private final PermanentMovePaymentSupport.MoveTo destination;
 
     protected SourcePermanentMoveCostHandler(PermanentMovePaymentSupport support, GameQueryService gameQueryService,
-                                             PermanentMovePaymentSupport.Destination destination) {
+                                             PermanentMovePaymentSupport.MoveTo destination) {
         this.support = support;
         this.gameQueryService = gameQueryService;
         this.destination = destination;

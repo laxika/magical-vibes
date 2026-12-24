@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -237,7 +238,7 @@ class ActivatedAbilityExecutionServiceTest {
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyardService, null, gameLogService,
                         predicateEvaluationService, gameQueryService, sacrificeSupport,
                         new com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport(gameQueryService,
-                                predicateEvaluationService, permanentRemovalService, gameLogService), lifeSupport);
+                                predicateEvaluationService, permanentRemovalService, departureService, gameLogService), lifeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry", costHandlers);
         // The completion pays the activation's costs through the real activation costs and their handlers.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
@@ -274,7 +275,8 @@ class ActivatedAbilityExecutionServiceTest {
                         entry.getValue().remove(departing);
                         onDeparture.accept(departing);
                         hooks.afterEach().departed(intent, departing,
-                                new DepartureSnapshot(departing, entry.getKey(), false, Map.of(), List.of()), true);
+                                new DepartureSnapshot(departing, entry.getKey(), false, Map.of(), List.of()),
+                                intent.destination().zone());
                     }
                 }
             }
@@ -1244,8 +1246,8 @@ class ActivatedAbilityExecutionServiceTest {
 
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            verify(permanentRemovalService).removePermanentToExile(gameData, perm, null);
-            verify(departureService, never()).departNow(any(), any(), any());
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(perm), Destination.exile())), any());
         }
 
         @Test
@@ -1287,7 +1289,8 @@ class ActivatedAbilityExecutionServiceTest {
             completeAfterCosts(gameData, player1, creature, ability, effects,
                     0, null, null, false);
 
-            verify(permanentRemovalService).removePermanentToExile(gameData, equipment, null);
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(equipment), Destination.exile())), any());
             assertThat(gameData.stack.getFirst().getEffectsToResolve())
                     .noneMatch(e -> e instanceof ExileSourceEquipmentCost);
         }
@@ -1309,7 +1312,8 @@ class ActivatedAbilityExecutionServiceTest {
 
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            verify(permanentRemovalService).removePermanentToLibraryBottom(gameData, perm);
+            verify(departureService).departNow(eq(gameData),
+                    eq(DepartureBatch.moving(List.of(perm), Destination.libraryBottom())), any());
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEffectsToResolve())
                     .noneMatch(e -> e instanceof PutSelfOnBottomOfOwnersLibraryCost);

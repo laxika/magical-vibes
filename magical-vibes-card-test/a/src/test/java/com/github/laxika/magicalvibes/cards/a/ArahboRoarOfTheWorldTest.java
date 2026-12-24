@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FirdochCore;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProwlingCaracal;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -85,7 +86,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
-        harness.getPermanentRemovalService().removePermanentToCommandZone(gd, arahbo);
+        harness.getPermanentRemovalService().removePermanentTo(gd, arahbo, Destination.commandZone());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, cat)).isEqualTo(3);

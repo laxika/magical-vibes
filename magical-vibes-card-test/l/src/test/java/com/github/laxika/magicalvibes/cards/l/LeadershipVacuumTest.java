@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -148,5 +149,22 @@ class LeadershipVacuumTest extends BaseCardTest {
         gd.makeCommander(owner.getId(), card);
         gd.playerCommandZones.put(owner.getId(), new ArrayList<>(List.of(card)));
         return card;
+    }
+
+    @Test
+    @DisplayName("A commander that is exiled instead of being put anywhere else is exiled, not returned to the command zone")
+    void commanderExiledInsteadOfReturning() {
+        Card commander = commander(player2, "Opposing Commander");
+        gd.playerCommandZones.get(player2.getId()).clear();
+        harness.addToBattlefieldAndReturn(player2, commander).setExileIfLeavesBattlefield(true);
+        harness.setHand(player1, List.of(new LeadershipVacuum()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        assertThat(gd.playerCommandZones.get(player2.getId())).isEmpty();
+        assertThat(gd.findExiledCard(commander.getId())).isNotNull();
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).noneMatch(line -> line.contains("is returned to its owner's command zone"));
     }
 }

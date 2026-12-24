@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -86,7 +87,7 @@ public class ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler implements
                         ? card.getOwnerId() : gameData.stolenCreatures.getOrDefault(permanentId, controllerId);
                 List<Card> leavingCards = permanent.cardsLeavingBattlefield();
 
-                if (!permanentRemovalService.removePermanentToExile(gameData, permanent, sourcePermanentId)) {
+                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exiledWith(sourcePermanentId))) {
                     continue;
                 }
                 gameLogService.append(gameData, GameLog.cardThen(card, " is exiled."));

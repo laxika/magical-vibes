@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrenzoHavocRaiser;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KedissEmberclawFamiliar;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -173,7 +174,7 @@ class HellkiteCourserTest extends BaseCardTest {
         chooseOfferedCards(player1, 0);
         Permanent enteredCommander = permanentOf(commander.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
-                .removePermanentToCommandZone(gd, enteredCommander));
+                .removePermanentTo(gd, enteredCommander, Destination.commandZone()));
         gd.playerCommandZones.get(player1.getId()).remove(commander);
         Permanent newCommander = harness.enterBattlefieldAndReturn(player1, commander);
 

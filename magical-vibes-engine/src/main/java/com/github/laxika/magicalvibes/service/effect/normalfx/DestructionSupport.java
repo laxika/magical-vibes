@@ -258,7 +258,7 @@ public class DestructionSupport {
                                                             String sourceName, boolean cannotBeRegenerated,
                                                             Runnable beforeDestruction) {
         return departDestroyBatch(gameData, toDestroy, sourceName, cannotBeRegenerated, beforeDestruction,
-                (intent, perm, snapshot, removed) -> { });
+                (intent, perm, snapshot, leftFor) -> { });
     }
 
     private DepartureService.Outcome.Done departDestroyBatch(GameData gameData, List<Permanent> toDestroy,
@@ -279,8 +279,8 @@ public class DestructionSupport {
                         }
                     }
                 },
-                (intent, perm, snapshot, removed) -> {
-                    afterEach.departed(intent, perm, snapshot, removed);
+                (intent, perm, snapshot, leftFor) -> {
+                    afterEach.departed(intent, perm, snapshot, leftFor);
                     if (snapshot == null) {
                         // The destruction couldn't touch it (its controller's own effects can't affect it).
                         return;
@@ -322,7 +322,7 @@ public class DestructionSupport {
                                     boolean cannotBeRegenerated, boolean cleanUpAttachments) {
         boolean[] destroyed = {false};
         departDestroyBatch(gameData, List.of(target), sourceName, cannotBeRegenerated, () -> { },
-                (intent, permanent, snapshot, removed) -> destroyed[0] = snapshot != null);
+                (intent, permanent, snapshot, leftFor) -> destroyed[0] = snapshot != null);
         if (destroyed[0] && cleanUpAttachments) {
             permanentRemovalService.removeOrphanedAuras(gameData);
         }
@@ -613,7 +613,7 @@ public class DestructionSupport {
         gameData.simultaneousSacrificeDepth++;
         try {
             DepartureService.Outcome.Done done = departureService.departNow(gameData, DepartureBatch.of(intents),
-                    DepartureService.Hooks.afterEach((intent, perm, snapshot, removed) -> {
+                    DepartureService.Hooks.afterEach((intent, perm, snapshot, leftFor) -> {
                         if (snapshot == null) {
                             // It couldn't be sacrificed (CR 701.21a), so it wasn't, and nothing that watches for a
                             // sacrifice sees one.

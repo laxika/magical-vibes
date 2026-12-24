@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzledLeotau;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -114,7 +115,7 @@ class NulltreadGargantuanTest extends BaseCardTest {
         castNulltreadGargantuan();
         var source = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof NulltreadGargantuan).findFirst().orElseThrow();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, source));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, source, Destination.libraryTop()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzled Leotau");
@@ -128,7 +129,7 @@ class NulltreadGargantuanTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzledLeotau());
         castNulltreadGargantuan();
         var source = gd.playerBattlefields.get(player1.getId()).getFirst();
-        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToLibraryTop(gd, source));
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentTo(gd, source, Destination.libraryTop()));
         List<Card> libraryBeforeResolution = List.copyOf(gd.playerDecks.get(player1.getId()));
         harness.passBothPriorities();
 

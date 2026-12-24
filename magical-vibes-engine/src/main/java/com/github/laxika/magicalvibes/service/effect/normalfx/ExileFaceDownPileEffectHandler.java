@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -145,7 +146,7 @@ public class ExileFaceDownPileEffectHandler implements NormalEffectHandlerBean {
         permanentRemovalService.removeTogether(gameData, permanents, () -> {
             for (Permanent permanent : permanents) {
                 List<Card> leaving = List.copyOf(permanent.cardsLeavingBattlefield());
-                if (!permanentRemovalService.removePermanentToExileFaceDown(gameData, permanent)) {
+                if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.exileFaceDown())) {
                     continue;
                 }
                 for (Card card : leaving) {

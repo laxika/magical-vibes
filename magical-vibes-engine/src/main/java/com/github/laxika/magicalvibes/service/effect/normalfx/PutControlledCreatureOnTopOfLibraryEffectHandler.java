@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -77,7 +78,7 @@ public class PutControlledCreatureOnTopOfLibraryEffectHandler implements NormalE
     }
 
     private void putOnTopOfLibrary(GameData gameData, Permanent target) {
-        if (permanentRemovalService.removePermanentToLibraryTop(gameData, target)) {
+        if (permanentRemovalService.removePermanentTo(gameData, target, Destination.libraryTop())) {
             gameLogService.append(gameData,
                     GameLog.cardThen(target.getCard(), " is put on top of its owner's library."));
             log.info("Game {} - {} put on top of library", gameData.id, target.getCard().getName());

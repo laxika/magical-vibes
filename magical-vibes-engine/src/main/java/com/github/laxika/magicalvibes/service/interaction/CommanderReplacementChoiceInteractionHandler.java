@@ -32,7 +32,6 @@ public class CommanderReplacementChoiceInteractionHandler implements Interaction
                 }
             } finally { game.completingCommanderZoneMove = null; }
         }
-        game.commanderBounceContexts.remove(move.card().getId());
         if (!moves.beginPending(game)) completion.processMayAbilitiesThenAutoPassPreservingPriority(game);
     }
 }

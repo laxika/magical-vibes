@@ -57,7 +57,7 @@ public class SubgameService {
                 for (var zone : source.playerBattlefields.values()) {
                     for (Permanent permanent : List.copyOf(zone)) {
                         if (permanent.cardsLeavingBattlefield().stream().anyMatch(card -> card.getId().equals(id))) {
-                            removal.removePermanentToOutsideGame(source, permanent);
+                            removal.removePermanentTo(source, permanent, Destination.outsideGame());
                         }
                     }
                 }

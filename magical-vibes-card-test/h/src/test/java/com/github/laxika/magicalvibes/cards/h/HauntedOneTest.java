@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -141,7 +142,7 @@ class HauntedOneTest extends BaseCardTest {
         harness.inMutationScope(
                 () -> gd.rulesEvents.occur(new TapEvent.BecameTapped(commander, null, true)));
         harness.inMutationScope(
-                () -> harness.getPermanentRemovalService().removePermanentToCommandZone(gd, commander));
+                () -> harness.getPermanentRemovalService().removePermanentTo(gd, commander, Destination.commandZone()));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, zombie)).isEqualTo(powerBefore + 2);

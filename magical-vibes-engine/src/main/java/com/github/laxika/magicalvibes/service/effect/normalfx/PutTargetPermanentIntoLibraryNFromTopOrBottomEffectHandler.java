@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -43,8 +44,8 @@ public class PutTargetPermanentIntoLibraryNFromTopOrBottomEffectHandler
         }
 
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (target == null || !permanentRemovalService.removePermanentToLibraryPosition(
-                gameData, target, e.position())) {
+        if (target == null || !permanentRemovalService.removePermanentTo(
+                gameData, target, Destination.libraryFromTop(e.position()))) {
             return;
         }
 

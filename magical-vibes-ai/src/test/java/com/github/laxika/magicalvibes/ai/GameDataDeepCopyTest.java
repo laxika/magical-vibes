@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -2351,7 +2352,8 @@ class GameDataDeepCopyTest {
                 null, null, null, null);
         DepartureBatch batch = DepartureBatch.of(List.of(
                         new DepartureIntent(bears.getId(), DepartureCause.STATE_BASED_DESTROY),
-                        new DepartureIntent(angel.getId(), DepartureCause.SACRIFICE, player1.getId())))
+                        new DepartureIntent(angel.getId(), DepartureCause.SACRIFICE,
+                                new Destination.Graveyard(player1.getId()))))
                 .withDestructionAnswer(bears.getId(), "INTRINSIC")
                 .withStage(DepartureStage.CHOOSE)
                 .withSnapshot(new DepartureSnapshot(bearsSnapshot, player1.getId(), true,

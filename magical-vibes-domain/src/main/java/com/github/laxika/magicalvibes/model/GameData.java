@@ -8181,8 +8181,6 @@ public class GameData {
         return greatestManaValueNotedForPermanentThisTurn.getOrDefault(permanentId, 0);
     }
 
-    /** Scoped to one casting action; never changes the player's actual hand. */
-    public final Map<UUID, CommanderBounceContext> commanderBounceContexts = new ConcurrentHashMap<>();
     public final List<CommanderZoneMove> pendingCommanderZoneMoves = new ArrayList<>();
     public UUID completingCommanderZoneMove;
     public boolean deferCommanderZoneMove(Card card, Zone destination, int index) {
@@ -10995,8 +10993,6 @@ public class GameData {
         copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
         copy.commanderReturnCandidates.addAll(this.commanderReturnCandidates);
         copy.pendingCommanderZoneMoves.addAll(this.pendingCommanderZoneMoves);
-        this.commanderBounceContexts.forEach((id, context) -> copy.commanderBounceContexts.put(id,
-                new CommanderBounceContext(new Permanent(context.permanent()), context.controllerId(), context.ownerId(), context.wasCreature())));
         copy.pendingCommandCasts.putAll(this.pendingCommandCasts);
         copy.format = this.format;
         copy.acceptedDecks.putAll(this.acceptedDecks);

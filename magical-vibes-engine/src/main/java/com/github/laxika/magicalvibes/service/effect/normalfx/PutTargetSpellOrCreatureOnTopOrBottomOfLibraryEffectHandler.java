@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -85,7 +86,7 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
         // A melded or merged permanent puts every component card into the library together, so
         // the owner's single top-or-bottom choice moves all of them.
         List<Card> leavingCards = List.copyOf(permanent.cardsLeavingBattlefield());
-        if (!permanentRemovalService.removePermanentToLibraryTop(gameData, permanent)) {
+        if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryTop())) {
             return false;
         }
         permanentRemovalService.removeOrphanedAuras(gameData);

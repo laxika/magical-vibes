@@ -33,6 +33,7 @@ public enum ZoneChangeCause {
             case DESTROY, STATE_BASED_DESTROY -> DESTROY;
             case SACRIFICE, STATE_BASED_SACRIFICE -> SACRIFICE;
             case STATE_BASED -> STATE_BASED;
+            case CRAFT -> CRAFT;
             case OTHER -> OTHER;
         };
     }

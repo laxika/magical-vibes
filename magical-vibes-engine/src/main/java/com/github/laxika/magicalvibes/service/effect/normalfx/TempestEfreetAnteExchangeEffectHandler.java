@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -108,7 +109,8 @@ public class TempestEfreetAnteExchangeEffectHandler implements NormalEffectHandl
         Permanent efreetPermanent = findOnBattlefield(gameData, efreetCard);
         if (efreetPermanent != null) {
             departureService.departNow(gameData, DepartureBatch.of(List.of(
-                    new DepartureIntent(efreetPermanent.getId(), DepartureCause.OTHER, opponentId))),
+                    new DepartureIntent(efreetPermanent.getId(), DepartureCause.OTHER,
+                            new Destination.Graveyard(opponentId)))),
                     DepartureService.Hooks.NONE);
             permanentRemovalService.removeOrphanedAuras(gameData);
         }

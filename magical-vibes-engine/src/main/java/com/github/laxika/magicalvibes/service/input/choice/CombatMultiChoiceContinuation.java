@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -164,13 +165,13 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
         permanentRemovalService.removeTogether(gameData, Stream.concat(toTop.stream(), toBottom.stream()).toList(),
                 () -> {
                     for (Permanent creature : toTop) {
-                        if (permanentRemovalService.removePermanentToLibraryTop(gameData, creature)) {
+                        if (permanentRemovalService.removePermanentTo(gameData, creature, Destination.libraryTop())) {
                             gameLogService.append(gameData,
                                     GameLog.cardThen(creature.getCard(), " is put on top of its owner's library."));
                         }
                     }
                     for (Permanent creature : toBottom) {
-                        if (permanentRemovalService.removePermanentToLibraryBottom(gameData, creature)) {
+                        if (permanentRemovalService.removePermanentTo(gameData, creature, Destination.libraryBottom())) {
                             gameLogService.append(gameData, GameLog.cardThen(creature.getCard(),
                                     " is put on the bottom of its owner's library."));
                         }

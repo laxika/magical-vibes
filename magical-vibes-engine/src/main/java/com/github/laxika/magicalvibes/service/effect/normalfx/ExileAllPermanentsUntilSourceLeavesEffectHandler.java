@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -80,7 +81,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
 
                 List<Card> leavingCards = perm.cardsLeavingBattlefield();
                 if (sourcePermanentId != null) {
-                    permanentRemovalService.removePermanentToExile(gameData, perm, sourcePermanentId);
+                    permanentRemovalService.removePermanentTo(gameData, perm, Destination.exiledWith(sourcePermanentId));
                 } else {
                     permanentRemovalService.removePermanentToExile(gameData, perm);
                 }

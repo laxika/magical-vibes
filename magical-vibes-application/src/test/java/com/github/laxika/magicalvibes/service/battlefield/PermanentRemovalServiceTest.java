@@ -790,7 +790,7 @@ class PermanentRemovalServiceTest {
 
             boolean result = prs.removePermanentToHand(gd, bears);
 
-            assertThat(result).isTrue();
+            assertThat(result).isFalse();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(bears);
             assertThat(gd.playerHands.get(player1Id))
                     .noneMatch(c -> c.getName().equals("Grizzly Bears"));

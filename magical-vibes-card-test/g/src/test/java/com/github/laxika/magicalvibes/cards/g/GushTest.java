@@ -161,4 +161,20 @@ class GushTest extends BaseCardTest {
         assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")))
                 .hasSize(1);
     }
+
+    @Test
+    @DisplayName("Returning an Island that is exiled instead still pays the alternative cost")
+    void islandExiledInsteadStillPays() {
+        Permanent firstIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent secondIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        firstIsland.setExileIfLeavesBattlefield(true);
+        harness.setHand(player1, List.of(new Gush()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+
+        harness.castWithAlternateCost(player1, 0, List.of(firstIsland.getId(), secondIsland.getId()));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.findExiledCard(firstIsland.getCard().getId())).isNotNull();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(secondIsland.getCard());
+    }
 }

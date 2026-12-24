@@ -114,7 +114,7 @@ public final class TestCostHandlers {
                                                GameQueryService gameQueryService,
                                                PermanentSacrificePaymentSupport sacrifice) {
         return registry(hand, graveyard, predicateEvaluationService, gameQueryService, sacrifice,
-                new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null));
+                new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null, null));
     }
 
     /**
@@ -230,7 +230,7 @@ public final class TestCostHandlers {
         return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
                 new PermanentSacrificePaymentSupport(gameQueryService, predicateEvaluationService, null, null,
                         gameLogService),
-                new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null),
+                new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null, null),
                 lifeSupport);
     }
 
@@ -241,7 +241,7 @@ public final class TestCostHandlers {
                                                GameQueryService gameQueryService,
                                                PermanentSacrificePaymentSupport sacrifice) {
         return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
-                sacrifice, new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null));
+                sacrifice, new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null, null));
     }
 
     /**

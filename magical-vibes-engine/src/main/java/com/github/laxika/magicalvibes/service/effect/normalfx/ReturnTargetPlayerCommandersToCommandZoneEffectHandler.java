@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,7 +54,7 @@ public class ReturnTargetPlayerCommandersToCommandZoneEffectHandler implements N
         // One instruction, one event (CR 603.2c, 603.10a).
         permanentRemovalService.removeTogether(gameData, commanders, () -> {
             for (Permanent commander : commanders) {
-                if (permanentRemovalService.removePermanentToCommandZone(gameData, commander)) {
+                if (permanentRemovalService.removePermanentTo(gameData, commander, Destination.commandZone())) {
                     gameLogService.append(gameData, GameLog.cardThen(
                             commander.getCard(), " is returned to its owner's command zone."));
                 }

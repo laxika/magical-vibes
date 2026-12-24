@@ -441,6 +441,7 @@ class SpellCastingServiceTest {
         com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport graveyardCardPaymentSupport =
                 new com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport(graveyardService,
                         exileService, gameLogService, predicateEvaluationService);
+        lenient().when(permanentRemovalService.canDepart(any(), any(), any())).thenReturn(true);
         com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService =
                 new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
                         permanentRemovalService, graveyardService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService);
@@ -582,7 +583,7 @@ class SpellCastingServiceTest {
         when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any()))
                 .thenReturn(true);
         when(gameQueryService.getPermanentManaValue(gd, artifact)).thenReturn(3);
-        when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
+        when(permanentRemovalService.depart(eq(gd), eq(artifact), any(), any())).thenReturn(Zone.GRAVEYARD);
 
         svc.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
                 .pay(CostPayment.permanent(CostKey.additional(0), artifact.getId()))
@@ -611,12 +612,12 @@ class SpellCastingServiceTest {
         when(gameQueryService.findPermanentController(gd, artifact.getId())).thenReturn(player1Id);
         when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any()))
                 .thenReturn(true);
-        when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
+        when(permanentRemovalService.depart(eq(gd), eq(artifact), any(), any())).thenReturn(Zone.GRAVEYARD);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
                 .pay(CostPayment.permanent(CostKey.additional(0), artifact.getId())).build());
 
-        verify(permanentRemovalService).departToGraveyard(eq(gd), eq(artifact),
+        verify(permanentRemovalService).depart(eq(gd), eq(artifact),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(artifact.getId())), any());
         assertThat(gd.stack).hasSize(1);
     }
@@ -1807,12 +1808,12 @@ class SpellCastingServiceTest {
             when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(player1Id);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
             when(gameQueryService.getEffectivePower(gd, creature)).thenReturn(2);
-            when(permanentRemovalService.departToGraveyard(eq(gd), eq(creature), any(), any())).thenReturn(true);
+            when(permanentRemovalService.depart(eq(gd), eq(creature), any(), any())).thenReturn(Zone.GRAVEYARD);
 
             svc.playCard(gd, player1, CastRequest.forCard(0)
                     .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
 
-            verify(permanentRemovalService).departToGraveyard(eq(gd), eq(creature),
+            verify(permanentRemovalService).depart(eq(gd), eq(creature),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(creature.getId())), any());
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getXValue()).isEqualTo(2);

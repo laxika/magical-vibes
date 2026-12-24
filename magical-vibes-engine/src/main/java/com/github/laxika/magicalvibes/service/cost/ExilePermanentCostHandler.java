@@ -77,7 +77,7 @@ public class ExilePermanentCostHandler implements ChosenPermanentsCostHandler<Ex
         List<Permanent> permanents = support.permanents(context.gameData(), objects.permanentIds());
         Integer manaValue = cost.trackExiledManaValue() && !permanents.isEmpty()
                 ? gameQueryService.getPermanentManaValue(context.gameData(), permanents.getFirst()) : null;
-        return support.move(context, permanents, PermanentMovePaymentSupport.Destination.EXILE,
+        return support.move(context, permanents, PermanentMovePaymentSupport.MoveTo.EXILE,
                 exiledWithId(context, cost)).withXValue(manaValue);
     }
 

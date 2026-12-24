@@ -3,6 +3,10 @@ package com.github.laxika.magicalvibes.service.cost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.DepartureCause;
+import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
@@ -14,8 +18,8 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.ActivationSources;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -42,7 +46,7 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ActivationSources activationSources;
-    private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final GraveyardService graveyardService;
     private final ExileService exileService;
     private final GameLogService gameLogService;
@@ -50,13 +54,13 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
     public CraftMaterialCostHandler(@Lazy GameQueryService gameQueryService,
                                     @Lazy PredicateEvaluationService predicateEvaluationService,
                                     @Lazy ActivationSources activationSources,
-                                    @Lazy PermanentRemovalService permanentRemovalService,
+                                    @Lazy DepartureService departureService,
                                     @Lazy GraveyardService graveyardService, @Lazy ExileService exileService,
                                     @Lazy GameLogService gameLogService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.activationSources = activationSources;
-        this.permanentRemovalService = permanentRemovalService;
+        this.departureService = departureService;
         this.graveyardService = graveyardService;
         this.exileService = exileService;
         this.gameLogService = gameLogService;
@@ -183,15 +187,14 @@ public class CraftMaterialCostHandler implements CostHandler<CraftMaterialCost> 
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
                 .filter(Objects::nonNull)
                 .toList();
-        permanentRemovalService.removeTogether(gameData, permanents, () -> {
-            for (Permanent material : permanents) {
-                exiled.addAll(material.cardsLeavingBattlefield());
-                permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, material,
-                        context.sourcePermanentId());
-                gameLogService.append(gameData, GameLog.textCardText(
-                        name + " exiles ", material.getCard(), " as a craft material."));
-            }
-        });
+        permanents.forEach(material -> exiled.addAll(material.cardsLeavingBattlefield()));
+        departureService.departNow(gameData, DepartureBatch.of(permanents.stream()
+                        .map(material -> new DepartureIntent(material.getId(), DepartureCause.CRAFT,
+                                Destination.exiledWith(context.sourcePermanentId())))
+                        .toList()),
+                DepartureService.Hooks.afterEach((intent, material, snapshot, leftFor) ->
+                        gameLogService.append(gameData, GameLog.textCardText(
+                                name + " exiles ", material.getCard(), " as a craft material."))));
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, new ArrayList<>());
         for (Card material : objects.graveyardCards()) {
             graveyard.remove(material);

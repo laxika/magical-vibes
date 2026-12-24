@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class PutSelfOnBottomOfOwnersLibraryCostHandler extends SourcePermanentMoveCostHandler<PutSelfOnBottomOfOwnersLibraryCost> {
 
     public PutSelfOnBottomOfOwnersLibraryCostHandler(PermanentMovePaymentSupport support, @Lazy GameQueryService gameQueryService) {
-        super(support, gameQueryService, PermanentMovePaymentSupport.Destination.LIBRARY_BOTTOM);
+        super(support, gameQueryService, PermanentMovePaymentSupport.MoveTo.LIBRARY_BOTTOM);
     }
 
     @Override

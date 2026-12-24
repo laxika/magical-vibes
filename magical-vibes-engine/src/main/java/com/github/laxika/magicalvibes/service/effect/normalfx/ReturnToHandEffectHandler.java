@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import java.util.function.Consumer;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Card;
@@ -56,6 +59,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final GameOutcomeService gameOutcomeService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BounceSupport bounceSupport;
     private final PlayerInteractionSupport playerInteractionSupport;
@@ -242,7 +246,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Returns {@code permanents} as one event ({@link PermanentRemovalService#removeTogether}), then performs the
+     * Returns {@code permanents} as one event, then performs the
      * controller rider for each, by the controller it had before any of them left.
      */
     private void bounceTogether(GameData gameData, StackEntry entry, ReturnToHandEffect e, List<Permanent> permanents,
@@ -255,11 +259,11 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
             controllerIds.put(permanent, gameQueryService.findPermanentController(gameData, permanent.getId()));
             leaves.accept(permanent);
         }
-        permanentRemovalService.removeTogether(gameData, permanents, () -> controllerIds.forEach(
-                (permanent, controllerId) -> {
-                    if (permanentRemovalService.removePermanentToHand(gameData, permanent)) {
-                        entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
-                        entry.rememberLastKnownPermanentCard(permanent.getId(), permanent.getCard());
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.hand()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
+                    entry.rememberLastKnownPermanentCard(permanent.getId(), permanent.getCard());
+                    if (leftFor == Zone.HAND) {
                         gameLogService.append(gameData,
                                 GameLog.cardThen(permanent.getCard(), " is returned to its owner's hand."));
                         log.info("Game {} - {} returned to owner's hand by {}", gameData.id,

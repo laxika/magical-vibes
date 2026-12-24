@@ -9,34 +9,35 @@ import java.util.UUID;
  *
  * @param permanentId        the departing permanent
  * @param cause              why it leaves
- * @param graveyardOwnerId   the player whose graveyard is its default destination, or {@code null} for
- *                           its owner's graveyard
+ * @param destination        where it is being put, before any replacement effect
  * @param cantBeRegenerated  whether the destruction says it can't be regenerated (Wrath of God), so
  *                           regeneration is not among its destruction replacements
  * @param destructionReplacementsApplied whether its caller has already applied indestructible and the
  *                           destruction replacements (CR 614.8), so the batch doesn't gather them again
  */
-public record DepartureIntent(UUID permanentId, DepartureCause cause, UUID graveyardOwnerId,
+public record DepartureIntent(UUID permanentId, DepartureCause cause, Destination destination,
                               boolean cantBeRegenerated, boolean destructionReplacementsApplied) {
 
     public DepartureIntent {
         Objects.requireNonNull(permanentId, "permanentId");
         Objects.requireNonNull(cause, "cause");
+        Objects.requireNonNull(destination, "destination");
     }
 
     /** A departure to its owner's graveyard. */
     public DepartureIntent(UUID permanentId, DepartureCause cause) {
-        this(permanentId, cause, null, false, false);
+        this(permanentId, cause, Destination.graveyard());
     }
 
-    /** A departure to {@code graveyardOwnerId}'s graveyard, or its owner's when {@code null}. */
-    public DepartureIntent(UUID permanentId, DepartureCause cause, UUID graveyardOwnerId) {
-        this(permanentId, cause, graveyardOwnerId, false, false);
+    /** A departure to {@code destination}. */
+    public DepartureIntent(UUID permanentId, DepartureCause cause, Destination destination) {
+        this(permanentId, cause, destination, false, false);
     }
 
     /** A destruction by a spell or ability (CR 701.8a); {@code cantBeRegenerated} as the effect says. */
     public static DepartureIntent destroy(UUID permanentId, boolean cantBeRegenerated) {
-        return new DepartureIntent(permanentId, DepartureCause.DESTROY, null, cantBeRegenerated, false);
+        return new DepartureIntent(permanentId, DepartureCause.DESTROY, Destination.graveyard(),
+                cantBeRegenerated, false);
     }
 
     /**
@@ -44,11 +45,16 @@ public record DepartureIntent(UUID permanentId, DepartureCause cause, UUID grave
      * has already applied: it only moves the permanent and settles its death replacements.
      */
     public static DepartureIntent destroyAfterDestructionReplacements(UUID permanentId) {
-        return new DepartureIntent(permanentId, DepartureCause.DESTROY, null, false, true);
+        return new DepartureIntent(permanentId, DepartureCause.DESTROY, Destination.graveyard(), false, true);
     }
 
     /** A sacrifice by its controller (CR 701.21a). */
     public static DepartureIntent sacrifice(UUID permanentId) {
         return new DepartureIntent(permanentId, DepartureCause.SACRIFICE);
+    }
+
+    /** Whether it is being put into a graveyard, so destruction and death replacements can apply to it. */
+    public boolean toGraveyard() {
+        return destination instanceof Destination.Graveyard;
     }
 }

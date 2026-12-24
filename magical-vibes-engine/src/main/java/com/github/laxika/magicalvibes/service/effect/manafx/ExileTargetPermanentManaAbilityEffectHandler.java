@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.manafx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
@@ -45,7 +46,7 @@ public class ExileTargetPermanentManaAbilityEffectHandler implements ManaAbility
             return;
         }
         if (exile.outsideGame()) {
-            permanentRemovalService.removePermanentToOutsideGame(gameData, permanent);
+            permanentRemovalService.removePermanentTo(gameData, permanent, Destination.outsideGame());
             gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is removed from the game."));
         } else {
             if (!permanentRemovalService.removePermanentToExile(gameData, permanent)) {

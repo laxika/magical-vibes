@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.CardNames;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.ForetellCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -7306,7 +7307,7 @@ public class SpellCastingService {
     private void returnForCastingCost(GameData gameData, Player player, Card card, List<UUID> permanentIds) {
         permanentMovePaymentSupport.move(CostContext.spellCast(gameData, player, card),
                 permanentMovePaymentSupport.permanents(gameData, permanentIds),
-                PermanentMovePaymentSupport.Destination.HAND, null);
+                PermanentMovePaymentSupport.MoveTo.HAND, null);
     }
 
 
@@ -12756,7 +12757,7 @@ public class SpellCastingService {
             }
             case BattlefieldCastUse battlefield -> {
                 spell.setSourceZone(Zone.BATTLEFIELD);
-                if (!permanentRemovalService.removePermanentToStack(gameData, battlefield.permanent())) {
+                if (!permanentRemovalService.removePermanentTo(gameData, battlefield.permanent(), Destination.stack())) {
                     throw new IllegalStateException("Spellmorph permanent is no longer on the battlefield");
                 }
             }
@@ -15390,7 +15391,7 @@ public class SpellCastingService {
                 permanentMovePaymentSupport.move(CostContext.spellCast(gameData, player, card),
                         permanentMovePaymentSupport.permanents(gameData,
                                 List.of(sacrificePermanentIds.get(selectedIndex++))),
-                        PermanentMovePaymentSupport.Destination.EXILE,
+                        PermanentMovePaymentSupport.MoveTo.EXILE,
                         null);
             }
         }

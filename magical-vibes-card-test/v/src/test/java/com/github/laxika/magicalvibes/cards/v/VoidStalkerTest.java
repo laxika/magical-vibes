@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PsychicSurgery;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -128,5 +129,25 @@ class VoidStalkerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).contains(stalker.getCard(), target.getCard());
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isInstanceOf(PsychicSurgery.class);
+    }
+
+    @Test
+    @DisplayName("The owner of a creature exiled instead still shuffles")
+    void ownerShufflesWhenTheCreatureIsExiledInstead() {
+        Permanent stalker = harness.addToBattlefieldAndReturn(player1, new VoidStalker());
+        stalker.setSummoningSick(false);
+        harness.addToBattlefield(player1, new PsychicSurgery());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        bears.setExileIfLeavesBattlefield(true);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.activateAbility(player1, 0, null, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
+        assertThat(gd.playerDecks.get(player2.getId())).doesNotContain(bears.getCard());
+        // Psychic Surgery triggers when an opponent shuffles their library.
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Psychic Surgery"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).noneMatch(line -> line.equals("Grizzly Bears is put on top of its owner's library."));
     }
 }

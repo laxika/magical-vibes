@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,6 +55,13 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     public static DepartureBatch of(List<DepartureIntent> intents) {
         return new DepartureBatch(intents, DepartureStage.GATHER, Map.of(), Map.of(), Set.of(), Set.of(),
                 Map.of(), null);
+    }
+
+    /** A new batch that puts {@code permanents} into {@code destination}, neither destroyed nor sacrificed. */
+    public static DepartureBatch moving(Collection<Permanent> permanents, Destination destination) {
+        return of(permanents.stream()
+                .map(permanent -> new DepartureIntent(permanent.getId(), DepartureCause.OTHER, destination))
+                .toList());
     }
 
     /** This batch, departed by the resolution step of the stack entry {@code stackEntryId}. */
@@ -120,6 +128,14 @@ public record DepartureBatch(List<DepartureIntent> intents, DepartureStage stage
     /** Whether any of its intents is performed by a state-based action check (CR 704.3). */
     public boolean isStateBased() {
         return intents.stream().anyMatch(intent -> intent.cause().isStateBased());
+    }
+
+    /**
+     * Whether anything in it is being put into a graveyard. Only that has replacements to choose between, so a batch
+     * without any never asks a question or waits for one.
+     */
+    public boolean canAskQuestions() {
+        return intents.stream().anyMatch(DepartureIntent::toGraveyard);
     }
 
     /** Whether a question asked for this batch is still open. */

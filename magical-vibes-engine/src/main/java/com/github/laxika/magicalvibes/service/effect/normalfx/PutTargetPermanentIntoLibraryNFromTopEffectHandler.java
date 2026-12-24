@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,7 +56,7 @@ public class PutTargetPermanentIntoLibraryNFromTopEffectHandler implements Norma
         }
 
         int position = position(gameData, entry, e);
-        if (permanentRemovalService.removePermanentToLibraryPosition(gameData, target, position)) {
+        if (permanentRemovalService.removePermanentTo(gameData, target, Destination.libraryFromTop(position))) {
             String ordinal = ordinalPhrase(position);
             gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" is put " + ordinal + " its owner's library.").build());
             log.info("Game {} - {} put {} library (position {})", gameData.id, target.getCard().getName(), ordinal, position);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -42,7 +43,7 @@ public class PutTargetCreatureOnLibraryBottomInsteadHandler implements MayEffect
         Permanent target = gameQueryService.findPermanentById(gameData, ability.targetCardId());
         if (target != null) {
             if (accepted) {
-                if (permanentRemovalService.removePermanentToLibraryBottom(gameData, target)) {
+                if (permanentRemovalService.removePermanentTo(gameData, target, Destination.libraryBottom())) {
                     gameLogService.append(gameData,
                             GameLog.cardThen(target.getCard(), " is put on the bottom of its owner's library."));
                     log.info("Game {} - {} put on bottom of library by {}", gameData.id,

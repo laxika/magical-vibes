@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -36,7 +37,7 @@ public class SchemeAbandonSupport {
         Card abandoned = scheme;
         if (permanent != null) {
             abandoned = permanent.getCard();
-            if (!permanentRemovalService.removePermanentToCommandZone(gameData, permanent)) {
+            if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.commandZone())) {
                 return false;
             }
         } else if (!gameData.isFaceUpScheme(scheme)) {

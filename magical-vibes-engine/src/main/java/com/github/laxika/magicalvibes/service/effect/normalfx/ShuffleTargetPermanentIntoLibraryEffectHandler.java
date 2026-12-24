@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DepartureBatch;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -17,7 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
@@ -28,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -54,9 +57,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
+    private final DepartureService departureService;
     private final EffectHandlerRegistry effectHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
 
@@ -78,27 +81,33 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         Set<UUID> libraries = new LinkedHashSet<>(setOwners(gameData, entry, effect, subject));
         List<UUID> controllers = new ArrayList<>();
         List<UUID> owners = new ArrayList<>();
-        permanentRemovalService.removeTogether(gameData, permanents, () -> {
-            for (Permanent permanent : permanents) {
-                UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-                UUID ownerId = gameData.defaultControllerOf(permanent.getId());
-                GameText name = GameText.of(FaceDownVisibility.ref(gameData, permanent));
-                List<Card> cards = List.copyOf(permanent.cardsLeavingBattlefield());
-                if (!permanentRemovalService.removePermanentToLibraryUnshuffled(gameData, permanent)) {
-                    continue;
-                }
-                intoLibraries.addAll(cardsInLibraries(gameData, permanent.getId(), cards));
-                shuffledIn.merge(ownerId, 1, Integer::sum);
-                shuffledIds.add(permanent.getId());
-                entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
-                libraries.add(ownerId);
-                controllers.add(controllerId);
-                owners.add(ownerId);
-                gameLogService.append(gameData, GameLog.builder().text(name)
-                        .text(" is shuffled into its owner's library.").build());
-                log.info("Game {} - {} shuffled into owner's library", gameData.id, name);
-            }
-        });
+        Map<UUID, UUID> ownerIds = new LinkedHashMap<>();
+        Map<UUID, GameText> names = new HashMap<>();
+        Map<UUID, List<Card>> cards = new HashMap<>();
+        for (Permanent permanent : permanents) {
+            ownerIds.put(permanent.getId(), gameData.defaultControllerOf(permanent.getId()));
+            names.put(permanent.getId(), GameText.of(FaceDownVisibility.ref(gameData, permanent)));
+            cards.put(permanent.getId(), List.copyOf(permanent.cardsLeavingBattlefield()));
+        }
+        departureService.departNow(gameData, DepartureBatch.moving(permanents, Destination.libraryToShuffle()),
+                DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {
+                    UUID ownerId = ownerIds.get(permanent.getId());
+                    entry.rememberRemovedPermanentController(permanent.getId(), snapshot.controllerId());
+                    // Its owner shuffles even when it was exiled instead (CR 701.24c).
+                    libraries.add(ownerId);
+                    controllers.add(snapshot.controllerId());
+                    owners.add(ownerId);
+                    if (leftFor != Zone.LIBRARY) {
+                        return;
+                    }
+                    intoLibraries.addAll(cardsInLibraries(gameData, permanent.getId(), cards.get(permanent.getId())));
+                    shuffledIn.merge(ownerId, 1, Integer::sum);
+                    shuffledIds.add(permanent.getId());
+                    GameText name = names.get(permanent.getId());
+                    gameLogService.append(gameData, GameLog.builder().text(name)
+                            .text(" is shuffled into its owner's library.").build());
+                    log.info("Game {} - {} shuffled into owner's library", gameData.id, name);
+                }));
         UUID thenControllerId = controllers.isEmpty() ? null : controllers.getFirst();
         UUID thenOwnerId = owners.isEmpty() ? null : owners.getFirst();
         Set<UUID> live = new HashSet<>(permanents.stream().map(Permanent::getId).toList());

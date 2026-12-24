@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -207,7 +208,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         LastKnownCardStats known = context.recordsStep()
                 ? ReturnStepSupport.lastKnown(gameData, gameQueryService, target) : null;
         List<Card> leaving = List.copyOf(target.cardsLeavingBattlefield());
-        boolean returned = permanentRemovalService.removePermanentToHand(gameData, target, true);
+        boolean returned = permanentRemovalService.removePermanentToHand(gameData, target);
         if (returned) {
             permanentRemovalService.removeOrphanedAuras(gameData);
 
@@ -266,7 +267,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
 
     private void putOnTop(GameData gameData, UUID chosenPermanentId) {
         Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
-        if (permanentRemovalService.removePermanentToLibraryTop(gameData, chosen)) {
+        if (permanentRemovalService.removePermanentTo(gameData, chosen, Destination.libraryTop())) {
             gameLogService.append(gameData,
                     GameLog.cardThen(chosen.getCard(), " is put on top of its owner's library."));
             log.info("Game {} - {} put on top of library (chosen)", gameData.id, chosen.getCard().getName());
