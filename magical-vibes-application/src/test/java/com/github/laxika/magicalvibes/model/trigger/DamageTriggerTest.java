@@ -32,8 +32,6 @@ class DamageTriggerTest {
     @Test
     void functionsFromTheBattlefield() {
         assertThat(Triggers.dealsDamage().defaultZones()).isEqualTo(AbilityZones.BATTLEFIELD);
-        assertThat(Triggers.dealtDamage().defaultZones()).isEqualTo(AbilityZones.BATTLEFIELD);
-        assertThat(Triggers.youAreDealtDamage().defaultZones()).isEqualTo(AbilityZones.BATTLEFIELD);
         assertThat(Triggers.sourceYouControlDealsNoncombatDamageToOpponent().defaultZones())
                 .isEqualTo(AbilityZones.BATTLEFIELD);
     }
@@ -43,15 +41,8 @@ class DamageTriggerTest {
         assertThat(Triggers.dealsDamage())
                 .isEqualTo(new DamageTrigger(DamageTrigger.DamageEvent.DEALS_DAMAGE, ObjectRelation.THIS))
                 .isNotEqualTo(Triggers.enchantedCreatureDealsDamage())
-                .isNotEqualTo(Triggers.sourceDealsDamage())
-                .isNotEqualTo(Triggers.dealtDamage());
-        assertThat(Triggers.dealtDamage())
-                .isNotEqualTo(Triggers.enchantedCreatureDealtDamage())
-                .isNotEqualTo(Triggers.permanentYouControlDealtDamage())
-                .isNotEqualTo(Triggers.dealtNoncombatDamage())
-                .isNotEqualTo(Triggers.creatureDealtDamage());
-        assertThat(Triggers.youAreDealtDamage())
-                .isNotEqualTo(Triggers.youAreDealtDamageBySourceYouControl())
+                .isNotEqualTo(Triggers.sourceDealsDamage());
+        assertThat(Triggers.youAreDealtDamageBySourceYouControl())
                 .isNotEqualTo(Triggers.youAreDealtDamageBySourceOpponentControls())
                 .isNotEqualTo(Triggers.permanentDealsDamageToYou());
         assertThat(Triggers.dealsDamageToPlayer())
@@ -62,33 +53,30 @@ class DamageTriggerTest {
     @Test
     void isNotACombatTrigger() {
         assertThat(Triggers.dealsDamageToPlayer()).isNotEqualTo(Triggers.dealsCombatDamageToPlayer());
-        assertThat(Triggers.dealtDamage()).isNotEqualTo(Triggers.dealtCombatDamage());
     }
 
     @Test
     void aFilterIsDroppedFromTheWatchKey() {
-        assertThat(Triggers.permanentYouControlDealtDamage().withFilter(DRAGON).filter()).isEqualTo(DRAGON);
-        assertThat(Triggers.permanentYouControlDealtDamage().withFilter(DRAGON).watchKey())
-                .isEqualTo(Triggers.permanentYouControlDealtDamage());
-        assertThat(Triggers.dealtDamage().watchKey()).isEqualTo(Triggers.dealtDamage());
-        assertThatThrownBy(() -> Triggers.dealtDamage().withFilter(DRAGON).withFilter(DRAGON))
+        assertThat(Triggers.sourceYouControlDealsDamage().withFilter(DRAGON).filter()).isEqualTo(DRAGON);
+        assertThat(Triggers.sourceYouControlDealsDamage().withFilter(DRAGON).watchKey())
+                .isEqualTo(Triggers.sourceYouControlDealsDamage());
+        assertThat(Triggers.dealsDamage().watchKey()).isEqualTo(Triggers.dealsDamage());
+        assertThatThrownBy(() -> Triggers.dealsDamage().withFilter(DRAGON).withFilter(DRAGON))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> Triggers.dealtDamage().withFilter(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Triggers.dealsDamage().withFilter(null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
     void aDamageAbilityHasNoLegacyView() {
         Card card = new Card();
-        card.addTrigger(Triggers.dealtDamage(), DRAW);
+        card.addTrigger(Triggers.dealsDamage(), DRAW);
         TriggeredAbility ability = card.getTriggeredAbilities().getFirst();
         assertThatThrownBy(ability::ownEntryEffects).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void aMultiplicityNoDamageCollectorReadsIsRejectedAsTheAbilityIsBuilt() {
-        assertThatThrownBy(() -> new Card().addTrigger(Triggers.dealtDamage(), TriggerOptions.ONE_OR_MORE, DRAW))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Card().addTrigger(Triggers.attacks(), TriggerOptions.EACH_SOURCE, DRAW))
+        assertThatThrownBy(() -> new Card().addTrigger(Triggers.dealsDamage(), TriggerOptions.ONE_OR_MORE, DRAW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -120,7 +108,7 @@ class DamageTriggerTest {
     void onlyADealsDamageToACreatureTriggerHasADamagedCreatureFilterOrIsCombatOnly() {
         assertThatThrownBy(() -> Triggers.dealsDamage().withDamagedFilter(DRAGON))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Triggers.dealtDamage().withCombatDamageOnly())
+        assertThatThrownBy(() -> Triggers.dealsDamage().withCombatDamageOnly())
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.dealsDamageToCreature().withDamagedFilter(DRAGON).withDamagedFilter(DRAGON))
                 .isInstanceOf(IllegalStateException.class);
@@ -174,44 +162,10 @@ class DamageTriggerTest {
         CardPredicate red = new CardColorPredicate(CardColor.RED);
         assertThatThrownBy(() -> Triggers.dealsDamage().withNonPermanentSourceFilter(red))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Triggers.dealtDamage().withNonPermanentSourceFilter(red))
-                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.sourceDealsDamage().withSpellFilter(red).withNonPermanentSourceFilter(red))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.sourceDealsDamage().withNonPermanentSourceFilter(red)
                 .withNonPermanentSourceFilter(red))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    @DisplayName("A dealt-damage trigger narrows the source as a permanent and as a spell, both dropped from its watch")
-    void aDealtDamageTriggerNarrowsTheSourceAsAPermanentAndAsASpell() {
-        CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
-        DamageTrigger byDragon = Triggers.dealtDamage().withDamageSourceFilter(DRAGON);
-        DamageTrigger byRedSpell = Triggers.dealtDamage().withDamageSourceSpellFilter(redSpell);
-
-        assertThat(byDragon.damageSourceFilter()).isEqualTo(DRAGON);
-        assertThat(byDragon.damageSourceSpellFilter()).isNull();
-        assertThat(byRedSpell.damageSourceSpellFilter()).isEqualTo(redSpell);
-        assertThat(byRedSpell.damageSourceFilter()).isNull();
-        assertThat(byDragon.watchKey()).isEqualTo(Triggers.dealtDamage());
-        assertThat(byRedSpell.watchKey()).isEqualTo(Triggers.dealtDamage());
-
-        Card card = new Card();
-        card.addTrigger(byRedSpell, TriggerOptions.EACH_SOURCE, DRAW);
-        assertThat(WatchedAbilities.printed(card, Triggers.dealtDamage(), Zone.BATTLEFIELD)).hasSize(1);
-        assertThat(damageCondition(card.getTriggeredAbilities().getFirst(), Triggers.dealtDamage()))
-                .isEqualTo(byRedSpell);
-    }
-
-    @Test
-    @DisplayName("Only a dealt-damage trigger has a damage-source spell filter, and only one")
-    void onlyADealtDamageTriggerHasADamageSourceSpellFilter() {
-        CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
-        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withDamageSourceSpellFilter(redSpell))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Triggers.dealtDamage().withDamageSourceSpellFilter(redSpell)
-                .withDamageSourceSpellFilter(redSpell))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -283,26 +237,6 @@ class DamageTriggerTest {
         assertThatThrownBy(() -> Triggers.sourceDealsDamage().withDamagedPlayerFilter(chosen))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.sourceDealsDamageToPermanentOrPlayer().withCombatDamageOnly())
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void aPlayerDealtDamageTriggerFiltersThePlayerAndHasItsOwnWatch() {
-        PlayerChosenBySourcePredicate chosen = new PlayerChosenBySourcePredicate();
-        DamageTrigger sower = Triggers.playerDealtDamage().withDamagedPlayerFilter(chosen);
-
-        assertThat(sower.damagedPlayerFilter()).isEqualTo(chosen);
-        assertThat(sower.watchKey()).isEqualTo(Triggers.playerDealtDamage());
-        assertThat(Triggers.playerDealtDamage()).isNotEqualTo(Triggers.sourceDealsDamageToPermanentOrPlayer());
-
-        Card card = new Card();
-        card.addTrigger(sower, DRAW);
-        assertThat(WatchedAbilities.printed(card, Triggers.playerDealtDamage(), Zone.BATTLEFIELD)).hasSize(1);
-        assertThat(WatchedAbilities.printed(card, Triggers.sourceDealsDamageToPermanentOrPlayer(), Zone.BATTLEFIELD))
-                .isEmpty();
-        assertThatThrownBy(() -> Triggers.playerDealtDamage().withFilter(DRAGON))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Triggers.youAreDealtDamage().withDamagedPlayerFilter(chosen))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

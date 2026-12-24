@@ -38,26 +38,25 @@ class DamageTriggersReadTest {
     @Test
     void theReadGivesTheFilterAndTheLimitAndWrapsTheInterveningIfAroundTheEffect() {
         Card card = new Card();
-        card.addTrigger(Triggers.creatureDealtDamage().withFilter(DRAGON), TriggerOptions.DEFAULT
+        card.addTrigger(Triggers.sourceDealsDamage().withFilter(DRAGON), TriggerOptions.DEFAULT
                 .withInterveningIf(new ControllerTurn()).withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN), DRAW);
 
-        List<Read> reads = Read.read(WatchedAbilities.printed(card, Triggers.creatureDealtDamage(), Zone.BATTLEFIELD),
-                Triggers.creatureDealtDamage());
+        List<Read> reads = Read.read(WatchedAbilities.printed(card, Triggers.sourceDealsDamage(), Zone.BATTLEFIELD),
+                Triggers.sourceDealsDamage());
 
         assertThat(reads).singleElement().satisfies(read -> {
             assertThat(read.effect()).isEqualTo(new ConditionalEffect(new ControllerTurn(), DRAW));
             assertThat(read.filter()).isEqualTo(DRAGON);
             assertThat(read.limit()).isEqualTo(TriggerLimit.DO_ONLY_ONCE_EACH_TURN);
-            assertThat(read.eachSource()).isFalse();
         });
     }
 
     @Test
     void triggersOnlyOnceEachTurnIsMarkedByTheAbilityOnItsSource() {
         Card card = new Card();
-        card.addTrigger(Triggers.dealtDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), DRAW);
-        card.addTrigger(Triggers.dealtDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), GAIN);
-        List<Read> reads = Read.read(Read.printed(card, Triggers.dealtDamage()), Triggers.dealtDamage());
+        card.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), DRAW);
+        card.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN), GAIN);
+        List<Read> reads = Read.read(Read.printed(card, Triggers.dealsDamage()), Triggers.dealsDamage());
         GameData gameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "owner");
         UUID sourceId = UUID.randomUUID();
 
@@ -69,38 +68,23 @@ class DamageTriggersReadTest {
     }
 
     @Test
-    void eachSourceIsTheMultiplicity() {
-        Card card = new Card();
-        card.addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE, DRAW);
-
-        Read eachSource = Read.of(Read.printed(card, Triggers.dealtDamage()).getFirst(), Triggers.dealtDamage());
-
-        assertThat(eachSource.eachSource()).isTrue();
-        assertThat(eachSource.effect()).isEqualTo(DRAW);
-    }
-
-    @Test
-    void theStrictReadRejectsAFilterALimitOrAMultiplicity() {
+    void theStrictReadRejectsAFilterOrALimit() {
         Card filtered = new Card();
-        filtered.addTrigger(Triggers.dealtDamage().withFilter(DRAGON), DRAW);
+        filtered.addTrigger(Triggers.dealsDamage().withFilter(DRAGON), DRAW);
         Card limited = new Card();
-        limited.addTrigger(Triggers.dealtDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE), DRAW);
-        Card eachSource = new Card();
-        eachSource.addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE, DRAW);
+        limited.addTrigger(Triggers.dealsDamage(), TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE), DRAW);
         Card plain = new Card();
-        plain.addTrigger(Triggers.dealtDamage(), DRAW);
+        plain.addTrigger(Triggers.dealsDamage(), DRAW);
 
-        assertThatThrownBy(() -> Read.effects(Read.printed(filtered, Triggers.dealtDamage()), Triggers.dealtDamage()))
+        assertThatThrownBy(() -> Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> Read.effects(Read.printed(limited, Triggers.dealtDamage()), Triggers.dealtDamage()))
+        assertThatThrownBy(() -> Read.effects(Read.printed(limited, Triggers.dealsDamage()), Triggers.dealsDamage()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> Read.effects(Read.printed(eachSource, Triggers.dealtDamage()),
-                Triggers.dealtDamage())).isInstanceOf(IllegalStateException.class);
-        assertThat(Read.effects(Read.printed(plain, Triggers.dealtDamage()), Triggers.dealtDamage()))
+        assertThat(Read.effects(Read.printed(plain, Triggers.dealsDamage()), Triggers.dealsDamage()))
                 .containsExactly(DRAW);
-        assertThat(Read.effects(Read.printed(filtered, Triggers.dealtDamage()), Triggers.dealtDamage(),
+        assertThat(Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage(),
                 filter -> false)).isEmpty();
-        assertThat(Read.effects(Read.printed(filtered, Triggers.dealtDamage()), Triggers.dealtDamage(),
+        assertThat(Read.effects(Read.printed(filtered, Triggers.dealsDamage()), Triggers.dealsDamage(),
                 DRAGON::equals)).containsExactly(DRAW);
     }
 

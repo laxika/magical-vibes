@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ControlChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.CounterTrigger;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger;
 import com.github.laxika.magicalvibes.model.trigger.DamageTrigger;
 import com.github.laxika.magicalvibes.model.trigger.DayNightTrigger;
 import com.github.laxika.magicalvibes.model.trigger.FinalChapterTrigger;
@@ -210,12 +211,6 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
         List<CombatTrigger> combat = conditions.stream().map(TriggerCondition::trigger)
                 .filter(CombatTrigger.class::isInstance).map(CombatTrigger.class::cast).toList();
         switch (multiplicity) {
-            case EACH_SOURCE -> {
-                if (conditions.stream().noneMatch(condition -> condition.trigger() instanceof DamageTrigger)) {
-                    throw new IllegalArgumentException("\"Each source\" is a multiplicity of damage triggers: "
-                            + conditions);
-                }
-            }
             case EACH_BLOCKER -> {
                 if (combat.stream().noneMatch(trigger -> trigger.event() == CombatTrigger.CombatEvent.BECOMES_BLOCKED)) {
                     throw new IllegalArgumentException("\"Each blocker\" is a multiplicity of \"becomes blocked\": "
@@ -226,7 +221,8 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
                 if (!combat.isEmpty() && combat.stream().noneMatch(TriggeredAbility::readsOneOrMore)) {
                     throw new IllegalArgumentException("No combat collector reads \"one or more\" for " + conditions);
                 }
-                if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof DamageTrigger)) {
+                if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof DamageTrigger
+                        || condition.trigger() instanceof DamageDealtTrigger)) {
                     throw new IllegalArgumentException("No damage collector reads \"one or more\" for " + conditions);
                 }
                 if (conditions.stream().anyMatch(condition -> condition.trigger() instanceof CounterTrigger)) {

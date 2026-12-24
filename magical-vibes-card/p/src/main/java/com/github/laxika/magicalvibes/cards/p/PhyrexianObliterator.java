@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "NPH", collectorNumber = "68")
@@ -18,7 +17,7 @@ public class PhyrexianObliterator extends Card {
     public PhyrexianObliterator() {
         // Whenever a source deals damage to this creature, that source's controller
         // sacrifices that many permanents.
-        addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE,
+        addTrigger(Triggers.sourceDealsDamageToThis(),
                 new SacrificePermanentsEffect(new EventValue(), new PermanentTruePredicate(),
                         Subjects.controllerOf(Subjects.triggering())));
     }

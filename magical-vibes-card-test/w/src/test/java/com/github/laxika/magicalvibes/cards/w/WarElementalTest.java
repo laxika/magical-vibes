@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.f.FelixFiveBoots;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.g.GraniteShard;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -13,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WarElemental.class, GraniteShard.class, AlphaMyr.class})
+@CardUsed({WarElemental.class, GraniteShard.class, AlphaMyr.class, FelixFiveBoots.class})
 class WarElementalTest extends BaseCardTest {
 
     @Test
@@ -146,5 +148,33 @@ class WarElementalTest extends BaseCardTest {
 
         harness.assertLife(player2, 19);
         assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Two creatures dealing combat damage to an opponent at once trigger it once, for the total")
+    void triggersOnceForTheTotalOfSimultaneousCombatDamage() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new WarElemental());
+        addCreatureReady(player1, new AlphaMyr()).setAttacking(true);
+        addCreatureReady(player1, new AlphaMyr()).setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().equals("War Elemental's ability triggers."))
+                .hasSize(1);
+        assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Felix Five-Boots makes it trigger again when a creature you control dealt the combat damage")
+    void felixDoublesItForCombatDamageOfACreatureYouControl() {
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new WarElemental());
+        addCreatureReady(player1, new FelixFiveBoots());
+        addCreatureReady(player1, new AlphaMyr()).setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(elemental.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 }

@@ -16,10 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers.Read;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,10 +26,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * A "whenever this is dealt damage" ability narrowed by the kind of source ({@code DamageTriggers}): "a creature" is the
+ * A "whenever this is dealt damage" ability narrowed by the kind of source ({@code DamageDealtTriggers}): "a creature" is the
  * permanent that deals the damage as it deals it, "a spell" only a spell dealing damage itself, and either triggers
  * once for each source (CR 603.2c).
  */
@@ -51,11 +48,11 @@ class DealtDamageSourceFilterTest extends BaseCardTest {
         card.setPower(1);
         card.setToughness(10);
         card.addTrigger(Triggers.dealtDamage().withDamageSourceFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.EACH_SOURCE, BY_CREATURE);
+                BY_CREATURE);
         card.addTrigger(Triggers.dealtDamage().withDamageSourceSpellFilter(new CardColorPredicate(CardColor.RED)),
-                TriggerOptions.EACH_SOURCE, BY_RED_SPELL);
+                BY_RED_SPELL);
         card.addTrigger(Triggers.dealtDamage().withDamageSourceSpellFilter(new CardColorPredicate(CardColor.BLUE)),
-                TriggerOptions.EACH_SOURCE, BY_BLUE_SPELL);
+                BY_BLUE_SPELL);
         return card;
     }
 
@@ -129,7 +126,7 @@ class DealtDamageSourceFilterTest extends BaseCardTest {
         card.setManaCost("{1}");
         card.setPower(1);
         card.setToughness(10);
-        card.addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE, eachSource);
+        card.addTrigger(Triggers.sourceDealsDamageToThis(), eachSource);
         card.addTrigger(Triggers.dealtDamage(), once);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
@@ -141,21 +138,5 @@ class DealtDamageSourceFilterTest extends BaseCardTest {
 
         assertThat(watcher.getMarkedDamage()).isEqualTo(3);
         assertThat(triggeredEffects()).containsExactlyInAnyOrder(once, eachSource, eachSource);
-    }
-
-    @Test
-    @DisplayName("A source-filtered ability that doesn't trigger once for each source is refused")
-    void sourceFilterNeedsEachSource() {
-        Card card = new Card();
-        card.addTrigger(Triggers.dealtDamage().withDamageSourceFilter(new PermanentIsCreaturePredicate()),
-                BY_CREATURE);
-        Permanent watcher = addCreatureReady(player2, card);
-        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
-        List<List<Read>> reads = Read.readByAbility(Read.printed(card, Triggers.dealtDamage()),
-                Triggers.dealtDamage());
-
-        assertThatThrownBy(() -> harness.getDamageTriggers().abilitiesMatchingDamageSource(gd, reads,
-                Triggers.dealtDamage(), watcher, player2.getId(), bears, null, player1.getId()))
-                .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.trigger.DamageDealtTrigger;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -635,6 +636,86 @@ public class TriggerIndex {
             }
         }
         return candidates;
+    }
+
+    /**
+     * The abilities with a damage-dealt trigger condition ({@link DamageDealtTrigger}), as they are as the damage is
+     * dealt: the permanents' and face-up schemes' (CR 314.4), the emblems' (CR 114.4), the delayed abilities'
+     * ({@link #delayedAbilities}), the face-up planar objects' (CR 901.7), and those of the cards in graveyards, face up
+     * in exile and face up in command zones that function there (CR 113.6).
+     */
+    public List<TriggerCandidate> damageCandidates(GameData gameData) {
+        List<TriggerCandidate> candidates = new ArrayList<>();
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            for (Permanent permanent : gameData.permanentsAndFaceUpSchemes(playerId)) {
+                addCandidates(DamageDealtTrigger.class, permanent.getCard(), permanent, playerId, Zone.BATTLEFIELD,
+                        textChangedPermanentAbilities(gameData, permanent), candidates);
+            }
+        }
+        for (Emblem emblem : gameData.emblems) {
+            for (TriggeredAbility ability : emblem.triggeredAbilities()) {
+                if (hasDamageCondition(ability)) {
+                    candidates.add(TriggerCandidate.of(emblem, ability));
+                }
+            }
+        }
+        for (TemporaryGlobalTriggeredAbility delayed : delayedAbilities(gameData)) {
+            if (hasDamageCondition(delayed.ability())) {
+                candidates.add(TriggerCandidate.of(delayed));
+            }
+        }
+        if (gameData.planechase != null && gameData.planechase.controllerId != null) {
+            for (PlanarObject plane : gameData.planechase.faceUp) {
+                for (TriggeredAbility ability : plane.getCard().getTriggeredAbilities()) {
+                    if (hasDamageCondition(ability)) {
+                        candidates.add(new TriggerCandidate(plane.getCard(), null, gameData.planechase.controllerId,
+                                Zone.COMMAND, ability, plane));
+                    }
+                }
+            }
+        }
+        gameData.playerGraveyards.forEach((ownerId, graveyard) -> {
+            for (Card card : graveyard) {
+                if (mayWatchDamage(gameData, card)) {
+                    addCandidates(DamageDealtTrigger.class, card, null, ownerId, Zone.GRAVEYARD,
+                            graveyardAbilities(gameData, card), candidates);
+                }
+            }
+        });
+        for (ExiledCardEntry exiled : gameData.exiledCards) {
+            if (!exiled.faceDown() && mayWatchDamage(gameData, exiled.card())) {
+                addCandidates(DamageDealtTrigger.class, exiled.card(), null, exiled.ownerId(), Zone.EXILE,
+                        cardAbilities(gameData, exiled.card()), candidates);
+            }
+        }
+        gameData.playerCommandZones.forEach((ownerId, commandZone) -> {
+            for (Card card : commandZone) {
+                if (!gameData.faceDownCommandZoneCards.contains(card.getId()) && mayWatchDamage(gameData, card)) {
+                    addCandidates(DamageDealtTrigger.class, card, null, ownerId, Zone.COMMAND,
+                            cardAbilities(gameData, card), candidates);
+                }
+            }
+        });
+        return candidates;
+    }
+
+    private static boolean hasDamageCondition(TriggeredAbility ability) {
+        for (TriggerCondition condition : ability.conditions()) {
+            if (condition.trigger() instanceof DamageDealtTrigger) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code card}, which is no permanent, has a damage-dealt ability before what it perpetually lost. */
+    private static boolean mayWatchDamage(GameData gameData, Card card) {
+        for (TriggeredAbility ability : card.getTriggeredAbilities()) {
+            if (hasDamageCondition(ability)) {
+                return true;
+            }
+        }
+        return !gameData.perpetualAbilities(card.getId()).isEmpty();
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.service.trigger.pipeline.DamageDealtTriggers.Watch;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -15,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -38,6 +38,7 @@ import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -58,6 +59,9 @@ public class CombatDamageTriggers {
      */
     private static final String ONCE_FOR_ALL_PLAYERS_KEY = "all-players:";
 
+    private static final Set<Watch> BELOW_DEATHS = Arrays.stream(Watch.values()).filter(watch -> watch.belowDeaths)
+            .collect(Collectors.toUnmodifiableSet());
+
     private static final PermanentHasSameNameAsSourcePredicate SAME_NAME_AS_SOURCE =
             new PermanentHasSameNameAsSourcePredicate();
 
@@ -73,6 +77,8 @@ public class CombatDamageTriggers {
     private GameLogService gameLogService;
     @Autowired @Lazy
     private DamageTriggers damageTriggers;
+    @Autowired @Lazy
+    private DamageDealtTriggers damageDealtTriggers;
     @Autowired @Lazy
     private TriggerIndex triggerIndex;
     @Autowired @Lazy
@@ -132,7 +138,7 @@ public class CombatDamageTriggers {
         return hit.playerId() != null;
     }
 
-    private StepDamage stepDamage(GameData gameData, List<DamageDealtEvent> dealt) {
+    private StepDamage stepDamage(GameData gameData, List<DamageDealtEvent.Hit> dealt) {
         Map<UUID, Permanent> sources = new HashMap<>();
         List<Hit> hits = new ArrayList<>(dealt.size());
         for (DamageDealtEvent event : dealt) {
@@ -185,25 +191,6 @@ public class CombatDamageTriggers {
             }
         }
         return abilities;
-    }
-
-    /**
-     * {@code abilities} read for the combat condition watched as {@code watched}, one list for each ability
-     * (CR 603.3), for a collector that reads no filter, limit or multiplicity: none of its abilities is written with
-     * one, and this throws on one.
-     */
-    private static List<List<Read>> plainAbilities(List<TriggeredAbility> abilities,
-                                                                                Trigger watched) {
-        List<List<Read>> byAbility = Read.readByAbility(abilities, watched);
-        for (List<Read> ability : byAbility) {
-            Read read = ability.getFirst();
-            Read.requireNoLimitOrMultiplicity(read, watched);
-            if (read.filter() != null) {
-                throw new IllegalStateException("The collector of " + watched + " judges no filter: "
-                        + read.ability());
-            }
-        }
-        return byAbility;
     }
 
     /**
@@ -277,8 +264,6 @@ public class CombatDamageTriggers {
         // The planes' "one or more creatures you control deal combat damage to a player" abilities that already
         // triggered in this damage step against this player, each by its place among the plane's abilities.
         Set<String> firedBatchedPlanarAbilities = new HashSet<>();
-        damageTriggers.checkControllerDealtCombatDamageTriggers(gameData, defenderId,
-                combatDamageDealtToPlayer.values().stream().mapToInt(Integer::intValue).sum());
         damageTriggers.checkGoadedCreatureCombatDamageToOpponentTriggers(
                 gameData,
                 defenderId,
@@ -801,53 +786,6 @@ public class CombatDamageTriggers {
     }
 
     /**
-     * Fires {@code GRAVEYARD_ON_COMBAT_DAMAGE_TO_YOU_OR_YOUR_PLANESWALKER} triggers from the
-     * graveyards of every player who was dealt combat damage this step, either directly or on a
-     * planeswalker they control. E.g. Vengeful Pharaoh — "Whenever combat damage is dealt to you or
-     * a planeswalker you control, if this card is in your graveyard, destroy target attacking
-     * creature, then put this card on top of your library."
-     *
-     * <p>The trigger targets, so it is routed through the {@code AttackTriggerTarget} pending-choice
-     * pipeline rather than pushed straight onto the stack: the target is chosen as the ability is
-     * put on the stack (CR 603.3d), and the ability is skipped entirely when no legal target exists.
-     * The stack entry's source is the graveyard card itself (no source permanent).
-     */
-    private void checkGraveyardCombatDamageToYouOrPlaneswalkerTriggers(GameData gameData,
-                                                                       StepDamage damage) {
-        // One trigger per damaged recipient: each damaged player and each damaged planeswalker is a
-        // separate "combat damage is dealt to" event, so simultaneous damage to a player and a
-        // planeswalker they control triggers twice (Vengeful Pharaoh ruling, 2011-09-22).
-        List<UUID> triggerRecipientIds = new ArrayList<>(damage.byPlayer().keySet());
-        damage.byPermanent(Hit::toPlaneswalker).values()
-                .forEach(hits -> triggerRecipientIds.add(hits.getFirst().targetControllerId()));
-
-        for (UUID playerId : triggerRecipientIds) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null) continue;
-            for (Card card : new ArrayList<>(graveyard)) {
-                Trigger dealtCombatDamage = Triggers.youOrYourPlaneswalkerDealtCombatDamage();
-                ConditionContext context = ConditionContext.forCard(card, playerId);
-                // Each ability is one object of all its effects (CR 603.3), its target chosen as it goes on the stack
-                // (CR 603.3d); the entry records the card's graveyard incarnation (CR 400.7).
-                for (TriggeredAbility ability : plainCombatAbilities(WatchedAbilities.withWatchedTrigger(
-                                triggerIndex.graveyardAbilities(gameData, card),
-                                dealtCombatDamage, Zone.GRAVEYARD), dealtCombatDamage)) {
-                    if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
-                        continue;
-                    }
-                    long graveyardVersion = gameData.graveyardEntryVersion(card.getId());
-                    boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
-                            ability, card, null, playerId, card.getName() + "'s triggered ability", context,
-                            entry -> entry.setSourceGraveyardEntryVersion(graveyardVersion)));
-                    if (triggered) {
-                        gameLogService.append(gameData, GameLog.cardThen(card, "'s graveyard trigger triggers."));
-                    }
-                }
-            }
-        }
-    }
-
-    /**
      * Puts "whenever this creature deals combat damage to a creature" abilities on the stack, once for each creature
      * dealt damage. The damaged creature is the entry's fixed "that creature" (its target, non-targeting) and its
      * triggering permanent, and the excess damage dealt to it in this combat damage step (CR 120.10) is the entry's
@@ -1007,153 +945,6 @@ public class CombatDamageTriggers {
         }
     }
 
-    /** "Whenever a creature [an opponent controls] is dealt damage", once for each creature with all its damage. */
-    private void processAnyCreatureDealtDamageTriggers(GameData gameData, StepDamage damage) {
-        for (List<Hit> hits : damage.byPermanent(Hit::toCreature).values()) {
-            Permanent damaged = hits.getFirst().target();
-            UUID controllerId = hits.getFirst().targetControllerId();
-            damageTriggers.checkAnyCreatureDealtDamageTriggers(gameData, damaged, controllerId, total(hits));
-            damageTriggers.checkOpponentCreatureDealtDamageTriggers(gameData, damaged, controllerId, total(hits));
-        }
-    }
-
-    /**
-     * Last-known information of a creature that was just dealt damage, kept for its "dealt damage"
-     * triggers even if it dies before they are put on the stack. It records the keywords the creature
-     * had (CR 608.2h) so damage its trigger deals still has lifelink, deathtouch, infect or wither.
-     */
-    private Permanent lastKnownDamagedSnapshot(GameData gameData, Permanent creature) {
-        Permanent snapshot = new Permanent(creature);
-        Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
-        for (Keyword keyword : GameQueryService.LAST_KNOWN_DAMAGE_KEYWORDS) {
-            if (gameQueryService.hasKeyword(gameData, creature, keyword)) {
-                keywords.add(keyword);
-            }
-        }
-        snapshot.setLastKnownKeywords(keywords);
-        return snapshot;
-    }
-
-    private record DealtDamageTriggerData(Card card, UUID controllerId, int damageDealt,
-                                          Permanent sourceSnapshot,
-                                          Card sourceCard, UUID sourcePermanentId, UUID sourceControllerId,
-                                          List<List<Read>> dealtDamageAbilities,
-                                          List<List<Read>> combatDamageReceivedAbilities) {}
-
-    /**
-     * The "whenever this is dealt [combat] damage" abilities of each damaged permanent, read as it is dealt the damage.
-     * All it is dealt at once is one event, except for "whenever a source deals damage to this", which triggers once for
-     * each source (CR 603.2c). Damage dealt by several sources names no single "that source".
-     */
-    private List<DealtDamageTriggerData> collectDealtDamageTriggerData(GameData gameData, StepDamage damage) {
-        List<DealtDamageTriggerData> once = new ArrayList<>();
-        List<DealtDamageTriggerData> forEachSource = new ArrayList<>();
-        Trigger dealtDamage = Triggers.dealtDamage();
-        Trigger dealtCombatDamage = Triggers.dealtCombatDamage();
-        for (List<Hit> hits : damage.byPermanent(hit -> true).values()) {
-            Permanent target = hits.getFirst().target();
-            UUID controllerId = gameData.findControllerOf(target);
-            if (controllerId == null) continue;
-            List<List<Read>> dealtDamageAbilities = Read.readByAbility(
-                    damageTriggers.abilities(gameData, target, dealtDamage), dealtDamage);
-            List<List<Read>> combatDamageAbilities = plainAbilities(
-                    damageTriggers.abilities(gameData, target, dealtCombatDamage), dealtCombatDamage);
-            if (dealtDamageAbilities.isEmpty() && combatDamageAbilities.isEmpty()) continue;
-
-            Permanent lastKnown = lastKnownDamagedSnapshot(gameData, target);
-            List<List<Read>> onceAbilities = new ArrayList<>();
-            for (Hit hit : hits) {
-                // The damage-source filter is judged on the source as it deals the damage.
-                List<List<Read>> matching = damageTriggers.abilitiesMatchingDamageSource(gameData,
-                        dealtDamageAbilities, dealtDamage, target, controllerId, hit.source(), null,
-                        hit.sourceControllerId());
-                List<List<Read>> eachSource = matching.stream()
-                        .filter(ability -> ability.getFirst().eachSource()).toList();
-                if (!eachSource.isEmpty()) {
-                    forEachSource.add(new DealtDamageTriggerData(target.getCard(), controllerId, hit.damage(), lastKnown,
-                            hit.source().getCard(), hit.source().getId(), hit.sourceControllerId(), eachSource,
-                            List.of()));
-                }
-                if (hit == hits.getFirst()) {
-                    matching.stream().filter(ability -> !ability.getFirst().eachSource()).forEach(onceAbilities::add);
-                }
-            }
-            if (onceAbilities.isEmpty() && combatDamageAbilities.isEmpty()) continue;
-            Hit first = hits.getFirst();
-            boolean oneSource = hits.size() == 1;
-            boolean oneController = hits.stream()
-                    .allMatch(hit -> first.sourceControllerId().equals(hit.sourceControllerId()));
-            once.add(new DealtDamageTriggerData(target.getCard(), controllerId, total(hits), lastKnown,
-                    oneSource ? first.source().getCard() : null, oneSource ? first.source().getId() : null,
-                    oneController ? first.sourceControllerId() : null, onceAbilities, combatDamageAbilities));
-        }
-        forEachSource.addAll(once);
-        return forEachSource;
-    }
-
-    /**
-     * The combat damage step's "whenever this is dealt damage" abilities, read as the damage was dealt, go on the stack
-     * through the watch's default as noncombat damage's do ({@link DamageTriggers#collectDealtDamageAbilities}),
-     * with the damaged permanent as it was dealt the damage: it may have died since.
-     */
-    private void processDealtDamageTriggers(GameData gameData, List<DealtDamageTriggerData> triggerData) {
-        for (DealtDamageTriggerData data : triggerData) {
-            if (data.dealtDamageAbilities().isEmpty()) continue;
-            damageTriggers.collectDealtDamageAbilities(gameData,
-                    data.dealtDamageAbilities(),
-                    Triggers.dealtDamage(), data.sourceSnapshot(), data.controllerId(),
-                    new DamageTriggers.DamageToCreature(data.sourceSnapshot(), data.damageDealt(),
-                            data.sourceControllerId(), data.sourceCard(), data.sourcePermanentId(),
-                            data.sourceSnapshot()));
-        }
-    }
-
-    private void processCombatDamageReceivedTriggers(GameData gameData,
-                                                      List<DealtDamageTriggerData> triggerData) {
-        for (DealtDamageTriggerData data : triggerData) {
-            // Each ability is one object of all its effects (CR 603.3), its event condition and intervening "if"
-            // judged once as it triggers, from the permanent as it was dealt the damage (CR 603.2, CR 603.4); a
-            // declared target is one choice with every effect (CR 603.3d).
-            ConditionContext context = ConditionContext.forPermanent(data.sourceSnapshot(), data.controllerId())
-                    .withEventValue(data.damageDealt());
-            for (List<Read> read : data.combatDamageReceivedAbilities()) {
-                TriggeredAbility ability = read.getFirst().ability();
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
-                    continue;
-                }
-                // "That much" is the damage dealt, the entry's event value, and the permanent as it was dealt the
-                // damage its snapshot, whatever the effects are.
-                boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        data.card(), data.sourceSnapshot(), data.controllerId(), data.card().getName() + "'s ability",
-                        context, entry -> {
-                            entry.setEventValue(data.damageDealt());
-                            entry.setSourcePermanentSnapshot(new Permanent(data.sourceSnapshot()));
-                        }));
-                if (triggered) {
-                    gameLogService.append(gameData, GameLog.abilityTriggers(data.card()));
-                }
-            }
-        }
-    }
-
-    /** The abilities that see a player or a permanent dealt damage by the step, once for all of it, or by a source. */
-    private void processRecipientDealtDamageTriggers(GameData gameData, StepDamage damage) {
-        damage.byPlayer().forEach((playerId, hits) -> {
-            damageTriggers.checkEnchantedPlayerDealtDamageTriggers(gameData, playerId, total(hits));
-            hits.forEach(hit -> damageTriggers.checkOpponentDealtDamageTriggers(gameData, playerId,
-                    hit.source().getId(), hit.damage()));
-        });
-        for (List<Hit> hits : damage.byPermanent(hit -> true).values()) {
-            Permanent target = hits.getFirst().target();
-            damageTriggers.checkAnyPermanentDealtDamageTriggers(gameData, target, total(hits));
-            hits.forEach(hit -> damageTriggers.checkDelayedCreatureDealtDamageBySourceTriggers(gameData, hit.source(),
-                    target, hit.damage()));
-            damageTriggers.checkEnchantedCreatureDealtDamageTriggers(gameData, target, total(hits));
-            damageTriggers.checkOpponentPermanentDealtExcessDamageTriggers(gameData, target,
-                    hits.getFirst().targetControllerId(), hits.stream().mapToInt(Hit::excess).sum(), false);
-        }
-    }
-
     private void processOpponentSourceDamageToYouOrYourPermanentTriggers(GameData gameData, StepDamage damage) {
         damage.bySource().forEach((source, hits) -> {
             Set<UUID> damagedPlayerIds = new LinkedHashSet<>();
@@ -1190,10 +981,11 @@ public class CombatDamageTriggers {
     private void dealt(GameData gameData, CombatDamageStepEvent event) {
         StepDamage damage = stepDamage(gameData, event.damage());
         if (damage.hits().isEmpty()) return;
-        processRecipientDealtDamageTriggers(gameData, damage);
+        List<DamageDealtTriggers.Match> damageDealt = damageDealtTriggers.matches(gameData, event.damage(),
+                true);
+        damageDealtTriggers.put(gameData, damageDealt, BELOW_DEATHS);
         processAllyDealtDamageToPlaneswalkerTriggers(gameData, damage);
         processOpponentSourceDamageToYouOrYourPermanentTriggers(gameData, damage);
-        checkGraveyardCombatDamageToYouOrPlaneswalkerTriggers(gameData, damage);
         damage.bySource().forEach((source, hits) ->
                 damageTriggers.queueEnchantedCreatureDealsDamageTriggers(gameData, source, total(hits)));
         damage.hits().stream().filter(Hit::toCreature).forEach(hit ->
@@ -1201,7 +993,7 @@ public class CombatDamageTriggers {
                         hit.target().getId(), hit.damage()));
 
         triggeredAbilityStackService.holding(gameData, gameData.triggersHeldForCombatDamage,
-                () -> triggerHeldAbilities(gameData, damage));
+                () -> triggerHeldAbilities(gameData, damage, damageDealt));
     }
 
     /**
@@ -1210,9 +1002,9 @@ public class CombatDamageTriggers {
      * filter, its event condition and its intervening "if" is judged now, while everything that dealt, was dealt or saw
      * the damage is still where and as it was, and no card those actions put into a graveyard is there yet.
      */
-    private void triggerHeldAbilities(GameData gameData, StepDamage damage) {
-        List<DealtDamageTriggerData> dealtDamageTriggerData = collectDealtDamageTriggerData(gameData, damage);
-        processAnyCreatureDealtDamageTriggers(gameData, damage);
+    private void triggerHeldAbilities(GameData gameData, StepDamage damage,
+                                      List<DamageDealtTriggers.Match> damageDealt) {
+        damageDealtTriggers.put(gameData, damageDealt, Set.of(Watch.OPPONENTS_PERMANENT, Watch.ANY_PERMANENT));
 
         processSelfDealsCombatDamageTriggers(gameData, damage);
         processCombatDamageToBattleTriggers(gameData, damage);
@@ -1220,9 +1012,7 @@ public class CombatDamageTriggers {
         processCombatDamageToBlockingCreatureTriggers(gameData, damage);
         processDamageToPermanentTriggers(gameData, damage);
 
-        // "Whenever this is dealt damage" (e.g. Nested Ghoul), then "dealt combat damage" (e.g. Wall of Essence).
-        processDealtDamageTriggers(gameData, dealtDamageTriggerData);
-        processCombatDamageReceivedTriggers(gameData, dealtDamageTriggerData);
+        damageDealtTriggers.put(gameData, damageDealt, Set.of(Watch.THIS));
 
         // A blocker can also deal combat damage to a player (Butcher Orgg).
         // Attribute triggers and damage history to each source's controller.
@@ -1254,25 +1044,21 @@ public class CombatDamageTriggers {
                 damageTriggers.checkCreatureDamageToYouOrYourPermanentTriggers(
                         gameData, recipientId, null, hit.source(), hit.damage());
             }
-            damageTriggers.checkControllerDealtDamageTriggers(gameData, recipientId, null, total(hits));
             playerDamageByRecipientAndController.get(recipientId).forEach((controllerId, sources) -> {
                 if (controllerId.equals(recipientId)) {
                     damageTriggers.checkControllerDealtDamageTriggers(
                             gameData, recipientId, controllerId,
-                            sources.values().stream().mapToInt(Integer::intValue).sum(), false);
+                            sources.values().stream().mapToInt(Integer::intValue).sum());
                     return;
                 }
                 sources.values().forEach(amount ->
                         damageTriggers.checkControllerDealtDamageTriggers(
-                                gameData, recipientId, controllerId, amount, false));
+                                gameData, recipientId, controllerId, amount));
             });
         });
-        // "Whenever a source deals damage" (e.g. Justice) adds up all the damage a source dealt in the step. "Whenever
-        // damage is dealt to a player" (Sower of Discord) triggers once for each player, the damage of every source
-        // summed.
+        // "Whenever a source deals damage" (e.g. Justice) adds up all the damage a source dealt in the step.
         processSourceDealsDamageReflectionTriggers(gameData, damage);
-        damage.byPlayer().forEach((playerId, hits) ->
-                damageTriggers.checkPlayerDealtDamageTriggers(gameData, playerId, total(hits)));
+        damageDealtTriggers.put(gameData, damageDealt, Set.of(Watch.YOU, Watch.PLAYER));
     }
 
     /**

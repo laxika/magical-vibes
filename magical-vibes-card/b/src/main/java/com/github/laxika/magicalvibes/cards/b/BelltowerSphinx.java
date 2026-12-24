@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
@@ -17,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class BelltowerSphinx extends Card {
 
     public BelltowerSphinx() {
-        addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE,
+        addTrigger(Triggers.sourceDealsDamageToThis(),
                 new MillEffect(new EventValue(), Subjects.controllerOf(Subjects.triggering())));
     }
 }

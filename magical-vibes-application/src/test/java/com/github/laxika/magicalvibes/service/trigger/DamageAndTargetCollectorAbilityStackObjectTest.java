@@ -118,56 +118,6 @@ class DamageAndTargetCollectorAbilityStackObjectTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("\"Whenever you're dealt combat damage, draw a card and gain 1 life\" is one stack object")
-    void controllerDealtCombatDamageAbilityIsOneStackObject() {
-        Card card = watcher("Combat Damage Watcher");
-        card.addTrigger(Triggers.youAreDealtCombatDamage(), new DrawCardEffect(1), new GainLifeEffect(1));
-        addCreatureReady(player1, card);
-
-        harness.inMutationScope(() -> damageCollectors().checkControllerDealtCombatDamageTriggers(gd, player1.getId(), 3));
-
-        assertThat(entriesOf("Combat Damage Watcher")).singleElement()
-                .satisfies(entry -> assertThat(entry.getEffectsToResolve()).hasSize(2));
-    }
-
-    @Test
-    @DisplayName("\"Whenever a creature an opponent controls is dealt damage, draw a card and gain 1 life\" is one "
-            + "object that names the damaged creature")
-    void opponentCreatureDealtDamageAbilityIsOneStackObject() {
-        Card card = watcher("Pain Watcher");
-        card.addTrigger(Triggers.creatureOpponentControlsDealtDamage(), new DrawCardEffect(1), new GainLifeEffect(1));
-        addCreatureReady(player1, card);
-        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-
-        harness.inMutationScope(() -> damageCollectors().checkOpponentCreatureDealtDamageTriggers(gd, bears,
-                player2.getId(), 2));
-
-        assertThat(entriesOf("Pain Watcher")).singleElement().satisfies(entry -> {
-            assertThat(entry.getEffectsToResolve()).hasSize(2);
-            assertThat(entry.getTriggeringPermanentId()).isEqualTo(bears.getId());
-            assertThat(entry.getEventValue()).isEqualTo(2);
-        });
-    }
-
-    @Test
-    @DisplayName("An excess-damage ability of two effects is one stack object that names the damaged permanent")
-    void excessDamageAbilityIsOneStackObject() {
-        Card card = watcher("Excess Watcher");
-        card.addTrigger(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessDamage(),
-                new DrawCardEffect(1), new GainLifeEffect(1));
-        addCreatureReady(player1, card);
-        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-
-        harness.inMutationScope(() -> damageCollectors().checkOpponentPermanentDealtExcessDamageTriggers(gd, bears,
-                player2.getId(), 2, true));
-
-        assertThat(entriesOf("Excess Watcher")).singleElement().satisfies(entry -> {
-            assertThat(entry.getEffectsToResolve()).hasSize(2);
-            assertThat(entry.getTriggeringPermanentId()).isEqualTo(bears.getId());
-        });
-    }
-
-    @Test
     @DisplayName("Two \"when this becomes the target of a spell\" abilities are two stack objects")
     void twoBecomesTargetOfSpellAbilitiesAreTwoStackObjects() {
         Card card = watcher("Spell Target");

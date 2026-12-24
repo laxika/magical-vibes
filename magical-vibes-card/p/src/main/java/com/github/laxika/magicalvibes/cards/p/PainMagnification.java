@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class PainMagnification extends Card {
 
     public PainMagnification() {
-        addTrigger(Triggers.opponentDealtDamage(),
+        addTrigger(Triggers.sourceDealsDamageToOpponent(),
                 TriggerOptions.DEFAULT.withEventCondition(new EventValueAtLeast(3)),
                 new DiscardEffect(1, Subjects.targetPlayer()));
     }

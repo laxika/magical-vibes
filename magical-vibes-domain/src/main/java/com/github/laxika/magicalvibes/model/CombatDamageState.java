@@ -50,7 +50,7 @@ public class CombatDamageState {
     /** How many objects the stack had as the damage was dealt: more once the step's abilities triggered. */
     public int stackSizeBeforeDamage;
     /** What each source dealt each recipient, players first, once the damage has been dealt. */
-    public final List<DamageDealtEvent> dealt = new ArrayList<>();
+    public final List<DamageDealtEvent.Hit> dealt = new ArrayList<>();
 
     /** The permanents Dralnu's replacement sacrifices permanents for once the step's damage is dealt, by id. */
     public final Map<UUID, Permanent> pendingDralnuReplacementTargets = new LinkedHashMap<>();

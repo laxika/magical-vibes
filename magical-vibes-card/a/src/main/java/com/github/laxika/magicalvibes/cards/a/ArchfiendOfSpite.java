@@ -21,8 +21,8 @@ public class ArchfiendOfSpite extends Card {
     public ArchfiendOfSpite() {
         // Whenever a source an opponent controls deals damage to this creature, that source's controller loses that
         // much life unless they sacrifice that many permanents of their choice.
-        addTrigger(Triggers.dealtDamage(),
-                TriggerOptions.EACH_SOURCE.withEventCondition(new NotCondition(new TargetPlayerIsController())),
+        addTrigger(Triggers.sourceDealsDamageToThis(),
+                TriggerOptions.DEFAULT.withEventCondition(new NotCondition(new TargetPlayerIsController())),
                 new MayEffect(
                         new SacrificePermanentsEffect(new EventValue(), new PermanentTruePredicate(),
                                 Subjects.controllerOf(Subjects.triggering())),

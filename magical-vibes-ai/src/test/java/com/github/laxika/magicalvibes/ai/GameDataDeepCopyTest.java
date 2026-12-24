@@ -465,8 +465,7 @@ class GameDataDeepCopyTest {
         StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
                 player1.getId(), "Damage", List.of());
         gd.damageDealtAtOnce = new java.util.ArrayList<>(List.of(new DamageDealtEvent.ToPlayer(player2.getId(), 2,
-                entry, entry.getCard(), player1.getId(), null, null, null, null, null,
-                DamageDealtEvent.Part.WHOLE)));
+                entry, entry.getCard(), player1.getId(), null, null, null, null, null)));
         gd.damageDealtAtOnceDepth = 1;
 
         GameData copy = gd.simulationCopy();
@@ -474,6 +473,21 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.damageDealtAtOnceDepth).isEqualTo(1);
         assertThat(gd.damageDealtAtOnce).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the damage dealt in the open damage event, in an independent list")
+    void deepCopyKeepsPendingDamageDealt() {
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
+                player1.getId(), "Damage", List.of());
+        gd.pendingDamageDealt.add(new DamageDealtEvent.ToPlayer(player2.getId(), 2, entry, entry.getCard(),
+                player1.getId(), null, null, null, null, null));
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.pendingDamageDealt).hasSize(1);
+        copy.pendingDamageDealt.clear();
+
+        assertThat(gd.pendingDamageDealt).hasSize(1);
     }
 
     @Test

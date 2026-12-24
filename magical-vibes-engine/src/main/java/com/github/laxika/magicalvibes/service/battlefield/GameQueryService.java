@@ -11042,10 +11042,12 @@ public class GameQueryService {
      * cause didn't record one.
      */
     private boolean matchesCombatDamageToPlayerTrigger(GameData gameData, UUID controllerId, TriggerCause cause) {
-        if (!(cause instanceof TriggerCause.Damage damage) || damage.combatDamageToPlayer() == null) {
-            return false;
-        }
-        TriggerCause.CombatDamageToPlayer toPlayer = damage.combatDamageToPlayer();
+        return cause instanceof TriggerCause.Damage damage && damage.combatDamageToPlayer().stream()
+                .anyMatch(toPlayer -> isDealtByCreatureOf(gameData, controllerId, toPlayer));
+    }
+
+    private boolean isDealtByCreatureOf(GameData gameData, UUID controllerId,
+                                        TriggerCause.CombatDamageToPlayer toPlayer) {
         if (!toPlayer.creatureSource()) {
             return controllerId.equals(toPlayer.sourceControllerId());
         }

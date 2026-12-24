@@ -1449,11 +1449,6 @@ public class StackEntry {
      */
     private final List<UUID> permanentsDealtDamageThisResolution = new ArrayList<>();
 
-    /** Trigger effects already fired, keyed by the damage event of the effect that dealt the damage. */
-    private final Map<UUID, Set<FiredExcessDamageTrigger>> noncombatExcessDamageTriggerEffectsFired = new HashMap<>();
-
-    private record FiredExcessDamageTrigger(int damageEvent, int abilityIndex) {}
-
     /** Records that this entry dealt damage to {@code playerId}; duplicates are ignored. */
     public void recordPlayerDealtDamage(UUID playerId) {
         if (playerId != null && !playersDealtDamageThisResolution.contains(playerId)) {
@@ -1466,12 +1461,6 @@ public class StackEntry {
         if (permanentId != null && !permanentsDealtDamageThisResolution.contains(permanentId)) {
             permanentsDealtDamageThisResolution.add(permanentId);
         }
-    }
-
-    public boolean markNoncombatExcessDamageTriggerFired(UUID sourcePermanentId, int abilityIndex) {
-        return noncombatExcessDamageTriggerEffectsFired
-                .computeIfAbsent(sourcePermanentId, ignored -> new HashSet<>())
-                .add(new FiredExcessDamageTrigger(getResolvingDamageEvent(), abilityIndex));
     }
 
     /**

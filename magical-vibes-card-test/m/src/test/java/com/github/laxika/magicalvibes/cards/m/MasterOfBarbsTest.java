@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.f.FlameRift;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MasterOfBarbs.class, GreenwoodSentinel.class, Shock.class})
+@CardUsed({MasterOfBarbs.class, GreenwoodSentinel.class, Shock.class, FlameRift.class})
 class MasterOfBarbsTest extends BaseCardTest {
 
     @Test
@@ -81,5 +82,19 @@ class MasterOfBarbsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, targetId);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Noncombat damage dealt to two opponents at once triggers it once")
+    void damageToTwoOpponentsAtOnceTriggersOnce() {
+        harness.addOpponent("Charlie");
+        Permanent master = harness.addToBattlefieldAndReturn(player1, new MasterOfBarbs());
+        harness.setHand(player1, List.of(new FlameRift()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        resolveAllTriggers();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, master)).isEqualTo(1);
     }
 }

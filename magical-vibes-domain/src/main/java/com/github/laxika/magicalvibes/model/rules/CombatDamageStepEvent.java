@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param stage             which part of the step's abilities this is
  * @param damage            what each source dealt each recipient in the step, one event for each pair, players first
  */
-public record CombatDamageStepEvent(Stage stage, List<DamageDealtEvent> damage) implements RulesEvent {
+public record CombatDamageStepEvent(Stage stage, List<DamageDealtEvent.Hit> damage) implements RulesEvent {
 
     /** The two stages of a combat damage step's abilities. */
     public enum Stage {

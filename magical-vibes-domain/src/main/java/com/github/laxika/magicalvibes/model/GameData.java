@@ -1363,6 +1363,10 @@ public class GameData {
     /** The noncombat damage each permanent dealt in the open damage event of a resolution, by the permanent's id;
      *  "whenever enchanted creature deals damage" triggers once with the total as that event ends. */
     public final Map<UUID, Integer> pendingDamageDealtByPermanents = new LinkedHashMap<>();
+    /** The noncombat damage dealt in the open damage event of a resolution, one event for each source and recipient;
+     *  the abilities that see damage dealt trigger on all of it together as that event ends (CR 603.2c). */
+    public final List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> pendingDamageDealt =
+            new ArrayList<>();
     /** Times each player is to proliferate for damage their proliferatelink sources dealt in the open damage event. */
     public final Map<UUID, Integer> pendingProliferateLinks = new java.util.LinkedHashMap<>();
     /** The damage event the resolving spell or ability is in, or null outside a resolution. */
@@ -1374,7 +1378,7 @@ public class GameData {
     public final List<ChoiceContext.PlannedCounters> pendingDamageCounters = new ArrayList<>();
     /** The damage-dealt events of damage several sources are dealing at once ({@code DamageSupport.dealAtOnce}),
      *  matched once all of it is dealt; kept while a replacement-order prompt of that damage waits, else null. */
-    public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent> damageDealtAtOnce;
+    public List<com.github.laxika.magicalvibes.model.rules.DamageDealtEvent.Hit> damageDealtAtOnce;
     /** The damage a {@code DamageSupport.dealAtOnce} scope's sources would deal, while its handler names it; null
      *  outside of that, so no copy of the game ever has any. */
     @InCopies(value = InCopies.Treatment.LEFT_OUT, why = "Only set during one engine call, which takes no copy.")

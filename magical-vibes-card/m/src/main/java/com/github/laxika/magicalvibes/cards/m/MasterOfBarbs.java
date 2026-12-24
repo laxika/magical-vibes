@@ -10,6 +10,6 @@ public class MasterOfBarbs extends Card {
 
     public MasterOfBarbs() {
         // Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.
-        addTrigger(Triggers.opponentDealtNoncombatDamage(), BoostEffect.creaturesYouControl(1, 0));
+        addTrigger(Triggers.opponentsDealtNoncombatDamage(), BoostEffect.creaturesYouControl(1, 0));
     }
 }

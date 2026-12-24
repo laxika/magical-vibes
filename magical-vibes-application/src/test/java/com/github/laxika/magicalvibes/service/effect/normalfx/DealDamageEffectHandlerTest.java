@@ -62,8 +62,8 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
     class DealtAtOnce {
 
         @Test
-        @DisplayName("A creature two sources damage at once is dealt it in one event for itself and one for each source")
-        void recipientOfTwoSourcesIsDealtOneRecipientEvent() {
+        @DisplayName("Damage two sources deal a creature at once is an event for each source and one of all of it together")
+        void damageOfTwoSourcesAtOnceIsMatchedTogether() {
             Card spell = createCard("Brawl");
             Permanent target = addPermanent(player2Id, createCreature("Giant", 3, 3));
             Permanent first = addPermanent(player2Id, createCreature("Bear", 2, 2));
@@ -81,40 +81,14 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
 
             assertThat(damageEvents()).filteredOn(DamageDealtEvent.ToPermanent.class::isInstance)
                     .map(DamageDealtEvent.ToPermanent.class::cast)
-                    .extracting(DamageDealtEvent.ToPermanent::part, DamageDealtEvent.ToPermanent::damage,
+                    .extracting(DamageDealtEvent.ToPermanent::damage,
                             DamageDealtEvent.ToPermanent::excessDamage, DamageDealtEvent.ToPermanent::sourceId)
                     .containsExactly(
-                            org.assertj.core.groups.Tuple.tuple(DamageDealtEvent.Part.RECIPIENT, 4, 1, null),
-                            org.assertj.core.groups.Tuple.tuple(DamageDealtEvent.Part.SOURCE, 2, 0, first.getId()),
-                            org.assertj.core.groups.Tuple.tuple(DamageDealtEvent.Part.SOURCE, 2, 1, second.getId()));
+                            org.assertj.core.groups.Tuple.tuple(2, 0, first.getId()),
+                            org.assertj.core.groups.Tuple.tuple(2, 1, second.getId()));
+            assertThat(damageEvents()).filteredOn(DamageDealtEvent.DealtTogether.class::isInstance).singleElement()
+                    .extracting(event -> ((DamageDealtEvent.DealtTogether) event).hits().size()).isEqualTo(2);
             assertThat(target.getMarkedDamage()).isEqualTo(4);
-        }
-
-        @Test
-        @DisplayName("A recipient only one source damages is dealt it as a whole event")
-        void recipientOfOneSourceIsDealtAWholeEvent() {
-            Card spell = createCard("Brawl");
-            Permanent firstTarget = addPermanent(player2Id, createCreature("Giant", 3, 3));
-            Permanent secondTarget = addPermanent(player2Id, createCreature("Ogre", 3, 3));
-            Permanent dealer = addPermanent(player2Id, createCreature("Bear", 2, 2));
-            StackEntry entry = createEntry(spell, player1Id, firstTarget.getId());
-            stubDamagePreventable();
-            stubNoDamageMultiplier();
-            stubCreatureDamageCore(firstTarget, 3);
-            stubCreatureDamageCore(secondTarget, 3);
-            lenient().when(gameQueryService.findPermanentById(gd, firstTarget.getId())).thenReturn(firstTarget);
-            lenient().when(gameQueryService.findPermanentById(gd, secondTarget.getId())).thenReturn(secondTarget);
-
-            damageSupport.dealAtOnce(gd, () -> {
-                damageSupport.dealCreatureDamage(gd, entry, firstTarget, 2, dealer);
-                damageSupport.dealCreatureDamage(gd, entry, secondTarget, 2, dealer);
-            });
-
-            assertThat(damageEvents()).filteredOn(DamageDealtEvent.ToPermanent.class::isInstance)
-                    .map(DamageDealtEvent.ToPermanent.class::cast)
-                    .extracting(DamageDealtEvent.ToPermanent::part)
-                    .containsExactly(DamageDealtEvent.Part.WHOLE, DamageDealtEvent.Part.WHOLE);
-            assertThat(gd.damageDealtAtOnce).isNull();
         }
     }
 

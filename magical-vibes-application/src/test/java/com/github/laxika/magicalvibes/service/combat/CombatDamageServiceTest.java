@@ -303,6 +303,12 @@ class CombatDamageServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(damageTriggers, "targetLegalityService",
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class));
         org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "damageTriggers", damageTriggers);
+        var damageDealtTriggers = new com.github.laxika.magicalvibes.service.trigger.pipeline.DamageDealtTriggers(
+                triggerIndex, stackService, gameQueryService, predicateEvaluationService, conditionEvaluationService,
+                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.target.TargetLegalityService.class),
+                gameLogService);
+        org.springframework.test.util.ReflectionTestUtils.setField(combatDamageTriggers, "damageDealtTriggers", damageDealtTriggers);
+        org.springframework.test.util.ReflectionTestUtils.setField(damageTriggers, "damageDealtTriggers", damageDealtTriggers);
         var pipeline = new com.github.laxika.magicalvibes.service.trigger.pipeline.RulesEventPipeline(triggerIndex,
                 stackService, predicateEvaluationService, permanentRemovalService, gameQueryService,
                 conditionEvaluationService, gameLogService,

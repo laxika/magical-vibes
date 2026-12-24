@@ -96,8 +96,6 @@ class CombatTriggerTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Card().addTrigger(Triggers.dealsCombatDamageToPlayer(),
                 TriggerOptions.ONE_OR_MORE, DRAW)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Card().addTrigger(Triggers.attacks(), TriggerOptions.EACH_SOURCE, DRAW))
-                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

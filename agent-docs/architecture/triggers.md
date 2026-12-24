@@ -66,7 +66,7 @@ or wording you are changing and read that section.
   an ability (MACH-1's "when this enters and whenever you gain life"). Never add a per-permanent limit set or flag.
 - **Multiplicity** (`TriggerMultiplicity`): `EACH` (per matching occurrence, CR 603.2c), `ONE_OR_MORE` (once per batch;
   "blocks" once each combat, CR 509.3a), `ONE_OR_MORE_PLAYERS` (delayed combat damage to players), `EACH_BLOCKER`
-  (CR 509.3d), `EACH_SOURCE` (CR 603.2c), `EACH_BAND`. Counts are the trigger's own: `youDrawNthCardEachTurn(n)`,
+  (CR 509.3d), `EACH_BAND`. A `DamageDealtTrigger` says itself how often it triggers (`Per`). Counts are the trigger's own: `youDrawNthCardEachTurn(n)`,
   `.firstTimeEachTurn()`, `LifeEvent.LOSES_FOR_FIRST_TIME_DURING_THEIR_TURN`.
 - The `TriggeredAbility` constructor rejects options no matcher reads: a multiplicity the trigger's events don't have
   ("one or more" only on batching combat events and the tap triggers that batch), `ONCE_EACH_TURN_FOR_EACH_CREATURE`
@@ -136,7 +136,7 @@ or wording you are changing and read that section.
 | `ZoneChangeEvent`, `PermanentChangeEvent` | the choke points; phase, transform, turn face up | `RulesEventPipeline` |
 | `StepEvent` | `StepTriggerService.beginStep` | `RulesEventPipeline.triggerStep` |
 | `AttackEvent` / `BlockEvent` | `CombatAttackService.finishAttackerDeclaration` / `CombatBlockService` | `AttackTriggers` / `BlockTriggers` |
-| `DamageDealtEvent` / `CombatDamageStepEvent` (`DEALT`, `AFTER_STATE_BASED_ACTIONS`) | damage paths / combat damage step | `DamageTriggers` / `CombatDamageTriggers` |
+| `DamageDealtEvent` / `CombatDamageStepEvent` (`DEALT`, `AFTER_STATE_BASED_ACTIONS`) | damage paths / combat damage step | `DamageTriggers` / `CombatDamageTriggers`; `DamageDealtTriggers` for "is dealt damage" in both |
 | `SpellEvent` (cast, copied, countered, card advantage, land played, activated, mana ability resolved) | `SpellEvents.cast` / `activated`, resolution and counter paths | `SpellTriggers` |
 | `TargetEvent` | `TargetTriggers.checkBecomesTargetOf{Spell,Ability}Triggers`, `checkChangedTargetTriggers` (an effect changed the targets: only the new ones become targets), `checkTargetChoiceTriggers` | `TargetTriggers` |
 | `CounterChangeEvent` | `PermanentCounterSupport`, keyword handlers | `CounterTriggers` |
@@ -350,19 +350,33 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 
 ### Damage
 
-- `DamageTrigger` (deals damage, to whom, noncombat, an instant's or sorcery's; is dealt damage, noncombat or excess
-  (CR 120.10); you or a player is dealt damage; damage to you is prevented (CR 615.1); CR 120.1). Filters: `withFilter`
-  is the damaged permanent for "is dealt damage" and "this deals damage", else the dealer; `withDamagedFilter` the
-  creature dealt damage; `withSpellFilter` a spell dealing the damage itself (CR 112.1; never an ability's card source,
-  CR 113.7) and `withNonPermanentSourceFilter` any source that isn't a permanent (a spell, or a card dealing damage from
-  another zone: "a red source"), each by its own characteristics (not Ghostly Flame's colors); `withCombatDamageOnly()`. "Is dealt damage" by a kind of source: `withDamageSourceFilter` the dealing
-  permanent as it dealt the damage (last-known once gone), `withDamageSourceSpellFilter` a spell dealing it itself as it
-  resolves (CR 112.1; never an ability's card source, CR 113.7); either one makes a non-delayed ability `EACH_SOURCE`
-  and triggers only for a source of a kind it has a filter for (`DamageTriggers.abilitiesMatchingDamageSource`).
+- "Is dealt damage" is `DamageDealtTrigger`: the source's filters, the recipient (a permanent by its relation and
+  filter, a player, or both: "you or a planeswalker you control"), combat, noncombat or any damage, excess damage only
+  (CR 120.10), and how often one damage event triggers it (`Per`, CR 603.2c): `RECIPIENT` ("this is dealt damage", "an
+  opponent is dealt damage"), `SOURCE_AND_RECIPIENT` ("a source deals damage to this", "dealt damage by a single
+  source"; a source filter implies it) or `EVENT` ("one or more opponents are dealt noncombat damage"). New wordings are
+  new `Triggers` factories over the same record, never a new collector.
+- `DamageDealtTriggers` matches them against all the hits (`DamageDealtEvent.Hit`, one per source and recipient) of one
+  damage event at once. Combat: the step's. Noncombat: `GameData.pendingDamageDealt`, emitted as `DealtTogether` when
+  the damage event ends (`DamageSupport.flushDamageDealt`), so nothing sees part of an event. The watchers are
+  `TriggerIndex.damageCandidates`, one pass per event: permanents and face-up schemes, emblems, delayed abilities, planes,
+  and cards elsewhere only where the condition's zones say it functions (CR 113.6b). With no candidate it stops there.
+- Of the hits an ability triggers for, the event value is the total; the source and its controller are recorded only
+  when all share them. The damaged permanent or player is triggering permanent or player and non-targeting `targetId`,
+  except for "this", whose last-known information with its damage keywords is the source snapshot and whose
+  "that source" is the triggering permanent. Event conditions see the same (Archfiend of Spite's "a source an opponent
+  controls": `NotCondition(TargetPlayerIsController())`).
+- One recipient's abilities go on the stack in the order of `DamageDealtTriggers.Watch`; its `belowDeaths` ones of a
+  combat damage step aren't held (below).
+- `DamageTrigger` is a source dealing damage (to whom, noncombat, an instant's or sorcery's; CR 120.1) and damage to you
+  being prevented (CR 615.1). Filters: `withFilter` is the damaged permanent for "this deals damage", else the dealer;
+  `withDamagedFilter` the creature dealt damage; `withSpellFilter` a spell dealing the damage itself (CR 112.1; never an
+  ability's card source, CR 113.7) and `withNonPermanentSourceFilter` any source that isn't a permanent (a spell, or a
+  card dealing damage from another zone: "a red source"), each by its own characteristics (not Ghostly Flame's colors);
+  `withCombatDamageOnly()`.
 - `DamageTriggers` / `CombatDamageTriggers` read printed, granted, graveyard, planar and delayed abilities
-  (`TriggerMatcher.damageCondition`), judge the filter with the watcher as source, the limit (per creature for Stensia)
-  and `EACH_SOURCE` by splitting per source (noncombat damage several sources dealt at once: on each
-  `DamageDealtEvent.Part.SOURCE` event, CR 603.2c). A source or watcher that may have left (a combat-damage dealer, a departed
+  (`TriggerMatcher.damageCondition`), judge the filter with the watcher as source and the limit (per creature for
+  Stensia), once per source, on each `DamageDealtEvent.Hit` (CR 603.2c). A source or watcher that may have left (a combat-damage dealer, a departed
   ally watcher, an Equipment) is read as it last existed. 0 damage isn't dealt and triggers nothing (CR 120.8).
 - `CombatDamageStepEvent.damage` holds the step's `DamageDealtEvent`s, one per source and recipient; an ability that
   sees a recipient dealt damage triggers once with their total, one that sees a source deal it once per source
@@ -379,12 +393,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   player and, untargeted, non-targeting `targetId`; damage as event value (a choice carries it,
   `AttackTriggerTarget.eventValue`); source and controller; an attachment's dealer as triggering permanent. For "a
   source an opponent controls deals damage to you", "that player" is that opponent. To a creature in combat: the excess
-  ("that excess damage", CR 120.10), against which the "if" is judged. "This is dealt damage"
-  (`collectDealtDamageAbilities`): damage as event value and X, source as triggering permanent with its controller then,
-  the damaged permanent's last-known information with damage keywords as source snapshot. "A creature / permanent you
-  control is dealt damage" (`damagedPermanentRecord`): the damaged permanent as triggering permanent. Event conditions
-  see the source as triggering permanent and its controller as "that player" (Archfiend of Spite:
-  `NotCondition(TargetPlayerIsController())`).
+  ("that excess damage", CR 120.10), against which the "if" is judged.
 - `dealsDamage().withFilter(…)` triggers once if any recipient (read before state-based actions) matches, even if
   source or recipient dies. The deals-damage-to-a-creature family (`collectDealsDamageToCreatureAbilities`) records the
   damaged creature and the damage; source-deals-damage triggers record the source and its controller as it dealt the
@@ -395,10 +404,6 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `targetId` (and triggering player or permanent), its damage the event value read by event conditions (Ghyrson Starn's
   "exactly 1 damage"; its "that permanent or player" is dealt damage by `DealDamageEffect.toEventObject`). A
   declared "any target other than that permanent" (Toralf) is `PermanentIsTriggeringPermanentPredicate`.
-- `playerDealtDamage()` (Sower of Discord) triggers once per player and damage event, sources summed:
-  `CombatDamageService` per combat damage step before state-based actions, `DamageSupport.flushSourceDamageReflections`
-  over the `PendingSourceDamage` batches sharing a resolution damage event (`getDamageEvent()`,
-  `GameData.openDamageEvent`).
 - "That creature deals that much damage" (CR 608.2h) is the entry's event damage source
   (`StackEntry.setEventDamageSource`, keywords recorded as it leaves), dealt through
   `DealDamageEffect.byEventDamageSource()` / `DamageSupport.entryDealtByEventDamageSource`, so its
@@ -1051,9 +1056,9 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
 
 The door counts "triggers an additional time" effects (CR 603.2d) from the request's `TriggerCause` (`withCause`):
 `Entered` (Panharmonicon), `CreatureDied` (with `withCreatureDying()`, Teysa Karlov), `BecameTarget` (Valiant
-Emberkin), `SpellCastOrCopied` (instant or sorcery), `TurnedFaceUp`, `Drew` and `Damage` (combat damage to a player, a
-creature dealt damage), the permanents it names looked up as it counts. Richer events (`DamageTriggers`'
-`SourceDealsDamage`, `SourceDealsCombatDamage`, `DamageToCreature`) hand over their `cause()`; attack-caused abilities
+Emberkin), `SpellCastOrCopied` (instant or sorcery), `TurnedFaceUp`, `Drew` and `Damage` (combat damage to a player, one for
+each source, and the permanents dealt damage), the permanents it names looked up as it counts. Richer events (`DamageTriggers`'
+`SourceDealsDamage`, `SourceDealsCombatDamage`) hand over their `cause()`; attack-caused abilities
 carry the attack flag. Doublers include last-known simultaneous death snapshots. None counts a delayed ability, a made
 ability, an inherent one, an emblem's (except effects naming an emblem's creature-death ability), a spell's granted one,
 or one limited to once each turn.

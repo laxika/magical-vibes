@@ -7,18 +7,15 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "ONS", collectorNumber = "239")
 public class Tephraderm extends Card {
 
     public Tephraderm() {
-        addTrigger(Triggers.dealtDamage().withDamageSourceFilter(new PermanentIsCreaturePredicate()),
-                TriggerOptions.EACH_SOURCE,
+        addTrigger(Triggers.sourceDealsDamageToThis().withDamageSourceFilter(new PermanentIsCreaturePredicate()),
                 DealDamageEffect.to(Subjects.triggering(), new EventValue()));
-        addTrigger(Triggers.dealtDamage().withDamageSourceSpellFilter(new CardTruePredicate()),
-                TriggerOptions.EACH_SOURCE,
+        addTrigger(Triggers.sourceDealsDamageToThis().withDamageSourceSpellFilter(new CardTruePredicate()),
                 DealDamageEffect.to(Subjects.controllerOf(Subjects.triggering()), new EventValue()));
     }
 }

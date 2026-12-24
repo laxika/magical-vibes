@@ -148,12 +148,6 @@ public record CombatTrigger(CombatEvent event, ObjectRelation relation, Permanen
         /** A creature deals combat damage to one or more blocking creatures. */
         COMBAT_DAMAGE_TO_BLOCKING_CREATURE,
         /** A creature deals combat damage to you. */
-        COMBAT_DAMAGE_TO_YOU,
-        /** A permanent is dealt combat damage. */
-        DEALT_COMBAT_DAMAGE,
-        /** Combat damage is dealt to you. */
-        YOU_DEALT_COMBAT_DAMAGE,
-        /** Combat damage is dealt to you or a planeswalker you control. */
-        YOU_OR_YOUR_PLANESWALKER_DEALT_COMBAT_DAMAGE
+        COMBAT_DAMAGE_TO_YOU
     }
 }

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 public class RonaTolarianObliterator extends Card {
@@ -20,7 +19,7 @@ public class RonaTolarianObliterator extends Card {
     private static final CardPredicate LAND = new CardTypePredicate(CardType.LAND);
 
     public RonaTolarianObliterator() {
-        addTrigger(Triggers.dealtDamage(), TriggerOptions.EACH_SOURCE,
+        addTrigger(Triggers.sourceDealsDamageToThis(),
                 ExileCardAtRandomEffect.fromHand(Subjects.controllerOf(Subjects.triggering())),
                 new ConditionalEffect(HappenedThisWay.toACard(StepKind.EXILE, LAND),
                         new MayEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE, LAND))

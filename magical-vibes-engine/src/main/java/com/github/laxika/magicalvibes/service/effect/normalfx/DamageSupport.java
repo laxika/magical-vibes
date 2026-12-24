@@ -352,8 +352,7 @@ public class DamageSupport {
                 part.combat(), excess));
         emitDamageDealt(gameData, new DamageDealtEvent.ToPermanent(target, damage, entry, sourceControllerId,
                 sourceCard, !dealtByOtherObject ? sourceId : dealer != null ? dealer.getId() : null, dealer,
-                reflectionSource, targetControllerId, targetControllerId, excess, !part.combat(),
-                DamageDealtEvent.Part.WHOLE));
+                reflectionSource, targetControllerId, targetControllerId, excess, !part.combat()));
         if (!part.combat()) {
             addDamageDealtByPermanent(gameData, dealer, damage);
         }
@@ -633,7 +632,7 @@ public class DamageSupport {
         } finally {
             gameData.damageDealtAtOnceDepth--;
             if (gameData.damageDealtAtOnceDepth == 0 && !damageJournalService.isHoldingEvents(gameData)) {
-                List<DamageDealtEvent> dealt = gameData.damageDealtAtOnce;
+                List<DamageDealtEvent.Hit> dealt = gameData.damageDealtAtOnce;
                 gameData.damageDealtAtOnce = null;
                 emitDealtAtOnce(gameData, dealt);
             }
@@ -694,88 +693,47 @@ public class DamageSupport {
     }
 
     /** Matches {@code dealt} as an occurrence of its own, or holds it while damage is dealt at once. */
-    private void emitDamageDealt(GameData gameData, DamageDealtEvent dealt) {
+    private void emitDamageDealt(GameData gameData, DamageDealtEvent.Hit dealt) {
         if (gameData.damageDealtAtOnceDepth > 0 && gameData.damageDealtAtOnce != null) {
             gameData.damageDealtAtOnce.add(dealt);
             return;
         }
         gameData.rulesEvents.occur(dealt);
+        addDealtInEvent(gameData, List.of(dealt));
     }
 
     /**
-     * Matches the damage dealt at once, recipient by recipient in the order they were first dealt damage: one
-     * source's damage to a recipient as a whole event, several sources' as one {@link DamageDealtEvent.Part#RECIPIENT}
-     * event with their total and then a {@link DamageDealtEvent.Part#SOURCE} event for each.
+     * Adds {@code hits} to the noncombat damage of the open damage event, which the abilities that trigger on damage
+     * dealt see as a whole (CR 603.2c, {@link #flushDamageDealt}). Damage dealt while nothing resolves is an event of
+     * its own.
      */
-    private void emitDealtAtOnce(GameData gameData, List<DamageDealtEvent> dealt) {
-        Map<UUID, List<DamageDealtEvent>> byRecipient = new LinkedHashMap<>();
-        for (DamageDealtEvent event : dealt) {
-            UUID recipient = switch (event) {
-                case DamageDealtEvent.ToPermanent toPermanent -> toPermanent.target().getId();
-                case DamageDealtEvent.ToPlayer toPlayer -> toPlayer.playerId();
-                default -> throw new IllegalStateException("Not damage to a recipient: " + event);
-            };
-            byRecipient.computeIfAbsent(recipient, ignored -> new ArrayList<>()).add(event);
+    private static void addDealtInEvent(GameData gameData, List<DamageDealtEvent.Hit> hits) {
+        gameData.pendingDamageDealt.addAll(hits);
+        if (gameData.effectResolutionDepth == 0) {
+            flushDamageDealt(gameData);
         }
-        for (List<DamageDealtEvent> events : byRecipient.values()) {
-            if (events.size() == 1) {
-                gameData.rulesEvents.occur(events.getFirst());
-                continue;
-            }
-            gameData.rulesEvents.occur(dealtToRecipient(events));
-            for (DamageDealtEvent event : events) {
-                gameData.rulesEvents.occur(switch (event) {
-                    case DamageDealtEvent.ToPermanent toPermanent -> toPermanent.withPart(DamageDealtEvent.Part.SOURCE);
-                    case DamageDealtEvent.ToPlayer toPlayer -> toPlayer.withPart(DamageDealtEvent.Part.SOURCE);
-                    default -> event;
-                });
-            }
-        }
+    }
+
+    /** Matches the damage dealt in the damage event that ends. */
+    private static void flushDamageDealt(GameData gameData) {
+        if (gameData.pendingDamageDealt.isEmpty()) return;
+        DamageDealtEvent.DealtTogether dealt = new DamageDealtEvent.DealtTogether(gameData.pendingDamageDealt);
+        gameData.pendingDamageDealt.clear();
+        gameData.rulesEvents.occur(dealt);
     }
 
     /**
-     * The recipient's one event of the damage {@code events} dealt it at once: their total, the excess of the total
-     * (each event's excess counts the damage dealt before it, so the excesses add up to it, CR 120.10), and a source,
-     * its card and its controller only where every event names the same one.
+     * Matches the damage dealt at once: for the abilities that see a source deal damage each source's damage to a
+     * recipient, recipient by recipient in the order they were first dealt damage, and for those that see it dealt
+     * all of it together (CR 603.2c).
      */
-    private static DamageDealtEvent dealtToRecipient(List<DamageDealtEvent> events) {
-        int damage = 0;
-        int excess = 0;
-        for (DamageDealtEvent event : events) {
-            if (event instanceof DamageDealtEvent.ToPermanent toPermanent) {
-                damage += toPermanent.damage();
-                excess += toPermanent.excessDamage();
-            } else if (event instanceof DamageDealtEvent.ToPlayer toPlayer) {
-                damage += toPlayer.damage();
-            }
+    private void emitDealtAtOnce(GameData gameData, List<DamageDealtEvent.Hit> dealt) {
+        Map<UUID, List<DamageDealtEvent.Hit>> byRecipient = new LinkedHashMap<>();
+        for (DamageDealtEvent.Hit hit : dealt) {
+            byRecipient.computeIfAbsent(hit.recipientId(), ignored -> new ArrayList<>()).add(hit);
         }
-        if (events.getFirst() instanceof DamageDealtEvent.ToPermanent first) {
-            List<DamageDealtEvent.ToPermanent> all = events.stream().map(DamageDealtEvent.ToPermanent.class::cast).toList();
-            UUID controllerId = shared(all, DamageDealtEvent.ToPermanent::sourceControllerId);
-            UUID sourceId = shared(all, DamageDealtEvent.ToPermanent::sourceId);
-            UUID sourceCardId = shared(all, event -> event.sourceCard() == null ? null : event.sourceCard().getId());
-            return new DamageDealtEvent.ToPermanent(first.target(), damage, first.entry(), controllerId,
-                    sourceCardId == null ? null : first.sourceCard(), sourceId,
-                    sourceId == null ? null : first.dealer(), sourceId == null ? null : first.reflectionSource(),
-                    first.damagedCreatureControllerId(), first.targetControllerId(), excess, first.noncombat(),
-                    DamageDealtEvent.Part.RECIPIENT);
-        }
-        DamageDealtEvent.ToPlayer first = (DamageDealtEvent.ToPlayer) events.getFirst();
-        List<DamageDealtEvent.ToPlayer> all = events.stream().map(DamageDealtEvent.ToPlayer.class::cast).toList();
-        UUID sourceCardId = shared(all, event -> event.source() == null ? null : event.source().getId());
-        return new DamageDealtEvent.ToPlayer(first.playerId(), damage, first.entry(),
-                sourceCardId == null ? null : first.source(), shared(all, DamageDealtEvent.ToPlayer::sourceControllerId),
-                null, null, null, null, null, DamageDealtEvent.Part.RECIPIENT);
-    }
-
-    private static <T> UUID shared(List<T> events, Function<T, UUID> read) {
-        UUID value = read.apply(events.getFirst());
-        for (T event : events) {
-            if (!Objects.equals(value, read.apply(event))) {
-                return null;
-            }
-        }
-        return value;
+        byRecipient.values().forEach(hits -> hits.forEach(gameData.rulesEvents::occur));
+        addDealtInEvent(gameData, dealt);
     }
 
     /**
@@ -800,7 +758,9 @@ public class DamageSupport {
      */
     public boolean endOpenDamageEvent(GameData gameData) {
         if (!dealSimultaneousDamage(gameData)) return false;
+        flushDamageDealt(gameData);
         if (!applyPreventionRiders(gameData)) return false;
+        flushDamageDealt(gameData);
         if (!putDamageCounters(gameData)) return false;
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
@@ -814,9 +774,9 @@ public class DamageSupport {
      *
      * @return what each source dealt each recipient, for the abilities that see the step's damage
      */
-    public List<DamageDealtEvent> dealCombatDamage(GameData gameData, List<DamageEvent> events) {
-        List<DamageDealtEvent> outer = gameData.damageDealtAtOnce;
-        List<DamageDealtEvent> dealt = new ArrayList<>();
+    public List<DamageDealtEvent.Hit> dealCombatDamage(GameData gameData, List<DamageEvent> events) {
+        List<DamageDealtEvent.Hit> outer = gameData.damageDealtAtOnce;
+        List<DamageDealtEvent.Hit> dealt = new ArrayList<>();
         gameData.damageDealtAtOnce = dealt;
         gameData.damageDealtAtOnceDepth++;
         try {
@@ -854,7 +814,9 @@ public class DamageSupport {
 
     /** Ends the last damage event when the outermost resolution finishes, gaining its lifelink. */
     public void endDamageEvent(GameData gameData) {
+        flushDamageDealt(gameData);
         preventionRiders.getObject().applyPending(gameData, false);
+        flushDamageDealt(gameData);
         flushLifelinkGains(gameData);
         flushDamageDealtByPermanents(gameData);
         gameData.pendingProliferateLinks.clear();
@@ -1975,8 +1937,7 @@ public class DamageSupport {
         DamageRecords.record(gameData, new DamageRecord(recordSource(gameData, part, triggeringDamageSource,
                 sourceControllerId), DamageRecord.Recipient.player(playerId), damage, part.combat(), 0));
         emitDamageDealt(gameData, new DamageDealtEvent.ToPlayer(playerId, damage, entry, source, sourceControllerId,
-                dealerId, creatureSource, opponentDamageDealer, dealingPermanent, dealingControllerId,
-                DamageDealtEvent.Part.WHOLE));
+                dealerId, creatureSource, opponentDamageDealer, dealingPermanent, dealingControllerId));
     }
 
     /**

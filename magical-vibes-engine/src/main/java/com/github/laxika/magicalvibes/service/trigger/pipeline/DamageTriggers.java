@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -93,11 +92,6 @@ public class DamageTriggers {
 
         boolean eachBlocker() {
             return multiplicity() == TriggerMultiplicity.EACH_BLOCKER;
-        }
-
-        /** "Whenever a source deals damage to this": once for each source in one damage event (CR 603.2c). */
-        boolean eachSource() {
-            return multiplicity() == TriggerMultiplicity.EACH_SOURCE;
         }
 
         /** Marks the ability's limit as used by {@code sourceId} (CR 603.2h). */
@@ -222,6 +216,8 @@ public class DamageTriggers {
     private TriggerIndex triggerIndex;
     @Autowired @Lazy
     private EventAbilitySupport eventAbilitySupport;
+    @Autowired @Lazy
+    private DamageDealtTriggers damageDealtTriggers;
 
     /**
      * Triggers the damage abilities {@code event} triggers (CR 603.2), each handed whole to the stack door: for each
@@ -231,6 +227,7 @@ public class DamageTriggers {
         switch (event) {
             case DamageDealtEvent.ToPermanent dealt -> toPermanent(gameData, dealt);
             case DamageDealtEvent.ToPlayer dealt -> toPlayer(gameData, dealt);
+            case DamageDealtEvent.DealtTogether dealt -> damageDealtTriggers.trigger(gameData, dealt);
             case DamageDealtEvent.SourcesDealtDamage dealt -> sourcesDealtDamage(gameData, dealt);
             case DamageDealtEvent.DealtByCreature dealt ->
                     queueEnchantedCreatureDealsDamageTriggers(gameData, dealt.creature(), dealt.damage());
@@ -240,13 +237,10 @@ public class DamageTriggers {
     }
 
     /**
-     * Damage a spell or ability dealt to a permanent: "whenever a permanent is dealt damage", the delayed abilities
-     * watching the creature, "whenever this is dealt (noncombat) damage", "whenever a source you control deals
-     * noncombat damage to a creature", the planeswalker abilities, the abilities that see a creature dealt damage (only
-     * a creature: CR 603.2, the layers deciding what is one, CR 613.1d), "deals damage to you or a permanent you
-     * control", then the excess-damage abilities. Of damage several sources dealt at once, the abilities that see the
-     * permanent dealt damage trigger on its {@link DamageDealtEvent.Part#RECIPIENT} event and those that see a source
-     * deal it on each {@link DamageDealtEvent.Part#SOURCE} one (CR 603.2c).
+     * Damage a source dealt a permanent outside combat, for the abilities that see the source deal it, once for each
+     * source (CR 603.2c): "whenever a source you control deals noncombat damage to a creature", the planeswalker
+     * abilities, the abilities that see a source deal damage to a creature (only a creature: CR 603.2, the layers
+     * deciding what is one, CR 613.1d), then "deals damage to you or a permanent you control".
      */
     private void toPermanent(GameData gameData, DamageDealtEvent.ToPermanent dealt) {
         Permanent target = dealt.target();
@@ -254,79 +248,34 @@ public class DamageTriggers {
         UUID sourceControllerId = dealt.sourceControllerId();
         Permanent reflectionSource = dealt.reflectionSource();
         UUID damagedCreatureControllerId = dealt.damagedCreatureControllerId();
-        boolean recipient = dealt.part() != DamageDealtEvent.Part.SOURCE;
-        boolean source = dealt.part() != DamageDealtEvent.Part.RECIPIENT;
-        if (recipient) {
-            checkAnyPermanentDealtDamageTriggers(gameData, target, damage);
-        }
-        if (source) {
-            checkDelayedCreatureDealtDamageBySourceTriggers(gameData, dealt.dealer(), target, damage);
-        }
-        if (recipient) {
-            checkEnchantedCreatureDealtDamageTriggers(gameData, target, damage);
-        }
-        checkDealtDamageToSelfTriggers(gameData, dealt, Triggers.dealtDamage());
-        checkDealtDamageToSelfTriggers(gameData, dealt, Triggers.dealtNoncombatDamage());
-        if (source) {
-            checkAllySourceDealtNoncombatDamageToCreatureTriggers(gameData, sourceControllerId, target, damage);
-            if (gameQueryService.isPlaneswalker(gameData, target)) {
-                checkAllyDealtDamageToPlaneswalkerTriggers(gameData, reflectionSource, sourceControllerId,
-                        target.getId(), damage, false);
-            }
+        checkAllySourceDealtNoncombatDamageToCreatureTriggers(gameData, sourceControllerId, target, damage);
+        if (gameQueryService.isPlaneswalker(gameData, target)) {
+            checkAllyDealtDamageToPlaneswalkerTriggers(gameData, reflectionSource, sourceControllerId,
+                    target.getId(), damage, false);
         }
         if (gameQueryService.isCreature(gameData, target)) {
-            if (recipient) {
-                if (damagedCreatureControllerId != null) {
-                    checkOpponentCreatureDealtDamageTriggers(gameData, target, damagedCreatureControllerId, damage);
-                }
-                checkAnyCreatureDealtDamageTriggers(gameData, target, damage);
-            }
-            if (source) {
-                queueEnchantedCreatureDealsDamageToCreatureTriggers(gameData, reflectionSource, target.getId(),
-                        damage);
-                checkAllyDealtDamageToCreatureTriggers(gameData, reflectionSource, sourceControllerId,
-                        damagedCreatureControllerId, target.getId(), target, damage, false);
-            }
+            queueEnchantedCreatureDealsDamageToCreatureTriggers(gameData, reflectionSource, target.getId(), damage);
+            checkAllyDealtDamageToCreatureTriggers(gameData, reflectionSource, sourceControllerId,
+                    damagedCreatureControllerId, target.getId(), target, damage, false);
         }
         // "Whenever a creature deals damage to you or a permanent you control" sees any damaged permanent; its
         // damaged-permanent filter narrows it.
-        if (source) {
-            checkCreatureDamageToYouOrYourPermanentTriggers(gameData, damagedCreatureControllerId, target,
-                    reflectionSource, damage);
-        }
-        if (recipient && dealt.excessDamage() > 0) {
-            checkOpponentPermanentDealtExcessDamageTriggers(gameData, target, dealt.targetControllerId(),
-                    dealt.excessDamage(), dealt.noncombat());
-            checkOpponentCreatureDealtExcessNoncombatDamageTriggers(gameData, dealt.entry(), target,
-                    dealt.targetControllerId(), dealt.excessDamage());
-        }
+        checkCreatureDamageToYouOrYourPermanentTriggers(gameData, damagedCreatureControllerId, target,
+                reflectionSource, damage);
     }
 
     /**
-     * Damage a spell or ability dealt to a player, for the abilities that see the player dealt damage, in the order
-     * below; whose source it is depends on who controls the source as it deals the damage (CR 120.1), not on who
-     * activated the ability. Of damage several sources dealt at once, "whenever enchanted player is dealt damage", "whenever you're dealt damage" and "whenever an opponent is
-     * dealt noncombat damage" trigger on the player's {@link DamageDealtEvent.Part#RECIPIENT} event, the others on each
-     * source's (CR 603.2c).
+     * Damage a source dealt a player outside combat, for the abilities that see the source deal it, once for each
+     * source (CR 603.2c), in the order below; whose source it is depends on who controls the source as it deals the
+     * damage (CR 120.1), not on who activated the ability.
      */
     private void toPlayer(GameData gameData, DamageDealtEvent.ToPlayer dealt) {
         UUID playerId = dealt.playerId();
         int damage = dealt.damage();
-        StackEntry entry = dealt.entry();
         UUID sourceControllerId = dealt.sourceControllerId();
-        if (dealt.part() == DamageDealtEvent.Part.RECIPIENT) {
-            checkEnchantedPlayerDealtDamageTriggers(gameData, playerId, damage);
-            checkControllerDealtDamageTriggers(gameData, playerId, null, damage, true);
-            checkNoncombatDamageToOpponentTriggers(gameData, playerId, sourceControllerId, damage);
-            return;
-        }
-        boolean whole = dealt.part() == DamageDealtEvent.Part.WHOLE;
-        if (whole) {
-            checkEnchantedPlayerDealtDamageTriggers(gameData, playerId, damage);
-        }
         checkDamageDealtToControllerTriggers(gameData, playerId, dealt.sourceId(), false);
         checkEnchantedCreatureDealtDamageToControllerReflectTriggers(gameData, playerId, dealt.sourceId(), damage);
-        checkControllerDealtDamageTriggers(gameData, playerId, sourceControllerId, damage, whole);
+        checkControllerDealtDamageTriggers(gameData, playerId, sourceControllerId, damage);
         checkAllySourceDealtDamageToOpponentTriggers(gameData, playerId, sourceControllerId, dealt.sourceId(),
                 damage);
         if (dealt.creatureSource() != null) {
@@ -338,23 +287,19 @@ public class DamageTriggers {
                     List.of(dealt.opponentDealer()));
         }
         checkAllySourceDealtNoncombatDamageToOpponentTriggers(gameData, playerId, sourceControllerId, damage);
-        checkOpponentDealtDamageTriggers(gameData, playerId, dealt.sourceId(), damage);
         checkCreatureDamageToYouOrYourPermanentTriggers(gameData, playerId, null, dealt.dealingPermanent(), damage);
         if (dealt.dealingPermanent() != null) {
             checkSourceDealsDamageToPlayerTriggers(gameData, dealt.dealingPermanent(), dealt.dealingControllerId(),
                     playerId, damage);
         }
-        if (whole) {
-            checkNoncombatDamageToOpponentTriggers(gameData, playerId, sourceControllerId, damage);
-        }
-        checkRedSpellOrPlaneswalkerDamageToOpponentTriggers(gameData, playerId, entry);
+        checkRedSpellOrPlaneswalkerDamageToOpponentTriggers(gameData, playerId, dealt.entry());
     }
 
     /**
      * A resolution's noncombat damage, what each source deals in one damage event added up (CR 603.2c): "whenever an instant or sorcery spell you
      * control deals damage", "whenever a source deals damage", "whenever a source an opponent controls deals damage to
-     * you or a permanent you control", "whenever an instant or sorcery spell you control deals damage to an opponent or
-     * a battle", then "whenever damage is dealt to a player" once for each player and damage event.
+     * you or a permanent you control", then "whenever an instant or sorcery spell you control deals damage to an
+     * opponent or a battle".
      */
     private void sourcesDealtDamage(GameData gameData, DamageDealtEvent.SourcesDealtDamage dealt) {
         for (PendingSourceDamage batch : dealt.sources().values()) {
@@ -376,24 +321,6 @@ public class DamageTriggers {
                         batch.getControllerId(), true);
             }
         }
-        damageToPlayersByEvent(dealt.sources().values()).forEach(damageToPlayers -> damageToPlayers.forEach(
-                (playerId, damage) -> checkPlayerDealtDamageTriggers(gameData, playerId, damage)));
-    }
-
-    /**
-     * The damage each player was dealt in each damage event of {@code batches}, every source's summed: the batches
-     * with the same resolution damage event are one event (CR 603.2c: "whenever damage is dealt to a player" triggers
-     * once for it), and a batch dealt outside one is an event of its own.
-     */
-    private static List<Map<UUID, Integer>> damageToPlayersByEvent(Collection<PendingSourceDamage> batches) {
-        Map<Object, Map<UUID, Integer>> byEvent = new LinkedHashMap<>();
-        for (PendingSourceDamage batch : batches) {
-            Object event = batch.getDamageEvent() != null ? batch.getDamageEvent() : batch;
-            Map<UUID, Integer> damageToPlayers = byEvent.computeIfAbsent(event, ignored -> new LinkedHashMap<>());
-            batch.getDamageToPlayers().forEach((playerId, damage) ->
-                    damageToPlayers.merge(playerId, damage, Integer::sum));
-        }
-        return new ArrayList<>(byEvent.values());
     }
 
     /**
@@ -423,13 +350,6 @@ public class DamageTriggers {
      */
     private List<List<Read>> combatReadsWithGrants(GameData gameData, Permanent permanent, Trigger watch) {
         return Read.readByAbility(abilities(gameData, permanent, watch), watch);
-    }
-
-    private static void requireNoLimit(TriggeredAbility ability, Card card) {
-        if (ability.options().limit() != TriggerLimit.NONE) {
-            throw new IllegalStateException(card.getName() + "'s triggered ability has a limit its reader doesn't "
-                    + "judge: " + ability.options());
-        }
     }
 
     public void checkAnyCreatureCombatDamageToOpponentTriggers(GameData gameData, Permanent creature,
@@ -539,31 +459,6 @@ public class DamageTriggers {
                     }));
             if (triggered) {
                 gameLogService.append(gameData, GameLog.abilityTriggers(card));
-            }
-        }
-    }
-
-    /**
-     * Hands the "when you're dealt combat damage" abilities of the damaged player's permanents to the stack door,
-     * once for the combat damage dealt to that player in a damage step, the damage as their event value.
-     */
-    public void checkControllerDealtCombatDamageTriggers(GameData gameData, UUID damagedPlayerId, int damageDealt) {
-        if (damagedPlayerId == null || damageDealt <= 0) {
-            return;
-        }
-        Trigger watch = Triggers.youAreDealtCombatDamage();
-        for (Permanent source : new ArrayList<>(gameData.playerBattlefields.getOrDefault(damagedPlayerId, List.of()))) {
-            if (gameData.losesAllAbilitiesByEffect(source)) {
-                continue;
-            }
-            for (TriggeredAbility ability : printedWatchedAbilities(gameData, source, watch)) {
-                requirePlainCombatAbility(ability, watch);
-                putEventAbility(gameData, ability, source.getCard(), source, damagedPlayerId,
-                        ConditionContext.forPermanent(source, damagedPlayerId).withEventValue(damageDealt), null,
-                        entry -> {
-                            entry.setNonTargeting(true);
-                            entry.setEventValue(damageDealt);
-                        });
             }
         }
     }
@@ -988,24 +883,12 @@ public class DamageTriggers {
     }
 
     /**
-     * Handles {@code ON_CONTROLLER_DEALT_DAMAGE} — "Whenever you're dealt damage, ...".
-     * Fires once for all the damage dealt at once, however many sources dealt it ("whenever a source deals
-     * damage to you" is {@link Triggers#sourceDealsDamageToYou()}), carrying the amount so an {@code EventValue} amount ("put that many counters") can read it.
-     * Scans the damaged player's own battlefield.
-     * <p>
-     * Also handles {@code ON_CONTROLLER_DEALT_DAMAGE_BY_OPPONENT} — "Whenever a source an
-     * opponent controls deals damage to you, ..." (Retaliator Griffin) — but only when the damage
-     * source is controlled by an opponent of the damaged player. {@code sourceControllerId} is the
-     * controller of the damage source (the active player for combat damage to the defender, the
-     * spell/ability's controller for non-combat damage); {@code null} disables the opponent-gated slot.
+     * "Whenever a source you control deals damage to you" and "whenever a source an opponent controls deals damage to
+     * you" of {@code damagedPlayerId}'s permanents, for {@code amount} damage a source {@code sourceControllerId}
+     * controls dealt them.
      */
     public void checkControllerDealtDamageTriggers(GameData gameData, UUID damagedPlayerId,
             UUID sourceControllerId, int amount) {
-        checkControllerDealtDamageTriggers(gameData, damagedPlayerId, sourceControllerId, amount, true);
-    }
-
-    public void checkControllerDealtDamageTriggers(GameData gameData, UUID damagedPlayerId,
-            UUID sourceControllerId, int amount, boolean includeAllSources) {
         if (amount <= 0) return;
 
         List<Permanent> damagedPlayerBattlefield = gameData.playerBattlefields.get(damagedPlayerId);
@@ -1015,10 +898,6 @@ public class DamageTriggers {
         boolean fromAllySource = sourceControllerId != null && sourceControllerId.equals(damagedPlayerId);
 
         for (Permanent perm : List.copyOf(damagedPlayerBattlefield)) {
-            if (includeAllSources) {
-                putPlayerDamageAbilities(gameData, perm, damagedPlayerId, Triggers.youAreDealtDamage(),
-                        null, damagedPlayerId, damagedPlayerId, amount, null, sourceControllerId);
-            }
             if (fromAllySource) {
                 // "Whenever a source you control deals damage to you" (Daredevil, Fearless Fighter's "target
                 // opponent"): the damage as its event value; its limit is the door's.
@@ -1158,28 +1037,6 @@ public class DamageTriggers {
                 }
             }
         }
-    }
-
-    /**
-     * Handles effects that trigger whenever an opponent is dealt damage, regardless of the damage
-     * source's controller.
-     */
-    public void checkOpponentDealtDamageTriggers(GameData gameData, UUID damagedPlayerId, int amount) {
-        checkOpponentDealtDamageTriggers(gameData, damagedPlayerId, null, amount);
-    }
-
-    public void checkOpponentDealtDamageTriggers(GameData gameData, UUID damagedPlayerId,
-            UUID sourcePermanentId, int amount) {
-        if (amount <= 0 || damagedPlayerId == null) return;
-
-        gameData.forEachBattlefield((watcherPlayerId, battlefield) -> {
-            if (watcherPlayerId.equals(damagedPlayerId)) return;
-
-            for (Permanent perm : List.copyOf(battlefield)) {
-                putPlayerDamageAbilities(gameData, perm, watcherPlayerId, Triggers.opponentDealtDamage(), null,
-                        damagedPlayerId, damagedPlayerId, amount, sourcePermanentId, null);
-            }
-        });
     }
 
     /**
@@ -1365,38 +1222,6 @@ public class DamageTriggers {
                         damageRecipientRecord(gameData, watcher, recipientId, playerRecipient, damage));
             }
         }
-    }
-
-    /**
-     * Collects every permanent's printed "whenever damage is dealt to a player" abilities
-     * ({@code ON_PLAYER_DEALT_DAMAGE}) for the damage {@code damagedPlayerId} was dealt in one damage event,
-     * whatever sources dealt it: the ability triggers once for the event, not once for each source (CR 603.2c; Boros
-     * Reckoner's ruling). The callers sum the event's damage to the player: {@code CombatDamageService} the combat
-     * damage of one combat damage step (CR 510.2), {@code DamageSupport.flushSourceDamageReflections} the noncombat
-     * damage of one resolution damage event. Each ability triggers when its damaged-player filter matches the player
-     * (judged with the watcher as the predicate's source) and its event condition holds, judged with the player as the
-     * context's target and the damage as the event value. Its record is {@link #damageRecipientRecord}'s.
-     */
-    public void checkPlayerDealtDamageTriggers(GameData gameData, UUID damagedPlayerId, int damage) {
-        if (damage <= 0 || damagedPlayerId == null) return;
-        Trigger watch = Triggers.playerDealtDamage();
-        Trigger watched = watch;
-        gameData.forEachBattlefield((controllerId, battlefield) -> {
-            for (Permanent watcher : List.copyOf(battlefield)) {
-                for (TriggeredAbility ability : printedWatchedAbilities(gameData, watcher, watch)) {
-                    requireEachEvent(ability, watch);
-                    DamageTrigger trigger = Read.trigger(ability, watched);
-                    if (trigger.damagedPlayerFilter() != null && !targetLegalityService.matchesPlayerPredicate(
-                            gameData, controllerId, damagedPlayerId, trigger.damagedPlayerFilter(), watcher.getId())) {
-                        continue;
-                    }
-                    putEventAbility(gameData, ability, watcher.getCard(), watcher, controllerId,
-                            ConditionContext.forPermanent(watcher, controllerId).withTargetId(damagedPlayerId)
-                                    .withEventValue(damage), null,
-                            damageRecipientRecord(gameData, watcher, damagedPlayerId, true, damage));
-                }
-            }
-        });
     }
 
     /**
@@ -2045,157 +1870,6 @@ public class DamageTriggers {
     }
 
     /**
-     * The "whenever this is dealt damage" abilities (watched as {@code watch}: any damage, or noncombat damage) of the
-     * permanent a spell or ability dealt damage in {@code dealt}. Of damage several sources dealt it at once, an
-     * ability that triggers once for each source ({@code TriggerOptions.EACH_SOURCE}) triggers on each source's
-     * {@link DamageDealtEvent.Part#SOURCE} event and the others once on the permanent's
-     * {@link DamageDealtEvent.Part#RECIPIENT} event (CR 603.2c). The damage-source filters are judged on the source as
-     * it dealt the damage ({@link #abilitiesMatchingDamageSource}): a permanent, as it last existed once it has left
-     * the battlefield (CR 608.2h), or the spell that dealt it itself as it resolved (CR 112.1).
-     */
-    private void checkDealtDamageToSelfTriggers(GameData gameData, DamageDealtEvent.ToPermanent dealt, Trigger watch) {
-        Permanent damaged = dealt.target();
-        List<TriggeredAbility> abilities = abilities(gameData, damaged, watch);
-        if (abilities.isEmpty()) return;
-
-        UUID controllerId = gameQueryService.findPermanentController(gameData, damaged.getId());
-        if (controllerId == null) return;
-
-        boolean recipient = dealt.part() != DamageDealtEvent.Part.SOURCE;
-        boolean source = dealt.part() != DamageDealtEvent.Part.RECIPIENT;
-        List<List<Read>> reads = Read.readByAbility(abilities, watch).stream()
-                .filter(ability -> ability.getFirst().eachSource() ? source : recipient)
-                .toList();
-        Permanent sourcePermanent = null;
-        if (dealt.sourceId() != null) {
-            sourcePermanent = dealt.reflectionSource() != null ? dealt.reflectionSource()
-                    : gameQueryService.findPermanentById(gameData, dealt.sourceId());
-            if (sourcePermanent == null && dealt.sourceCard() != null) {
-                sourcePermanent = new Permanent(dealt.sourceCard());
-            }
-        }
-        boolean spellSource = dealt.sourceId() == null && dealt.entry() != null
-                && !dealt.entry().getEntryType().isAbility();
-        reads = abilitiesMatchingDamageSource(gameData, reads, watch, damaged, controllerId, sourcePermanent,
-                spellSource ? dealt.sourceCard() : null, dealt.sourceControllerId());
-        collectDealtDamageAbilities(gameData, reads, watch, damaged, controllerId,
-                new DamageToCreature(damaged, dealt.damage(), dealt.sourceControllerId(), dealt.sourceCard(),
-                        dealt.sourceId()));
-    }
-
-    /**
-     * Of the "whenever this is dealt damage" abilities {@code abilities} (one list of reads for each, watched as
-     * {@code watch}) of {@code damaged}, controlled by {@code controllerId}, those that trigger for the source of the
-     * damage, judged as it is dealt: an ability with neither a damage-source filter nor a damage-source spell filter
-     * always; one with either only for a source of a kind it has a filter for, matching it with the ability's source as
-     * the filter's source: the permanent {@code sourcePermanent} that dealt the damage (as it last existed once it has
-     * left the battlefield, CR 608.2h) by the damage-source filter, else the spell {@code spellSourceCard} that dealt it
-     * itself (CR 112.1) by the damage-source spell filter. Any other source (an ability whose source is a card outside
-     * the battlefield, CR 113.7) matches neither. A filtered ability triggers once for each source (CR 603.2c), so this
-     * throws on one that isn't {@code TriggerOptions.EACH_SOURCE}.
-     */
-    public List<List<Read>> abilitiesMatchingDamageSource(GameData gameData, List<List<Read>> abilities, Trigger watch,
-                                                          Permanent damaged, UUID controllerId,
-                                                          Permanent sourcePermanent, Card spellSourceCard,
-                                                          UUID sourceControllerId) {
-        List<List<Read>> matching = new ArrayList<>(abilities.size());
-        for (List<Read> ability : abilities) {
-            Read read = ability.getFirst();
-            DamageTrigger trigger = Read.trigger(read.ability(), watch);
-            PermanentPredicate permanentFilter = trigger == null ? null : trigger.damageSourceFilter();
-            CardPredicate spellFilter = trigger == null ? null : trigger.damageSourceSpellFilter();
-            if (permanentFilter == null && spellFilter == null) {
-                matching.add(ability);
-                continue;
-            }
-            if (!read.eachSource()) {
-                throw new IllegalStateException("A damage-source filter triggers once for each source: "
-                        + read.ability());
-            }
-            String gainLink = read.ability().gainLink();
-            boolean matches = sourcePermanent != null
-                    ? permanentFilter != null && damageFilterMatches(gameData, damaged, controllerId, permanentFilter,
-                    sourcePermanent, gainLink)
-                    : spellSourceCard != null && spellFilter != null
-                    && predicateEvaluationService.matchesCardPredicateForAbility(spellSourceCard, spellFilter,
-                    damaged.getCard().getId(), gameData, sourceControllerId, null, gainLink);
-            if (matches) {
-                matching.add(ability);
-            }
-        }
-        return matching;
-    }
-
-    /**
-     * Hands the "whenever this is dealt damage" abilities {@code abilities} (one list of reads for each ability, each
-     * one object on the stack, CR 603.3) of {@code damaged} (controlled by {@code controllerId}) to the stack door for
-     * the damage {@code ctx} names: for noncombat damage as it is dealt, and for the combat damage step's (which reads
-     * the abilities as the damage is dealt and hands them on once its creatures have died) with the permanent's last
-     * known information. Each ability's event condition is judged as it triggers, and its intervening "if" and limit
-     * by the door (CR 603.4), with the damage as the event's value, the source as the triggering permanent and its
-     * controller as "that player" (Archfiend of Spite's "a source an opponent controls"). The ability is the damaged
-     * permanent's (CR 113.7); its record names the damage as its event value ("that much", CR 120.8: no damage, no
-     * trigger), the source of the damage as its triggering permanent (if it was one) with that source's controller as it
-     * dealt the damage ("that source's controller"), and the permanent as it was dealt the damage, with the damage
-     * keywords it had, as its source snapshot ("it deals that much damage" once it has died, CR 608.2h). The callers
-     * judge the damage-source filters as the damage is dealt ({@link #abilitiesMatchingDamageSource}).
-     */
-    public void collectDealtDamageAbilities(GameData gameData, List<List<Read>> abilities,
-                                            Trigger watch, Permanent damaged, UUID controllerId,
-                                            DamageToCreature ctx) {
-        if (ctx.damageDealt() <= 0 || controllerId == null) return;
-        ConditionContext conditionContext = ConditionContext.forPermanent(damaged, controllerId)
-                .withTargetId(ctx.damageSourceControllerId())
-                .withTriggeringPermanentId(ctx.sourcePermanentId())
-                .withEventValue(ctx.damageDealt());
-        Permanent lastKnown = ctx.damagedLastKnown() != null
-                ? ctx.damagedLastKnown() : lastKnownDamageSource(gameData, damaged);
-        // "Once for each source" (CR 603.2c): each damage event the collector is given has one source, or is the
-        // combat damage step's to this permanent.
-        for (List<Read> ability : abilities) {
-            Read read = ability.getFirst();
-            if (read.filter() != null) {
-                throw new IllegalStateException("The collector of " + watch + " judges no filter: " + read.ability());
-            }
-            putEventAbility(gameData, read.ability(), damaged.getCard(), damaged, controllerId, conditionContext, ctx.cause(),
-                    entry -> {
-                        entry.setEventValue(ctx.damageDealt());
-                        entry.setTriggeringPermanentId(ctx.sourcePermanentId());
-                        entry.setTriggeringPermanentControllerId(ctx.damageSourceControllerId());
-                        entry.setSourcePermanentSnapshot(lastKnown);
-                    });
-        }
-    }
-
-    /**
-     * "Whenever enchanted (equipped) creature is dealt damage, …": the ability is the Aura's or Equipment's (CR 113.7),
-     * whatever its effects are. Its record names the creature as the triggering permanent (its id, controller, power
-     * and a snapshot with the damage keywords it had, its last known information once it has left, CR 608.2h) and the
-     * damage dealt as the event value; "it" / "its controller" / "that much" read them as the ability resolves. A
-     * targeted ability's target is chosen as it goes on the stack (CR 603.3d).
-     */
-    public void checkEnchantedCreatureDealtDamageTriggers(GameData gameData, Permanent damagedCreature, int damageDealt) {
-        if (damageDealt <= 0) return;
-
-        var ctx = new DamageToCreature(damagedCreature, damageDealt, null);
-        Trigger watch = Triggers.enchantedCreatureDealtDamage();
-        gameData.forEachPermanent((auraOwnerId, perm) -> {
-            if (!perm.isAttached() || !perm.getAttachedTo().equals(damagedCreature.getId())) {
-                return;
-            }
-            for (TriggeredAbility ability : printedWatchedAbilities(gameData, perm, watch)) {
-                requireNothingToJudge(ability, watch);
-                putEventAbility(gameData, ability, perm.getCard(), perm, auraOwnerId,
-                        ConditionContext.forPermanent(perm, auraOwnerId)
-                                .withTriggeringPermanentId(damagedCreature.getId()).withEventValue(damageDealt), ctx.cause(),
-                        damagedPermanentRecord(gameData, perm, damagedCreature,
-                                gameQueryService.findPermanentController(gameData, damagedCreature.getId()),
-                                damageDealt, true, false));
-            }
-        });
-    }
-
-    /**
      * The record of a "[a permanent] is dealt damage" ability of {@code watcher}, whatever its effects are: the damaged
      * permanent as its triggering permanent with its card ("that card"), its controller as it was dealt the damage
      * ("that creature's controller"), its last known information with the damage keywords it had ("it deals that much
@@ -2242,129 +1916,6 @@ public class DamageTriggers {
         }
         snapshot.setLastKnownKeywords(keywords);
         return snapshot;
-    }
-
-    /**
-     * "Whenever enchanted player is dealt damage" (Grievous Wound): the ability is the Curse's (CR 113.7), the player
-     * its non-targeting "that player" and the damage its event value.
-     */
-    public void checkEnchantedPlayerDealtDamageTriggers(GameData gameData, UUID damagedPlayerId,
-            int damageDealt) {
-        if (damageDealt <= 0) return;
-
-        Trigger watch = Triggers.enchantedPlayerDealtDamage();
-        gameData.forEachPermanent((auraOwnerId, perm) -> {
-            if (!perm.isAttached() || !damagedPlayerId.equals(perm.getAttachedTo())) {
-                return;
-            }
-            for (TriggeredAbility ability : printedWatchedAbilities(gameData, perm, watch)) {
-                requireNothingToJudge(ability, watch);
-                putEventAbility(gameData, ability, perm.getCard(), perm, auraOwnerId,
-                        ConditionContext.forPermanent(perm, auraOwnerId).withTargetId(damagedPlayerId)
-                                .withEventValue(damageDealt), null, entry -> {
-                            entry.setTargetId(damagedPlayerId);
-                            entry.setNonTargeting(true);
-                            entry.setEventValue(damageDealt);
-                        });
-            }
-        });
-    }
-
-    /**
-     * "Whenever a creature an opponent controls is dealt damage" of every watcher whose controller is an opponent of
-     * {@code damagedCreatureControllerId} (Kazarov, Sengir Pureblood; Green Dragon's delayed one), once for each
-     * damaged creature: the record names the creature as the triggering permanent and non-targeting "that creature"
-     * ("destroy it") and the damage as the event value ({@link #damagedPermanentRecord}).
-     */
-    public void checkOpponentCreatureDealtDamageTriggers(GameData gameData, Permanent damagedCreature,
-                                                         UUID damagedCreatureControllerId, int damageDealt) {
-        if (damagedCreature == null || damagedCreatureControllerId == null || damageDealt <= 0) return;
-        Trigger watch = Triggers.creatureOpponentControlsDealtDamage();
-        for (Watcher watcher : eventAbilitySupport.watchers(gameData)) {
-            // Only an opponent of the damaged creature's controller watches it.
-            if (watcher.controllerId().equals(damagedCreatureControllerId)) continue;
-            for (TriggeredAbility ability : abilities(gameData, watcher, watch)) {
-                requireNothingToJudge(ability, watch);
-                putEventAbility(gameData, ability, watcher, watcher.conditionContext()
-                                .withTriggeringPermanentId(damagedCreature.getId()).withEventValue(damageDealt), null,
-                        damagedPermanentRecord(gameData, watcher.permanent(), damagedCreature,
-                                damagedCreatureControllerId, damageDealt, false, true));
-            }
-        }
-    }
-
-    /**
-     * Fires excess-damage triggers on permanents whose controller is different from the damaged
-     * permanent's controller. Triggers from the {@code ON_OPPONENT_CREATURE_OR_PLANESWALKER_DEALT_EXCESS_NONCOMBAT_DAMAGE}
-     * slot fire only when {@code noncombatDamage} is true; combat excess damage still records the excess. The record
-     * names the permanent dealt the excess damage as the non-targeting "that permanent" and triggering permanent, and
-     * the excess as the event value; a target the card declares ("any target other than that permanent", Toralf) is
-     * chosen as the ability goes on the stack (CR 603.3d).
-     */
-    public void checkOpponentPermanentDealtExcessDamageTriggers(GameData gameData,
-                                                                Permanent damagedPermanent,
-                                                                UUID damagedPermanentControllerId,
-                                                                int excessDamage,
-                                                                boolean noncombatDamage) {
-        if (damagedPermanent == null || damagedPermanentControllerId == null || excessDamage <= 0
-                || (!gameQueryService.isCreature(gameData, damagedPermanent)
-                && !damagedPermanent.getCard().hasType(CardType.PLANESWALKER))) return;
-
-        List<Trigger> watches = noncombatDamage
-                ? List.of(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessDamage(),
-                        Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessNoncombatDamage())
-                : List.of(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessDamage());
-        gameData.forEachPermanent((playerId, perm) -> {
-            if (playerId.equals(damagedPermanentControllerId)) return;
-
-            for (Trigger watch : watches) {
-                List<TriggeredAbility> abilities = abilities(gameData, perm, watch);
-                for (TriggeredAbility ability : abilities) {
-                    requireNothingToJudge(ability, watch);
-                    putEventAbility(gameData, ability, perm.getCard(), perm, playerId,
-                            ConditionContext.forPermanent(perm, playerId).withTargetId(damagedPermanent.getId())
-                                    .withTriggeringPermanentId(damagedPermanent.getId())
-                                    .withEventValue(excessDamage), null, entry -> {
-                                entry.setTargetId(damagedPermanent.getId());
-                                entry.setNonTargeting(true);
-                                entry.setEventValue(excessDamage);
-                                entry.setTriggeringPermanentId(damagedPermanent.getId());
-                                entry.setTriggeringPermanentControllerId(damagedPermanentControllerId);
-                            });
-                }
-            }
-        });
-    }
-
-    public void checkOpponentCreatureDealtExcessNoncombatDamageTriggers(GameData gameData,
-                                                                          StackEntry damageEntry,
-                                                                          Permanent damagedCreature,
-                                                                          UUID damagedCreatureControllerId,
-                                                                          int excessDamage) {
-        if (damageEntry == null || damagedCreature == null || damagedCreatureControllerId == null
-                || excessDamage <= 0 || !gameQueryService.isCreature(gameData, damagedCreature)) return;
-
-        Trigger watch = Triggers.creaturesOpponentsControlDealtExcessNoncombatDamage();
-        gameData.forEachPermanent((playerId, perm) -> {
-            if (playerId.equals(damagedCreatureControllerId)) return;
-
-            List<TriggeredAbility> abilities = abilities(gameData, perm, watch);
-            // Each ability, once for the damage event ("one or more creatures"), marked by its place among the
-            // permanent's abilities of the watch.
-            for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
-                TriggeredAbility ability = abilities.get(abilityIndex);
-                requireNothingToJudge(ability, watch);
-                if (!damageEntry.markNoncombatExcessDamageTriggerFired(perm.getId(), abilityIndex)) {
-                    continue;
-                }
-                putEventAbility(gameData, ability, perm.getCard(), perm, playerId,
-                        ConditionContext.forPermanent(perm, playerId).withTargetId(damagedCreature.getId()),
-                        null, entry -> {
-                            entry.setTargetId(damagedCreature.getId());
-                            entry.setNonTargeting(true);
-                        });
-            }
-        });
     }
 
     /**
@@ -2722,111 +2273,6 @@ public class DamageTriggers {
     }
 
     /**
-     * Fires ON_ANY_CREATURE_DEALT_DAMAGE triggers on every permanent with that slot, regardless of
-     * who controls the damaged creature. Called once per damaged creature.
-     */
-    public void checkAnyCreatureDealtDamageTriggers(GameData gameData, Permanent damagedCreature,
-                                                    int damageDealt) {
-        UUID damagedCreatureControllerId = gameQueryService.findPermanentController(gameData, damagedCreature.getId());
-        checkAnyCreatureDealtDamageTriggers(gameData, damagedCreature, damagedCreatureControllerId, damageDealt);
-    }
-
-    /**
-     * Variant for combat, where the damaged creature may already have left the battlefield by the
-     * time its trigger is queued and its controller was captured during damage processing. "Whenever a [filtered]
-     * creature is dealt damage, …", whatever the effects are: the record names the damaged creature as its triggering
-     * permanent with its controller as it was dealt the damage and its last known information (CR 608.2h), the damage
-     * as its event value ("that much") and the source's snapshot, and the creature as the non-targeting "that
-     * creature"; the door marks "do this only once each turn" as the action is taken (CR 603.2h). A targeted ability,
-     * "you may" or not, chooses its target as it goes on the stack (CR 603.3d; the "you may" is answered as it
-     * resolves, CR 603.5).
-     */
-    public void checkAnyCreatureDealtDamageTriggers(GameData gameData, Permanent damagedCreature,
-                                                    UUID damagedCreatureControllerId, int damageDealt) {
-        if (damagedCreatureControllerId == null || damageDealt <= 0) return;
-
-        TriggerCause cause = TriggerCause.Damage.toPermanent(damagedCreature, damagedCreatureControllerId);
-        Trigger creatureDealtDamage = Triggers.creatureDealtDamage();
-        Trigger watched = creatureDealtDamage;
-        // Every watcher: the permanents, the emblems and the delayed abilities ("until end of turn, whenever a creature
-        // is dealt damage, destroy it", Shriveling Rot).
-        for (Watcher watcher : eventAbilitySupport.watchers(gameData)) {
-            for (TriggeredAbility ability : abilities(gameData, watcher, creatureDealtDamage)) {
-                requireEachEvent(ability, creatureDealtDamage);
-                // "Whenever a [filtered] creature is dealt damage": the filter is on the damaged creature.
-                PermanentPredicate filter = Read.filter(ability, watched);
-                if (filter != null
-                        && !damageFilterMatches(gameData, watcher, filter, damagedCreature, ability.gainLink())) {
-                    continue;
-                }
-                putEventAbility(gameData, ability, watcher, watcher.conditionContext()
-                                .withTriggeringPermanentId(damagedCreature.getId()).withEventValue(damageDealt), cause,
-                        damagedPermanentRecord(gameData, watcher.permanent(), damagedCreature,
-                                damagedCreatureControllerId, damageDealt, false, true));
-            }
-        }
-
-        // The delayed "whenever that creature is dealt damage this turn" abilities about it (Arcbond, CR 603.7c): the
-        // creature is "it", the triggering permanent, as it was dealt the damage. Those that judge the source of the
-        // damage are handled with it ({@link #checkDelayedCreatureDealtDamageBySourceTriggers}).
-        Trigger dealtDamage = Triggers.dealtDamage();
-        for (Watcher watcher : eventAbilitySupport.delayedWatching(gameData, damagedCreature.getId())) {
-            for (TriggeredAbility ability : abilities(gameData, watcher, dealtDamage)) {
-                requireEachEvent(ability, dealtDamage);
-                DamageTrigger trigger = Read.trigger(ability, dealtDamage);
-                if (trigger != null && trigger.damageSourceSpellFilter() != null) {
-                    throw new IllegalStateException("No delayed collector judges a damage-source spell filter: "
-                            + ability);
-                }
-                if (damageSourceFilter(ability, dealtDamage) != null) {
-                    continue;
-                }
-                putEventAbility(gameData, ability, watcher, watcher.conditionContext()
-                                .withTriggeringPermanentId(damagedCreature.getId()).withEventValue(damageDealt), cause,
-                        damagedPermanentRecord(gameData, watcher.permanent(), damagedCreature,
-                                damagedCreatureControllerId, damageDealt, false, true));
-            }
-        }
-    }
-
-    /**
-     * Fires ON_ANY_PERMANENT_DEALT_DAMAGE triggers once for the damaged permanent: "whenever a permanent you control is
-     * dealt damage, …" ("a Dinosaur you control", "this or a creature it's paired with": the trigger's filter on the
-     * damaged permanent, the relation judged here). The ability is the watcher's (CR 113.7); its record names the
-     * damaged permanent with its power ({@link #damagedPermanentRecord}).
-     */
-    public void checkAnyPermanentDealtDamageTriggers(GameData gameData, Permanent damagedPermanent,
-                                                     int damageDealt) {
-        if (damagedPermanent == null || damageDealt <= 0) return;
-
-        UUID damagedPermanentControllerId = gameQueryService.findPermanentController(
-                gameData, damagedPermanent.getId());
-        if (damagedPermanentControllerId == null) return;
-
-        TriggerCause cause = TriggerCause.Damage.toPermanent(damagedPermanent, damagedPermanentControllerId);
-        Trigger watch = Triggers.permanentYouControlDealtDamage();
-        Trigger watched = watch;
-        gameData.forEachPermanent((playerId, perm) -> {
-            // "A permanent you control" (the trigger's relation): the damaged permanent's controller is the watcher's.
-            if (!playerId.equals(damagedPermanentControllerId)) return;
-            for (TriggeredAbility ability : abilities(gameData, perm, watch)) {
-                requireEachEvent(ability, watch);
-                // "Whenever a [filtered] permanent you control is dealt damage": the filter is on the damaged permanent.
-                PermanentPredicate filter = Read.filter(ability, watched);
-                if (filter != null && !damageFilterMatches(gameData, perm, playerId, filter, damagedPermanent,
-                        ability.gainLink())) {
-                    continue;
-                }
-                putEventAbility(gameData, ability, perm.getCard(), perm, playerId,
-                        ConditionContext.forPermanent(perm, playerId)
-                                .withTriggeringPermanentId(damagedPermanent.getId()).withEventValue(damageDealt), cause,
-                        damagedPermanentRecord(gameData, perm, damagedPermanent, damagedPermanentControllerId,
-                                damageDealt, true, false));
-            }
-        });
-    }
-
-    /**
      * The filter context of a predicate {@code watcher}, a permanent with a triggered ability, judges for that ability,
      * which it gained through {@code gainLink} ({@code null}: one of its own, CR 607.5a).
      */
@@ -2838,23 +2284,6 @@ public class DamageTriggers {
                 .withSourcePermanentId(watcher.getId())
                 .withSourcePermanentSnapshot(watcher)
                 .withGainLink(gainLink);
-    }
-
-    public void checkNoncombatDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId) {
-        checkNoncombatDamageToOpponentTriggers(gameData, damagedPlayerId, null, 0);
-    }
-
-    public void checkNoncombatDamageToOpponentTriggers(GameData gameData, UUID damagedPlayerId,
-            UUID sourceControllerId, int damageAmount) {
-
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            if (playerId.equals(damagedPlayerId)) return;
-
-            for (Permanent perm : List.copyOf(battlefield)) {
-                putPlayerDamageAbilities(gameData, perm, playerId, Triggers.opponentDealtNoncombatDamage(),
-                        null, damagedPlayerId, damagedPlayerId, damageAmount, null, sourceControllerId);
-            }
-        });
     }
 
     /**
@@ -3260,53 +2689,10 @@ public class DamageTriggers {
         }
     }
 
-    /**
-     * Throws when {@code ability} triggers other than once for each event its collector reports ("once for each
-     * source", CR 603.2c, which only the combat damage step's collector reads).
-     */
-    /** What the permanent that dealt the damage must be for {@code ability}, a {@code watched} one, or {@code null}. */
-    private static PermanentPredicate damageSourceFilter(TriggeredAbility ability, Trigger watched) {
-        DamageTrigger trigger = Read.trigger(ability, watched);
-        return trigger == null ? null : trigger.damageSourceFilter();
-    }
-
     private static void requireEachEvent(TriggeredAbility ability, Trigger watch) {
         if (ability.options().multiplicity() != TriggerMultiplicity.EACH) {
             throw new IllegalStateException("The collector of " + watch + " reads no "
                     + ability.options().multiplicity() + ": " + ability);
-        }
-    }
-
-    /**
-     * The delayed "whenever that creature is dealt damage by a [filtered] source this turn" abilities about
-     * {@code damagedCreature} (Glyph of Life's "by an attacking creature", CR 603.7c), once for each source that
-     * deals it damage: {@code damageSource} must be a permanent matching the trigger's damage-source filter as it
-     * deals the damage (so an attacking creature has to be attacking then, which noncombat damage from a spell and
-     * damage from a blocking creature never are). The record is the one "that creature is dealt damage" has
-     * ({@link #damagedPermanentRecord}).
-     */
-    public void checkDelayedCreatureDealtDamageBySourceTriggers(GameData gameData, Permanent damageSource,
-                                                                Permanent damagedCreature, int damage) {
-        if (damageSource == null || damagedCreature == null || damage <= 0) {
-            return;
-        }
-
-        Trigger dealtDamage = Triggers.dealtDamage();
-        UUID damagedControllerId = gameQueryService.findPermanentController(gameData, damagedCreature.getId());
-        for (Watcher watcher : eventAbilitySupport.delayedWatching(gameData, damagedCreature.getId())) {
-            for (TriggeredAbility ability : abilities(gameData, watcher, dealtDamage)) {
-                requireEachEvent(ability, dealtDamage);
-                PermanentPredicate sourceFilter = damageSourceFilter(ability, dealtDamage);
-                if (sourceFilter == null || !damageFilterMatches(gameData, watcher, sourceFilter, damageSource,
-                        ability.gainLink())) {
-                    continue;
-                }
-                putEventAbility(gameData, ability, watcher, watcher.conditionContext()
-                                .withTriggeringPermanentId(damagedCreature.getId()).withEventValue(damage),
-                        TriggerCause.Damage.toPermanent(damagedCreature, damagedControllerId),
-                        damagedPermanentRecord(gameData, watcher.permanent(), damagedCreature, damagedControllerId,
-                                damage, false, true));
-            }
         }
     }
 
@@ -3388,8 +2774,8 @@ public class DamageTriggers {
         /** Combat damage to a player by a creature source, and the permanents dealt damage. */
         TriggerCause cause() {
             return new TriggerCause.Damage(combatDamage && !damageToPlayers.isEmpty()
-                    ? new TriggerCause.CombatDamageToPlayer(sourceCard, sourcePermanentId, sourceControllerId, true)
-                    : null,
+                    ? List.of(new TriggerCause.CombatDamageToPlayer(sourceCard, sourcePermanentId, sourceControllerId, true))
+                    : List.of(),
                     damageToPermanents.keySet().stream()
                             .map(id -> new TriggerCause.DamagedPermanent(null, id, null)).toList());
         }
@@ -3414,30 +2800,6 @@ public class DamageTriggers {
                     ? TriggerCause.Damage.toPlayer(new TriggerCause.CombatDamageToPlayer(sourceCard, sourcePermanentId,
                     sourceControllerId, true))
                     : null;
-        }
-    }
-
-    /**
-     * A permanent dealt damage: the permanent, the damage, the source's controller as it dealt it, the source (its card,
-     * and its permanent if it was one) and {@code damagedLastKnown}, the damaged permanent as it was dealt the damage
-     * with the damage keywords it had, which the combat damage step takes before its creatures die; {@code null} has
-     * the collector take it from the permanent, which is still on the battlefield.
-     */
-    record DamageToCreature(Permanent damagedCreature, int damageDealt, UUID damageSourceControllerId,
-                            Card sourceCard, UUID sourcePermanentId, Permanent damagedLastKnown) {
-
-        DamageToCreature(Permanent damagedCreature, int damageDealt, UUID damageSourceControllerId,
-                         Card sourceCard, UUID sourcePermanentId) {
-            this(damagedCreature, damageDealt, damageSourceControllerId, sourceCard, sourcePermanentId, null);
-        }
-
-        DamageToCreature(Permanent damagedCreature, int damageDealt, UUID damageSourceControllerId) {
-            this(damagedCreature, damageDealt, damageSourceControllerId, null, null);
-        }
-
-        /** The permanent dealt damage, its controller looked up as the ability is counted. */
-        TriggerCause cause() {
-            return TriggerCause.Damage.toPermanent(damagedCreature);
         }
     }
 

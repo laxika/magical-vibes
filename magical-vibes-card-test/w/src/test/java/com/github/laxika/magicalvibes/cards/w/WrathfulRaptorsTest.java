@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -173,5 +175,25 @@ class WrathfulRaptorsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Wrathful Raptors");
         harness.assertInGraveyard(player1, "Raptor Hatchling");
         harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @DisplayName("After combat damage, a creature that died from it is not offered as a target")
+    void combatDamageTriggerChoosesItsTargetAfterCreaturesDied() {
+        Permanent raptors = addCreatureReady(player1, new WrathfulRaptors());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent bystander = addCreatureReady(player2, new GrizzlyBears());
+        raptors.setAttacking(true);
+        blocker.setBlocking(true);
+        blockAttackerAt(blocker, 0);
+
+        resolveCombat();
+        harness.handleCombatDamageAssigned(player1, 0,
+                Map.of(blocker.getId(), 2, player2.getId(), 3));
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).contains(player2.getId(), bystander.getId()).doesNotContain(blocker.getId());
     }
 }

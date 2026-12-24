@@ -83,8 +83,6 @@ class CounterTriggerTest {
     void aMultiplicityNoCounterCollectorReadsIsRejectedAsTheAbilityIsBuilt() {
         assertThatThrownBy(() -> new Card().addTrigger(Triggers.countersPutOnThis(), TriggerOptions.ONE_OR_MORE,
                 DRAW)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new Card().addTrigger(Triggers.countersPutOnThis(), TriggerOptions.EACH_SOURCE,
-                DRAW)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

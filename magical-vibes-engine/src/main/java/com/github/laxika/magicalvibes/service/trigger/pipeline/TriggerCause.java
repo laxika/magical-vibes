@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -75,34 +74,35 @@ public sealed interface TriggerCause {
      * permanents dealt damage ("if a creature you control being dealt damage causes a triggered ability of a permanent
      * you control to trigger", Wayta, Trainer Prodigy).
      *
-     * @param combatDamageToPlayer the combat damage to a player, or {@code null} when the event is none
+     * @param combatDamageToPlayer the combat damage sources dealt to a player
      * @param damaged              the permanents dealt damage
      */
-    record Damage(CombatDamageToPlayer combatDamageToPlayer, List<DamagedPermanent> damaged)
+    record Damage(List<CombatDamageToPlayer> combatDamageToPlayer, List<DamagedPermanent> damaged)
             implements TriggerCause {
 
         public Damage {
+            combatDamageToPlayer = List.copyOf(combatDamageToPlayer);
             damaged = List.copyOf(damaged);
         }
 
         /** Combat damage {@code toPlayer} to a player, no permanent dealt damage. */
         public static Damage toPlayer(CombatDamageToPlayer toPlayer) {
-            return new Damage(Objects.requireNonNull(toPlayer, "toPlayer"), List.of());
+            return new Damage(List.of(toPlayer), List.of());
         }
 
         /** Damage dealt to {@code permanent}, judged as it is now; its controller is looked up as it's counted. */
         public static Damage toPermanent(Permanent permanent) {
-            return new Damage(null, List.of(new DamagedPermanent(permanent, null, null)));
+            return new Damage(List.of(), List.of(new DamagedPermanent(permanent, null, null)));
         }
 
         /** Damage dealt to {@code permanent}, which {@code controllerId} controlled as it was dealt the damage. */
         public static Damage toPermanent(Permanent permanent, UUID controllerId) {
-            return new Damage(null, List.of(new DamagedPermanent(permanent, null, controllerId)));
+            return new Damage(List.of(), List.of(new DamagedPermanent(permanent, null, controllerId)));
         }
 
         /** Damage dealt to the permanent {@code permanentId}, looked up as it's counted. */
         public static Damage toPermanentId(UUID permanentId) {
-            return new Damage(null, List.of(new DamagedPermanent(null, permanentId, null)));
+            return new Damage(List.of(), List.of(new DamagedPermanent(null, permanentId, null)));
         }
     }
 

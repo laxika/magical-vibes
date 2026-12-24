@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -17,18 +18,40 @@ import java.util.UUID;
  */
 public sealed interface DamageDealtEvent extends RulesEvent {
 
-    /**
-     * Which abilities a {@link ToPermanent} or {@link ToPlayer} triggers. Damage one recipient is dealt by several
-     * sources at once is one event for the recipient (CR 603.2c: "whenever this is dealt damage" triggers once, with
-     * the total; the Boros Reckoner ruling) and one for each source ("whenever a source you control deals damage").
-     */
-    enum Part {
-        /** The damage one source dealt the recipient, alone in its event: every ability it triggers. */
-        WHOLE,
-        /** All the damage the recipient was dealt at once: the abilities that see the recipient dealt damage. */
-        RECIPIENT,
-        /** One source's share of damage dealt at once: the abilities that see that source deal it. */
-        SOURCE
+    /** Damage one source dealt one recipient. */
+    sealed interface Hit extends DamageDealtEvent {
+
+        int damage();
+
+        StackEntry entry();
+
+        /** The source's card. */
+        Card sourceCard();
+
+        /** The source permanent's id, on the battlefield or not, or {@code null} when the source is no permanent. */
+        UUID sourceId();
+
+        /** The source's controller as it dealt the damage. */
+        UUID sourceControllerId();
+
+        /** The source permanent as it dealt the damage, or {@code null} when the source is no permanent. */
+        Permanent sourcePermanent();
+
+        /** The damaged permanent or player. */
+        UUID recipientId();
+
+        /** Whether a spell dealt the damage itself as it resolved (CR 112.1), not an ability. */
+        default boolean dealtBySpell() {
+            return sourceId() == null && entry() != null && !entry().getEntryType().isAbility();
+        }
+    }
+
+    /** Everything a damage event dealt outside combat, for the abilities that see all of it (CR 603.2c). */
+    record DealtTogether(List<Hit> hits) implements DamageDealtEvent {
+
+        public DealtTogether {
+            hits = List.copyOf(hits);
+        }
     }
 
     /**
@@ -46,23 +69,24 @@ public sealed interface DamageDealtEvent extends RulesEvent {
      * @param targetControllerId          the damaged permanent's controller the damage was assigned against
      * @param excessDamage                the damage beyond lethal (CR 120.10), or 0
      * @param noncombat                   whether it is noncombat damage
-     * @param part                        which abilities it triggers; a {@link Part#RECIPIENT} event names a source
-     *                                    (card, permanent, controller) only when every source of its damage shares it
      */
     record ToPermanent(Permanent target, int damage, StackEntry entry, UUID sourceControllerId, Card sourceCard,
                        UUID sourceId, Permanent dealer, Permanent reflectionSource, UUID damagedCreatureControllerId,
-                       UUID targetControllerId, int excessDamage, boolean noncombat, Part part)
-            implements DamageDealtEvent {
+                       UUID targetControllerId, int excessDamage, boolean noncombat)
+            implements Hit {
 
         public ToPermanent {
             Objects.requireNonNull(target, "target");
-            Objects.requireNonNull(part, "part");
         }
 
-        /** This damage as {@code newPart} of damage dealt at once. */
-        public ToPermanent withPart(Part newPart) {
-            return new ToPermanent(target, damage, entry, sourceControllerId, sourceCard, sourceId, dealer,
-                    reflectionSource, damagedCreatureControllerId, targetControllerId, excessDamage, noncombat, newPart);
+        @Override
+        public UUID recipientId() {
+            return target.getId();
+        }
+
+        @Override
+        public Permanent sourcePermanent() {
+            return sourceId == null ? null : reflectionSource;
         }
     }
 
@@ -80,24 +104,30 @@ public sealed interface DamageDealtEvent extends RulesEvent {
      *                           opponent", or {@code null}
      * @param dealingPermanent   the source permanent still on the battlefield, or {@code null}
      * @param dealingControllerId the controller of {@code dealingPermanent} as it dealt the damage
-     * @param part               which abilities it triggers; a {@link Part#RECIPIENT} event names the source's
-     *                           controller only when every source of its damage shares it
      */
     record ToPlayer(UUID playerId, int damage, StackEntry entry, Card source, UUID sourceControllerId,
                     UUID sourceId, Permanent creatureSource, Permanent opponentDealer, Permanent dealingPermanent,
-                    UUID dealingControllerId, Part part)
-            implements DamageDealtEvent {
+                    UUID dealingControllerId)
+            implements Hit {
 
         public ToPlayer {
             Objects.requireNonNull(playerId, "playerId");
             Objects.requireNonNull(entry, "entry");
-            Objects.requireNonNull(part, "part");
         }
 
-        /** This damage as {@code newPart} of damage dealt at once. */
-        public ToPlayer withPart(Part newPart) {
-            return new ToPlayer(playerId, damage, entry, source, sourceControllerId, sourceId, creatureSource,
-                    opponentDealer, dealingPermanent, dealingControllerId, newPart);
+        @Override
+        public UUID recipientId() {
+            return playerId;
+        }
+
+        @Override
+        public Card sourceCard() {
+            return source;
+        }
+
+        @Override
+        public Permanent sourcePermanent() {
+            return sourceId == null ? null : opponentDealer;
         }
     }
 
