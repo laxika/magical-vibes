@@ -11755,11 +11755,13 @@ public class GameQueryService {
         Map<UUID, List<Permanent>> staticSources = new HashMap<>();
         gameData.playerBattlefields.forEach((playerId, battlefield) ->
                 staticSources.put(playerId, new ArrayList<>(battlefield)));
-        if (creatureDying) {
+        // What left the battlefield together with the ability's source, noncreature permanents included, still counts for
+        // a leaves-the-battlefield ability, which looks back to right before the event (CR 603.10a).
+        if (!gameData.simultaneousDyingPermanents.isEmpty()) {
             Set<UUID> liveIds = staticSources.values().stream().flatMap(List::stream)
                     .map(Permanent::getId).collect(java.util.stream.Collectors.toSet());
-            gameData.simultaneousDyingCreatures.forEach((id, permanent) -> {
-                UUID owner = gameData.simultaneousDyingControllers.get(id);
+            gameData.simultaneousDyingPermanents.forEach((id, permanent) -> {
+                UUID owner = gameData.simultaneousDyingPermanentControllers.get(id);
                 if (owner != null && !liveIds.contains(id)) {
                     staticSources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(permanent);
                 }
@@ -11936,10 +11938,12 @@ public class GameQueryService {
             }
         }
 
-        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingCreatures.entrySet()) {
-            if (!controllerId.equals(gameData.simultaneousDyingControllers.get(entry.getKey()))) continue;
-            if (!checkedSources.add(entry.getKey())) continue;
+        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingPermanents.entrySet()) {
             Permanent staticSource = entry.getValue();
+            if (!controllerId.equals(gameData.simultaneousDyingPermanentControllers.get(entry.getKey()))
+                    && !(staticSource.isAttached()
+                    && triggeringPermanent.getId().equals(staticSource.getAttachedTo()))) continue;
+            if (!checkedSources.add(entry.getKey())) continue;
             count += countAdditionalCreatureDeathEffects(staticSource, triggeringPermanent,
                     filterContext.withSourcePermanentSnapshot(staticSource)
                             .withSourcePermanentId(staticSource.getId()));
@@ -11976,7 +11980,7 @@ public class GameQueryService {
                 count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, staticSource);
             }
         }
-        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingCreatures.entrySet()) {
+        for (Map.Entry<UUID, Permanent> entry : gameData.simultaneousDyingPermanents.entrySet()) {
             if (!checkedSources.add(entry.getKey())) continue;
             count += countAdditionalEmblemCreatureDeathEffects(gameData, controllerId, entry.getValue());
         }

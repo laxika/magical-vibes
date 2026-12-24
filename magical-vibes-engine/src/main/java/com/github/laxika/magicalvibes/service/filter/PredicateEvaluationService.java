@@ -4632,12 +4632,12 @@ public class PredicateEvaluationService {
                 && sourceControllerId.equals(gameData.findControllerOf(aura)))) {
             return true;
         }
-        return gameData.simultaneousDyingCreatures.entrySet().stream()
+        return gameData.simultaneousDyingPermanents.entrySet().stream()
                 .filter(entry -> entry.getValue().getCard().isAura())
                 .filter(entry -> entry.getValue().isAttached())
                 .filter(entry -> entry.getValue().getAttachedTo().equals(permanent.getId()))
                 .anyMatch(entry -> sourceControllerId.equals(
-                        gameData.simultaneousDyingControllers.get(entry.getKey())));
+                        gameData.simultaneousDyingPermanentControllers.get(entry.getKey())));
     }
 
     private int countAttachedAuras(GameData gameData, Permanent permanent) {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.ShatterTheSky;
 import com.github.laxika.magicalvibes.model.Card;
@@ -190,5 +191,26 @@ class DawnEvangelTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.castAndResolveInstant(player1, 0, creature.getId());
+    }
+
+    @Test
+    @CardUsed({DawnEvangel.class, GrizzlyBears.class, Pacifism.class, PlanarCleansing.class})
+    @DisplayName("Triggers when the creature and the Aura you control die together with Dawn Evangel")
+    void triggersWhenAuraIsDestroyedTogetherWithTheCreature() {
+        addEnchantedCreature(player2, player1);
+        Card eligible = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(eligible));
+        harness.setHand(player1, List.of(new PlanarCleansing()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).contains(eligible.getId());
     }
 }

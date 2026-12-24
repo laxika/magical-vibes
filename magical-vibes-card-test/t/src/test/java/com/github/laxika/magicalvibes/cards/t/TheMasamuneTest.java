@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.e.ExultantCultist;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PlanarCleansing;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -142,5 +143,23 @@ class TheMasamuneTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, target.getId());
+    }
+
+    @Test
+    @CardUsed({TheMasamune.class, ExultantCultist.class, Forest.class, PlanarCleansing.class})
+    @DisplayName("A death trigger of the equipped creature doubles when The Masamune is destroyed with it")
+    void doublesDeathTriggerWhenDestroyedTogether() {
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        Permanent creature = addCreatureReady(player1, new ExultantCultist());
+        Permanent masamune = addCreatureReady(player1, new TheMasamune());
+        masamune.setAttachedTo(creature.getId());
+        harness.setHand(player1, List.of(new PlanarCleansing()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        resolveAllTriggers();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 }
