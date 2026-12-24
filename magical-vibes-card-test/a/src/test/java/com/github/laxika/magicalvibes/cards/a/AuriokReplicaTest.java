@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -371,6 +372,8 @@ class AuriokReplicaTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validPermanentIds()).contains(emblemId);
+        assertThat(harness.getConn1().getSentMessages()).anyMatch(message -> message.contains("Choose")
+                && message.contains("\"id\":\"" + emblemId + "\""));
         harness.handlePermanentChosen(player1, emblemId);
 
         harness.setHand(player2, List.of(new GalvanicBlast()));
@@ -382,6 +385,23 @@ class AuriokReplicaTest extends BaseCardTest {
 
         // Only Galvanic Blast's 2 damage is dealt; the emblem's 5 is prevented.
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("A commander face up in the command zone can be chosen, one turned face down can't")
+    void canChooseCommanderAsSource() {
+        GalvanicBlast faceUp = new GalvanicBlast();
+        GalvanicBlast faceDown = new GalvanicBlast();
+        gd.playerCommandZones.computeIfAbsent(player2.getId(), ignored -> new ArrayList<>())
+                .addAll(List.of(faceUp, faceDown));
+        gd.faceDownCommandZoneCards.add(faceDown.getId());
+        harness.addToBattlefield(player1, new AuriokReplica());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(faceUp.getId()).doesNotContain(faceDown.getId());
     }
 
     private Permanent addReadyReplica(Player player) {

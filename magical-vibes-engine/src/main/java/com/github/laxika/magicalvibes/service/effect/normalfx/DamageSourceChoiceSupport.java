@@ -26,8 +26,9 @@ import java.util.stream.Stream;
  * The sources of damage a player may choose (CR 609.7a): every permanent; every spell on the stack, by its card's id,
  * the resolving instant or sorcery included (it stays on the stack until it finishes resolving, CR 608.2n);
  * the source of every ability on the stack, the resolving one included, even after it left the battlefield; every
- * card an object on the stack refers to, in a graveyard, in exile or as it last was; and every source a prevention or
- * redirection effect still waiting to apply refers to. A source needn't be able to deal damage.
+ * card an object on the stack refers to, in a graveyard, in exile or as it last was; every source a prevention or
+ * redirection effect still waiting to apply refers to; and every object face up in the command zone, by the id
+ * {@link GameData#faceUpCommandZoneObjects} gives it. A source needn't be able to deal damage.
  */
 @Component
 @RequiredArgsConstructor
@@ -105,12 +106,18 @@ public class DamageSourceChoiceSupport {
                 validIds.add(referencedId);
             }
         }
+        for (GameData.CommandZoneObject object : gameData.faceUpCommandZoneObjects()) {
+            if (!validIds.contains(object.id()) && matches(gameData, new Permanent(object.card()), sourceFilter)) {
+                validIds.add(object.id());
+            }
+        }
         return validIds;
     }
 
     /**
      * Who controls the candidate source {@code sourceId}, for "a source you control": a permanent's controller, a
-     * spell's controller, the player who controls an ability source's damage; {@code null} for a card in a graveyard,
+     * spell's controller, the player who controls an ability source's damage, the controller of an emblem or other
+     * command zone object that has one; {@code null} for a card in a graveyard,
      * in exile or otherwise known only as it last was.
      */
     public UUID controllerOf(GameData gameData, UUID sourceId, StackEntry resolvingEntry) {
@@ -133,7 +140,8 @@ public class DamageSourceChoiceSupport {
                 return damageControllerOf(stackEntry);
             }
         }
-        return null;
+        GameData.CommandZoneObject commandZoneObject = gameData.findFaceUpCommandZoneObject(sourceId);
+        return commandZoneObject == null ? null : commandZoneObject.controllerId();
     }
 
     /** The card of the source {@code sourceId} a player chose, or {@code null} when it is no longer known. */
@@ -178,7 +186,11 @@ public class DamageSourceChoiceSupport {
         if (referenced != null) {
             return referenced;
         }
-        return waitingSourceIds(gameData).contains(sourceId) ? gameData.waitingDamageSourceCard(sourceId) : null;
+        if (waitingSourceIds(gameData).contains(sourceId)) {
+            return gameData.waitingDamageSourceCard(sourceId);
+        }
+        GameData.CommandZoneObject commandZoneObject = gameData.findFaceUpCommandZoneObject(sourceId);
+        return commandZoneObject == null ? null : commandZoneObject.card();
     }
 
     /** The sources the prevention and redirection effects still waiting to apply refer to. */

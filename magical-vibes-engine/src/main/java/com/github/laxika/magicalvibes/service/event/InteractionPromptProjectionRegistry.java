@@ -1537,7 +1537,8 @@ public class InteractionPromptProjectionRegistry {
     /**
      * The pick as {@code recipientId} reads it: its prompt rendered for that player, so a face-down object it names
      * is named only to a recipient who may look at it (CR 708.5, 708.6). Candidates that are cards in a graveyard or
-     * in exile (new targets for a copied spell or ability) come with their views, as that player may see them.
+     * in exile (new targets for a copied spell or ability), or face up in the command zone (a source of damage), come
+     * with their views, as that player may see them.
      */
     private InteractionPromptMessage projectPermanentChoice(
             GameData gameData, PendingInteraction.PermanentChoice interaction, UUID recipientId) {
@@ -1554,7 +1555,9 @@ public class InteractionPromptProjectionRegistry {
                     .filter(card -> card.getId().equals(id))
                     .findFirst()
                     .or(() -> spellCastThisTurnGone(gameData, id))
-                    // A further cast of a card already cast this turn has an id of its own.
+                    .or(() -> Optional.ofNullable(gameData.findFaceUpCommandZoneObject(id))
+                            .map(GameData.CommandZoneObject::card))
+                    // A further cast of a card already cast this turn, and a scheme, have an id of their own.
                     .ifPresent(card -> cards.add(card.getId().equals(id) ? cardViewFactory.create(card)
                             : cardViewFactory.create(card).toBuilder().id(id).build()));
         }

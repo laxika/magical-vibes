@@ -238,7 +238,10 @@ public class DamageSourceShieldContinuation implements PermanentChoiceContinuati
                 .map(entry -> entry.getDamageSourceControllerId() != null
                         ? entry.getDamageSourceControllerId() : entry.getControllerId())
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> {
+                    GameData.CommandZoneObject object = gameData.findFaceUpCommandZoneObject(sourceId);
+                    return object == null ? null : object.controllerId();
+                });
     }
 
     private void preventNextToYouAndYourCreatures(

@@ -7337,6 +7337,52 @@ public class GameData {
         return faceUpSchemeSourceViews.computeIfAbsent(scheme.getId(), ignored -> new Permanent(scheme));
     }
 
+    /**
+     * An object face up in the command zone (CR 408.1).
+     *
+     * @param id           what damage it deals is known by: the trigger-source view of a scheme, else its card's id
+     * @param card         its card; an emblem's is the marker made for it
+     * @param controllerId its controller, or {@code null} for one no player controls, such as a commander (CR 109.4)
+     */
+    public record CommandZoneObject(UUID id, Card card, UUID controllerId) {
+    }
+
+    /** The emblems, planar cards and other cards face up in the command zone. */
+    public List<CommandZoneObject> faceUpCommandZoneObjects() {
+        List<CommandZoneObject> objects = new ArrayList<>();
+        for (Emblem emblem : emblems) {
+            if (emblem.sourceCard() != null) {
+                objects.add(new CommandZoneObject(emblem.sourceCard().getId(), emblem.sourceCard(),
+                        emblem.controllerId()));
+            }
+        }
+        if (planechase != null) {
+            for (var planar : planechase.faceUp) {
+                objects.add(new CommandZoneObject(planar.getCard().getId(), planar.getCard(),
+                        planechase.controllerId));
+            }
+        }
+        forEachFaceUpSchemeSource((ownerId, view) ->
+                objects.add(new CommandZoneObject(view.getId(), view.getCard(), ownerId)));
+        for (UUID playerId : orderedPlayerIds) {
+            for (Card card : playerCommandZones.getOrDefault(playerId, List.of())) {
+                if (card.hasType(CardType.SCHEME) || card.hasType(CardType.PLANE) || card.hasType(CardType.PHENOMENON)
+                        || faceDownCommandZoneCards.contains(card.getId())) {
+                    continue;
+                }
+                boolean controlledByOwner = card.hasType(CardType.CONSPIRACY) || card.hasType(CardType.VANGUARD);
+                objects.add(new CommandZoneObject(card.getId(), card, controlledByOwner ? playerId : null));
+            }
+        }
+        return objects;
+    }
+
+    /** The object face up in the command zone with the id {@code id}, or {@code null}. */
+    public CommandZoneObject findFaceUpCommandZoneObject(UUID id) {
+        return id == null ? null : faceUpCommandZoneObjects().stream()
+                .filter(object -> object.id().equals(id)).findFirst().orElse(null);
+    }
+
     /** Whether the card is a scheme face up in its owner's command zone (CR 314.4). */
     public boolean isFaceUpScheme(Card card) {
         if (card == null || !card.hasType(CardType.SCHEME) || faceDownCommandZoneCards.contains(card.getId())) {
