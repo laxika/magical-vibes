@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -59,8 +60,7 @@ class LandPlayLegalityTest {
     }
 
     private String refusal(Card face, Zone zone) {
-        var text = legality.refusal(gd, new CastCandidate(playerId, face, zone));
-        return text == null ? null : text.renderPublic();
+        return legality.check(gd, new CastCandidate(playerId, face, zone)).map(GameText::renderPublic).orElse(null);
     }
 
     private Card creatureLand() {
@@ -86,7 +86,7 @@ class LandPlayLegalityTest {
         @DisplayName("Lets a land from the hand be played in a main phase with an empty stack")
         void playableInMainPhase() {
             assertThat(refusal(land, Zone.HAND)).isNull();
-            assertThatCode(() -> legality.check(gd, new CastCandidate(playerId, land, Zone.HAND)))
+            assertThatCode(() -> legality.requirePlayable(gd, new CastCandidate(playerId, land, Zone.HAND)))
                     .doesNotThrowAnyException();
         }
 
@@ -105,7 +105,7 @@ class LandPlayLegalityTest {
             when(castingPermissionService.canPlayLandDuringResolution(gd, playerId, land)).thenReturn(false);
 
             assertThat(refusal(land, Zone.HAND)).isEqualTo("Card is not playable");
-            assertThatThrownBy(() -> legality.check(gd, new CastCandidate(playerId, land, Zone.HAND)))
+            assertThatThrownBy(() -> legality.requirePlayable(gd, new CastCandidate(playerId, land, Zone.HAND)))
                     .isInstanceOf(GameActionException.class)
                     .hasMessage("Card is not playable");
         }
@@ -188,7 +188,8 @@ class LandPlayLegalityTest {
             UUID handOwnerId = UUID.randomUUID();
             when(castingPermissionService.isLandPlayFromHandRestricted(gd, playerId, false)).thenReturn(true);
 
-            assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.HAND, handOwnerId)).renderPublic())
+            assertThat(legality.check(gd, new CastCandidate(playerId, land, Zone.HAND, handOwnerId)).orElseThrow()
+                    .renderPublic())
                     .isEqualTo("Card is not playable");
         }
 
@@ -273,7 +274,7 @@ class LandPlayLegalityTest {
             land.setManaCost("{G}");
 
             assertThat(refusal(land, Zone.HAND)).isEqualTo("Not enough mana to play land");
-            assertThatThrownBy(() -> legality.check(gd, new CastCandidate(playerId, land, Zone.HAND)))
+            assertThatThrownBy(() -> legality.requirePlayable(gd, new CastCandidate(playerId, land, Zone.HAND)))
                     .isInstanceOf(NotEnoughManaException.class);
         }
 
@@ -286,7 +287,7 @@ class LandPlayLegalityTest {
 
             when(castingPermissionService.exileLandPlayPermitted(gd, playerId, land)).thenReturn(true);
 
-            assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.EXILE), pool)).isNull();
+            assertThat(legality.check(gd, new CastCandidate(playerId, land, Zone.EXILE), pool)).isEmpty();
         }
 
         @Test
@@ -296,7 +297,7 @@ class LandPlayLegalityTest {
             when(castingPermissionService.exileLandPlayPermitted(gd, playerId, land)).thenReturn(true);
             when(castingPermissionService.exileCastIsFree(gd, playerId, land.getId(), land)).thenReturn(true);
 
-            assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.EXILE), new ManaPool())).isNull();
+            assertThat(legality.check(gd, new CastCandidate(playerId, land, Zone.EXILE), new ManaPool())).isEmpty();
         }
     }
 

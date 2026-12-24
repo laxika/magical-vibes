@@ -454,44 +454,6 @@ and the other agent-docs files that list them. Run the affected card tests by FQ
 
 ---
 
-## 96. Legality rules are written twice, once throwing and once returning a reason, and exceptions answer yes/no questions
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (targeting)
-
-**Problem.** `TargetLegalityService` keeps throwing `validateX` methods beside `checkX` / `xReason` / `fitsX` versions of
-the same rule: `validatePermanentTargetable` / `untargetableReason`, `validateHexproofFromColor` /
-`hexproofFromColorReason`, `validateSpellTargeting` / `checkSpellTargeting`, `validateGraveyardRetargetCandidate` /
-`check…`, and six `validateAtMost…` / `fitsAtMost…` pairs. Callers that need a yes/no turn the throwing version into a
-boolean:
-- `TargetLegalityService.passes(Runnable)` catches `IllegalStateException`; it is used six times.
-- `PredicateEvaluationService.validateTargetFilter` throws, and `ValidTargetService.passesTargetFilter`, both resolution
-  paths and the AI's `SpellEvaluator` catch it.
-- Across the engine services there are 76 `catch (IllegalStateException` sites, 14 of them in `SpellCastingService` and 9
-  in `PermanentChoiceSpellHandlerService`.
-
-**Why it matters.** An `IllegalStateException` thrown by a real defect (missing entry, bad state) is silently read as
-"not a legal target" or "can't be cast", and shows up as a fizzle or a missing option instead of an error. Each rule exists
-twice and the copies drift; the hexproof difference in entry 95 is one.
-
-**Proposed direction.** Every legality rule returns `Optional<GameText>`, and validation becomes
-`check(...).ifPresent(reason -> throw …)`. The predicate service gets `matches` / `reason` APIs. Delete `passes(Runnable)`
-and the catch-to-boolean wrappers; a catch of `IllegalStateException` that only converts to a boolean is banned by an
-architecture test. Estimated 400–600 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 96: make legality rules return reasons, and stop catching exceptions to answer yes/no. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md. List every validateX / xReason pair in TargetLegalityService and
-PredicateEvaluationService and every catch (IllegalStateException ...) in the engine and AI main sources, classifying
-each catch as "converts a rule check to a boolean" or "other". Replace each pair with one reason-returning method plus a
-throwing wrapper, delete passes(Runnable), and convert the boolean catches to the reason API; then add an architecture
-test banning new boolean catches. Do it alongside or after entry 95 if that is in progress. Run only the touched test
-classes by FQCN. Don't commit.
-```
-
----
-
 ## 97. About 95 threshold conditions duplicate amounts that already exist
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (conditions and amounts)

@@ -778,18 +778,17 @@ public class SpellCastingService {
     }
 
     /**
-     * Asks the caster for the spell's "up to N target cards in graveyards" ({@code targets}), from one graveyard where
-     * it says so, and within its total power cap where it has one; the answer finishes the cast. Returns {@code false}, asking nothing, when no card can be targeted:
-     * the spell is cast with no target, as "up to" allows (CR 601.2c).
+     * Whether the caster chooses the spell's "up to N target cards in graveyards" ({@code targets}): nothing is asked
+     * when no card can be targeted, and the spell is cast with no target, as "up to" allows (CR 601.2c).
      */
-    private boolean beginTargetGraveyardCardsChoice(GameData gameData, UUID playerId, Card card,
-                                                    StackEntryType entryType, CardSubject.TargetGraveyardCards targets,
-                                                    List<CardEffect> spellEffects, boolean begin) {
+    private GraveyardTargetChoice targetGraveyardCardsChoice(GameData gameData, UUID playerId, Card card,
+                                                             CardSubject.TargetGraveyardCards targets,
+                                                             List<CardEffect> spellEffects) {
         if (!targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, spellEffects, playerId)) {
-            throw new IllegalStateException("Not enough legal graveyard targets");
+            return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
         }
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-            return false;
+            return GraveyardTargetChoice.NONE;
         }
         boolean anyTargetable = targets.scope().graveyardOwners(gameData.orderedPlayerIds, playerId).stream()
                 .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
@@ -797,36 +796,25 @@ public class SpellCastingService {
                         .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
                                 candidate, targets.filter(), card.getId(), gameData, ownerId)))
                 .findAny().isPresent();
-        if (!anyTargetable) {
-            return false;
-        }
-        if (!begin) {
-            return true;
-        }
-        graveyardTargetingService.handleTargetGraveyardCardsSpellTargeting(gameData, playerId, card, entryType,
-                targets, spellEffects);
-        return true;
+        return anyTargetable ? GraveyardTargetChoice.ASKED : GraveyardTargetChoice.NONE;
     }
 
     /**
-     * Asks the caster for the spell's "X target cards from target player's graveyard" ({@code targets}, Suffer the
-     * Past): exactly {@code xValue} of them, from {@code targetGraveyardOwner}'s graveyard, whichever zone the spell is
-     * cast from (CR 601.2c); the answer finishes the cast. Returns {@code false}, asking nothing, when X is 0: the
-     * spell has no graveyard targets and goes on the stack with only its target player.
-     *
-     * @throws IllegalStateException when no player is targeted, or the graveyard holds fewer than X cards the caster
-     *                               can target
+     * Whether the caster chooses the spell's "X target cards from target player's graveyard" ({@code targets}, Suffer
+     * the Past): exactly {@code xValue} of them, from {@code targetGraveyardOwner}'s graveyard, whichever zone the
+     * spell is cast from (CR 601.2c). Nothing is asked when X is 0: the spell has no graveyard targets and goes on the
+     * stack with only its target player. Refused when no player is targeted, or the graveyard holds fewer than X cards
+     * the caster can target.
      */
-    private boolean beginExactXTargetPlayerGraveyardCardsChoice(GameData gameData, UUID playerId,
-                                                                UUID targetGraveyardOwner, Card card,
-                                                                StackEntryType entryType,
-                                                                CardSubject.TargetGraveyardCards targets, int xValue,
-                                                                List<CardEffect> spellEffects, boolean begin) {
+    private GraveyardTargetChoice exactXTargetPlayerGraveyardCardsChoice(GameData gameData, UUID playerId,
+                                                                         UUID targetGraveyardOwner, Card card,
+                                                                         CardSubject.TargetGraveyardCards targets,
+                                                                         int xValue) {
         if (targetGraveyardOwner == null) {
-            throw new IllegalStateException("Must target a player");
+            return GraveyardTargetChoice.refused("Must target a player");
         }
         if (xValue <= 0) {
-            return false;
+            return GraveyardTargetChoice.NONE;
         }
         long matchingCount = gameQueryService.canGraveyardCardsBeTargeted(gameData)
                 ? gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
@@ -836,14 +824,9 @@ public class SpellCastingService {
                 .count()
                 : 0;
         if (matchingCount < xValue) {
-            throw new IllegalStateException("Not enough cards in target player's graveyard");
+            return GraveyardTargetChoice.refused("Not enough cards in target player's graveyard");
         }
-        if (!begin) {
-            return true;
-        }
-        graveyardTargetingService.handleExactNTargetPlayerGraveyardSpellTargeting(
-                gameData, playerId, targetGraveyardOwner, card, entryType, xValue, targets.filter(), spellEffects);
-        return true;
+        return GraveyardTargetChoice.ASKED;
     }
 
     /**
@@ -852,17 +835,12 @@ public class SpellCastingService {
      */
     public boolean choosesGraveyardTargetsAsCast(GameData gameData, UUID playerId, Card card,
                                                  List<CardEffect> effects, int xValue) {
-        try {
-            return beginZoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, null, false);
-        } catch (IllegalStateException cannotChoose) {
-            return false;
-        }
+        return zoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, null).asked();
     }
 
     /**
      * Whether {@code playerId} could choose as many of the graveyard cards {@code effects} of {@code card} target as
-     * they require at least, with {@code xValue} as X: a spell that can't choose them can't be cast (CR 601.2c). It
-     * asks the same questions as the choice {@link #beginZoneCastGraveyardTargetChoice} begins, and changes nothing.
+     * they require at least, with {@code xValue} as X: a spell that can't choose them can't be cast (CR 601.2c).
      * With no {@code targetId}, a spell that targets cards in a target player's graveyard is judged by the player it
      * could choose that has the most.
      */
@@ -878,32 +856,21 @@ public class SpellCastingService {
 
     private boolean graveyardTargetsAvailable(GameData gameData, UUID playerId, Card card, List<CardEffect> effects,
                                               int xValue, UUID targetId) {
-        try {
-            beginZoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, targetId, false);
-            return true;
-        } catch (IllegalStateException notEnoughTargets) {
-            return false;
-        }
+        return zoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, targetId).refusal().isEmpty();
     }
 
     /**
-     * Begins the caster's choice of the graveyard cards {@code effects} target when their number is chosen as the
-     * spell is cast ("up to N", "any number of", "X target"), for a spell cast from a zone other than its owner's hand.
-     * Returns {@code false}, asking nothing, when the spell targets no such cards or none can be chosen: it is cast
-     * with no graveyard target, as "up to" allows. With {@code begin} false nothing is asked: it only throws when the
-     * choice couldn't be made ({@link #hasRequiredGraveyardTargets}).
-     *
-     * @throws IllegalStateException when the spell needs a target player it lacks, or more graveyard targets than it
-     *                               can have
+     * Whether the caster chooses the graveyard cards {@code effects} target when their number is chosen as the spell
+     * is cast ("up to N", "any number of", "X target"), for a spell cast from a zone other than its owner's hand.
+     * Nothing is asked when the spell targets no such cards or none can be chosen: it is cast with no graveyard
+     * target, as "up to" allows. Refused when the spell needs a target player it lacks, or more graveyard targets than
+     * it can have.
      */
-    private boolean beginZoneCastGraveyardTargetChoice(GameData gameData, UUID playerId, Card card,
-                                                       List<CardEffect> effects, int xValue, UUID targetId,
-                                                       boolean begin) {
+    private GraveyardTargetChoice zoneCastGraveyardTargetChoice(GameData gameData, UUID playerId, Card card,
+                                                                List<CardEffect> effects, int xValue, UUID targetId) {
         if (!card.hasType(CardType.INSTANT) && !card.hasType(CardType.SORCERY)) {
-            return false;
+            return GraveyardTargetChoice.NONE;
         }
-        StackEntryType entryType = card.hasType(CardType.INSTANT)
-                ? StackEntryType.INSTANT_SPELL : StackEntryType.SORCERY_SPELL;
         boolean boundGraveyardTargetGroups = card.getTargetGroups().stream()
                 .anyMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
 
@@ -914,31 +881,21 @@ public class SpellCastingService {
                 .findFirst().orElse(null);
         if (shuffleTargetPlayerGraveyard != null) {
             if (targetId == null) {
-                throw new IllegalStateException("Must target a player");
+                return GraveyardTargetChoice.refused("Must target a player");
             }
             long matchingCount = gameQueryService.targetableGraveyardCards(gameData, targetId, playerId).stream()
                     .filter(c -> predicateEvaluationService.matchesCardPredicate(
                             c, shuffleTargetPlayerGraveyard.filter(), card.getId(), gameData))
                     .count();
-            if (matchingCount == 0) {
-                return false;
-            }
-            if (!begin) {
-                return true;
-            }
-            graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId, targetId,
-                    card, entryType, shuffleTargetPlayerGraveyard.filter(),
-                    shuffleTargetPlayerGraveyard.graveyardChoiceMaxTargets(), effects);
-            return true;
+            return matchingCount == 0 ? GraveyardTargetChoice.NONE : GraveyardTargetChoice.ASKED;
         }
 
         CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(effects);
         if (targetGraveyardCards != null) {
             return targetGraveyardCards.ofTargetPlayer()
-                    ? beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card, entryType,
-                            targetGraveyardCards, xValue, effects, begin)
-                    : beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
-                            effects, begin);
+                    ? exactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card, targetGraveyardCards,
+                            xValue)
+                    : targetGraveyardCardsChoice(gameData, playerId, card, targetGraveyardCards, effects);
         }
 
         ExileCardsFromGraveyardEffect exileFromGraveyard = effects.stream()
@@ -949,18 +906,14 @@ public class SpellCastingService {
             int graveyardTargetCount = exileFromGraveyard.maxTargetsForX(xValue);
             if (exileFromGraveyard.exactSpellGraveyardScope() != null) {
                 if (graveyardTargetCount <= 0) {
-                    return false;
+                    return GraveyardTargetChoice.NONE;
                 }
-                requireGraveyardTargets(graveyardTargetCount, targetableGraveyardCardCount(gameData, playerId, card,
+                if (targetableGraveyardCardCount(gameData, playerId, card,
                         exileFromGraveyard.exactSpellGraveyardScope().graveyardOwners(gameData.orderedPlayerIds,
-                                playerId), exileFromGraveyard.filter(), false));
-                if (!begin) {
-                    return true;
+                                playerId), exileFromGraveyard.filter(), false) < graveyardTargetCount) {
+                    return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
                 }
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                        graveyardTargetCount, exileFromGraveyard.filter(), "to exile", effects,
-                        exileFromGraveyard.exactSpellGraveyardScope());
-                return true;
+                return GraveyardTargetChoice.ASKED;
             }
             boolean anyMatching = gameData.orderedPlayerIds.stream()
                     .flatMap(ownerId -> gameQueryService.targetableGraveyardCards(gameData, ownerId, playerId).stream())
@@ -968,27 +921,16 @@ public class SpellCastingService {
                             || predicateEvaluationService.matchesCardPredicate(
                             candidate, exileFromGraveyard.filter(), card.getId(), gameData));
             if (exileFromGraveyard.exactTargets() && graveyardTargetCount > 0 && !anyMatching) {
-                throw new IllegalStateException("No legal graveyard cards to target");
+                return GraveyardTargetChoice.refused("No legal graveyard cards to target");
             }
             if (!anyMatching || graveyardTargetCount <= 0) {
-                return false;
+                return GraveyardTargetChoice.NONE;
             }
-            if (exileFromGraveyard.exactTargets()) {
-                requireGraveyardTargets(graveyardTargetCount, targetableGraveyardCardCount(gameData, playerId, card,
-                        gameData.orderedPlayerIds, exileFromGraveyard.filter(), true));
+            if (exileFromGraveyard.exactTargets() && targetableGraveyardCardCount(gameData, playerId, card,
+                    gameData.orderedPlayerIds, exileFromGraveyard.filter(), true) < graveyardTargetCount) {
+                return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
             }
-            if (!begin) {
-                return true;
-            }
-            if (exileFromGraveyard.allGraveyardsForSpell() && !exileFromGraveyard.exactTargets()) {
-                graveyardTargetingService.handleUpToNAllGraveyardsSpellTargeting(gameData, playerId, card,
-                        entryType, exileFromGraveyard.filter(), graveyardTargetCount, effects);
-            } else {
-                graveyardTargetingService.handleUpToNSingleGraveyardSpellTargeting(gameData, playerId, card,
-                        entryType, graveyardTargetCount, exileFromGraveyard.filter(), effects,
-                        exileFromGraveyard.exactTargets());
-            }
-            return true;
+            return GraveyardTargetChoice.ASKED;
         }
 
         ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefield = effects.stream()
@@ -998,16 +940,13 @@ public class SpellCastingService {
         if (returnToBattlefield != null && !boundGraveyardTargetGroups) {
             if (returnToBattlefield.xScaled()) {
                 if (xValue <= 0) {
-                    return false;
+                    return GraveyardTargetChoice.NONE;
                 }
-                requireGraveyardTargets(xValue, targetableGraveyardCardCount(gameData, playerId, card,
-                        List.of(playerId), returnToBattlefield.filter(), false));
-                if (!begin) {
-                    return true;
+                if (targetableGraveyardCardCount(gameData, playerId, card,
+                        List.of(playerId), returnToBattlefield.filter(), false) < xValue) {
+                    return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
                 }
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                        xValue, returnToBattlefield.filter(), "to the battlefield");
-                return true;
+                return GraveyardTargetChoice.ASKED;
             }
             List<UUID> graveyardOwners = switch (returnToBattlefield.source()) {
                 case CONTROLLERS_GRAVEYARD -> List.of(playerId);
@@ -1032,17 +971,12 @@ public class SpellCastingService {
                             playerId, null, null, xValue))
                     .count();
             if (matchingCount < returnToBattlefield.minTargets() || maxTargets < returnToBattlefield.minTargets()) {
-                throw new IllegalStateException("Not enough legal graveyard targets");
+                return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
             }
             if (matchingCount == 0 || maxTargets <= 0) {
-                return false;
+                return GraveyardTargetChoice.NONE;
             }
-            if (!begin) {
-                return true;
-            }
-            graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                    returnToBattlefield, maxTargets, xValue, effects);
-            return true;
+            return GraveyardTargetChoice.ASKED;
         }
 
         ReturnTargetCardsFromGraveyardToHandEffect returnToHand = effects.stream()
@@ -1053,17 +987,13 @@ public class SpellCastingService {
             if (returnToHand.xScaled() || returnToHand.exactTargets()) {
                 int targetCount = returnToHand.xScaled() ? xValue : returnToHand.maxTargets();
                 if (targetCount <= 0) {
-                    return false;
+                    return GraveyardTargetChoice.NONE;
                 }
-                requireGraveyardTargets(targetCount, targetableGraveyardCardCount(gameData, playerId, card,
-                        List.of(playerId), returnToHand.filter(), false));
-                if (!begin) {
-                    return true;
+                if (targetableGraveyardCardCount(gameData, playerId, card,
+                        List.of(playerId), returnToHand.filter(), false) < targetCount) {
+                    return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
                 }
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                        targetCount, returnToHand.filter(), "to your hand", effects,
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, null);
-                return true;
+                return GraveyardTargetChoice.ASKED;
             }
             int maxTargets = returnToHand.upToXTargets() ? xValue
                     : returnToHand.dynamicMaxTargets() == null ? returnToHand.maxTargets()
@@ -1072,17 +1002,14 @@ public class SpellCastingService {
             boolean anyMatching = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
                     .anyMatch(candidate -> predicateEvaluationService.matchesCardPredicate(
                             candidate, returnToHand.filter(), card.getId(), gameData, playerId));
-            requireGraveyardTargets(returnToHand.minTargets(), targetableGraveyardCardCount(gameData, playerId, card,
-                    List.of(playerId), returnToHand.filter(), false));
+            if (targetableGraveyardCardCount(gameData, playerId, card,
+                    List.of(playerId), returnToHand.filter(), false) < returnToHand.minTargets()) {
+                return GraveyardTargetChoice.refused("Not enough legal graveyard targets");
+            }
             if (!anyMatching || maxTargets <= 0) {
-                return false;
+                return GraveyardTargetChoice.NONE;
             }
-            if (!begin) {
-                return true;
-            }
-            graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                    returnToHand, maxTargets, effects, returnToHand.minTargets());
-            return true;
+            return GraveyardTargetChoice.ASKED;
         }
 
         PutTargetCardsFromGraveyardOnTopOfLibraryEffect graveyardToTop = effects.stream()
@@ -1094,29 +1021,9 @@ public class SpellCastingService {
             boolean anyMatching = gameQueryService.targetableGraveyardCards(gameData, playerId, playerId).stream()
                     .anyMatch(candidate -> predicateEvaluationService.matchesCardPredicate(
                             candidate, graveyardToTop.filter(), card.getId(), gameData));
-            if (!anyMatching) {
-                return false;
-            }
-            if (!begin) {
-                return true;
-            }
-            if (graveyardToTop.maxTargets() == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER) {
-                graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                        graveyardToTop.filter(), effects);
-            } else {
-                graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                        graveyardToTop.filter(), graveyardToTop.maxTargets(), effects);
-            }
-            return true;
+            return anyMatching ? GraveyardTargetChoice.ASKED : GraveyardTargetChoice.NONE;
         }
-        return false;
-    }
-
-    /** Refuses a spell that must target {@code required} graveyard cards and can target only {@code available}. */
-    private static void requireGraveyardTargets(int required, long available) {
-        if (available < required) {
-            throw new IllegalStateException("Not enough legal graveyard targets");
-        }
+        return GraveyardTargetChoice.NONE;
     }
 
     /**
@@ -1335,29 +1242,20 @@ public class SpellCastingService {
                                       Boolean castFromOwnHand) {
         for (int i = 0; i < effects.size(); i++) {
             if (effects.get(i) instanceof ChooseOneEffect coe && coe.chosenByCaster()) {
-                boolean additionalModesAllowed = coe.additionalModesCondition() == null
-                        || conditionEvaluationService.isMet(gameData, coe.additionalModesCondition(),
-                        com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(
-                                controllerId, kicked, collectEvidenceCostPaid).withTeamworkCostPaid(teamworkCostPaid));
+                boolean additionalModesAllowed = additionalModesAllowed(gameData, controllerId, coe, kicked,
+                        collectEvidenceCostPaid, teamworkCostPaid);
+                GameActionException.throwIfPresent(checkModalSelection(gameData, controllerId, card, coe,
+                        effectiveXValue, additionalModesAllowed, castFromOwnHand));
                 List<Integer> chosenModeIndices = coe.decodeModeIndices(
                         effectiveXValue, coe.effectiveChoicesMax(additionalModesAllowed));
                 List<ChooseOneEffect.ChooseOneOption> chosenModes = chosenModeIndices.stream()
                         .map(idx -> coe.options().get(idx))
                         .toList();
-                // Only the chosen half is evaluated to see if it can be cast (CR 709.3a).
-                if (gameData != null && controllerId != null && chosenModeIndices.size() == 1
-                        && castingPermissionService.isSplitModeForbiddenByName(
-                        gameData, controllerId, card, chosenModeIndices.getFirst())) {
-                    throw new IllegalStateException("Card is not playable");
-                }
                 Card splitCharacteristics = selectedSplitModeCharacteristics(card, effectiveXValue);
                 if (splitCharacteristics != card) {
                     card.rememberSplitWholeCard();
                     card.setName(splitCharacteristics.getName());
                 }
-                validateModeCastZone(gameData, controllerId, card, chosenModeIndices, chosenModes, castFromOwnHand);
-                validateChosenModesHaveLegalGraveyardTargets(gameData, controllerId, chosenModes);
-                validateChosenModesHaveLegalSpellTargets(gameData, chosenModes);
                 List<List<CardEffect>> chosenModeEffects = chosenModes.stream()
                         .map(ChooseOneEffect.ChooseOneOption::effectsForSelection)
                         .toList();
@@ -1517,20 +1415,63 @@ public class SpellCastingService {
     }
 
     /**
+     * Why the modes {@code modeEncoding} selects of the modal {@code effects} hold can't be chosen for {@code card} by
+     * a cast that is {@code kicked} or not (CR 601.2b, 700.2), or empty when they can, or when its caster chooses none.
+     */
+    public Optional<GameText> checkModalSelection(GameData gameData, UUID controllerId, Card card,
+                                                  List<CardEffect> effects, int modeEncoding,
+                                                  Boolean castFromOwnHand, boolean kicked) {
+        return effects.stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst()
+                .flatMap(modal -> checkModalSelection(gameData, controllerId, card, modal, modeEncoding,
+                        additionalModesAllowed(gameData, controllerId, modal, kicked, false, false),
+                        castFromOwnHand));
+    }
+
+    private Optional<GameText> checkModalSelection(GameData gameData, UUID controllerId, Card card,
+                                                   ChooseOneEffect modal, int modeEncoding,
+                                                   boolean additionalModesAllowed, Boolean castFromOwnHand) {
+        int choicesMax = modal.effectiveChoicesMax(additionalModesAllowed);
+        Optional<GameText> refusal = modal.checkModeSelection(modeEncoding, choicesMax);
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        List<Integer> modeIndices = modal.decodeModeIndices(modeEncoding, choicesMax);
+        List<ChooseOneEffect.ChooseOneOption> modes = modeIndices.stream().map(modal.options()::get).toList();
+        // Only the chosen half is evaluated to see if it can be cast (CR 709.3a).
+        if (gameData != null && controllerId != null && modeIndices.size() == 1 && castingPermissionService
+                .isSplitModeForbiddenByName(gameData, controllerId, card, modeIndices.getFirst())) {
+            return Optional.of(GameText.plain("Card is not playable"));
+        }
+        return checkModeCastZone(gameData, controllerId, card, modeIndices, modes, castFromOwnHand)
+                .or(() -> checkModesHaveGraveyardTargets(gameData, controllerId, modes))
+                .or(() -> checkModesHaveSpellTargets(gameData, modes));
+    }
+
+    /** Whether {@code modal}'s condition for more modes is met by a cast that paid the costs named (CR 601.2b). */
+    private boolean additionalModesAllowed(GameData gameData, UUID controllerId, ChooseOneEffect modal,
+                                           boolean kicked, boolean collectEvidenceCostPaid,
+                                           boolean teamworkCostPaid) {
+        return modal.additionalModesCondition() == null
+                || conditionEvaluationService.isMet(gameData, modal.additionalModesCondition(),
+                com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(
+                        controllerId, kicked, collectEvidenceCostPaid).withTeamworkCostPaid(teamworkCostPaid));
+    }
+
+    /**
      * Only a split card with fuse has a mode casting both halves, and that fused mode, like any mode
      * restricted to the hand, may be chosen only when the card is cast from its owner's hand
      * (CR 702.102a).
      */
-    private static void validateModeCastZone(GameData gameData, UUID controllerId, Card card,
-                                             List<Integer> chosenModeIndices,
-                                             List<ChooseOneEffect.ChooseOneOption> chosenModes,
-                                             Boolean castFromOwnHand) {
+    private static Optional<GameText> checkModeCastZone(GameData gameData, UUID controllerId, Card card,
+                                                        List<Integer> chosenModeIndices,
+                                                        List<ChooseOneEffect.ChooseOneOption> chosenModes,
+                                                        Boolean castFromOwnHand) {
         boolean fused = chosenModeIndices.stream().anyMatch(index -> SplitCards.isFusedMode(card, index));
         if (fused && !card.hasKeyword(Keyword.FUSE)) {
-            throw new IllegalStateException("This card has no fuse ability");
+            return Optional.of(GameText.plain("This card has no fuse ability"));
         }
         if (gameData == null || (!fused && chosenModes.stream().noneMatch(ChooseOneEffect.ChooseOneOption::handOnly))) {
-            return;
+            return Optional.empty();
         }
         // A cast the session makes from a hand holds the card aside while it is announced.
         CastSource source = gameData.castSourceOf(controllerId);
@@ -1539,8 +1480,9 @@ public class SpellCastingService {
                 : gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(handCard -> handCard.getId().equals(card.getId()));
         if (!fromOwnHand) {
-            throw new IllegalStateException("This mode can only be cast from hand");
+            return Optional.of(GameText.plain("This mode can only be cast from hand"));
         }
+        return Optional.empty();
     }
 
     /**
@@ -1548,10 +1490,10 @@ public class SpellCastingService {
      * that must return a card from its controller's graveyard is refused when that graveyard holds no
      * matching card that can be targeted.
      */
-    private void validateChosenModesHaveLegalGraveyardTargets(GameData gameData, UUID controllerId,
+    private Optional<GameText> checkModesHaveGraveyardTargets(GameData gameData, UUID controllerId,
                                                               List<ChooseOneEffect.ChooseOneOption> chosenModes) {
         if (gameData == null) {
-            return;
+            return Optional.empty();
         }
         List<Card> graveyard = gameQueryService.targetableGraveyardCards(gameData, controllerId, controllerId);
         for (ChooseOneEffect.ChooseOneOption mode : chosenModes) {
@@ -1564,10 +1506,11 @@ public class SpellCastingService {
                 boolean legalTargetExists = graveyard.stream().anyMatch(card -> returnEffect.filter() == null
                         || predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(), null, gameData));
                 if (!legalTargetExists) {
-                    throw new IllegalStateException("No legal target for the chosen mode");
+                    return Optional.of(GameText.plain("No legal target for the chosen mode"));
                 }
             }
         }
+        return Optional.empty();
     }
 
     /**
@@ -1576,10 +1519,10 @@ public class SpellCastingService {
      * whose own stack-entry filter may admit abilities ("counter target loyalty ability") is satisfied by any
      * stack object; the filter itself is enforced when the target is chosen.
      */
-    private void validateChosenModesHaveLegalSpellTargets(GameData gameData,
-                                                          List<ChooseOneEffect.ChooseOneOption> chosenModes) {
+    private static Optional<GameText> checkModesHaveSpellTargets(GameData gameData,
+                                                                 List<ChooseOneEffect.ChooseOneOption> chosenModes) {
         if (gameData == null) {
-            return;
+            return Optional.empty();
         }
         boolean spellOnStack = gameData.stack.stream()
                 .anyMatch(entry -> entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY
@@ -1590,10 +1533,11 @@ public class SpellCastingService {
             for (CardEffect effect : mode.effectsForSelection()) {
                 if (effect instanceof CounterSpellEffect
                         && !(modeMaySelectAbility ? anyObjectOnStack : spellOnStack)) {
-                    throw new IllegalStateException("No legal target for the chosen mode");
+                    return Optional.of(GameText.plain("No legal target for the chosen mode"));
                 }
             }
         }
+        return Optional.empty();
     }
 
     private static void validateOptionalCostModalSelection(
@@ -3053,16 +2997,12 @@ public class SpellCastingService {
         String announced = gameData.announcedAlternativeCostId;
         boolean namesAlternativeObjects = request.costPayments().stream()
                 .anyMatch(payment -> payment.key().group() == CostKey.Group.ALTERNATIVE);
-        HandAlternativeCost paid;
-        try {
-            paid = chooseHandAlternativeCost(castAlternativeCosts(gameData, playerId, face, request.xValue()),
-                    announced, announced != null || request.forceAlternateCost());
-        } catch (IllegalStateException unknownOrAmbiguous) {
-            if (namesAlternativeObjects) {
-                throw unknownOrAmbiguous;
-            }
+        List<HandAlternativeCost> costs = castAlternativeCosts(gameData, playerId, face, request.xValue());
+        boolean forced = announced != null || request.forceAlternateCost();
+        if (!namesAlternativeObjects && checkHandAlternativeCostChoice(costs, announced, forced).isPresent()) {
             return null;
         }
+        HandAlternativeCost paid = chooseHandAlternativeCost(costs, announced, forced);
         if (paid == null && namesAlternativeObjects) {
             throw new IllegalStateException("The spell has no alternative cost to pay");
         }
@@ -3610,7 +3550,7 @@ public class SpellCastingService {
         int legalityX = castSource == null ? effectiveXValue : sourcePermissionX == null ? 0 : sourcePermissionX;
         Runnable checkCastLegality = () -> {
             if (judgedAsSpell) {
-                castLegality.check(gameData, candidate, legalityX);
+                GameActionException.throwIfPresent(castLegality.check(gameData, candidate, legalityX));
             }
         };
         if (castSource == null) {
@@ -3662,7 +3602,7 @@ public class SpellCastingService {
         boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
                 && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
         if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown) {
-            landPlayLegality.check(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND,
+            landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND,
                     handOwnerOf(gameData, playerId)));
         }
         // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
@@ -7502,8 +7442,9 @@ public class SpellCastingService {
                     null, Map.of(), null, List.of(), List.of()
             ));
         } else if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
-            if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
-                    filteredSpellEffects, true)) {
+            if (targetGraveyardCardsChoice(gameData, playerId, card, targetGraveyardCards, filteredSpellEffects)
+                    .begin(() -> graveyardTargetingService.handleTargetGraveyardCardsSpellTargeting(gameData, playerId,
+                            card, entryType, targetGraveyardCards, filteredSpellEffects))) {
                 return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
             }
             return new HandCastGraveyardTargets(new StackEntry(
@@ -7588,8 +7529,11 @@ public class SpellCastingService {
             }
             return new HandCastGraveyardTargets(shuffleEntry);
         } else if (targetGraveyardCards != null) {
-            if (beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card,
-                    entryType, targetGraveyardCards, resolvedXValue, filteredSpellEffects, true)) {
+            if (exactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card, targetGraveyardCards,
+                    resolvedXValue)
+                    .begin(() -> graveyardTargetingService.handleExactNTargetPlayerGraveyardSpellTargeting(gameData,
+                            playerId, targetId, card, entryType, resolvedXValue, targetGraveyardCards.filter(),
+                            filteredSpellEffects))) {
                 return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
             }
             return new HandCastGraveyardTargets(new StackEntry(
@@ -9792,7 +9736,7 @@ public class SpellCastingService {
         Card landCharacteristics = modeEncoding == 1 && !gameData.foretoldCardIds.contains(cardId)
                 && CastingPermissionService.modalBackLandCharacteristics(physicalCard) != null
                 ? CastingPermissionService.modalBackLandCharacteristics(physicalCard) : physicalCard;
-        landPlayLegality.check(gameData, new CastCandidate(playerId, landCharacteristics,
+        landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, landCharacteristics,
                 fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE));
         boolean directPermission = !fromOutsideGame && castingPermissionService.exilePlayPermissionAdmits(
                 gameData, playerId, cardId, landCharacteristics, false);
@@ -9944,15 +9888,14 @@ public class SpellCastingService {
             return null;
         }
         Card card = graveyard.get(graveyardCardIndex);
-        try {
-            CastRequest graveyardRequest = graveyardAdventureRequest(gameData, playerId, card, request);
-            GraveyardCastPermission permission = graveyardCastPermission(gameData, playerId, card, graveyardRequest);
-            CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, playerId,
-                    graveyardPermissionFace(gameData, card, graveyardRequest), permission);
-            return source.as(graveyardSpellFace(card, graveyardRequest));
-        } catch (IllegalStateException | IllegalArgumentException refused) {
+        CastRequest graveyardRequest = graveyardAdventureRequest(gameData, playerId, card, request);
+        if (checkGraveyardCastPermission(gameData, playerId, card, graveyardRequest).isPresent()) {
             return null;
         }
+        GraveyardCastPermission permission = graveyardCastPermission(gameData, playerId, card, graveyardRequest);
+        CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, playerId,
+                graveyardPermissionFace(gameData, card, graveyardRequest), permission);
+        return source.as(graveyardSpellFace(card, graveyardRequest));
     }
 
     /**
@@ -10044,52 +9987,65 @@ public class SpellCastingService {
      */
     private GraveyardCastPermission graveyardCastPermission(GameData gameData, UUID playerId, Card card,
                                                             CastRequest request) {
+        GameActionException.throwIfPresent(checkGraveyardCastPermission(gameData, playerId, card, request));
+        return graveyardPermissionsNamed(gameData, playerId, card, request).getFirst();
+    }
+
+    /**
+     * The permissions to cast {@code card} from a graveyard as {@code request} casts it that the cast may mean: those
+     * it names, or every one that applies when it names none.
+     */
+    private List<GraveyardCastPermission> graveyardPermissionsNamed(GameData gameData, UUID playerId, Card card,
+                                                                    CastRequest request) {
+        String namedId = request.chosenGraveyardType() != null ? GraveyardCastPermission.Kind.PERMANENT_CAST.id()
+                : gameData.announcedCastPermissionId;
+        return graveyardCastPermissionsFor(gameData, playerId, graveyardPermissionFace(gameData, card, request),
+                graveyardSpellFace(card, request)).stream()
+                .filter(permission -> namedId == null || permission.isNamedBy(namedId))
+                .toList();
+    }
+
+    /** Why {@link #graveyardCastPermission} finds no one permission for {@code request}'s cast, or empty when it does. */
+    private Optional<GameText> checkGraveyardCastPermission(GameData gameData, UUID playerId, Card card,
+                                                            CastRequest request) {
         if (card.hasType(CardType.LAND) && !request.castFaceDown()) {
-            throw new IllegalStateException("Card cannot be cast from graveyard");
+            return Optional.of(GameText.plain("Card cannot be cast from graveyard"));
         }
         if (request.castFaceDown() && request.adventure()) {
-            throw new IllegalStateException("A face-down spell can't be cast as an Adventure");
+            return Optional.of(GameText.plain("A face-down spell can't be cast as an Adventure"));
         }
         if (gameData.castSourcePlayerId != null) {
-            throw new IllegalStateException("Already playing a card from another zone");
+            return Optional.of(GameText.plain("Already playing a card from another zone"));
         }
         Card face = graveyardPermissionFace(gameData, card, request);
         if (face == null) {
-            throw new IllegalStateException(request.castFaceDown() ? "Card cannot be cast face down"
+            return Optional.of(GameText.plain(request.castFaceDown() ? "Card cannot be cast face down"
                     : request.prototyped() ? "Card can't be cast prototyped"
-                    : "Card does not have a castable Adventure face");
+                    : "Card does not have a castable Adventure face"));
         }
-        List<GraveyardCastPermission> permissions = graveyardCastPermissionsFor(gameData, playerId, face,
-                graveyardSpellFace(card, request));
         String namedId = gameData.announcedCastPermissionId;
         if (request.chosenGraveyardType() != null) {
-            String slotId = GraveyardCastPermission.Kind.PERMANENT_CAST.id();
-            if (namedId != null && !namedId.equals(slotId)) {
-                throw new IllegalStateException("A permanent type is chosen only for a cast through a permission "
-                        + "to cast a permanent spell of each type");
+            if (namedId != null && !namedId.equals(GraveyardCastPermission.Kind.PERMANENT_CAST.id())) {
+                return Optional.of(GameText.plain("A permanent type is chosen only for a cast through a permission "
+                        + "to cast a permanent spell of each type"));
             }
-            namedId = slotId;
+        } else if (namedId != null && GraveyardCastPermission.Kind.fromId(namedId).isEmpty()) {
+            return Optional.of(GameText.plain("Unknown graveyard cast permission: " + namedId));
         }
-        if (namedId != null) {
-            String id = namedId;
-            if (GraveyardCastPermission.Kind.fromId(id).isEmpty()) {
-                throw new IllegalArgumentException("Unknown graveyard cast permission: " + id);
-            }
-            permissions = permissions.stream().filter(candidate -> candidate.isNamedBy(id)).toList();
-            if (permissions.isEmpty()) {
-                throw new IllegalStateException("That permission doesn't let this card be cast from the graveyard");
-            }
+        List<GraveyardCastPermission> permissions = graveyardPermissionsNamed(gameData, playerId, card, request);
+        if (permissions.isEmpty() && (namedId != null || request.chosenGraveyardType() != null)) {
+            return Optional.of(GameText.plain("That permission doesn't let this card be cast from the graveyard"));
         }
         if (permissions.isEmpty()) {
-            throw new IllegalStateException(request.adventure()
+            return Optional.of(GameText.plain(request.adventure()
                     ? "Card does not have permission to be cast as an Adventure"
-                    : "Card cannot be cast from graveyard");
+                    : "Card cannot be cast from graveyard"));
         }
         if (permissions.size() > 1) {
-            throw new IllegalStateException("Name the permission to cast it from the graveyard with: "
-                    + permissions.stream().map(GraveyardCastPermission::id).collect(Collectors.joining(", ")));
+            return Optional.of(GameText.plain("Name the permission to cast it from the graveyard with: "
+                    + permissions.stream().map(GraveyardCastPermission::id).collect(Collectors.joining(", "))));
         }
-        return permissions.getFirst();
+        return Optional.empty();
     }
 
     /**
@@ -10598,13 +10554,9 @@ public class SpellCastingService {
      */
     public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
                                                int baseGenericCost, List<UUID> targetIds) {
-        int additionalCost = freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost, targetIds);
-        try {
-            payFreeCastManaPortion(gameData, playerId, card, sourceZone, additionalCost, false);
-            return true;
-        } catch (IllegalStateException unpayable) {
-            return false;
-        }
+        return canPayFreeCastManaPortion(gameData, playerId, ManaPaidFor.Spell.of(card, false, 0)
+                        .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)),
+                freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost, targetIds), "");
     }
 
     /**
@@ -10625,13 +10577,15 @@ public class SpellCastingService {
     }
 
     /**
-     * As {@link #payFreeCastManaPortion(GameData, UUID, Card, int, int, String, boolean)}, with no X and no extra
-     * mana, for {@code card} cast from {@code sourceZone}: restricted mana judges the cast from there.
+     * Whether the mana pool of {@code playerId} pays what a free cast of {@code spell} costs: {@code additionalCost}
+     * generic mana with {@code manaSuffix}, restricted mana judging the cast as {@code spell} describes it.
      */
-    private void payFreeCastManaPortion(GameData gameData, UUID playerId, Card card, Zone sourceZone,
-                                       int additionalCost, boolean pay) {
-        payFreeCastManaPortion(gameData, playerId, ManaPaidFor.Spell.of(card, false, 0)
-                .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)), additionalCost, "", pay);
+    private boolean canPayFreeCastManaPortion(GameData gameData, UUID playerId, ManaPaidFor.Spell spell,
+                                              int additionalCost, String manaSuffix) {
+        ManaCost freeCost = castingCostService.costWithoutOwnMana(gameData, playerId, spell.card(), manaSuffix);
+        return additionalCost <= 0 && freeCost.getManaValue() == 0
+                || freeCost.canPay(gameData.playerManaPools.get(playerId), spellContext(gameData, playerId, spell), 0,
+                additionalCost);
     }
 
     private void payFreeCastManaPortion(GameData gameData, UUID playerId, ManaPaidFor.Spell spell,
@@ -10641,16 +10595,14 @@ public class SpellCastingService {
         if (pay) {
             keepUnusedReduction(gameData, freeCost, 0, additionalCost);
         }
-        if (additionalCost <= 0 && freeCost.getManaValue() == 0) return;
-
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaSpendContext spendContext = spellContext(gameData, playerId, spell);
-        if (!freeCost.canPay(pool, spendContext, 0, additionalCost)) {
+        if (!canPayFreeCastManaPortion(gameData, playerId, spell, additionalCost, manaSuffix)) {
             throw new NotEnoughManaException("Not enough mana to pay spell cost increase");
         }
-        if (!pay) {
+        if (!pay || additionalCost <= 0 && freeCost.getManaValue() == 0) {
             return;
         }
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        ManaSpendContext spendContext = spellContext(gameData, playerId, spell);
         int before = pool.getTotalAllMana();
         freeCost.pay(pool, spendContext, 0, additionalCost);
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
@@ -11008,7 +10960,7 @@ public class SpellCastingService {
                                         Card physicalCard, Card landCharacteristics, int modeEncoding) {
         UUID playerId = player.getId();
         Card landFace = landCharacteristics;
-        landPlayLegality.check(gameData, new CastCandidate(playerId, landFace, Zone.LIBRARY));
+        landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, landFace, Zone.LIBRARY));
         boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId,
                 landFace);
         Optional<UUID> oncePerTurnTopLibraryPermission = !freeTopPlay
@@ -15557,19 +15509,23 @@ public class SpellCastingService {
      */
     private HandAlternativeCost chooseHandAlternativeCost(List<HandAlternativeCost> costs, String announcedId,
                                                           boolean forceAlternateCost) {
+        GameActionException.throwIfPresent(checkHandAlternativeCostChoice(costs, announcedId, forceAlternateCost));
         if (announcedId != null) {
-            return costs.stream()
-                    .filter(cost -> cost.id().equals(announcedId))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Card does not have that alternative cost"));
+            return costs.stream().filter(cost -> cost.id().equals(announcedId)).findFirst().orElseThrow();
         }
-        if (!forceAlternateCost || costs.isEmpty()) {
-            return null;
+        return forceAlternateCost && !costs.isEmpty() ? costs.getFirst() : null;
+    }
+
+    /** Why {@link #chooseHandAlternativeCost} can't tell which of {@code costs} a cast pays, or empty when it can. */
+    private static Optional<GameText> checkHandAlternativeCostChoice(List<HandAlternativeCost> costs,
+                                                                     String announcedId,
+                                                                     boolean forceAlternateCost) {
+        if (announcedId != null) {
+            return costs.stream().anyMatch(cost -> cost.id().equals(announcedId)) ? Optional.empty()
+                    : Optional.of(GameText.plain("Card does not have that alternative cost"));
         }
-        if (costs.size() > 1) {
-            throw new IllegalStateException("Name the alternative cost the spell is cast for");
-        }
-        return costs.getFirst();
+        return forceAlternateCost && costs.size() > 1
+                ? Optional.of(GameText.plain("Name the alternative cost the spell is cast for")) : Optional.empty();
     }
 
     /**

@@ -22,6 +22,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
@@ -411,7 +414,29 @@ public class GraveyardTargetingService {
         return beginIndependentGraveyardSpellTargeting(gameData, controllerId, effect, false);
     }
 
-    /** Begins independent graveyard target groups, optionally enabling kicked-only groups. */
+    /**
+     * Why the independent graveyard targets of {@code effect} can't all be chosen, from the group being chosen on: a
+     * group that needs a target has none (CR 601.2c, 603.3d). Empty when they can. Kicked-only groups count when
+     * {@code kicked}.
+     */
+    public Optional<GameText> checkIndependentGraveyardTargets(GameData gameData, UUID controllerId,
+                                                               IndependentlyTargetedGraveyardCardsEffect effect,
+                                                               boolean kicked) {
+        for (int groupIndex = gameData.graveyardTargetOperation.independentTargetGroupIndex;
+                groupIndex < effect.targetFilters().size(); groupIndex++) {
+            if (effect.minimumTargetCounts().get(groupIndex) > 0
+                    && (kicked || !effect.targetGroupsOnlyWhenKicked().get(groupIndex))
+                    && matchingIndependentGraveyardCards(gameData, controllerId, effect, groupIndex).isEmpty()) {
+                return Optional.of(GameText.plain("No legal target for required graveyard target group"));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Begins independent graveyard target groups, optionally enabling kicked-only groups. A required target that can't
+     * be chosen refuses them all ({@link #checkIndependentGraveyardTargets}) before any group is prompted for.
+     */
     public boolean beginIndependentGraveyardSpellTargeting(GameData gameData, UUID controllerId,
                                                             IndependentlyTargetedGraveyardCardsEffect effect,
                                                             boolean kicked) {
@@ -419,6 +444,7 @@ public class GraveyardTargetingService {
                 || effect.targetGroupsOnlyWhenKicked().size() != effect.targetFilters().size()) {
             throw new IllegalArgumentException("Independent graveyard target metadata must have equal sizes");
         }
+        GameActionException.throwIfPresent(checkIndependentGraveyardTargets(gameData, controllerId, effect, kicked));
         while (gameData.graveyardTargetOperation.independentTargetGroupIndex
                 < effect.targetFilters().size()) {
             int groupIndex = gameData.graveyardTargetOperation.independentTargetGroupIndex;
@@ -431,22 +457,9 @@ public class GraveyardTargetingService {
             List<Card> matchingCards = matchingIndependentGraveyardCards(gameData, controllerId, effect, groupIndex);
 
             if (matchingCards.isEmpty()) {
-                if (effect.minimumTargetCounts().get(groupIndex) > 0) {
-                    throw new IllegalStateException("No legal target for required graveyard target group");
-                }
                 gameData.graveyardTargetOperation.independentTargetGroupSizes.add(0);
                 gameData.graveyardTargetOperation.independentTargetGroupIndex++;
                 continue;
-            }
-
-            // A required target that cannot be chosen means the whole ability is not put on the stack,
-            // so no earlier group is prompted for before a later required group is known to have a target.
-            for (int laterIndex = groupIndex + 1; laterIndex < effect.targetFilters().size(); laterIndex++) {
-                if (effect.minimumTargetCounts().get(laterIndex) > 0
-                        && !(effect.targetGroupsOnlyWhenKicked().get(laterIndex) && !kicked)
-                        && matchingIndependentGraveyardCards(gameData, controllerId, effect, laterIndex).isEmpty()) {
-                    throw new IllegalStateException("No legal target for required graveyard target group");
-                }
             }
 
             playerInputService.beginMultiGraveyardChoice(gameData, controllerId, matchingCards, 1,

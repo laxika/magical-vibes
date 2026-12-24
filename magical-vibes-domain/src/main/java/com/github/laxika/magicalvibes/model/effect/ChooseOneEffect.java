@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 
 /**
@@ -387,27 +390,49 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
             throw new IllegalArgumentException(
                     "Expected between " + choicesMin + " and " + choicesMax + " mode indices");
         }
+        return repeatedEncoding(1, optionCount, modeIndices)
+                .orElseThrow(() -> new IllegalArgumentException("Mode selection is too large to encode"));
+    }
+
+    /**
+     * The encoding of modes that may repeat, one digit for each after {@code leadingDigit}, or empty when there are
+     * more of them than an int holds.
+     */
+    private static OptionalInt repeatedEncoding(int leadingDigit, int optionCount, int... modeIndices) {
         if (optionCount < 1) {
             throw new IllegalArgumentException("optionCount must be positive");
         }
-        long base = optionCount + 1L;
-        long encoded = 1;
+        long encoded = leadingDigit;
         for (int modeIndex : modeIndices) {
             if (modeIndex < 0 || modeIndex >= optionCount) {
                 throw new IllegalArgumentException("Invalid mode index: " + modeIndex);
             }
-            encoded = encoded * base + modeIndex + 1;
+            encoded = encoded * (optionCount + 1L) + modeIndex + 1;
             if (encoded > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("Mode selection is too large to encode");
+                return OptionalInt.empty();
             }
         }
-        return (int) -encoded;
+        return OptionalInt.of((int) -encoded);
     }
 
-    public int encodeRepeatedSelection(int... modeIndices) {
-        return variableModeCount()
-                ? encodeRepeatedModeSelectionInRange(choicesRequired, choicesMax, options.size(), modeIndices)
-                : encodeRepeatedModeSelection(options.size(), modeIndices);
+    /**
+     * The encoding {@link #decodeModeIndices(int)} reads the modes {@code modeIndices} from, or empty when they aren't
+     * a selection this modal allows: too few or too many modes, more than its budget (CR 700.2i), or more repeats than
+     * the encoding holds.
+     */
+    public OptionalInt encodingOf(List<Integer> modeIndices) {
+        int[] indices = modeIndices.stream().mapToInt(Integer::intValue).toArray();
+        if (isBudgeted()) {
+            return modeIndices.stream().mapToInt(modeCosts::get).sum() > modeBudget
+                    ? OptionalInt.empty() : OptionalInt.of(encodeModeSelection(this, indices));
+        }
+        boolean noModes = indices.length == 0 && anyNumberWhenConditionMet;
+        if (!noModes && (indices.length < choicesRequired || indices.length > choicesMax)) {
+            return OptionalInt.empty();
+        }
+        return modesMayRepeat && !noModes
+                ? repeatedEncoding(variableModeCount() ? 1 : 0, options.size(), indices)
+                : OptionalInt.of(encodeModeSelection(this, indices));
     }
 
     /** Returns the chosen mode indices in card-text order. */
@@ -415,10 +440,48 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
         return decodeModeIndices(xValue, choicesMax);
     }
 
+    /**
+     * The modes {@code xValue} selects, of which at most {@code effectiveChoicesMax} may be chosen.
+     *
+     * @throws IllegalStateException when it selects none this modal allows ({@link #checkModeSelection})
+     */
     public List<Integer> decodeModeIndices(int xValue, int effectiveChoicesMax) {
+        ModeSelection selection = readSelection(xValue, effectiveChoicesMax);
+        if (selection.refusal() != null) {
+            throw new IllegalStateException(selection.refusal());
+        }
+        return selection.modeIndices();
+    }
+
+    /**
+     * Why {@code xValue} isn't a selection of modes this modal allows, at most {@code effectiveChoicesMax} of them
+     * (CR 700.2), or empty when it is.
+     */
+    public Optional<GameText> checkModeSelection(int xValue, int effectiveChoicesMax) {
+        return Optional.ofNullable(readSelection(xValue, effectiveChoicesMax).refusal()).map(GameText::plain);
+    }
+
+    /** The modes {@code xValue} selects, or empty when it is no selection of modes this modal allows. */
+    public Optional<List<Integer>> selectedModes(int xValue) {
+        return Optional.ofNullable(readSelection(xValue, choicesMax).modeIndices());
+    }
+
+    /** What an encoding selects: the chosen modes in card-text order, or why it selects none. */
+    private record ModeSelection(List<Integer> modeIndices, String refusal) {
+
+        static ModeSelection of(List<Integer> modeIndices) {
+            return new ModeSelection(modeIndices, null);
+        }
+
+        static ModeSelection refused(String refusal) {
+            return new ModeSelection(null, refusal);
+        }
+    }
+
+    private ModeSelection readSelection(int xValue, int effectiveChoicesMax) {
         if (isBudgeted()) {
             if (xValue >= 0) {
-                throw new IllegalStateException("Invalid budgeted mode encoding: " + xValue);
+                return ModeSelection.refused("Invalid budgeted mode encoding: " + xValue);
             }
             long encoded = -(long) xValue - 1;
             long base = (long) modeBudget + 1;
@@ -433,23 +496,23 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
                 }
             }
             if (encoded != 0 || totalCost > modeBudget) {
-                throw new IllegalStateException("Invalid budgeted modal selection");
+                return ModeSelection.refused("Invalid budgeted modal selection");
             }
-            return chosen;
+            return ModeSelection.of(chosen);
         }
         if (choicesRequired == 1 && choicesMax == 1) {
             if (xValue < 0 || xValue >= options.size()) {
-                throw new IllegalStateException("Invalid mode index: " + xValue);
+                return ModeSelection.refused("Invalid mode index: " + xValue);
             }
-            return List.of(xValue);
+            return ModeSelection.of(List.of(xValue));
         }
         if (xValue == 0 && anyNumberWhenConditionMet) {
             // "Choose any number instead": the empty selection is encoded as 0 and is only legal when the
             // condition allows the larger number of modes (validated when the spell is cast).
-            return List.of();
+            return ModeSelection.of(List.of());
         }
         if (xValue >= 0) {
-            throw new IllegalStateException("Invalid mode bitmask: " + xValue);
+            return ModeSelection.refused("Invalid mode bitmask: " + xValue);
         }
         if (modesMayRepeat && variableModeCount()) {
             return decodeRepeatedModeIndices(xValue);
@@ -461,16 +524,16 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
             for (int i = 0; i < choicesRequired; i++) {
                 long digit = encoded % base;
                 if (digit < 1 || digit > options.size()) {
-                    throw new IllegalStateException("Invalid repeated mode encoding: " + xValue);
+                    return ModeSelection.refused("Invalid repeated mode encoding: " + xValue);
                 }
                 chosen.add((int) digit - 1);
                 encoded /= base;
             }
             if (encoded != 0) {
-                throw new IllegalStateException("Invalid repeated mode encoding: " + xValue);
+                return ModeSelection.refused("Invalid repeated mode encoding: " + xValue);
             }
             java.util.Collections.sort(chosen);
-            return chosen;
+            return ModeSelection.of(chosen);
         }
         int mask = -xValue;
         List<Integer> chosen = new java.util.ArrayList<>();
@@ -480,33 +543,20 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
             }
         }
         if (chosen.size() < choicesRequired || chosen.size() > effectiveChoicesMax) {
-            throw new IllegalStateException(
+            return ModeSelection.refused(
                     "Expected between " + choicesRequired + " and " + effectiveChoicesMax
                             + " modes, got " + chosen.size());
         }
-        return chosen;
+        return ModeSelection.of(chosen);
     }
 
     /** Encodes repeated modal selections using a positional representation that preserves duplicates. */
     public static int encodeRepeatedModeSelection(int optionCount, int... modeIndices) {
-        if (optionCount < 1) {
-            throw new IllegalArgumentException("optionCount must be >= 1");
-        }
         if (modeIndices.length < 1) {
             throw new IllegalArgumentException("At least one mode index is required");
         }
-        int base = optionCount + 1;
-        long encoded = 0;
-        for (int modeIndex : modeIndices) {
-            if (modeIndex < 0 || modeIndex >= optionCount) {
-                throw new IllegalArgumentException("Invalid mode index: " + modeIndex);
-            }
-            encoded = encoded * base + modeIndex + 1L;
-            if (encoded > Integer.MAX_VALUE) {
-                throw new IllegalArgumentException("Mode selection does not fit in an integer");
-            }
-        }
-        return (int) -encoded;
+        return repeatedEncoding(0, optionCount, modeIndices)
+                .orElseThrow(() -> new IllegalArgumentException("Mode selection does not fit in an integer"));
     }
 
     public Condition additionalModesCondition() {
@@ -517,30 +567,30 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
         return choicesMaxCondition == null || additionalModesAllowed ? choicesMax : choicesRequired;
     }
 
-    private List<Integer> decodeRepeatedModeIndices(int xValue) {
+    private ModeSelection decodeRepeatedModeIndices(int xValue) {
         long encoded = -(long) xValue;
         if (encoded == 1) {
             if (choicesRequired > 0) {
-                throw new IllegalStateException("No modes selected");
+                return ModeSelection.refused("No modes selected");
             }
-            return List.of();
+            return ModeSelection.of(List.of());
         }
         long base = options.size() + 1L;
         List<Integer> chosen = new java.util.ArrayList<>();
         while (encoded > 1) {
             long digit = encoded % base;
             if (digit == 0 || digit > options.size()) {
-                throw new IllegalStateException("Invalid repeated mode encoding: " + xValue);
+                return ModeSelection.refused("Invalid repeated mode encoding: " + xValue);
             }
             chosen.add((int) digit - 1);
             encoded /= base;
         }
         java.util.Collections.sort(chosen);
         if (chosen.size() < choicesRequired || chosen.size() > choicesMax) {
-            throw new IllegalStateException(
+            return ModeSelection.refused(
                     "Expected between " + choicesRequired + " and " + choicesMax + " modes, got " + chosen.size());
         }
-        return chosen;
+        return ModeSelection.of(chosen);
     }
 
     public boolean allowRepeatedModes() {

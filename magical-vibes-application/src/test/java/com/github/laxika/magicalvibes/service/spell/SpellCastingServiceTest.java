@@ -1165,8 +1165,8 @@ class SpellCastingServiceTest {
         void appliesSpellCastingRestrictionsToGraveyardSpells() {
             Card instant = createInstant("Test Instant", "{R}");
             gd.playerGraveyards.get(player1Id).add(instant);
-            when(castingPermissionService.spellProhibition(gd, player1Id, instant))
-                    .thenReturn(GameText.plain("Card is not playable: you can't cast spells now"));
+            when(castingPermissionService.checkSpellProhibitions(gd, player1Id, instant))
+                    .thenReturn(Optional.of(GameText.plain("Card is not playable: you can't cast spells now")));
             permitGraveyardCast(GraveyardCastPermission.Kind.FILTERED_PERMISSION);
 
             assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))

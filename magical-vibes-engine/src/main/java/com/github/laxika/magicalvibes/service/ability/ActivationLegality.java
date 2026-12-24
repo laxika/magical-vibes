@@ -261,8 +261,7 @@ public class ActivationLegality {
      * {@code null} for an ability of a card in another zone or of a spell.
      */
     public Optional<GameText> checkAbilityLock(GameData gameData, UUID playerId, Permanent permanent) {
-        String refusal = gameQueryService.abilityLockRefusal(gameData, playerId, permanent);
-        return Optional.ofNullable(refusal).map(GameText::plain);
+        return gameQueryService.checkAbilityLock(gameData, playerId, permanent);
     }
 
     /**
@@ -278,9 +277,8 @@ public class ActivationLegality {
             return Optional.of(GameText.plain("You can't activate abilities that aren't mana abilities while a spell with split "
                     + "second is on the stack"));
         }
-        String refusal = gameQueryService.nonManaAbilityLockRefusal(gameData, playerId,
+        return gameQueryService.checkNonManaAbilityLock(gameData, playerId,
                 ability != null && ability.getLoyaltyCost() != null);
-        return Optional.ofNullable(refusal).map(GameText::plain);
     }
 
     /** Pithing Needle naming {@code permanent} ({@code manaAbility}: a lock that spares mana abilities is no lock). */

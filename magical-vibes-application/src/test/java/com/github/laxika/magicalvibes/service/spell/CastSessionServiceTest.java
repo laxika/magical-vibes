@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.s.SeasonOfTheBold;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MudbuttonCursetosser;
 import com.github.laxika.magicalvibes.cards.w.WrensRunVanquisher;
@@ -1061,6 +1062,38 @@ class CastSessionServiceTest extends BaseCardTest {
             cast(inscription, FOR_MANA_COST);
 
             assertThat(harness.optionLabels(player1)).containsExactly(COUNTERS, LIFE);
+        }
+    }
+
+    @Nested
+    @DisplayName("Modes worth pawprints (CR 700.2i)")
+    class PawprintModes {
+
+        private static final String TREASURE = "Create a tapped Treasure token";
+        private static final String EXILE_TWO =
+                "Exile the top two cards of your library. Until the end of your next turn, you may play them.";
+        private static final String DAMAGE = "Until the end of your next turn, whenever you cast a spell, "
+                + "deal 2 damage to up to one target creature.";
+
+        @Test
+        @DisplayName("The caster is offered every mode the pawprints left pay for, repeats included, and gets those chosen")
+        void offersModesWithinTheBudget() {
+            harness.addMana(player1, ManaColor.RED, 5);
+            cast(exiled(new SeasonOfTheBold()), FOR_MANA_COST);
+
+            assertThat(harness.optionLabels(player1)).containsExactly(TREASURE, EXILE_TWO, DAMAGE,
+                    ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleListChoice(player1, DAMAGE);
+            assertThat(harness.optionLabels(player1)).containsExactly(TREASURE, EXILE_TWO,
+                    ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleListChoice(player1, TREASURE);
+            assertThat(harness.optionLabels(player1)).containsExactly(TREASURE, ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleListChoice(player1, TREASURE);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2)
+                    .allMatch(permanent -> permanent.getCard().getName().equals("Treasure"));
+            assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
         }
     }
 

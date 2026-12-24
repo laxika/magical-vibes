@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -63,25 +64,22 @@ public class LandPlayLegality {
 
     /**
      * Why {@code candidate}, a land face, can't be played now from {@code candidate.zone()} with its player's own mana
-     * pool paying any mana cost it has, or {@code null} when it may.
+     * pool paying any mana cost it has, or empty when it may.
      */
-    public GameText refusal(GameData gameData, CastCandidate candidate) {
-        return refusal(gameData, candidate, gameData.playerManaPools.get(candidate.playerId()));
+    public Optional<GameText> check(GameData gameData, CastCandidate candidate) {
+        return check(gameData, candidate, gameData.playerManaPools.get(candidate.playerId()));
     }
 
     /**
      * Why {@code candidate}, a land face, can't be played now from {@code candidate.zone()} with {@code pool} paying
-     * any mana cost it has, or {@code null} when it may: the zone doesn't let it be played from there
-     * ({@link #zoneRefusal}), its name is forbidden, a land play isn't available on this turn or at this time, or its
+     * any mana cost it has, or empty when it may: the zone doesn't let it be played from there
+     * ({@link #checkZone}), its name is forbidden, a land play isn't available on this turn or at this time, or its
      * mana cost can't be paid. A hand is the hand the player plays from: their own, or another player's under Sen
      * Triplets.
      */
-    public GameText refusal(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        GameText refusal = refusalBeforeCost(gameData, candidate);
-        if (refusal != null) {
-            return refusal;
-        }
-        return playCostPayable(gameData, candidate, pool) ? null : CANT_PAY;
+    public Optional<GameText> check(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        return checkBeforeCost(gameData, candidate).or(() -> playCostPayable(gameData, candidate, pool)
+                ? Optional.empty() : Optional.of(CANT_PAY));
     }
 
     /**
@@ -96,49 +94,49 @@ public class LandPlayLegality {
     }
 
     /**
-     * Throws {@link #refusal} when {@code candidate} can't be played now: a {@link NotEnoughManaException} when only
-     * its mana cost can't be paid, which the play pays afterwards, and a {@link GameActionException} otherwise.
+     * Refuses {@code candidate} for the reason {@link #check} gives when it can't be played now: a
+     * {@link NotEnoughManaException} when only its mana cost can't be paid, which the play pays afterwards, and a
+     * {@link GameActionException} otherwise.
      */
-    public void check(GameData gameData, CastCandidate candidate) {
-        GameText refusal = refusalBeforeCost(gameData, candidate);
-        if (refusal != null) {
-            throw new GameActionException(refusal);
-        }
+    public void requirePlayable(GameData gameData, CastCandidate candidate) {
+        GameActionException.throwIfPresent(checkBeforeCost(gameData, candidate));
         if (!playCostPayable(gameData, candidate,
                 gameData.playerManaPools.get(candidate.playerId()))) {
             throw new NotEnoughManaException(NOT_ENOUGH_MANA);
         }
     }
 
-    private GameText refusalBeforeCost(GameData gameData, CastCandidate candidate) {
+    private Optional<GameText> checkBeforeCost(GameData gameData, CastCandidate candidate) {
         UUID playerId = candidate.playerId();
         Card land = candidate.face();
         Zone zone = candidate.zone();
         if (!land.hasType(CardType.LAND)) {
-            return notPlayable(zone);
+            return Optional.of(notPlayable(zone));
         }
-        GameText zoneRefusal = zoneRefusal(gameData, playerId, land, zone, !candidate.fromAnotherPlayersHand());
-        if (zoneRefusal != null) {
+        Optional<GameText> zoneRefusal =
+                checkZone(gameData, playerId, land, zone, !candidate.fromAnotherPlayersHand());
+        if (zoneRefusal.isPresent()) {
             return zoneRefusal;
         }
         if (castingPermissionService.isLandPlayForbiddenByChosenName(gameData, land)) {
-            return notPlayable(zone);
+            return Optional.of(notPlayable(zone));
         }
         if (!castingPermissionService.canPlayLandDuringResolution(gameData, playerId, land)
                 || !landPlayTimingAllows(gameData, playerId, land)) {
-            return zone == Zone.EXILE || zone == Zone.OUTSIDE_GAME ? NOT_NOW_FROM_EXILE : notPlayable(zone);
+            return Optional.of(zone == Zone.EXILE || zone == Zone.OUTSIDE_GAME ? NOT_NOW_FROM_EXILE
+                    : notPlayable(zone));
         }
-        return null;
+        return Optional.empty();
     }
 
     /**
-     * Why the zone {@code land} is in doesn't let {@code playerId} play it from there, or {@code null} when it does: a
+     * Why the zone {@code land} is in doesn't let {@code playerId} play it from there, or empty when it does: a
      * restriction on playing lands from the hand or the graveyard, a card barred in the hand, no permission to play it
      * from a graveyard, exile, outside the game or the top of a library, or a card that can't enter the battlefield
      * from that zone. {@code ownHand} says whether a hand is the player's own or another player's they play from.
      */
-    private GameText zoneRefusal(GameData gameData, UUID playerId, Card land, Zone zone, boolean ownHand) {
-        return switch (zone) {
+    private Optional<GameText> checkZone(GameData gameData, UUID playerId, Card land, Zone zone, boolean ownHand) {
+        return Optional.ofNullable(switch (zone) {
             case HAND -> castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId, ownHand)
                     || castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, land)
                     || cantEnterFrom(gameData, land, zone)
@@ -155,7 +153,7 @@ public class LandPlayLegality {
                     : castingPermissionService.hasLibraryTopLandPlayPermission(gameData, playerId, land)
                     ? null : NO_LIBRARY_PERMISSION;
             default -> NOT_PLAYABLE;
-        };
+        });
     }
 
     /**

@@ -181,16 +181,16 @@ public class CastingPermissionService {
     }
 
     /**
-     * Whether no rule or effect prohibits {@code playerId} from casting {@code face} (CR 601.3): {@link #spellProhibition}
-     * finds nothing.
+     * Whether no rule or effect prohibits {@code playerId} from casting {@code face} (CR 601.3):
+     * {@link #checkSpellProhibitions} finds nothing.
      */
     public boolean isSpellCastingAllowed(GameData gameData, UUID playerId, Card face) {
-        return spellProhibition(gameData, playerId, face) == null;
+        return checkSpellProhibitions(gameData, playerId, face).isEmpty();
     }
 
     /**
-     * The rule or effect that prohibits {@code playerId} from casting {@code face} now (CR 601.3), or {@code null} when
-     * none does. {@code face} is what the cast is judged by: the face, half or Adventure cast (CR 709.3a, 712.8c,
+     * The rule or effect that prohibits {@code playerId} from casting {@code face} now (CR 601.3), or empty when none
+     * does. {@code face} is what the cast is judged by: the face, half or Adventure cast (CR 709.3a, 712.8c,
      * 716.3a), or a face-down spell's characteristics. This is the one spell-prohibition check, the same whatever zone
      * the spell is cast from: what availability offers and what the cast itself refuses both ask it. It holds an
      * effect barring this card from being played from its owner's hand, a spell with split second on the stack
@@ -202,7 +202,7 @@ public class CastingPermissionService {
      * <p>Where the spell is cast from, its timing and its costs are not here. A spell whose X isn't chosen yet is
      * stopped by a restriction on its mana value only if every X would be ({@link #isSpellRestrictedByResolvedFilter}).
      */
-    public GameText spellProhibition(GameData gameData, UUID playerId, Card face) {
+    public Optional<GameText> checkSpellProhibitions(GameData gameData, UUID playerId, Card face) {
         if (isCardPlayRestrictedInHand(gameData, playerId, face)) {
             return notPlayable("an effect stops it being played from your hand");
         }
@@ -239,11 +239,11 @@ public class CastingPermissionService {
                 && !controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) {
             return notPlayable("a legendary instant or sorcery needs a legendary creature or planeswalker");
         }
-        return null;
+        return Optional.empty();
     }
 
-    private static GameText notPlayable(String reason) {
-        return GameText.plain("Card is not playable: " + reason);
+    private static Optional<GameText> notPlayable(String reason) {
+        return Optional.of(GameText.plain("Card is not playable: " + reason));
     }
 
     public int getMaxSpellsPerTurn(GameData gameData, UUID playerId) {

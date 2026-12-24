@@ -5153,11 +5153,10 @@ public class LibraryChoiceHandlerService
                 },
                 sourceZone, "",
                 selection -> {
-                    ExileFreeCastQueueSupport.PreparedModalCast prepared;
-                    try {
-                        prepared = exileFreeCastQueueSupport.prepareModalCast(gameData, card, controllerId,
-                                modeChoice, selection, false, maximumChoices);
-                    } catch (IllegalStateException | IllegalArgumentException illegal) {
+                    ExileFreeCastQueueSupport.PreparedModalCast prepared = exileFreeCastQueueSupport.prepareModalCast(
+                            gameData, card, controllerId, modeChoice, selection, false, maximumChoices, false)
+                            .orElse(null);
+                    if (prepared == null) {
                         return false;
                     }
                     boolean backFace = doubleFaced && selection.equals(List.of(1));

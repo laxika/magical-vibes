@@ -137,6 +137,11 @@ Why: a re-listed constructor call silently drops the next component added to the
 Text a player reads that can name a card, spell or permanent (prompts, option labels, errors, log lines, the board's effect sources) is `GameText` holding references from `FaceDownVisibility` (`ref`, `exiledRef`, `descriptionRef`), never a `String` built from `getName()`. It is rendered for its reader only where it leaves the engine, so a face-down object is named only to the players who may look at it (CR 708.5, 708.6).
 Owner: `GameText`, `FaceDownVisibility`, `PlayerTextArchTest`. Details in [architecture/casting-stack.md](architecture/casting-stack.md).
 
+### A legality rule returns its reason
+A rule that says whether an action is legal is one `check…` method returning `Optional<GameText>`: why not, or empty when it is legal. A command throws it with `GameActionException.throwIfPresent`; a yes/no question (what is offered, the AI, a dry run) reads `isEmpty()`. Never answer a question by catching the exception. Programmer errors (a malformed effect, an unknown cost form) still throw, and stay visible.
+Owner: `GameActionException`, `LegalityExceptionArchTest` (which names the few catches that aren't questions, with a reason).
+Why: a catch that means "not legal" also hides every defect that throws.
+
 ### Saturating arithmetic
 Power, toughness, damage and life are `int`. Where a value can grow without bound (doubling, multipliers, sums), use `SaturatingMath` so it clamps instead of wrapping.
 Owner: `SaturatingMath` (domain `model/`).

@@ -135,10 +135,8 @@ public class ValidTargetService {
             return List.of();
         }
         List<TargetFilter> filters = new ArrayList<>();
-        List<Integer> chosenModeIndices;
-        try {
-            chosenModeIndices = modal.decodeModeIndices(xValue);
-        } catch (IllegalStateException ignored) {
+        List<Integer> chosenModeIndices = modal.selectedModes(xValue).orElse(null);
+        if (chosenModeIndices == null) {
             return List.of();
         }
         for (int modeIndex : chosenModeIndices) {
@@ -168,10 +166,8 @@ public class ValidTargetService {
         if (modal == null || xValue == null) {
             return fallback;
         }
-        List<Integer> chosenModeIndices;
-        try {
-            chosenModeIndices = modal.decodeModeIndices(xValue);
-        } catch (IllegalStateException ignored) {
+        List<Integer> chosenModeIndices = modal.selectedModes(xValue).orElse(null);
+        if (chosenModeIndices == null) {
             return fallback;
         }
         int count = 0;
@@ -743,17 +739,8 @@ public class ValidTargetService {
             return modal.options().get(xValue);
         }
         // Variable / choose-multiple: only resolve a single chosen mode for per-mode filter preview
-        if (xValue < 0) {
-            try {
-                List<Integer> chosen = modal.decodeModeIndices(xValue);
-                if (chosen.size() == 1) {
-                    return modal.options().get(chosen.getFirst());
-                }
-            } catch (IllegalStateException ignored) {
-                return null;
-            }
-        }
-        return null;
+        return xValue >= 0 ? null : modal.selectedModes(xValue).filter(chosen -> chosen.size() == 1)
+                .map(chosen -> modal.options().get(chosen.getFirst())).orElse(null);
     }
 
     public ValidTargetsResponse computeValidTargetsForAbility(GameData gameData, Card sourceCard, ActivatedAbility ability, UUID controllerId, int permanentIndex) {

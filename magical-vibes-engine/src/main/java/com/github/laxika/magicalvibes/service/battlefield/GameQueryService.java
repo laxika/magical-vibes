@@ -332,6 +332,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverything
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
+import java.util.Optional;
 
 /**
  * Read-only query service for inspecting game state. Provides methods for looking up permanents
@@ -3145,11 +3146,11 @@ public class GameQueryService {
 
     /**
      * Why {@code playerId} can't activate any activated ability of {@code source} now, mana abilities included, or
-     * {@code null}: a restriction on every ability (City of Solitude) or on abilities of permanents of some card types
-     * (Grand Abolisher; judged by the permanent's types after effects, so it never matches an ability of a card in
-     * another zone or of a spell, whose {@code source} is {@code null}).
+     * empty when nothing stops them: a restriction on every ability (City of Solitude) or on abilities of permanents of
+     * some card types (Grand Abolisher; judged by the permanent's types after effects, so it never matches an ability
+     * of a card in another zone or of a spell, whose {@code source} is {@code null}).
      */
-    public String abilityLockRefusal(GameData gameData, UUID playerId, Permanent source) {
+    public Optional<GameText> checkAbilityLock(GameData gameData, UUID playerId, Permanent source) {
         return refusal(findRestriction(gameData, playerId,
                 restriction -> restriction.kind() == PlayerRestriction.Kind.ACTIVATE_ABILITIES
                         && (restriction.abilitySourceTypes().isEmpty() || source != null
@@ -3158,22 +3159,20 @@ public class GameQueryService {
     }
 
     /**
-     * Why {@code playerId} can't activate an ability that isn't a mana ability now, or {@code null}: a resolved
+     * Why {@code playerId} can't activate an ability that isn't a mana ability now, or empty: a resolved
      * restriction (Abeyance) or a static lock (Hand to Hand during combat; Overwhelming Splendor on the player it
      * enchants, which lets a loyalty ability through). {@code loyaltyAbility} tells whether the ability is a loyalty
      * ability (CR 606.2).
      */
-    public String nonManaAbilityLockRefusal(GameData gameData, UUID playerId, boolean loyaltyAbility) {
+    public Optional<GameText> checkNonManaAbilityLock(GameData gameData, UUID playerId, boolean loyaltyAbility) {
         return refusal(findRestriction(gameData, playerId,
                 restriction -> restriction.stopsNonManaAbility(loyaltyAbility)));
     }
 
-    private static String refusal(RestrictionInForce found) {
-        if (found == null) {
-            return null;
-        }
-        return "You can't " + found.restriction().description()
-                + (found.lock() == null ? " this turn" : found.lock().whenRestricted());
+    private static Optional<GameText> refusal(RestrictionInForce found) {
+        return Optional.ofNullable(found).map(restriction -> GameText.plain("You can't "
+                + restriction.restriction().description()
+                + (restriction.lock() == null ? " this turn" : restriction.lock().whenRestricted())));
     }
 
     /**
@@ -4133,13 +4132,6 @@ public class GameQueryService {
                 : hasCardType(permanent, CardType.CREATURE);
         return typeCreature
                 || permanent.getCounterCount(CounterType.AWAKENING) > 0;
-    }
-
-    private boolean isLandInStaticPass(LayerSystemService.LayeredBoardState board, Permanent permanent) {
-        CharacteristicState state = board.states().get(permanent.getId());
-        return state != null
-                ? state.hasCardType(CardType.LAND)
-                : hasCardType(permanent, CardType.LAND);
     }
 
     /**
@@ -14106,7 +14098,7 @@ public class GameQueryService {
         // City of Solitude, Grand Abolisher: a lock on every ability, or on abilities of the permanent's card types,
         // stops its mana abilities too (lands keep producing under Grand Abolisher).
         UUID controllerId = findPermanentController(gameData, permanent.getId());
-        if (controllerId != null && abilityLockRefusal(gameData, controllerId, permanent) != null) {
+        if (controllerId != null && checkAbilityLock(gameData, controllerId, permanent).isPresent()) {
             return false;
         }
 

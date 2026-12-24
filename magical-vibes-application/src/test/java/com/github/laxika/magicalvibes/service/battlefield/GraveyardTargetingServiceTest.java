@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -126,5 +129,55 @@ class GraveyardTargetingServiceTest {
                 .isInstanceOf(IllegalStateException.class);
 
         verifyNoInteractions(playerInputService);
+    }
+
+    @Test
+    @DisplayName("Independent graveyard targets can't be chosen when a group that needs one has none, and nothing is asked")
+    void requiredIndependentGroupWithoutTargetIsRefused() {
+        IndependentlyTargetedGraveyardCardsEffect effect = independentTargets(List.of(0, 1), false);
+        gd.graveyardTargetOperation.card = new Card();
+        gd.graveyardTargetOperation.independentTargetGroupIndex = 0;
+
+        assertThat(service.checkIndependentGraveyardTargets(gd, player1Id, effect, false)).isPresent();
+        assertThatThrownBy(() -> service.beginIndependentGraveyardSpellTargeting(gd, player1Id, effect))
+                .hasMessage("No legal target for required graveyard target group");
+        verifyNoInteractions(playerInputService);
+    }
+
+    @Test
+    @DisplayName("A group chosen only when kicked doesn't need a target when the spell isn't kicked")
+    void kickedOnlyGroupIsIgnoredUnkicked() {
+        IndependentlyTargetedGraveyardCardsEffect effect = independentTargets(List.of(0, 1), true);
+        gd.graveyardTargetOperation.card = new Card();
+        gd.graveyardTargetOperation.independentTargetGroupIndex = 0;
+
+        assertThat(service.checkIndependentGraveyardTargets(gd, player1Id, effect, false)).isEmpty();
+        assertThat(service.checkIndependentGraveyardTargets(gd, player1Id, effect, true)).isPresent();
+    }
+
+    /** Two groups of creature cards needing {@code minimums} targets, the second only when kicked if so asked. */
+    private static IndependentlyTargetedGraveyardCardsEffect independentTargets(List<Integer> minimums,
+                                                                                boolean secondOnlyWhenKicked) {
+        return new IndependentlyTargetedGraveyardCardsEffect() {
+            @Override
+            public List<CardPredicate> targetFilters() {
+                return List.of(new CardTypePredicate(CardType.CREATURE), new CardTypePredicate(CardType.CREATURE));
+            }
+
+            @Override
+            public List<String> targetDescriptions() {
+                return List.of("creature card", "creature card");
+            }
+
+            @Override
+            public List<Integer> minimumTargetCounts() {
+                return minimums;
+            }
+
+            @Override
+            public List<Boolean> targetGroupsOnlyWhenKicked() {
+                return List.of(false, secondOnlyWhenKicked);
+            }
+        };
     }
 }

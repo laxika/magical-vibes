@@ -390,7 +390,8 @@ class JayaBallardTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyardThrough(player1, 0, "retrace"))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.castFromGraveyardThrough(player1, 0, "no-such-permission"))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Unknown graveyard cast permission");
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);

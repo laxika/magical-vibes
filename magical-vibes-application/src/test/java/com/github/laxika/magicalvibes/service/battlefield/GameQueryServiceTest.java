@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BecomeCreatureOutsideBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.TriggeredAbilitiesCantCauseSacrificeOrExileCreatureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.OwnEffectsCantAffectSourceEffect;
@@ -4853,7 +4854,7 @@ class GameQueryServiceTest {
     }
 
     @Nested
-    @DisplayName("nonManaAbilityLockRefusal")
+    @DisplayName("checkNonManaAbilityLock")
     class NonManaAbilityLockRefusal {
 
         @Test
@@ -4864,10 +4865,10 @@ class GameQueryServiceTest {
                             PlayerRestriction.activatingNonManaNonLoyaltyAbilities())));
             curse.setAttachedTo(player2Id);
 
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, false))
-                    .isEqualTo("You can't activate abilities that aren't mana abilities or loyalty abilities");
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, true)).isNull();
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player1Id, false)).isNull();
+            assertThat(gqs.checkNonManaAbilityLock(gd, player2Id, false))
+                    .contains(GameText.plain("You can't activate abilities that aren't mana abilities or loyalty abilities"));
+            assertThat(gqs.checkNonManaAbilityLock(gd, player2Id, true)).isEmpty();
+            assertThat(gqs.checkNonManaAbilityLock(gd, player1Id, false)).isEmpty();
         }
 
         @Test
@@ -4880,8 +4881,8 @@ class GameQueryServiceTest {
 
             curse.setAttachedTo(player1Id);
 
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, false)).isNull();
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player1Id, false)).isNotNull();
+            assertThat(gqs.checkNonManaAbilityLock(gd, player2Id, false)).isEmpty();
+            assertThat(gqs.checkNonManaAbilityLock(gd, player1Id, false)).isPresent();
         }
 
         @Test
@@ -4891,8 +4892,8 @@ class GameQueryServiceTest {
                     OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.eachPlayer(),
                             PlayerRestriction.activatingNonManaAbilities())));
 
-            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, true))
-                    .isEqualTo("You can't activate abilities that aren't mana abilities");
+            assertThat(gqs.checkNonManaAbilityLock(gd, player2Id, true))
+                    .contains(GameText.plain("You can't activate abilities that aren't mana abilities"));
         }
     }
 

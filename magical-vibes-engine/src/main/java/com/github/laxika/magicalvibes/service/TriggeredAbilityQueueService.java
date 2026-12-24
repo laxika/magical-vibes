@@ -1348,12 +1348,8 @@ public class TriggeredAbilityQueueService {
                     }
                 }
 
-                try {
-                    if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
-                            gameData, pending.controllerId(), independentTargetEffect, kicked)) {
-                        return;
-                    }
-                } catch (IllegalStateException noLegalRequiredTarget) {
+                if (graveyardTargetingService.checkIndependentGraveyardTargets(gameData, pending.controllerId(),
+                        independentTargetEffect, kicked).isPresent()) {
                     operation.card = null;
                     operation.controllerId = null;
                     operation.effects = null;
@@ -1365,6 +1361,10 @@ public class TriggeredAbilityQueueService {
                     log.info("Game {} - {} graveyard-target trigger skipped (no valid required target)",
                             gameData.id, pending.sourceCard().getName());
                     continue;
+                }
+                if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
+                        gameData, pending.controllerId(), independentTargetEffect, kicked)) {
+                    return;
                 }
 
                 pushSpellGraveyardTriggeredAbilityWithoutTargets(gameData, pending);

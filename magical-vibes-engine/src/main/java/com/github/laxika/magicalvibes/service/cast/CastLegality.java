@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
@@ -36,9 +35,9 @@ import java.util.function.Supplier;
  * the cast itself.
  *
  * <p>{@link #check} is what every cast asks before it announces anything: the zone the spell is cast from must let it
- * be cast from there, no rule or effect may prohibit it ({@link #refusal},
- * {@link CastingPermissionService#spellProhibition}) and now must be a time it may be cast ({@link #timingRefusal}).
- * Its targets and its costs are judged by the cast with what it announces.
+ * be cast from there, no rule or effect may prohibit it ({@link #checkMayBeginCast},
+ * {@link CastingPermissionService#checkSpellProhibitions}) and now must be a time it may be cast ({@link
+ * #checkTiming}). Its targets and its costs are judged by the cast with what it announces.
  *
  * <p>Availability asks more, as it has no announced choices: that some legal set of targets exists
  * ({@link #targetsAvailable}, CR 601.2c) and that some way of paying for the spell is affordable from a given pool
@@ -79,63 +78,61 @@ public class CastLegality {
     private final LandPlayLegality landPlayLegality;
 
     /**
-     * Why {@code candidate} can't begin to be cast now, or {@code null} when it may: a card cast only from a graveyard
+     * Why {@code candidate} can't begin to be cast now, or empty when it may: a card cast only from a graveyard
      * cast from elsewhere, a restriction on casting spells from the hand cast from
      * ({@link CastingPermissionService#isSpellCastingFromHandRestricted(GameData, UUID, boolean)}), a prohibition on
-     * the spell ({@link CastingPermissionService#spellProhibition}), or, for a cast an effect makes while it resolves,
-     * a lock on its caster casting spells then ({@link CastingPermissionService#canCastDuringResolution(GameData,
-     * UUID)}).
+     * the spell ({@link CastingPermissionService#checkSpellProhibitions}), or, for a cast an effect makes while it
+     * resolves, a lock on its caster casting spells then ({@link
+     * CastingPermissionService#canCastDuringResolution(GameData, UUID)}).
      */
-    public GameText refusal(GameData gameData, CastCandidate candidate) {
+    private Optional<GameText> checkMayBeginCast(GameData gameData, CastCandidate candidate) {
         if (candidate.face().isCastOnlyFromGraveyard() && candidate.zone() != Zone.GRAVEYARD) {
-            return CAST_ONLY_FROM_GRAVEYARD;
+            return Optional.of(CAST_ONLY_FROM_GRAVEYARD);
         }
         if (candidate.zone() == Zone.HAND && castingPermissionService.isSpellCastingFromHandRestricted(
                 gameData, candidate.playerId(), !candidate.fromAnotherPlayersHand())) {
-            return HAND_CASTS_RESTRICTED;
+            return Optional.of(HAND_CASTS_RESTRICTED);
         }
-        GameText prohibition = castingPermissionService.spellProhibition(gameData, candidate.playerId(),
-                candidate.face());
-        if (prohibition != null) {
+        Optional<GameText> prohibition = castingPermissionService.checkSpellProhibitions(gameData,
+                candidate.playerId(), candidate.face());
+        if (prohibition.isPresent()) {
             return prohibition;
         }
-        if (candidate.duringResolution()
-                && !castingPermissionService.canCastDuringResolution(gameData, candidate.playerId())) {
-            return CANT_CAST_DURING_RESOLUTION;
-        }
-        return null;
+        return candidate.duringResolution()
+                && !castingPermissionService.canCastDuringResolution(gameData, candidate.playerId())
+                ? Optional.of(CANT_CAST_DURING_RESOLUTION) : Optional.empty();
     }
 
     /**
-     * Why now isn't a time {@code candidate}, with {@code xValue} chosen, may be cast, or {@code null} when it is: its
+     * Why now isn't a time {@code candidate}, with {@code xValue} chosen, may be cast, or empty when it is: its
      * own "cast this spell only ..." restriction, which holds whatever lets it be cast (CR 601.3), the timing its card
      * type sets (CR 117.1a, 307.1) or a permission to cast it as though it had flash, and its own cast condition. A cast
      * an effect makes while it resolves, the card Word of Command has its player cast, and a cast through a graveyard
      * permission's sneak meet no timing of their card type (CR 608.2g, 702.190a); a cast from the top of a library
      * may be cast as though it had flash when the permission that lets it says so.
      */
-    public GameText timingRefusal(GameData gameData, CastCandidate candidate, int xValue) {
+    private Optional<GameText> checkTiming(GameData gameData, CastCandidate candidate, int xValue) {
         UUID playerId = candidate.playerId();
         Card face = candidate.face();
         if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)) {
-            return HAND_CASTS_RESTRICTED;
+            return Optional.of(HAND_CASTS_RESTRICTED);
         }
         if (!typeTimingAllows(gameData, candidate, xValue)) {
-            return switch (candidate.zone()) {
+            return Optional.of(switch (candidate.zone()) {
                 case GRAVEYARD -> GRAVEYARD_TIMING;
                 case EXILE -> EXILE_TIMING;
                 default -> HAND_CASTS_RESTRICTED;
-            };
+            });
         }
         if (!castingPermissionService.canCastWithCastCondition(gameData, playerId, face)) {
-            return HAND_CASTS_RESTRICTED;
+            return Optional.of(HAND_CASTS_RESTRICTED);
         }
-        return null;
+        return Optional.empty();
     }
 
     /**
      * Whether the timing {@code candidate}'s card type sets, or a permission to cast it as though it had flash, lets it
-     * be cast now with {@code xValue} chosen, unless what casts it ignores that timing ({@link #timingRefusal}).
+     * be cast now with {@code xValue} chosen, unless what casts it ignores that timing ({@link #checkTiming}).
      */
     private boolean typeTimingAllows(GameData gameData, CastCandidate candidate, int xValue) {
         UUID playerId = candidate.playerId();
@@ -166,23 +163,12 @@ public class CastLegality {
     }
 
     /**
-     * Refuses {@code candidate} with a {@link GameActionException} when it can't begin to be cast now: what
-     * {@link #refusal} refuses, then what {@link #timingRefusal} refuses with {@code xValue} chosen. The cast asks it
-     * before it announces anything; its targets and costs are judged by the cast with what it announces.
+     * Why {@code candidate} can't begin to be cast now, or empty when it may: what {@link #checkMayBeginCast} refuses,
+     * then what {@link #checkTiming} refuses with {@code xValue} chosen. The cast asks it before it announces anything;
+     * its targets and costs are judged by the cast with what it announces.
      */
-    public void check(GameData gameData, CastCandidate candidate, int xValue) {
-        GameText refusal = refusal(gameData, candidate);
-        if (refusal == null) {
-            refusal = timingRefusal(gameData, candidate, xValue);
-        }
-        if (refusal != null) {
-            throw new GameActionException(refusal);
-        }
-    }
-
-    /** {@link #check(GameData, CastCandidate, int)} with X 0. */
-    public void check(GameData gameData, CastCandidate candidate) {
-        check(gameData, candidate, 0);
+    public Optional<GameText> check(GameData gameData, CastCandidate candidate, int xValue) {
+        return checkMayBeginCast(gameData, candidate).or(() -> checkTiming(gameData, candidate, xValue));
     }
 
     /**
@@ -449,7 +435,7 @@ public class CastLegality {
             return Way.NONE;
         }
         if (card.hasType(CardType.LAND)) {
-            if (landPlayLegality.refusal(gameData, candidate, pool) == null) {
+            if (landPlayLegality.check(gameData, candidate, pool).isEmpty()) {
                 return Way.PLAY_LAND;
             }
             // The 601.2c/601.2b filters below never apply to a land.
@@ -731,12 +717,12 @@ public class CastLegality {
 
     /**
      * Whether {@code candidate} can be cast as a spell now with what {@code pool} pays: nothing refuses it
-     * ({@link #refusal}), now is a time it may be cast ({@link #timingAllows}) and some way of paying for it is
-     * affordable ({@link #affordable}).
+     * ({@link #checkMayBeginCast}), now is a time it may be cast ({@link #timingAllows}) and some way of paying for it
+     * is affordable ({@link #affordable}).
      */
     private boolean castableAsSpell(GameData gameData, CastCandidate candidate, ManaPool pool, int extraConvokeMana,
                                     int additionalGenericCost, SpellPlayabilityContext ctx) {
-        return refusal(gameData, candidate) == null
+        return checkMayBeginCast(gameData, candidate).isEmpty()
                 && timingAllows(gameData, candidate.playerId(), candidate.face(), ctx)
                 && affordable(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx);
     }
@@ -1127,8 +1113,8 @@ public class CastLegality {
         for (int i = 0; i < graveyard.size(); i++) {
             Card graveyardCard = graveyard.get(i);
             for (Map.Entry<CastOption.Face, Card> land : graveyardLandFaces(graveyardCard).entrySet()) {
-                if (landPlayLegality.refusal(gameData,
-                        new CastCandidate(playerId, land.getValue(), Zone.GRAVEYARD)) == null) {
+                if (landPlayLegality.check(gameData,
+                        new CastCandidate(playerId, land.getValue(), Zone.GRAVEYARD)).isEmpty()) {
                     options.add(new CastOption(Zone.GRAVEYARD, playerId, graveyardCard.getId(), i, land.getKey(),
                             CastOption.Route.ZONE_CAST, true));
                 }
@@ -1181,7 +1167,7 @@ public class CastLegality {
         if (permission.kind() == GraveyardCastPermission.Kind.ADVENTURE
                 || !castingPermissionService.graveyardPermissionPaysManaCost(gameData, playerId, faceDown, permission)
                 || !gameQueryService.canCastSpellFromZone(gameData, faceDown, Zone.GRAVEYARD, playerId)
-                || refusal(gameData, new CastCandidate(playerId, faceDown, Zone.GRAVEYARD)) != null
+                || checkMayBeginCast(gameData, new CastCandidate(playerId, faceDown, Zone.GRAVEYARD)).isPresent()
                 || !graveyardTimingAllows(gameData, playerId, faceDown, false)) {
             return false;
         }
@@ -1259,10 +1245,10 @@ public class CastLegality {
     /**
      * Whether {@code playerId} could cast {@code card}, characteristics of {@code graveyardCard} in their
      * {@code graveyard}, through {@code permission} now with {@code pool} paying for it, as the cast would accept it:
-     * this card may be cast from a graveyard, nothing prohibits the spell ({@link #refusal}), now is a time it may be
-     * cast ({@link #graveyardTimingAllows}), the permission's cost is affordable ({@link #graveyardRouteAffordable}) and
-     * a legal set of targets exists (CR 601.2c). The spell is the card's graveyard half for its own flashback
-     * (CR 702.127a) and its back face when cast with disturb (CR 702.146a, 712.8c).
+     * this card may be cast from a graveyard, nothing prohibits the spell ({@link #checkMayBeginCast}), now is a time
+     * it may be cast ({@link #graveyardTimingAllows}), the permission's cost is affordable ({@link
+     * #graveyardRouteAffordable}) and a legal set of targets exists (CR 601.2c). The spell is the card's graveyard half
+     * for its own flashback (CR 702.127a) and its back face when cast with disturb (CR 702.146a, 712.8c).
      */
     private boolean graveyardCastAvailable(GameData gameData, UUID playerId, List<Card> graveyard, Card graveyardCard,
                                            Card card, GraveyardCastPermission permission, ManaPool pool) {
@@ -1274,7 +1260,7 @@ public class CastLegality {
         Card spell = kind == GraveyardCastPermission.Kind.DISTURB && card.getBackFaceCard() != null
                 ? card.getBackFaceCard() : castHalf;
         CastCandidate candidate = new CastCandidate(playerId, spell, Zone.GRAVEYARD);
-        if (refusal(gameData, candidate) != null) {
+        if (checkMayBeginCast(gameData, candidate).isPresent()) {
             return false;
         }
         CastingPermissionService.FilteredGraveyardPermission filtered =
@@ -1563,8 +1549,8 @@ public class CastLegality {
                     Card characteristics = face.getValue();
                     boolean land = characteristics.hasType(CardType.LAND);
                     boolean available = land
-                            ? landPlayLegality.refusal(gameData,
-                            new CastCandidate(playerId, characteristics, zone), pool) == null
+                            ? landPlayLegality.check(gameData,
+                            new CastCandidate(playerId, characteristics, zone), pool).isEmpty()
                             : exileSpellAvailable(gameData, playerId, cardId, characteristics, entry, false, scan,
                             pool, ctx);
                     if (available) {
@@ -1678,10 +1664,9 @@ public class CastLegality {
      * foretold, a permission to play it from outside the game; for its Adventure ({@code asAdventure}) only a
      * permission that lets the card be cast as one (CR 716.3a, 716.3d). It has a mana cost, may be cast from exile,
      * a card only its plot lets be cast at sorcery speed on a later turn than the one it became plotted in
-     * (CR 702.170d), nothing prohibits it ({@link #refusal}), now is a time it may be cast ({@link #timingAllows}), it doesn't
-     * need an
-     * alternative cost to be cast as though it had flash, some way of paying for it is affordable
-     * ({@link #exileRouteAffordable}) and a legal set of targets exists (CR 601.2c).
+     * (CR 702.170d), nothing prohibits it ({@link #checkMayBeginCast}), now is a time it may be cast ({@link
+     * #timingAllows}), it doesn't need an alternative cost to be cast as though it had flash, some way of paying for it
+     * is affordable ({@link #exileRouteAffordable}) and a legal set of targets exists (CR 601.2c).
      */
     private boolean exileSpellAvailable(GameData gameData, UUID playerId, UUID cardId, Card face,
                                         ExiledCardEntry entry, boolean asAdventure, ExileScan scan, ManaPool pool,
@@ -1732,7 +1717,7 @@ public class CastLegality {
         boolean paysItsCosts = fromOutsideGame || foretold || flashforward != null
                 || face.getCastingOption(ExileCast.class).isPresent()
                 || castingPermissionService.exileCastPaysItsCosts(gameData, playerId, cardId, face, asAdventure);
-        return refusal(gameData, candidate) == null
+        return checkMayBeginCast(gameData, candidate).isEmpty()
                 && timingAllows(gameData, playerId, face, ctx)
                 && !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face)
                 && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
@@ -1757,7 +1742,7 @@ public class CastLegality {
         }
         CastCandidate candidate = new CastCandidate(playerId, faceDown, zone,
                 entry == null ? playerId : entry.ownerId());
-        return refusal(gameData, candidate) == null
+        return checkMayBeginCast(gameData, candidate).isEmpty()
                 && timingAllows(gameData, playerId, faceDown, ctx)
                 && faceDownCastAffordable(gameData, playerId, card, faceDown, zone, pool);
     }
@@ -1904,8 +1889,8 @@ public class CastLegality {
                     Card characteristics = face.getValue();
                     boolean land = characteristics.hasType(CardType.LAND);
                     boolean available = land
-                            ? landPlayLegality.refusal(gameData, new CastCandidate(playerId, characteristics,
-                            Zone.LIBRARY, libraryOwnerId), pool) == null
+                            ? landPlayLegality.check(gameData, new CastCandidate(playerId, characteristics,
+                            Zone.LIBRARY, libraryOwnerId), pool).isEmpty()
                             : libraryTopSpellAvailable(gameData, playerId, libraryOwnerId, topCard, characteristics,
                             false, pool, ctx);
                     if (available) {
@@ -1937,9 +1922,9 @@ public class CastLegality {
      * paying for it, as the cast from the top of a library would accept it: a permission covers it — one to cast it
      * without paying its mana cost, one to pay life equal to its mana value rather than its mana cost, or one to pay its
      * costs, the only one a face-down cast may use (CR 601.3, 118.9a); a spell cast for its mana cost has one;
-     * spells may be cast from libraries; nothing prohibits it ({@link #refusal}); now is a time it may be cast from
-     * there, by its card type, a permission's flash, its own timing restriction and its cast condition; it doesn't
-     * need an alternative cost to be cast as though it had flash; some way of paying for it is affordable
+     * spells may be cast from libraries; nothing prohibits it ({@link #checkMayBeginCast}); now is a time it may be
+     * cast from there, by its card type, a permission's flash, its own timing restriction and its cast condition; it
+     * doesn't need an alternative cost to be cast as though it had flash; some way of paying for it is affordable
      * ({@link #libraryTopRouteAffordable}); a legal set of targets exists (CR 601.2c) and its additional costs that
      * need graveyard cards can be paid (CR 601.2b).
      */
@@ -1961,7 +1946,7 @@ public class CastLegality {
         }
         CastCandidate candidate = new CastCandidate(playerId, face, Zone.LIBRARY, libraryOwnerId);
         boolean flashGrant = castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, face);
-        return refusal(gameData, candidate) == null
+        return checkMayBeginCast(gameData, candidate).isEmpty()
                 && timingAllows(gameData, playerId, face, ctx, true)
                 && (faceDown || flashGrant
                 || !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face))

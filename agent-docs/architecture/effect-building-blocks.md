@@ -219,7 +219,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Guile's replacement, flashback's exile and the countered events apply.
 - Protection is checked at targeting for every target of a spell or ability, benign or harmful (CR 702.16b). A target spec stays
   `harmful` for a harmful verb's `target()`; a non-target subject declares no target.
-- Every spell cast is asked through `CastingPermissionService`: `spellProhibition` / `isSpellCastingAllowed` (spell limits, type
+- Every spell cast is asked through `CastingPermissionService`: `checkSpellProhibitions` / `isSpellCastingAllowed` (spell limits, type
   and name restrictions, Ethersworn Canonist, split second, legendary instants and sorceries; it asks
   `isPlayerPreventedFromCasting`, the one player-level check) on every casting path and by every availability list, and
   `canCastDuringResolution(gameData, player, card)` / `mayBeginCastDuringResolution` (a land is played, not cast; a split card is
@@ -820,7 +820,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `activatingNonManaNonLoyaltyAbilities()`), stored in
   `GameData.restrictionsOnPlayer`; static locks `PlayersCantCastSpellsFromZonesEffect`, `OpponentsCantCastOrActivateDuringYourTurnEffect`,
   `OpponentsCantCastSpellsMatchingPredicateEffect`, `CantSearchLibrariesEffect`, `PlayersCantPayLifeEffect`; readers
-  `GameQueryService.isPlayerRestricted`, `findRestriction`, `abilityLockRefusal`, `nonManaAbilityLockRefusal`, `isHeldToSorceryTiming`;
+  `GameQueryService.isPlayerRestricted`, `findRestriction`, `checkAbilityLock`, `checkNonManaAbilityLock`, `isHeldToSorceryTiming`;
   a static lock over `enchantedPlayer()` (`OpponentsCantCastOrActivateDuringYourTurnEffect.activating`) follows its Aura; conditions `StackIsEmpty`,
   `TargetPlayerCouldCastSorcery` (CR 307.5), `TargetPlayerMatches(PlayerPredicate)`.
 - `GrantStaticEffectToPlayerEffect` (`untilEndOfTurn`, `untilYourNextTurn`, `untilPlaneswalk`, `PERMANENT`, `WHILE_SOURCE_REMAINS`:

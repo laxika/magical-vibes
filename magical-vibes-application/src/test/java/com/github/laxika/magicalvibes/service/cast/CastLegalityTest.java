@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import java.util.Optional;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.GameActionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,8 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,16 +43,22 @@ class CastLegalityTest {
         instant.setManaCost("{R}");
     }
 
-    @Test
-    @DisplayName("Lets a spell nothing stops begin to be cast")
-    void noRefusal() {
+    private void castableNow() {
         when(castingPermissionService.canCastWithSpellTimingRestriction(gd, playerId, instant)).thenReturn(true);
         when(castingPermissionService.canCastWithTiming(gd, playerId, instant, false, false, true, 0))
                 .thenReturn(true);
         when(castingPermissionService.canCastWithCastCondition(gd, playerId, instant)).thenReturn(true);
-        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.HAND))).isNull();
-        assertThatCode(() -> castLegality.check(gd, new CastCandidate(playerId, instant, Zone.HAND)))
-                .doesNotThrowAnyException();
+    }
+
+    private String reason(CastCandidate candidate) {
+        return castLegality.check(gd, candidate, 0).map(GameText::renderPublic).orElse(null);
+    }
+
+    @Test
+    @DisplayName("Lets a spell nothing stops begin to be cast")
+    void noRefusal() {
+        castableNow();
+        assertThat(castLegality.check(gd, new CastCandidate(playerId, instant, Zone.HAND), 0)).isEmpty();
     }
 
     @Test
@@ -65,9 +69,9 @@ class CastLegalityTest {
         graveyardOnly.setType(CardType.CREATURE);
         graveyardOnly.addCastingOption(GraveyardCast.castOnlyFromGraveyard());
 
-        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, graveyardOnly, Zone.HAND)).renderPublic())
+        assertThat(reason(new CastCandidate(playerId, graveyardOnly, Zone.HAND)))
                 .isEqualTo("Card cannot be cast from hand");
-        verify(castingPermissionService, never()).spellProhibition(gd, playerId, graveyardOnly);
+        verify(castingPermissionService, never()).checkSpellProhibitions(gd, playerId, graveyardOnly);
     }
 
     @Test
@@ -75,7 +79,7 @@ class CastLegalityTest {
     void refusesHandCastUnderHandRestriction() {
         when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId, true)).thenReturn(true);
 
-        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.HAND)).renderPublic())
+        assertThat(reason(new CastCandidate(playerId, instant, Zone.HAND)))
                 .isEqualTo("Card is not playable");
     }
 
@@ -85,31 +89,30 @@ class CastLegalityTest {
         UUID handOwnerId = UUID.randomUUID();
         when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId, false)).thenReturn(true);
 
-        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.HAND, handOwnerId))
-                .renderPublic()).isEqualTo("Card is not playable");
+        assertThat(reason(new CastCandidate(playerId, instant, Zone.HAND, handOwnerId))).isEqualTo("Card is not playable");
         assertThat(gd.foreignHandPlayPlayerId).isNull();
     }
 
     @Test
     @DisplayName("A restriction on hand casts doesn't stop a cast from the command zone")
     void handRestrictionDoesNotStopCommandCast() {
-        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.COMMAND))).isNull();
+        castableNow();
+
+        assertThat(castLegality.check(gd, new CastCandidate(playerId, instant, Zone.COMMAND), 0)).isEmpty();
         verify(castingPermissionService, never()).isSpellCastingFromHandRestricted(
                 org.mockito.ArgumentMatchers.eq(gd), org.mockito.ArgumentMatchers.eq(playerId),
                 org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test
-    @DisplayName("Refuses with the prohibition on the spell, and check throws it")
+    @DisplayName("Refuses with the prohibition on the spell")
     void refusesWithSpellProhibition() {
         GameText prohibition = GameText.plain("Card is not playable: a spell with split second is on the stack");
-        when(castingPermissionService.spellProhibition(gd, playerId, instant)).thenReturn(prohibition);
+        when(castingPermissionService.checkSpellProhibitions(gd, playerId, instant))
+                .thenReturn(Optional.of(prohibition));
         CastCandidate candidate = new CastCandidate(playerId, instant, Zone.HAND);
 
-        assertThat(castLegality.refusal(gd, candidate)).isEqualTo(prohibition);
-        assertThatThrownBy(() -> castLegality.check(gd, candidate))
-                .isInstanceOf(GameActionException.class)
-                .hasMessage("Card is not playable: a spell with split second is on the stack");
+        assertThat(castLegality.check(gd, candidate, 0)).contains(prohibition);
     }
 
     @Test
@@ -117,13 +120,11 @@ class CastLegalityTest {
     void refusesTimingWithTheZonesMessage() {
         when(castingPermissionService.canCastWithSpellTimingRestriction(gd, playerId, instant)).thenReturn(true);
 
-        assertThat(castLegality.timingRefusal(gd, new CastCandidate(playerId, instant, Zone.GRAVEYARD), 0)
-                .renderPublic()).isEqualTo("Cannot cast sorcery-speed spell from a graveyard now");
-        assertThat(castLegality.timingRefusal(gd, new CastCandidate(playerId, instant, Zone.EXILE), 0)
-                .renderPublic()).isEqualTo("Cannot cast sorcery-speed spell from exile now");
-        assertThatThrownBy(() -> castLegality.check(gd, new CastCandidate(playerId, instant, Zone.HAND)))
-                .isInstanceOf(GameActionException.class)
-                .hasMessage("Card is not playable");
+        assertThat(reason(new CastCandidate(playerId, instant, Zone.GRAVEYARD)))
+                .isEqualTo("Cannot cast sorcery-speed spell from a graveyard now");
+        assertThat(reason(new CastCandidate(playerId, instant, Zone.EXILE)))
+                .isEqualTo("Cannot cast sorcery-speed spell from exile now");
+        assertThat(reason(new CastCandidate(playerId, instant, Zone.HAND))).isEqualTo("Card is not playable");
     }
 
     @Test
@@ -131,13 +132,13 @@ class CastLegalityTest {
     void refusesTimingRestrictionAndCastCondition() {
         CastCandidate candidate = new CastCandidate(playerId, instant, Zone.HAND);
 
-        assertThat(castLegality.timingRefusal(gd, candidate, 0).renderPublic()).isEqualTo("Card is not playable");
+        assertThat(reason(candidate)).isEqualTo("Card is not playable");
         verify(castingPermissionService, never()).canCastWithCastCondition(gd, playerId, instant);
 
         when(castingPermissionService.canCastWithSpellTimingRestriction(gd, playerId, instant)).thenReturn(true);
         when(castingPermissionService.canCastWithTiming(gd, playerId, instant, false, false, true, 0))
                 .thenReturn(true);
-        assertThat(castLegality.timingRefusal(gd, candidate, 0).renderPublic()).isEqualTo("Card is not playable");
+        assertThat(reason(candidate)).isEqualTo("Card is not playable");
     }
 
     @Test
@@ -150,10 +151,10 @@ class CastLegalityTest {
         when(castingPermissionService.canCastWithCastCondition(gd, playerId, instant)).thenReturn(true);
         when(castingPermissionService.canCastDuringResolution(gd, playerId)).thenReturn(true);
 
-        assertThatCode(() -> castLegality.check(gd, candidate, 0)).doesNotThrowAnyException();
+        assertThat(castLegality.check(gd, candidate, 0)).isEmpty();
 
         when(castingPermissionService.canCastDuringResolution(gd, playerId)).thenReturn(false);
-        assertThat(castLegality.refusal(gd, candidate).renderPublic())
+        assertThat(reason(candidate))
                 .isEqualTo("Card is not playable: you can't cast spells now");
     }
 
@@ -167,6 +168,6 @@ class CastLegalityTest {
                 .thenReturn(true);
         when(castingPermissionService.canCastWithCastCondition(gd, playerId, instant)).thenReturn(true);
 
-        assertThat(castLegality.timingRefusal(gd, candidate, 2)).isNull();
+        assertThat(castLegality.check(gd, candidate, 2)).isEmpty();
     }
 }

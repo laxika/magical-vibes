@@ -914,7 +914,7 @@ class CastingPermissionServiceTest {
             Card legendaryInstant = legendaryInstant();
 
             assertThat(svc.isSpellCastingAllowed(gd, player1Id, legendaryInstant)).isFalse();
-            assertThat(svc.spellProhibition(gd, player1Id, legendaryInstant).renderPublic())
+            assertThat(svc.checkSpellProhibitions(gd, player1Id, legendaryInstant).orElseThrow().renderPublic())
                     .isEqualTo("Card is not playable: a legendary instant or sorcery needs a legendary creature or "
                             + "planeswalker");
         }
@@ -931,7 +931,7 @@ class CastingPermissionServiceTest {
             when(gameQueryService.hasEffectiveSupertype(gd, legendaryPerm, CardSupertype.LEGENDARY)).thenReturn(true);
             when(gameQueryService.isCreature(any(), any())).thenReturn(true);
 
-            assertThat(svc.spellProhibition(gd, player1Id, legendaryInstant())).isNull();
+            assertThat(svc.checkSpellProhibitions(gd, player1Id, legendaryInstant())).isEmpty();
         }
 
         private Card legendaryInstant() {
@@ -945,7 +945,7 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
-    @DisplayName("spellProhibition — the reason a spell can't be cast")
+    @DisplayName("checkSpellProhibitions — the reason a spell can't be cast")
     class SpellProhibitionReasons {
 
         @Test
@@ -956,7 +956,7 @@ class CastingPermissionServiceTest {
             bolt.setType(CardType.INSTANT);
             bolt.setManaCost("{R}");
 
-            assertThat(svc.spellProhibition(gd, player1Id, bolt)).isNull();
+            assertThat(svc.checkSpellProhibitions(gd, player1Id, bolt)).isEmpty();
         }
 
         @Test
@@ -970,7 +970,7 @@ class CastingPermissionServiceTest {
             spell.setType(CardType.INSTANT);
             castEarlierThisTurn(gd, player1Id, spell);
 
-            assertThat(svc.spellProhibition(gd, player1Id, spell).renderPublic())
+            assertThat(svc.checkSpellProhibitions(gd, player1Id, spell).orElseThrow().renderPublic())
                     .isEqualTo("Card is not playable: you can't cast more spells this turn");
         }
     }

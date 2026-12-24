@@ -40,6 +40,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -590,40 +592,25 @@ public class ExileFreeCastQueueSupport {
     private boolean isLegalModalSelection(GameData gameData, Card card, UUID controllerId,
                                           ChooseOneEffect modal, List<Integer> chosenModeIndices,
                                           int maximumChoices, boolean kicked) {
-        try {
-            PreparedModalCast prepared = prepareModalCast(
-                    gameData, card, controllerId, modal, chosenModeIndices, null, maximumChoices, kicked);
-            int manaValue = card.isModalDoubleFaced() && card.getBackFaceCard() != null
-                    && chosenModeIndices.equals(List.of(1))
-                    ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(prepared.card());
-            if (manaValue > availableManaValue(gameData)) {
-                return false;
-            }
-            if (!needsCastTarget(prepared.card(), prepared.effects())) {
-                return true;
-            }
-            // Each mode's target group is given its least targets, judged by its own mode (CR 601.2c, 601.2d), a split
-            // half's by that half alone (CR 709.3b).
-            return castTargetSupport.hasLegalTargets(gameData, prepared.card(), prepared.effects(), controllerId,
-                    prepared.effectiveXValue(), kicked, () -> castTargetSupport.firstSlotCandidates(
-                            gameData, prepared.card(), prepared.effects(), controllerId));
-        } catch (IllegalStateException | IllegalArgumentException ignored) {
+        PreparedModalCast prepared = prepareModalCast(
+                gameData, card, controllerId, modal, chosenModeIndices, null, maximumChoices, kicked).orElse(null);
+        if (prepared == null) {
             return false;
         }
-    }
-
-    /** The encoding of {@code chosenModeIndices} of {@code modal}, a cast that may choose up to {@code maximumChoices}. */
-    private static int selectionEncoding(ChooseOneEffect modal, List<Integer> chosenModeIndices, int maximumChoices) {
-        maximumChoices = Math.max(maximumChoices, modal.choicesMax());
-        int[] indices = chosenModeIndices.stream().mapToInt(Integer::intValue).toArray();
-        if (!modal.modesMayRepeat()) {
-            return ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
+        int manaValue = card.isModalDoubleFaced() && card.getBackFaceCard() != null
+                && chosenModeIndices.equals(List.of(1))
+                ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(prepared.card());
+        if (manaValue > availableManaValue(gameData)) {
+            return false;
         }
-        ChooseOneEffect castModal = maximumChoices == modal.choicesMax() ? modal : new ChooseOneEffect(
-                modal.options(), modal.optional(), modal.choicesRequired(), maximumChoices,
-                modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
-                modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
-        return castModal.encodeRepeatedSelection(indices);
+        if (!needsCastTarget(prepared.card(), prepared.effects())) {
+            return true;
+        }
+        // Each mode's target group is given its least targets, judged by its own mode (CR 601.2c, 601.2d), a split
+        // half's by that half alone (CR 709.3b).
+        return castTargetSupport.hasLegalTargets(gameData, prepared.card(), prepared.effects(), controllerId,
+                prepared.effectiveXValue(), kicked, () -> castTargetSupport.firstSlotCandidates(
+                        gameData, prepared.card(), prepared.effects(), controllerId));
     }
 
     /**
@@ -639,59 +626,34 @@ public class ExileFreeCastQueueSupport {
         ChooseOneEffect modal = com.github.laxika.magicalvibes.service.spell.SplitCards.splitModal(card);
         List<Integer> matching = new ArrayList<>();
         for (int modeIndex = 0; modeIndex < modal.options().size(); modeIndex++) {
-            try {
-                if (test.test(prepareModalCast(gameData, card, controllerId, modal, List.of(modeIndex)).card())) {
-                    matching.add(modeIndex);
-                }
-            } catch (IllegalStateException | IllegalArgumentException ignored) {
-                // A mode that can't be prepared from here can't be cast from here either.
+            if (prepareModalCast(gameData, card, controllerId, modal, List.of(modeIndex), null, modal.choicesMax(),
+                    false).filter(prepared -> test.test(prepared.card())).isPresent()) {
+                matching.add(modeIndex);
             }
         }
         return matching;
     }
 
     /**
-     * Prepares a runtime copy of {@code card} cast with the chosen modes: their effects replace the
-     * modal, their targets are declared, and a split half takes that half's characteristics.
+     * A runtime copy of {@code card} cast with the chosen modes, at most {@code maximumChoices} of them when that is
+     * more than the card's own modal allows, by a cast that is {@code kicked} or not: their effects replace the modal,
+     * their targets are declared, and a split half takes that half's characteristics. Empty when those modes can't be
+     * chosen ({@code SpellCastingService.checkModalSelection}). {@code castFromOwnHand} says whether the cast is from
+     * the owner's hand, where a split card with fuse may cast both halves; {@code null} infers it from whether
+     * {@code card} is still in the caster's hand.
      */
-    public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
-                                               ChooseOneEffect modal, List<Integer> chosenModeIndices) {
-        return prepareModalCast(gameData, card, controllerId, modal, chosenModeIndices, null);
-    }
-
-    /**
-     * As {@link #prepareModalCast(GameData, Card, UUID, ChooseOneEffect, List)}, for a cast that says
-     * whether it is from the owner's hand, where a split card with fuse may cast both halves.
-     * {@code null} infers it from whether {@code card} is still in the caster's hand.
-     */
-    public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
-                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                               Boolean castFromOwnHand) {
-        return prepareModalCast(gameData, card, controllerId, modal, chosenModeIndices, castFromOwnHand,
-                modal.choicesMax());
-    }
-
-    /**
-     * As {@link #prepareModalCast(GameData, Card, UUID, ChooseOneEffect, List, Boolean)}, for a cast
-     * that may choose up to {@code maximumChoices} modes, more than the card's own modal allows.
-     */
-    public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
-                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                               Boolean castFromOwnHand, int maximumChoices) {
-        return prepareModalCast(gameData, card, controllerId, modal, chosenModeIndices, castFromOwnHand,
-                maximumChoices, false);
-    }
-
-    /** As above, for a cast that is {@code kicked} or not. */
-    public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
-                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                               Boolean castFromOwnHand, int maximumChoices, boolean kicked) {
-        maximumChoices = Math.max(maximumChoices, modal.choicesMax());
-        ChooseOneEffect castModal = maximumChoices == modal.choicesMax() ? modal : new ChooseOneEffect(
-                modal.options(), modal.optional(), modal.choicesRequired(), maximumChoices,
+    public Optional<PreparedModalCast> prepareModalCast(GameData gameData, Card card, UUID controllerId,
+                                                        ChooseOneEffect modal, List<Integer> chosenModeIndices,
+                                                        Boolean castFromOwnHand, int maximumChoices, boolean kicked) {
+        int mostChoices = Math.max(maximumChoices, modal.choicesMax());
+        ChooseOneEffect castModal = mostChoices == modal.choicesMax() ? modal : new ChooseOneEffect(
+                modal.options(), modal.optional(), modal.choicesRequired(), mostChoices,
                 modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
                 modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
-        int modeEncoding = selectionEncoding(modal, chosenModeIndices, maximumChoices);
+        OptionalInt modeEncoding = castModal.encodingOf(chosenModeIndices);
+        if (modeEncoding.isEmpty()) {
+            return Optional.empty();
+        }
 
         Card runtimeCard = card.createRuntimeCopy();
         List<CardEffect> effects = new ArrayList<>(runtimeCard.getCastingCostsAndSpellEffects());
@@ -702,9 +664,13 @@ public class ExileFreeCastQueueSupport {
             }
         }
         additionalSpellCostService.extractAndRemove(gameData, controllerId, runtimeCard, effects, false);
-        int effectiveXValue = spellCastingService.prepareModalSpellCast(
-                gameData, controllerId, runtimeCard, effects, modeEncoding, castFromOwnHand, kicked);
-        return new PreparedModalCast(runtimeCard, effects, effectiveXValue);
+        if (spellCastingService.checkModalSelection(gameData, controllerId, runtimeCard, effects,
+                modeEncoding.getAsInt(), castFromOwnHand, kicked).isPresent()) {
+            return Optional.empty();
+        }
+        int effectiveXValue = spellCastingService.prepareModalSpellCast(gameData, controllerId, runtimeCard, effects,
+                modeEncoding.getAsInt(), castFromOwnHand, kicked);
+        return Optional.of(new PreparedModalCast(runtimeCard, effects, effectiveXValue));
     }
 
     /**

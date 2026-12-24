@@ -130,6 +130,8 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.OptionalInt;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -4750,10 +4752,7 @@ public abstract class AiDecisionEngine {
                         }
                     }
                     if (validModes.size() == coe.choicesRequired()) {
-                        int[] modeIndices = validModes.stream().mapToInt(Integer::intValue).toArray();
-                        int modeEncoding = coe.modesMayRepeat()
-                                ? coe.encodeRepeatedSelection(modeIndices)
-                                : ChooseOneEffect.encodeModeSelection(coe.choicesRequired(), modeIndices);
+                        int modeEncoding = coe.encodingOf(validModes).orElseThrow();
                         if (graveyardTargetId == null && !explicitModeFilters && slotTargetIds.size() == 1) {
                             // A lone effect-declared target (Cryptic Command's bounce) is the spell's single target.
                             return new ModalCastPlan(modeEncoding, slotTargetIds.getFirst());
@@ -4839,14 +4838,10 @@ public abstract class AiDecisionEngine {
         maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
         maxX = Math.min(maxX, coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
         for (int x = maxX; x >= Math.max(1, coe.choicesRequired()); x--) {
-            int[] modeIndices = new int[x];
-            for (int i = 0; i < x; i++) {
-                modeIndices[i] = modes.get(i % modes.size());
-            }
-            try {
-                return new ModalCastPlan(coe.encodeRepeatedSelection(modeIndices), null);
-            } catch (IllegalArgumentException tooManyModes) {
-                // The selection doesn't fit the mode encoding; try one mode (and one X) fewer.
+            OptionalInt encoding = coe.encodingOf(
+                    IntStream.range(0, x).mapToObj(i -> modes.get(i % modes.size())).toList());
+            if (encoding.isPresent()) {
+                return new ModalCastPlan(encoding.getAsInt(), null);
             }
         }
         return null;

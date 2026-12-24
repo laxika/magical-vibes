@@ -593,9 +593,8 @@ public class CastAnnouncer {
      * mode as a selection of its modes, not by its index.
      */
     static CastRequest withModes(CastRequest request, ChooseOneEffect modal, List<Integer> chosen) {
-        int[] indices = chosen.stream().mapToInt(Integer::intValue).toArray();
-        int encoding = modal.modesMayRepeat() ? modal.encodeRepeatedSelection(indices)
-                : ChooseOneEffect.encodeModeSelection(modal, indices);
+        int encoding = modal.encodingOf(chosen)
+                .orElseThrow(() -> new IllegalStateException("The spell can't be cast with those modes"));
         return request.answering(CastStep.MODES).toBuilder().xValue(encoding).build();
     }
 
@@ -745,12 +744,7 @@ public class CastAnnouncer {
         if (modal.isBudgeted() || modal.modesMayRepeat() || !modal.variableModeCount() && modal.choicesRequired() == 1) {
             return encoding;
         }
-        List<Integer> chosen;
-        try {
-            chosen = modal.decodeModeIndices(encoding);
-        } catch (IllegalStateException ex) {
-            return encoding;
-        }
+        List<Integer> chosen = modal.selectedModes(encoding).orElse(List.of());
         List<Integer> dividing = chosen.stream()
                 .filter(mode -> modal.options().get(mode).effectsForSelection().stream()
                         .anyMatch(CastAnnouncer::divides))

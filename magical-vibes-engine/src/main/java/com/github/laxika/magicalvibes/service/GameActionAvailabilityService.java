@@ -649,7 +649,7 @@ public class GameActionAvailabilityService {
         if (!playerId.equals(gameQueryService.getPriorityPlayerId(gameData))) {
             return false;
         }
-        return landPlayLegality.refusal(gameData, new CastCandidate(playerId, card, Zone.GRAVEYARD)) == null;
+        return landPlayLegality.check(gameData, new CastCandidate(playerId, card, Zone.GRAVEYARD)).isEmpty();
     }
 
     /**
