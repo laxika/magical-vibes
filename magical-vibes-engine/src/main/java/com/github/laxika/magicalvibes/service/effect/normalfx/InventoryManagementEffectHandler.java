@@ -103,15 +103,12 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
             if (creatureIds.isEmpty()) {
                 continue;
             }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.InventoryManagementAttachment(
-                            controllerId, attachment.getId(),
-                            attachmentIds.subList(i + 1, attachmentIds.size()),
-                            placedAttachmentIds, placedCreatureIds));
             playerInputService.beginPermanentChoice(
                     gameData,
                     controllerId,
                     creatureIds,
+                    new PermanentChoiceContext.InventoryManagementAttachment(controllerId, attachment.getId(),
+                            attachmentIds.subList(i + 1, attachmentIds.size()), placedAttachmentIds, placedCreatureIds),
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, attachment))
                             .text(" — Choose a creature you control to attach it to.").build());
             return true;

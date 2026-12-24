@@ -156,10 +156,10 @@ public class ActivationTargets {
                     permanentIndex, xValue);
             GameActionException.throwIfPresent(checkOpponentChosenSoleTarget(targetId, targetIds, validTargets));
             UUID choosingPlayerId = firstOpponent(gameData, playerId, "No opponent can choose the target");
-            gameData.interaction.setPermanentChoiceContext(
+            beginTargetChoice(gameData, choosingPlayerId, permanent, validTargets,
                     new PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget(
-                            playerId, choosingPlayerId, permanent.getId(), abilityIndex, xValue, targetZone));
-            beginTargetChoice(gameData, choosingPlayerId, permanent, validTargets, " — choose the target.");
+                            playerId, choosingPlayerId, permanent.getId(), abilityIndex, xValue, targetZone),
+                    " — choose the target.");
             return;
         }
         if (targetIds != null && !targetIds.isEmpty()) {
@@ -189,9 +189,10 @@ public class ActivationTargets {
         if (validSecondTargets.validPermanentIds().isEmpty() && validSecondTargets.validPlayerIds().isEmpty()) {
             throw new IllegalStateException("No legal second target");
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityOpponentTarget(
-                playerId, choosingPlayerId, permanent.getId(), abilityIndex, xValue, targetId, targetZone));
-        beginTargetChoice(gameData, choosingPlayerId, permanent, validSecondTargets, " — choose the second target.");
+        beginTargetChoice(gameData, choosingPlayerId, permanent, validSecondTargets,
+                new PermanentChoiceContext.ActivatedAbilityOpponentTarget(
+                        playerId, choosingPlayerId, permanent.getId(), abilityIndex, xValue, targetId, targetZone),
+                " — choose the second target.");
     }
 
     private static UUID firstOpponent(GameData gameData, UUID playerId, String refusal) {
@@ -202,15 +203,16 @@ public class ActivationTargets {
     }
 
     private void beginTargetChoice(GameData gameData, UUID choosingPlayerId, Permanent permanent,
-                                   ValidTargetsResponse validTargets, String prompt) {
+                                   ValidTargetsResponse validTargets, PermanentChoiceContext context,
+                                   String prompt) {
         GameText text = GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent)).text(prompt).build();
         if (!validTargets.validPlayerIds().isEmpty()) {
             playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId, validTargets.validPermanentIds(),
-                    validTargets.validPlayerIds(), text);
+                    validTargets.validPlayerIds(), context, text);
         } else {
             List<UUID> validIds = new ArrayList<>(validTargets.validPermanentIds());
             validIds.addAll(validTargets.validPlayerIds());
-            playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validIds, text);
+            playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validIds, context, text);
         }
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }

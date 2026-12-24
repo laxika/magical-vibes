@@ -74,10 +74,9 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                         .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                         .toList();
                 if (candidates.size() > 1) {
-                    gameData.interaction.setPermanentChoiceContext(
-                            new com.github.laxika.magicalvibes.model.PermanentChoiceContext
-                                    .CreateTokenCopyOfOneOfTriggeringPermanents());
                     playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,
+                            new com.github.laxika.magicalvibes.model.PermanentChoiceContext
+                                    .CreateTokenCopyOfOneOfTriggeringPermanents(),
                             "Choose one of the creatures that entered to create a token copy of.");
                     return;
                 }

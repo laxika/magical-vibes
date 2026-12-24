@@ -1733,9 +1733,8 @@ public class BattlefieldPlacementService {
                             .text(" enter (choose none to decline).").build());
             return false;
         }
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.SacrificePermanentToEnter(controllerId, request));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
+                new PermanentChoiceContext.SacrificePermanentToEnter(controllerId, request),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                         .text(" — Sacrifice " + effect.description() + "? (Choose yourself to decline; ")
                         .ref(FaceDownVisibility.ref(gameData, permanent))
@@ -1756,9 +1755,8 @@ public class BattlefieldPlacementService {
             return true;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.LandCasualty(controllerId, request));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
+                new PermanentChoiceContext.LandCasualty(controllerId, request),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                         .text(" — Land casualty: sacrifice " + effect.description()
                                 + "? (Choose yourself to decline.)").build());

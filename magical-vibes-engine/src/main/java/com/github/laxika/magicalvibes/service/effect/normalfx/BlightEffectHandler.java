@@ -69,9 +69,9 @@ public class BlightEffectHandler implements NormalEffectHandlerBean, GoesOnAfter
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.BlightCreatureChoice(
-                controllerId, entry.getCard(), entry.getSourcePermanentId(), blight));
         playerInputService.beginPermanentChoice(gameData, controllerId, creatureIds,
+                new PermanentChoiceContext.BlightCreatureChoice(controllerId, entry.getCard(),
+                        entry.getSourcePermanentId(), blight),
                 entry.getCard().getName() + " - Choose a creature to blight.");
     }
 

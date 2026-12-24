@@ -47,11 +47,9 @@ public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffec
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChooseOpponentForTargetingRelay(
-                        entry.getControllerId(), sourcePermanentId, entry.getCard().getName(), secret,
-                        entry.getGainLink()));
         playerInputService.beginPlayerChoice(gameData, entry.getControllerId(), opponents,
+                new PermanentChoiceContext.ChooseOpponentForTargetingRelay(entry.getControllerId(), sourcePermanentId,
+                        entry.getCard().getName(), secret, entry.getGainLink()),
                 entry.getCard().getName() + " — choose an opponent.");
     }
 

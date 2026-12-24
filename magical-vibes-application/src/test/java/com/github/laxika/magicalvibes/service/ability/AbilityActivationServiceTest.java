@@ -1607,7 +1607,7 @@ class AbilityActivationServiceTest {
             activate(player1, 0, null, null, null, null);
 
             // The only creature is chosen without a prompt; the activation's completion sacrifices it.
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
             verify(activatedAbilityExecutionService).completeActivation(eq(gameData), eq(player1), eq(husk), any(),
                     any(), org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid ->
                             paid.costs().equals(List.of(SacrificePermanentCost.creature()))
@@ -1636,7 +1636,7 @@ class AbilityActivationServiceTest {
 
             activate(player1, 0, null, null, null, null);
 
-            verify(playerInputService).beginPermanentChoice(eq(gameData), eq(player1Id), any(), eq("Choose a permanent to sacrifice (a creature)."));
+            verify(playerInputService).beginPermanentChoice(eq(gameData), eq(player1Id), any(), any(), eq("Choose a permanent to sacrifice (a creature)."));
             verify(mutationCoordinator).invalidateAllPlayerViews(gameData);
         }
 

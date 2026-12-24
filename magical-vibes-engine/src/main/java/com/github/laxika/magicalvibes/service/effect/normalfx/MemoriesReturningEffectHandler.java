@@ -153,10 +153,8 @@ public class MemoriesReturningEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.MemoriesReturningOpponentChoice(
-                        controllerId, cards, phase, sourceCardName));
         playerInputService.beginPlayerChoice(gameData, controllerId, opponents,
+                new PermanentChoiceContext.MemoriesReturningOpponentChoice(controllerId, cards, phase, sourceCardName),
                 sourceCardName + " — choose an opponent to choose a card.");
     }
 }

@@ -117,9 +117,8 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         }
 
         gameData.rerunCurrentEffectAfterInteraction = true;
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.DawnbreakReclaimerOpponentChoice());
         playerInputService.beginPlayerChoice(gameData, controllerId, opponents,
+                new PermanentChoiceContext.DawnbreakReclaimerOpponentChoice(),
                 entry.getCard().getName() + " — choose an opponent to choose a creature card in your graveyard.");
     }
 

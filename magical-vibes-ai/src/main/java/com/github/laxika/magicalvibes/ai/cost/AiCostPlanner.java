@@ -143,9 +143,8 @@ public final class AiCostPlanner {
                 List<UUID> chosen = costs.forage() ? forage(gameData, part) : choose(gameData, playerId, spell, part);
                 yield chosen == null ? null : new InteractionAnswer.PermanentsChosen(chosen);
             }
-            case PendingInteraction.PermanentChoice choice when (choice.context() != null ? choice.context()
-                    : gameData.interaction.permanentChoiceContext())
-                    instanceof PermanentChoiceContext.CastCostChoice cost -> {
+            case PendingInteraction.PermanentChoice choice
+                    when choice.context() instanceof PermanentChoiceContext.CastCostChoice cost -> {
                 List<UUID> chosen = choose(gameData, playerId, spell, offered(gameData, playerId, spell, cost.key(),
                         List.copyOf(choice.validIds()), 1, 1, 0));
                 yield chosen == null || chosen.isEmpty() ? null : new InteractionAnswer.PermanentChosen(chosen.getFirst());

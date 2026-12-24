@@ -2906,8 +2906,8 @@ public class CastAnnouncer {
             throw new IllegalStateException("The spell has no legal target");
         }
         throw new CastStepStop(request, cast -> {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CastStepTargets(cast));
             playerInputService.beginPermanentChoice(gameData, playerId, candidates,
+                    new PermanentChoiceContext.CastStepTargets(cast),
                     "Choose a creature for " + face.getName() + " to mutate onto.");
         });
     }

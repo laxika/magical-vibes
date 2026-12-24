@@ -46,8 +46,9 @@ public class ChosenOpponentSupport {
      */
     public void askThen(GameData gameData, UUID chooserId, List<UUID> opponents, String prompt,
                         ChosenOpponentFollowUp followUp) {
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChooseOpponentThen(followUp));
-        playerInputService.beginPlayerChoice(gameData, chooserId, opponents, prompt);
+        playerInputService.beginPlayerChoice(gameData, chooserId, opponents,
+                new PermanentChoiceContext.ChooseOpponentThen(followUp),
+                prompt);
     }
 
     /** The controller's answer: the chosen opponent goes on with the follow-up. */

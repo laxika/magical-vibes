@@ -116,6 +116,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -1016,7 +1017,7 @@ class SpellCastingServiceTest {
                     .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).waterbendPaid(true)
                     .chosenAdditionalCostObjectId(chosenObject).giftPromised(true).build());
 
-            assertThat(gd.interaction.permanentChoiceContext())
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
                         GameData.SpellCastReplay cast = context.cast();
                         assertThat(context.caster()).isSameAs(player1);
@@ -1051,7 +1052,7 @@ class SpellCastingServiceTest {
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).adventure(true).build());
 
-            assertThat(gd.interaction.permanentChoiceContext())
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
                         assertThat(context.cardToCast()).isSameAs(adventure);
                         assertThat(context.cast().request().adventure()).isTrue();

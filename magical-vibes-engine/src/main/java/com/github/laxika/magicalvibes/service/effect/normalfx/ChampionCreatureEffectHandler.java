@@ -65,12 +65,12 @@ public class ChampionCreatureEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChampionCreature(
-                        sourcePermanent != null ? sourcePermanent.getId() : entry.getSourcePermanentId(), controllerId));
         String prompt = "Choose another " + championQualityLabel(e.championedSubtypes())
                 + " you control to exile.";
-        playerInputService.beginPermanentChoice(gameData, controllerId, validIds, prompt);
+        playerInputService.beginPermanentChoice(gameData, controllerId, validIds,
+                new PermanentChoiceContext.ChampionCreature(
+                        sourcePermanent != null ? sourcePermanent.getId() : entry.getSourcePermanentId(), controllerId),
+                prompt);
     }
 
     private Permanent findSourcePermanent(GameData gameData, UUID controllerId, Card sourceCard) {

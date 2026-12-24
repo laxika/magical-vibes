@@ -1790,8 +1790,9 @@ class GameDataDeepCopyTest {
         entering.enterAttacking(true);
         var side = new AttackTargetRestriction.Side(player2.getId(), true);
         entering.setEntryAttackSide(side);
-        gd.interaction.setPermanentChoiceContext(new PermanentChoiceContext.EntryAttackTarget(player1.getId(),
-                new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(), 0, false, List.of())));
+        gd.interaction.beginInteraction(new PendingInteraction.PermanentChoice(player1.getId(), List.of(), List.of(),
+                new PermanentChoiceContext.EntryAttackTarget(player1.getId(), new BattlefieldEntryRequest(
+                        player1.getId(), entering, Set.of(), List.of(), 0, false, List.of())), ""));
 
         var copied = (PermanentChoiceContext.EntryAttackTarget)
                 gd.simulationCopy().interaction.permanentChoiceContext();
@@ -2371,13 +2372,27 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy gives an open choice of several permanents its own resolving stack entry")
+    void deepCopyCopiesTheEntryOfAMultiPermanentChoice() {
+        StackEntry resolving = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Tap ability", List.of());
+        gd.interaction.beginInteraction(new PendingInteraction.MultiPermanentChoice(player1.getId(), List.of(),
+                List.of(), List.of(), 1, new MultiPermanentChoiceContext.TapSubtypeBoost(null, resolving), "Tap"));
+
+        var copied = (MultiPermanentChoiceContext.TapSubtypeBoost) gd.simulationCopy().interaction
+                .activeInteraction(PendingInteraction.MultiPermanentChoice.class).context();
+        copied.damageEntry().setXValue(3);
+
+        assertThat(resolving.getXValue()).isZero();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the parked record of a target-player-then-graveyard-cards choice independently")
     void deepCopyKeepsTheRecordOfATargetPlayerGraveyardChoiceIndependently() {
         StackEntry record = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Enters ability", List.of());
-        gd.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(
-                record.getCard(), player1.getId(), record,
-                com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
-                        .fromTargetPlayersGraveyard(null, 0)));
+        gd.interaction.beginInteraction(new PendingInteraction.PermanentChoice(player1.getId(), List.of(), List.of(),
+                new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(record.getCard(), player1.getId(), record,
+                        com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect
+                                .fromTargetPlayersGraveyard(null, 0)), ""));
 
         GameData copy = gd.simulationCopy();
         var copied = (PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger) copy.interaction.permanentChoiceContext();

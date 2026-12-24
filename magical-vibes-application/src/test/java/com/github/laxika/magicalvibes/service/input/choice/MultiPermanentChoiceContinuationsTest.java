@@ -427,7 +427,7 @@ class MultiPermanentChoiceContinuationsTest {
             answerInventoryManagement(List.of(gone), List.of(gone));
 
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(),
-                    any(com.github.laxika.magicalvibes.model.text.GameText.class));
+                    any(), any(com.github.laxika.magicalvibes.model.text.GameText.class));
             verify(inputCompletionService, never()).sbaProcessMayAbilitiesThenAutoPass(any());
             verify(inputCompletionService, times(1)).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }

@@ -53,8 +53,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
             case PendingInteraction.ColorChoice choice -> ofChoice(choice.context());
             case PendingInteraction.XValueChoice x -> x.castStep() != null ? of(x.castStep().cast(),
                     x.castStep().step().name()) : x.distribution() != null ? ofChoice(x.distribution()) : null;
-            case PendingInteraction.PermanentChoice choice -> ofPermanentChoice(choice.context() != null
-                    ? choice.context() : gameData.interaction.permanentChoiceContext());
+            case PendingInteraction.PermanentChoice choice -> ofPermanentChoice(choice.context());
             case PendingInteraction.MultiPermanentChoice choice -> switch (choice.context()) {
                 case MultiPermanentChoiceContext.CastStepCosts costs -> of(costs.cast(), CastStep.COSTS.name());
                 case MultiPermanentChoiceContext.CastStepConvoke convoke ->

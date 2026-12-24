@@ -57,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -414,8 +415,8 @@ class OpponentEntryAndFlowChoiceContinuationsTest {
             continuation.validate(gameData, alice, context, bob.getId());
             assertThat(continuation.apply(gameData, alice, context, bob.getId())).isEqualTo(Epilogue.PUBLISH_STATE);
             verify(playerInputService).beginPermanentChoice(eq(gameData), eq(bob.getId()), eq(List.of(creatureId)),
-                    any(String.class));
-            assertThat(gameData.interaction.permanentChoiceContext())
+                    any(), any(String.class));
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isEqualTo(new PermanentChoiceContext.OpponentChosenSpellTarget(context.cardToCast(),
                             context.cast(), bob.getId()));
         }

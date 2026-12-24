@@ -58,9 +58,8 @@ public class DemonstrateEffectHandler implements NormalEffectHandlerBean {
                 .filter(playerId -> !playerId.equals(controllerId))
                 .toList();
         if (opponents.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.DemonstrateOpponentChoice(
-                    spellSnapshot, controllerId));
             playerInputService.beginPlayerChoice(gameData, controllerId, opponents,
+                    new PermanentChoiceContext.DemonstrateOpponentChoice(spellSnapshot, controllerId),
                     spellCard.getName() + " — choose an opponent to copy it.");
             return;
         }

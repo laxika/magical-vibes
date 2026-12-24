@@ -42,9 +42,8 @@ public class TurnOwnCreatureFaceUpEffectHandler implements NormalEffectHandlerBe
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.TurnOwnCreatureFaceUp(turnFaceUp.creaturesOnly()));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), eligibleIds,
+                new PermanentChoiceContext.TurnOwnCreatureFaceUp(turnFaceUp.creaturesOnly()),
                 turnFaceUp.creaturesOnly()
                         ? "Choose a creature you control to turn face up."
                         : "Choose a face-down permanent you control to turn face up.");

@@ -88,14 +88,14 @@ public class TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffect
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext
-                .ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
-                        entry.getControllerId(), entry.getCard().getName(), new ArrayList<>(affectedPermanentIds)));
         playerInputService.beginAnyTargetChoice(
                 gameData,
                 entry.getControllerId(),
                 List.of(),
                 opponents,
+                new PermanentChoiceContext
+                        .ChooseOpponentGainsControlOfSourceAndMatchingPermanents(
+                                entry.getControllerId(), entry.getCard().getName(), new ArrayList<>(affectedPermanentIds)),
                 entry.getCard().getName() + " — choose an opponent.");
     }
 

@@ -275,8 +275,8 @@ public class StepTriggerService {
             processNextPucasMischiefTarget(gameData);
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(trigger);
         playerInputService.beginPermanentChoice(gameData, trigger.controllerId(), validOwnTargets,
+                trigger,
                 trigger.sourceCard().getName() + (byManaValue
                         ? " — Choose a nonland permanent you control." : " — Choose a creature you control."));
         gameLogService.append(gameData, GameLog.cardThen(trigger.sourceCard(), byManaValue

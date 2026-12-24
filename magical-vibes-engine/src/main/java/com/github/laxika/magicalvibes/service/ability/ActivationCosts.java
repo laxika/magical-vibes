@@ -1114,9 +1114,9 @@ public class ActivationCosts {
                     && (onlyPick || !kindChoice && handler.forced(context, cost, xValue, chosen, remaining));
             if (!forced) {
                 gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                        context.payerId(), context.sourcePermanentId(), recordedAs, remaining));
                 playerInputService.beginPermanentChoice(gameData, context.payerId(), choosable,
+                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.payerId(),
+                                context.sourcePermanentId(), recordedAs, remaining),
                         handler.prompt(cost, chosen, remaining));
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return null;
@@ -1143,10 +1143,10 @@ public class ActivationCosts {
                     .toList();
             if (!extras.isEmpty()) {
                 gameData.pendingActivation = new PendingActivation(context.payerId(), request, key);
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                        context.payerId(), context.sourcePermanentId(), recordedAs, remaining));
                 playerInputService.beginAnyTargetChoice(gameData, context.payerId(), extras,
                         List.of(context.payerId()),
+                        new PermanentChoiceContext.ActivatedAbilityCostChoice(context.payerId(),
+                                context.sourcePermanentId(), recordedAs, remaining),
                         "Choose another creature to tap, or choose yourself to finish paying the cost.");
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return null;

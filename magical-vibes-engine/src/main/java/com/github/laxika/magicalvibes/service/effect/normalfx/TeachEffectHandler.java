@@ -48,8 +48,8 @@ public class TeachEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.Teach());
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validIds,
+                new PermanentChoiceContext.Teach(),
                 entry.getCard().getName() + " — Choose a creature to teach this spell to.");
     }
 }

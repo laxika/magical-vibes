@@ -1001,7 +1001,6 @@ public class GraveyardChoiceHandlerService {
 
         if (gameData.cloneOperation.copyCardFilter != null) {
             gameData.interaction.clearAwaitingInput();
-            gameData.interaction.clearPermanentChoiceContext();
             cloneService.completeCloneEntryFromGraveyard(gameData, cardIds.getFirst());
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
             return;

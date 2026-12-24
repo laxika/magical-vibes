@@ -68,9 +68,8 @@ public class PutCounterOnOneTargetEffectHandler implements NormalEffectHandlerBe
         }
 
         gameData.rerunCurrentEffectAfterInteraction = true;
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ResolvingModalTarget(entry.getCard(), entry.getControllerId()));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), legalTargets,
+                new PermanentChoiceContext.ResolvingModalTarget(entry.getCard(), entry.getControllerId()),
                 "Choose a creature to put a counter on.");
     }
 

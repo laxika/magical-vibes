@@ -35,6 +35,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -339,8 +340,8 @@ class PsychicBattleSupportTest {
 
             assertThat(started).isTrue();
             verify(playerInputService).beginAnyTargetChoice(eq(gd), eq(player1Id), eq(List.of(v)), eq(List.of()),
-                    any(GameText.class));
-            assertThat(gd.interaction.permanentChoiceContext()).isEqualTo(
+                    any(), any(GameText.class));
+            assertThat(lastPermanentChoiceContext(playerInputService)).isEqualTo(
                     PermanentChoiceContext.SpellRetarget.eachTarget(entry.getTargetableId(), 1, player1Id,
                             List.of(x, y)));
         }

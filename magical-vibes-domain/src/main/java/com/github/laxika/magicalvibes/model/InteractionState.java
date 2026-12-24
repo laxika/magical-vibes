@@ -43,7 +43,6 @@ public class InteractionState {
     private UUID nestedPromptWindowDecisionId;
 
     // --- Independent fields (lifecycle not tied to a single begin/clear cycle) ---
-    private PermanentChoiceContext permanentChoiceContext;
     private Card pendingAuraCard;
     private Card pendingAuraOriginalCard;
     private BattlefieldEntryRequest pendingAuraEntryRequest;
@@ -155,6 +154,11 @@ public class InteractionState {
         return this.activeDecisionId;
     }
 
+    /** What the permanent choice being asked does with its answer, or {@code null} when none is being asked. */
+    public PermanentChoiceContext permanentChoiceContext() {
+        return activeInteraction instanceof PendingInteraction.PermanentChoice choice ? choice.context() : null;
+    }
+
     /** The active interaction if it is of the given kind, or {@code null} otherwise. */
     public <T extends PendingInteraction> T activeInteraction(Class<T> type) {
         return type.isInstance(this.activeInteraction) ? type.cast(this.activeInteraction) : null;
@@ -209,28 +213,6 @@ public class InteractionState {
         this.activeDecisionId = suspended.decisionId();
         this.activeTriggerRecord = suspended.triggerRecord();
         return true;
-    }
-
-    // ========================================================================
-    // Permanent choice context (pre-seed carrier)
-    // ========================================================================
-    // The ~60 permanent-choice begin sites pre-seed this field with the operation to run when
-    // the chosen permanent arrives; PlayerInputService.beginPermanentChoice/beginAnyTargetChoice
-    // snapshot it into the active PendingInteraction.PermanentChoice record. It stays a separate
-    // field (rather than folding into the record's begin arguments) because its lifecycle spans
-    // interactions: e.g. the clone-copy may-choice pre-seeds it before the MAY_ABILITY_CHOICE
-    // window, and a decline clears it without any permanent-choice begin ever happening.
-
-    public void setPermanentChoiceContext(PermanentChoiceContext choiceContext) {
-        this.permanentChoiceContext = choiceContext;
-    }
-
-    public PermanentChoiceContext permanentChoiceContext() {
-        return this.permanentChoiceContext;
-    }
-
-    public void clearPermanentChoiceContext() {
-        this.permanentChoiceContext = null;
     }
 
     // ========================================================================

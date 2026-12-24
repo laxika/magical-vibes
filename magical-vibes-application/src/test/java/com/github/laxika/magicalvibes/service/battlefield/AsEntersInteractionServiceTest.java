@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -129,7 +130,7 @@ class AsEntersInteractionServiceTest {
         verify(playerInputService).beginPermanentChoice(
                 org.mockito.ArgumentMatchers.eq(gameData),
                 org.mockito.ArgumentMatchers.eq(controllerId),
-                anyList(), anyString());
+                anyList(), org.mockito.ArgumentMatchers.any(), anyString());
         verifyNoInteractions(etbTriggerService);
     }
 
@@ -153,9 +154,11 @@ class AsEntersInteractionServiceTest {
                 0, 0, false, List.of(target), List.of(), List.of());
 
         assertThat(asked).isTrue();
-        verify(playerInputService).beginPermanentChoice(gameData, controllerId,
-                new ArrayList<>(List.of(creature.getId())), "Choose a creature.");
-        assertThat(gameData.interaction.permanentChoiceContext())
+        verify(playerInputService).beginPermanentChoice(org.mockito.ArgumentMatchers.eq(gameData),
+                org.mockito.ArgumentMatchers.eq(controllerId),
+                org.mockito.ArgumentMatchers.eq(List.of(creature.getId())), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.eq("Choose a creature."));
+        assertThat(lastPermanentChoiceContext(playerInputService))
                 .isInstanceOf(PermanentChoiceContext.ChoosePermanentAsEnter.class);
     }
 

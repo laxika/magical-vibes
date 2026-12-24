@@ -259,12 +259,11 @@ public class PsychicBattleSupport {
         if (validTargets.isEmpty()) {
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(
-                new com.github.laxika.magicalvibes.model.PermanentChoiceContext.PsychicBattleRetarget(
-                        spellCardId, controllerId, sourceCard, targetIndex, start));
         playerInputService.beginAnyTargetChoice(gameData, controllerId,
                 validTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                 validTargets.stream().filter(gameData.playerIds::contains).toList(),
+                new com.github.laxika.magicalvibes.model.PermanentChoiceContext.PsychicBattleRetarget(spellCardId,
+                        controllerId, sourceCard, targetIndex, start),
                 GameText.builder().text("Choose a new target for ").ref(FaceDownVisibility.ref(gameData, entry))
                         .text(".").build());
     }
@@ -295,12 +294,11 @@ public class PsychicBattleSupport {
                 choices.add(current.get(index));
             }
             choices.addAll(alternatives);
-            gameData.interaction.setPermanentChoiceContext(
-                    com.github.laxika.magicalvibes.model.PermanentChoiceContext.SpellRetarget.eachTarget(
-                            entry.getTargetableId(), index, chooserId, start));
             playerInputService.beginAnyTargetChoice(gameData, chooserId,
                     choices.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                     choices.stream().filter(gameData.playerIds::contains).toList(),
+                    com.github.laxika.magicalvibes.model.PermanentChoiceContext.SpellRetarget.eachTarget(
+                            entry.getTargetableId(), index, chooserId, start),
                     GameText.builder().text("Choose the new target for target " + (index + 1) + " of ")
                             .ref(FaceDownVisibility.ref(gameData, entry))
                             .text(mustChange

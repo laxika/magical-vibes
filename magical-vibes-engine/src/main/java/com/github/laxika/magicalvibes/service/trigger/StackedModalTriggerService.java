@@ -194,14 +194,14 @@ public class StackedModalTriggerService {
         List<UUID> validPermanents = validTargets.stream()
                 .filter(id -> !gameData.playerIds.contains(id))
                 .toList();
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.StackedModalTriggerTarget(
-                ctx.stackEntryId(), ctx.sourceCard(), mode.targetFilter()));
+        var context = new PermanentChoiceContext.StackedModalTriggerTarget(
+                ctx.stackEntryId(), ctx.sourceCard(), mode.targetFilter());
         String prompt = ctx.sourceCard().getName() + "'s ability - Choose a target.";
         if (validPlayers.isEmpty()) {
-            playerInputService.beginPermanentChoice(gameData, ctx.chooserId(), validPermanents, prompt);
+            playerInputService.beginPermanentChoice(gameData, ctx.chooserId(), validPermanents, context, prompt);
         } else {
             playerInputService.beginAnyTargetChoice(gameData, ctx.chooserId(), validPermanents, validPlayers,
-                    prompt);
+                    context, prompt);
         }
         return true;
     }
@@ -281,9 +281,8 @@ public class StackedModalTriggerService {
                 return false;
             }
             if (opponents.size() > 1) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ModeChoosingOpponent(entry.getTargetableId(), opponents));
                 playerInputService.beginPlayerChoice(gameData, controllerId, opponents,
+                        new PermanentChoiceContext.ModeChoosingOpponent(entry.getTargetableId(), opponents),
                         entry.getCard().getName() + " - Choose the opponent who chooses its mode.");
                 return true;
             }

@@ -301,7 +301,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
                 verify(playerInputService).beginAnyTargetChoice(eq(gd), eq(player1Id),
-                        eq(List.of(target1, target2)), eq(List.of()), anyString());
+                        eq(List.of(target1, target2)), eq(List.of()), any(), anyString());
                 assertThat(targetSpell.getTargetIds()).containsExactly(target1, target2);
             }
 

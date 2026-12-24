@@ -71,9 +71,8 @@ public class PutControlledCreatureOnTopOfLibraryEffectHandler implements NormalE
         }
 
         List<UUID> validIds = creatures.stream().map(Permanent::getId).toList();
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary(controllerId));
         playerInputService.beginPermanentChoice(gameData, controllerId, new ArrayList<>(validIds),
+                new PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary(controllerId),
                 "Choose a creature you control to put on top of its owner's library.");
     }
 

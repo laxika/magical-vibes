@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -66,10 +67,10 @@ class ChoosePlayerEffectHandlerTest {
         handler.resolve(gameData, entry, effect);
 
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(controllerId), eq(List.of(firstId, secondId)),
-                any(GameText.class));
+                any(), any(GameText.class));
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds()).isEmpty();
 
-        var context = (PermanentChoiceContext.RecordChosenPlayer) gameData.interaction.permanentChoiceContext();
+        var context = (PermanentChoiceContext.RecordChosenPlayer) lastPermanentChoiceContext(playerInputService);
         gameData.pendingEffectResolutionEntry = entry;
         handler.completeChoice(gameData, secondId, context);
 
@@ -91,7 +92,7 @@ class ChoosePlayerEffectHandlerTest {
         handler.resolve(gameData, entry, chosenByOther);
 
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(firstId),
-                eq(List.of(controllerId, secondId)), any(GameText.class));
+                eq(List.of(controllerId, secondId)), any(), any(GameText.class));
     }
 
     @Test
@@ -137,8 +138,8 @@ class ChoosePlayerEffectHandlerTest {
         handler.announceChosenWithTargets(gameData, entry);
 
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(controllerId),
-                eq(List.of(controllerId, secondId)), any(GameText.class));
-        var context = (PermanentChoiceContext.ChosenWithTargetsPlayer) gameData.interaction.permanentChoiceContext();
+                eq(List.of(controllerId, secondId)), any(), any(GameText.class));
+        var context = (PermanentChoiceContext.ChosenWithTargetsPlayer) lastPermanentChoiceContext(playerInputService);
         handler.checkChosenWithTargets(context);
 
         handler.completeChosenWithTargets(gameData, secondId, context);

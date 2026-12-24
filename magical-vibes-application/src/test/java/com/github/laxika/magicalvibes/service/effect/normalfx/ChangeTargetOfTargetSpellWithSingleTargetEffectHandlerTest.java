@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -163,7 +164,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
                 verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
             }
 
@@ -181,7 +182,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
                 assertThat(captureLogMessage()).contains("no longer has a single target");
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             }
 
             @Test
@@ -198,7 +199,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
                 assertThat(captureLogMessage()).contains("no longer has a single target");
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             }
 
             @Test
@@ -221,7 +222,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
                 assertThat(captureLogMessage()).contains("No legal new target");
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             }
 
             @Test
@@ -247,13 +248,13 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
 
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect());
 
-                assertThat(gd.interaction.permanentChoiceContext())
+                assertThat(lastPermanentChoiceContext(playerInputService))
                         .isInstanceOf(PermanentChoiceContext.SpellRetarget.class);
 
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue())
                         .contains(newTarget.getId())
@@ -306,7 +307,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue()).contains(player1Id);
             }
@@ -329,7 +330,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
 
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
-                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(GameText.class));
+                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue())
                         .containsExactly(player1Id)
@@ -352,7 +353,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 changeTargetWithSingleTargetHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellWithSingleTargetEffect(true));
 
                 assertThat(captureLogMessage()).contains("doesn't target a creature");
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             }
 
             @Test
@@ -378,7 +379,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
 
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
-                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(GameText.class));
+                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue()).containsExactly(otherCreature.getId());
             }
@@ -408,7 +409,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
 
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
-                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(GameText.class));
+                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue()).containsExactly(otherCreature.getId());
             }
@@ -432,7 +433,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                         gd, entry, ChangeTargetOfTargetSpellWithSingleTargetEffect.sourceCreatureTargetsOnly());
 
                 assertThat(captureLogMessage()).contains("doesn't target this creature");
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(GameText.class));
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             }
 
             @Test
@@ -474,7 +475,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue())
                         .contains(validSpell.getId())
@@ -513,7 +514,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 // Counterspell should NOT be a candidate for its own retargeting
                 assertThat(idsCaptor.getValue())
@@ -552,7 +553,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue())
                         .contains(anotherGraveyardCard.getId())
@@ -600,7 +601,7 @@ class ChangeTargetOfTargetSpellWithSingleTargetEffectHandlerTest {
                 @SuppressWarnings("unchecked")
                 ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
                 verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                        idsCaptor.capture(), any(GameText.class));
+                        idsCaptor.capture(), any(), any(GameText.class));
 
                 assertThat(idsCaptor.getValue())
                         .contains(cardInControllerGraveyard.getId())

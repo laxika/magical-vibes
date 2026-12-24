@@ -135,18 +135,15 @@ public class GameOutcomeService {
                 }
             }
         }
-        if (gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null
-                && gameData.interaction.permanentChoiceContext()
+        if (gameData.interaction.permanentChoiceContext()
                 instanceof PermanentChoiceContext.LossReplacementChoice pending
                 && pending.playerId().equals(losingPlayerId)) {
             return true;
         }
         if (options.size() > 1 && playerInputService != null) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.LossReplacementChoice(losingPlayerId, reason.name()));
             playerInputService.beginRulePermanentChoice(gameData, losingPlayerId,
                     options.stream().map(option -> option.source().getId()).toList(),
-                    gameData.interaction.permanentChoiceContext(),
+                    new PermanentChoiceContext.LossReplacementChoice(losingPlayerId, reason.name()),
                     "Choose which replacement effect applies to your loss of the game.");
             return true;
         }

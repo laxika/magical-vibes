@@ -681,8 +681,8 @@ public class DestructionSupport {
         }
 
         // Multiple creatures — prompt player to choose
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SacrificeCreature(targetPlayerId));
         playerInputService.beginPermanentChoice(gameData, targetPlayerId, creatureIds,
+                new PermanentChoiceContext.SacrificeCreature(targetPlayerId),
                 "Choose a creature to sacrifice.");
     }
 

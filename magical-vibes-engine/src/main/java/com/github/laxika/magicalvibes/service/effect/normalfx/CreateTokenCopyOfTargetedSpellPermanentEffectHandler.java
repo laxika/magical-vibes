@@ -46,9 +46,8 @@ public class CreateTokenCopyOfTargetedSpellPermanentEffectHandler implements Nor
         if (chosenId == null || !validTargetIds.contains(chosenId)) {
             if (validTargetIds.size() > 1) {
                 gameData.rerunCurrentEffectAfterInteraction = true;
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.CopyPermanentTargetedBySpell());
                 playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validTargetIds,
+                        new PermanentChoiceContext.CopyPermanentTargetedBySpell(),
                         GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                                 .text(" — choose a permanent to copy.").build());
                 return;

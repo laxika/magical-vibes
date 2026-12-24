@@ -60,9 +60,8 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
         }
 
         // The ability itself says "choose a player or planeswalker that opponent is attacking".
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChosenPermanentAttackTarget(permanent.getId(), attackingPlayerId));
         playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), permanentIds, playerIds,
+                new PermanentChoiceContext.ChosenPermanentAttackTarget(permanent.getId(), attackingPlayerId),
                 GameText.builder().text("Choose the player, planeswalker, or battle for ")
                         .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build());
     }

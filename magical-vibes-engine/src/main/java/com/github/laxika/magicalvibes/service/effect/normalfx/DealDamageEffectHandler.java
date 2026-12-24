@@ -1133,10 +1133,10 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             if (!planeswalkers.isEmpty()) {
                 entry.setTargetId(null);
                 gameData.rerunCurrentEffectAfterInteraction = true;
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.RandomOpponentDamageChoice(entry.getCard(), entry.getControllerId()));
                 playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), planeswalkers,
-                        List.of(thatPlayer), GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        List.of(thatPlayer),
+                        new PermanentChoiceContext.RandomOpponentDamageChoice(entry.getCard(), entry.getControllerId()),
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                                 .text(" \u2014 Choose " + gameData.playerIdToName.get(thatPlayer)
                                         + " or a planeswalker they control.").build());
                 return;

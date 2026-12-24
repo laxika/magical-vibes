@@ -192,12 +192,11 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
                     List.of(ExploreEffect.forPermanent(exploringIds.getFirst())));
         } else if (exploringIds.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ExploreOrderChoice(entry, List.copyOf(exploringIds)));
             // The order in which they explore is the rule's choice (CR 701.44d), so a permanent that can't be
             // chosen still explores.
             playerInputService.beginRulePermanentChoice(gameData, entry.getControllerId(), exploringIds,
-                    gameData.interaction.permanentChoiceContext(), "Choose which creature explores next.");
+                    new PermanentChoiceContext.ExploreOrderChoice(entry, List.copyOf(exploringIds)),
+                    "Choose which creature explores next.");
         }
     }
 

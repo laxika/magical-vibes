@@ -309,7 +309,7 @@ class PlayerInputServiceTest {
         void setsInteractionState() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(permId), "Pick a permanent");
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(permId), null, "Pick a permanent");
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         }
@@ -320,7 +320,7 @@ class PlayerInputServiceTest {
             UUID perm1 = UUID.randomUUID();
             UUID perm2 = UUID.randomUUID();
 
-            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(perm1, perm2), "Choose permanent");
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(perm1, perm2), null, "Choose permanent");
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.permanentIds()).containsExactly(perm1, perm2);
@@ -341,7 +341,7 @@ class PlayerInputServiceTest {
         void setsInteractionState() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), "Choose target");
+            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), null, "Choose target");
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         }
@@ -351,7 +351,7 @@ class PlayerInputServiceTest {
         void sendsMessageWithBothTargetTypes() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), "Choose any");
+            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), null, "Choose any");
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.permanentIds()).containsExactly(permId);
@@ -368,7 +368,7 @@ class PlayerInputServiceTest {
             org.mockito.Mockito.when(gameQueryService.cantBeChosen(gd, unchoosable)).thenReturn(true);
 
             svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(unchoosable.getId(), choosable.getId()),
-                    List.of(PLAYER2_ID), "Choose any");
+                    List.of(PLAYER2_ID), null, "Choose any");
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                     .containsExactlyInAnyOrder(choosable.getId(), PLAYER2_ID);
@@ -379,7 +379,7 @@ class PlayerInputServiceTest {
         void combinesValidIds() {
             UUID permId = UUID.randomUUID();
 
-            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), "Choose any");
+            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permId), List.of(PLAYER2_ID), null, "Choose any");
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).containsExactlyInAnyOrder(permId, PLAYER2_ID);
         }
@@ -511,7 +511,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("A permanent choice names the object to a player who may look at it and masks it for another")
         void permanentChoiceRendersForEachRecipient() {
-            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), namingHiddenBears());
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), null, namingHiddenBears());
 
             assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
             assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
@@ -536,7 +536,7 @@ class PlayerInputServiceTest {
         void anyTargetChoiceRendersForEachRecipient() {
             UUID permanentId = UUID.randomUUID();
 
-            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER2_ID), namingHiddenBears());
+            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER2_ID), null, namingHiddenBears());
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                     .containsExactlyInAnyOrder(permanentId, PLAYER2_ID);
@@ -547,7 +547,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("A player choice renders its prompt per recipient")
         void playerChoiceRendersForEachRecipient() {
-            svc.beginPlayerChoice(gd, PLAYER1_ID, List.of(PLAYER1_ID, PLAYER2_ID), namingHiddenBears());
+            svc.beginPlayerChoice(gd, PLAYER1_ID, List.of(PLAYER1_ID, PLAYER2_ID), null, namingHiddenBears());
 
             assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
             assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
@@ -596,7 +596,7 @@ class PlayerInputServiceTest {
         @Test
         @DisplayName("A fixed-text prompt reads the same to every recipient")
         void fixedTextPromptReadsTheSameToEveryone() {
-            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), "Choose a permanent.");
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), null, "Choose a permanent.");
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).prompt())
                     .isEqualTo(GameText.plain("Choose a permanent."));

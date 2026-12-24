@@ -597,19 +597,7 @@ public class PlayerInputService {
                 playerId, new ArrayList<>(validIds), List.of(), List.of(), maxCount, context, prompt));
     }
 
-    public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, String prompt) {
-        beginPermanentChoice(gameData, playerId, validIds, GameText.plain(prompt));
-    }
-
-    /**
-     * Opens a permanent choice with the context pre-seeded in {@code InteractionState.permanentChoiceContext}, its
-     * prompt rendered for the player it is sent to, so a face-down permanent it names is named only to who may look
-     * at it (CR 708.6).
-     */
-    public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, GameText prompt) {
-        beginPermanentChoice(gameData, playerId, validIds, gameData.interaction.permanentChoiceContext(), prompt);
-    }
-
+    /** Asks {@code playerId} for one of {@code validIds}; {@code context} says what is done with the answer. */
     public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
                                      PermanentChoiceContext context, String prompt) {
         beginPermanentChoice(gameData, playerId, validIds, context, GameText.plain(prompt));
@@ -628,30 +616,34 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a permanent", gameData.id, playerName);
     }
 
-    public void beginAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds, List<UUID> validPlayerIds, String prompt) {
-        beginAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds, GameText.plain(prompt));
+    /** As {@link #beginPermanentChoice}, of permanents and players. */
+    public void beginAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
+                                     List<UUID> validPlayerIds, PermanentChoiceContext context, String prompt) {
+        beginAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds, context, GameText.plain(prompt));
     }
 
-    /** {@link #beginAnyTargetChoice(GameData, UUID, List, List, String)} with a prompt rendered for its reader. */
+    /** That choice with a prompt rendered for its reader (CR 708.6). */
     public void beginAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
-                                     List<UUID> validPlayerIds, GameText prompt) {
+                                     List<UUID> validPlayerIds, PermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, new ArrayList<>(choosablePermanentIds(gameData, validPermanentIds)), new ArrayList<>(validPlayerIds),
-                gameData.interaction.permanentChoiceContext(), prompt));
+                context, prompt));
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose any target", gameData.id, playerName);
     }
 
-    public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds, String prompt) {
-        beginPlayerChoice(gameData, playerId, validPlayerIds, GameText.plain(prompt));
+    /** As {@link #beginPermanentChoice}, of players. */
+    public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds,
+                                  PermanentChoiceContext context, String prompt) {
+        beginPlayerChoice(gameData, playerId, validPlayerIds, context, GameText.plain(prompt));
     }
 
-    /** {@link #beginPlayerChoice(GameData, UUID, List, String)} with a prompt rendered for its reader (CR 708.6). */
-    public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds, GameText prompt) {
+    /** That choice with a prompt rendered for its reader (CR 708.6). */
+    public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds,
+                                  PermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
-                playerId, List.of(), new ArrayList<>(validPlayerIds),
-                gameData.interaction.permanentChoiceContext(), prompt));
+                playerId, List.of(), new ArrayList<>(validPlayerIds), context, prompt));
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a player", gameData.id, playerName);
@@ -1558,9 +1550,9 @@ public class PlayerInputService {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChooseOpponentForSubtype(
-                controllerId, permanentId, allowedSubtypes, landPlay));
         beginPlayerChoice(gameData, controllerId, opponents,
+                new PermanentChoiceContext.ChooseOpponentForSubtype(controllerId, permanentId, allowedSubtypes,
+                        landPlay),
                 "Choose an opponent to choose a creature type.");
     }
 

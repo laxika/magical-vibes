@@ -238,7 +238,6 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 .text(" — choose " + choose.label() + paidForText(gameData, entry, choose) + ".").build();
         if (minimum == 1 && maximum == 1 && choose.totalPowerAtMost() == null && choose.paidFor() == null) {
             var single = new PermanentChoiceContext.RecordChosenPermanents(choose);
-            gameData.interaction.setPermanentChoiceContext(single);
             playerInputService.beginPermanentChoice(gameData, chooserId, ids, single, prompt);
         } else {
             playerInputService.beginMultiPermanentChoice(gameData, chooserId, ids, maximum,
@@ -418,7 +417,6 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             }
             var next = new PermanentChoiceContext.RecordChosenPermanents(choose, offer.chooserId(),
                     List.copyOf(chosen), later, offer.forId());
-            gameData.interaction.setPermanentChoiceContext(next);
             playerInputService.beginPermanentChoice(gameData, offer.chooserId(), offered, next, offer.prompt());
             return true;
         }

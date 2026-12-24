@@ -139,10 +139,8 @@ public class ZndrsplatsJudgmentEffectHandler implements NormalEffectHandlerBean 
                     selection.playerId(), selection.friend(), creatureIds.getFirst()));
             beginCreatureChoice(gameData, nextRemaining, nextChosen, sourceName);
         } else {
-            gameData.interaction.setPermanentChoiceContext(
-                    new ZndrsplatsJudgmentCreatureChoice(
-                            remainingSelections, chosenSelections, sourceName));
             playerInputService.beginPermanentChoice(gameData, selection.playerId(), creatureIds,
+                    new ZndrsplatsJudgmentCreatureChoice(remainingSelections, chosenSelections, sourceName),
                     sourceName + " - Choose a creature you control.");
         }
     }

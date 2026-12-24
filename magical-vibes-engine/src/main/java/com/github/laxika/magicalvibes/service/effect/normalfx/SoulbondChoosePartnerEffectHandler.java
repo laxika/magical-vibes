@@ -49,9 +49,8 @@ public class SoulbondChoosePartnerEffectHandler implements NormalEffectHandlerBe
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.SoulbondChoosePartner(source.getId(), controllerId));
         playerInputService.beginPermanentChoice(gameData, controllerId, validIds,
+                new PermanentChoiceContext.SoulbondChoosePartner(source.getId(), controllerId),
                 entry.getCard().getName() + " — Choose another unpaired creature to pair with.");
         String playerName = gameData.playerIdToName.get(controllerId);
         gameLogService.append(gameData,

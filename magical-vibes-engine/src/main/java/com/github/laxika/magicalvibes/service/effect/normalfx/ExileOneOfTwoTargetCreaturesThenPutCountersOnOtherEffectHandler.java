@@ -60,9 +60,9 @@ public class ExileOneOfTwoTargetCreaturesThenPutCountersOnOtherEffectHandler
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CannibalizeChoice(
-                entry.getCard(), entry.getControllerId(), legalTargets.getFirst(), legalTargets.get(1)));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), legalTargets,
+                new PermanentChoiceContext.CannibalizeChoice(entry.getCard(), entry.getControllerId(),
+                        legalTargets.getFirst(), legalTargets.get(1)),
                 "Choose a creature to exile. The other gets two +1/+1 counters.");
         gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
                 + " chooses which creature to exile for " + entry.getCard().getName() + "."));

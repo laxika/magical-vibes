@@ -98,11 +98,11 @@ public class JuxtaposeSupport {
     private void promptChoice(GameData gameData, Card sourceCard, UUID controllerId, UUID targetPlayerId,
                               boolean artifactPhase, boolean controllerChosen, UUID controllerPermanentId,
                               UUID choosingPlayerId, List<Permanent> tied) {
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.JuxtaposeTieBreak(
-                sourceCard, controllerId, targetPlayerId, artifactPhase, controllerChosen, controllerPermanentId));
         String type = artifactPhase ? "artifact" : "creature";
         playerInputService.beginPermanentChoice(gameData, choosingPlayerId,
                 tied.stream().map(Permanent::getId).toList(),
+                new PermanentChoiceContext.JuxtaposeTieBreak(sourceCard, controllerId, targetPlayerId, artifactPhase,
+                        controllerChosen, controllerPermanentId),
                 "Choose which " + type + " to exchange (" + sourceCard.getName() + ").");
     }
 

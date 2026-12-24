@@ -507,7 +507,6 @@ public class CastSessionService {
         }
         GameData.SpellCastReplay cast = question.cast();
         gameData.interaction.clearAwaitingInput();
-        gameData.interaction.clearPermanentChoiceContext();
         gameData.graveyardTargetOperation.castCostCards = null;
         gameData.resolutionCastAlternativeCostIds.remove(cast.castCardId());
         declined(gameData, cast);

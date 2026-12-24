@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -116,7 +117,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         verify(playerInputService).beginPermanentChoice(eq(gd), eq(player2Id),
-                eq(List.of(creature.getId())), anyString());
+                eq(List.of(creature.getId())), any(), anyString());
     }
 
     @Test
@@ -137,7 +138,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                eq(List.of(artifact.getId())), anyString());
+                eq(List.of(artifact.getId())), any(), anyString());
     }
 
     @Test
@@ -157,7 +158,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
 
         handler.resolve(gd, entry, effect);
 
-        assertThat(gd.interaction.permanentChoiceContext())
+        assertThat(lastPermanentChoiceContext(playerInputService))
                 .isInstanceOf(PermanentChoiceContext.BounceCreature.class);
     }
 
@@ -177,7 +178,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
 
         verify(gameLogService).append(eq(gd),
                 argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("controls no valid permanents")));
-        verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
+        verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
     }
 
     @Test
@@ -203,7 +204,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<UUID>> idsCaptor = ArgumentCaptor.forClass(List.class);
         verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id),
-                idsCaptor.capture(), anyString());
+                idsCaptor.capture(), any(), anyString());
 
         assertThat(idsCaptor.getValue())
                 .contains(matchingArtifact.getId())

@@ -112,7 +112,6 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
                 new PermanentChoiceContext.KathrilKeywordCounterChoice(
                         entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId(),
                         counterType, remainingAfterChoice, countersPlaced);
-        gameData.interaction.setPermanentChoiceContext(context);
         String counterName = permanentCounterSupport.counterTypeName(counterType);
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), creatureIds, context,
                 "Choose a creature you control to receive a "

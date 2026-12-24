@@ -96,7 +96,8 @@ public class MayCopyHandlerService {
                 enterWithoutCopy(gameData);
                 return;
             }
-            playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validIds, "Choose a " + typeLabel + " to copy.");
+            playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validIds,
+                    new PermanentChoiceContext.CloneCopy(), "Choose a " + typeLabel + " to copy.");
 
             String logEntry = player.getUsername() + " accepts — choosing a " + typeLabel + " to copy.";
             gameLogService.append(gameData, GameLog.text(logEntry));
@@ -109,7 +110,6 @@ public class MayCopyHandlerService {
     }
 
     private void enterWithoutCopy(GameData gameData) {
-        gameData.interaction.clearPermanentChoiceContext();
         cloneService.completeCloneEntry(gameData, null);
         stateBasedActionService.performStateBasedActions(gameData);
 
@@ -240,8 +240,8 @@ public class MayCopyHandlerService {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SpellRetarget(copyCardId, 0));
         playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
+                new PermanentChoiceContext.SpellRetarget(copyCardId, 0),
                 "Choose a new target for the copy of " + copiedCard.getName() + ".");
     }
 
@@ -282,8 +282,8 @@ public class MayCopyHandlerService {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SpellRetarget(copyCardId));
         playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
+                new PermanentChoiceContext.SpellRetarget(copyCardId),
                 GameText.builder().text("Choose a new target for the copy of ")
                         .ref(FaceDownVisibility.ref(gameData, copyEntry)).text("'s ability.").build());
     }
@@ -362,11 +362,10 @@ public class MayCopyHandlerService {
         }
 
         Integer targetIndex = targetCount > 0 ? 0 : null;
-        gameData.interaction.setPermanentChoiceContext(
+        playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
                 new PermanentChoiceContext.SpellRetarget(spellCardId, targetIndex,
                         requireAllChanges && targetCount > 1 ? List.of() : null,
-                        ability.controllerId()));
-        playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
+                        ability.controllerId()),
                 GameText.builder().text("Choose a new target for ")
                         .ref(FaceDownVisibility.ref(gameData, targetSpellEntry)).text(".").build());
     }

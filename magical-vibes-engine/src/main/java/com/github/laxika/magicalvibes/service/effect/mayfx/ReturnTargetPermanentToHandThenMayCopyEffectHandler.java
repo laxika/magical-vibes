@@ -57,13 +57,12 @@ public class ReturnTargetPermanentToHandThenMayCopyEffectHandler implements MayE
                 MayChoicePlayer.TARGET_PLAYER_OR_PERMANENT_CONTROLLER);
 
         pendingEntry.setTargetId(controllerId);
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.SacrificePermanentThen(
-                        controllerId, ability.sourceCard(), copyChoice, false));
         playerInputService.beginPermanentChoice(
                 gameData,
                 controllerId,
                 landIds,
+                new PermanentChoiceContext.SacrificePermanentThen(controllerId, ability.sourceCard(), copyChoice,
+                        false),
                 ability.sourceCard().getName() + " - Choose a land to sacrifice.");
     }
 }

@@ -46,6 +46,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -402,10 +403,10 @@ class ChoosePermanentsEffectHandlerTest {
         @DisplayName("Each player's answer asks the next, and all the choices are recorded together after the last")
         void answersAccumulateIntoOneStep() {
             resolve(anyCreature(), List.of(controllerId, opponentId));
-            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var first = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
 
             assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isTrue();
-            var second = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var second = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
             assertThat(handler.completeSingleChoice(gd, yours.getId(), second)).isFalse();
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -419,10 +420,10 @@ class ChoosePermanentsEffectHandlerTest {
         @DisplayName("A permanent two players choose is chosen once, and kept as each player's choice")
         void samePermanentChosenTwiceKeepsBothChoices() {
             resolve(anyCreature(), List.of(controllerId, opponentId));
-            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var first = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
 
             assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isTrue();
-            var second = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var second = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
             assertThat(second.chooserId()).isEqualTo(opponentId);
             assertThat(handler.completeSingleChoice(gd, theirs.getId(), second)).isFalse();
 
@@ -450,7 +451,7 @@ class ChoosePermanentsEffectHandlerTest {
         @DisplayName("Offered once, a permanent an earlier player chose isn't offered to a later one")
         void offeredOnceAcrossChoosers() {
             resolve(anyCreature().offeringEachOnce(), List.of(controllerId, opponentId));
-            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var first = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
 
             assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isFalse();
 
@@ -749,7 +750,7 @@ class ChoosePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry, choose);
 
-            var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(yours.getId(), island.getId())), any(PermanentChoiceContext.class),
                     readsPublicly("Demonic Hordes — choose an Island you control (a land of each basic land type)."));
@@ -857,7 +858,7 @@ class ChoosePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry, choose);
 
-            var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+            var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) lastPermanentChoiceContext(playerInputService);
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(both.getId(), island.getId())), any(PermanentChoiceContext.class),
                     readsPublicly("Demonic Hordes — choose an Island Player2 controls (a land of each basic land type)."));

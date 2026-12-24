@@ -660,9 +660,9 @@ public class ResolutionCostPaymentService {
                     paySacrifice(gameData, payer, sacrifice, payment.sourceCard(), payment.entry(), candidates);
                     yield afterImmediatePayment(gameData);
                 }
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.SacrificePermanentThen(payerId, payment.sourceCard(), null));
-                playerInputService.beginPermanentChoice(gameData, payerId, candidates, sacrificePrompt(sacrifice));
+                playerInputService.beginPermanentChoice(gameData, payerId, candidates,
+                        new PermanentChoiceContext.SacrificePermanentThen(payerId, payment.sourceCard(), null),
+                        sacrificePrompt(sacrifice));
                 yield Outcome.ASKING;
             }
             case DiscardHandCost discard -> {
@@ -677,9 +677,10 @@ public class ResolutionCostPaymentService {
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
-                        blight, payerId, payment.sourceCard(), payment.sourceControllerId()));
-                playerInputService.beginPermanentChoice(gameData, payerId, candidates, "Choose a creature to blight.");
+                playerInputService.beginPermanentChoice(gameData, payerId, candidates,
+                        new PermanentChoiceContext.ResolutionCostPayment(blight, payerId, payment.sourceCard(),
+                                payment.sourceControllerId()),
+                        "Choose a creature to blight.");
                 yield Outcome.ASKING;
             }
             case CollectEvidenceCost evidence -> {
@@ -899,9 +900,10 @@ public class ResolutionCostPaymentService {
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
-                        toHand, payerId, payment.sourceCard(), payment.sourceControllerId()));
-                playerInputService.beginPermanentChoice(gameData, payerId, candidates, "Choose "
+                playerInputService.beginPermanentChoice(gameData, payerId, candidates,
+                        new PermanentChoiceContext.ResolutionCostPayment(toHand, payerId, payment.sourceCard(),
+                                payment.sourceControllerId()),
+                        "Choose "
                         + (toHand.description() == null ? "a permanent you control" : "a " + toHand.description())
                         + " to return to its owner's hand.");
                 yield Outcome.ASKING;
@@ -1118,11 +1120,11 @@ public class ResolutionCostPaymentService {
             handler.pay(context, tap, xValue, CostObjects.permanents(all));
             return afterImmediatePayment(gameData);
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
-                tap, context.payerId(), context.source(), context.causeControllerId(), context.sourcePermanentId(),
-                required, chosenSoFar));
         playerInputService.beginPermanentChoice(gameData, context.payerId(),
-                handler.choosableNext(context, tap, xValue, chosenSoFar), handler.prompt(tap, chosenSoFar, required));
+                handler.choosableNext(context, tap, xValue, chosenSoFar),
+                new PermanentChoiceContext.ResolutionCostPayment(tap, context.payerId(), context.source(),
+                        context.causeControllerId(), context.sourcePermanentId(), required, chosenSoFar),
+                handler.prompt(tap, chosenSoFar, required));
         return Outcome.ASKING;
     }
 
@@ -1222,9 +1224,10 @@ public class ResolutionCostPaymentService {
             }
             return afterImmediatePayment(gameData);
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
-                control, payerId, sourceCard, sourceControllerId, null, remaining));
-        playerInputService.beginPermanentChoice(gameData, payerId, candidates, "Choose a permanent to gain control of"
+        playerInputService.beginPermanentChoice(gameData, payerId, candidates,
+                new PermanentChoiceContext.ResolutionCostPayment(control, payerId, sourceCard, sourceControllerId, null,
+                        remaining),
+                "Choose a permanent to gain control of"
                 + (remaining > 1 ? " (" + remaining + " remaining)." : "."));
         return Outcome.ASKING;
     }
@@ -1707,9 +1710,9 @@ public class ResolutionCostPaymentService {
 
     private void askOpponentForPayment(GameData gameData, UUID payerId, CostEffect cost, Card sourceCard,
                                        UUID sourceControllerId, int remaining) {
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ResolutionCostPayment(
-                cost, payerId, sourceCard, sourceControllerId, null, remaining));
         playerInputService.beginPlayerChoice(gameData, payerId, opponentsForPayment(gameData, payerId, cost),
+                new PermanentChoiceContext.ResolutionCostPayment(cost, payerId, sourceCard, sourceControllerId, null,
+                        remaining),
                 sourceCard.getName() + " — choose an opponent for this payment (" + remaining + " left).");
     }
 

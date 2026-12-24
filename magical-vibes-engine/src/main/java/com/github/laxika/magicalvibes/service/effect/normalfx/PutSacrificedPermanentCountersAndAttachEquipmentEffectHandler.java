@@ -71,13 +71,11 @@ public class PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler
         if (legalEquipmentIds.size() == 1) {
             attach(gameData, legalEquipmentIds.getFirst(), target);
         } else if (legalEquipmentIds.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.AttachSacrificedEquipmentToTarget(
-                            target.getId(), legalEquipmentIds));
             playerInputService.beginPermanentChoice(
                     gameData,
                     entry.getControllerId(),
                     legalEquipmentIds,
+                    new PermanentChoiceContext.AttachSacrificedEquipmentToTarget(target.getId(), legalEquipmentIds),
                     entry.getCard().getName() + " — Choose an Equipment to attach.");
         }
     }

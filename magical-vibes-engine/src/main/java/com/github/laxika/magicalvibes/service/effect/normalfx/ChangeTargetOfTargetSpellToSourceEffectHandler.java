@@ -83,11 +83,10 @@ public class ChangeTargetOfTargetSpellToSourceEffectHandler implements NormalEff
             changeTarget(gameData, targetSpell, changeable.getFirst(), newTarget);
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChangeSpellTargetToSource(
-                targetSpell.getTargetableId(), sourcePermanentId));
         playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(),
                 changeable.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                 changeable.stream().filter(gameData.playerIds::contains).toList(),
+                new PermanentChoiceContext.ChangeSpellTargetToSource(targetSpell.getTargetableId(), sourcePermanentId),
                 "Choose the target of " + targetSpell.getCard().getName() + " to change to "
                         + newTarget.getCard().getName() + ".");
     }

@@ -53,10 +53,9 @@ public class CreateTokenCopyOfChosenCreatureEffectHandler implements NormalEffec
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.EsixCreatureChoice(
-                tokenControllerId, entry.getCard(), entry, copyEffect.amount(),
-                copyEffect.excludedPermanentId(), instructions));
         playerInputService.beginPermanentChoice(gameData, tokenControllerId, creatureIds,
+                new PermanentChoiceContext.EsixCreatureChoice(tokenControllerId, entry.getCard(), entry,
+                        copyEffect.amount(), copyEffect.excludedPermanentId(), instructions),
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — Choose a creature other than Esix to copy.").build());
     }

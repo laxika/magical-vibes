@@ -820,7 +820,7 @@ class StepTriggerServiceTest {
 
             sut.handleUpkeepTriggers(gd);
 
-            verify(playerInputService, never()).beginAnyTargetChoice(any(), any(), any(), any(), anyString());
+            verify(playerInputService, never()).beginAnyTargetChoice(any(), any(), any(), any(), any(), anyString());
             assertThat(gd.stack).isEmpty();
         }
 
@@ -2296,7 +2296,7 @@ class StepTriggerServiceTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
         }
 
 

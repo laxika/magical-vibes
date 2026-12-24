@@ -66,8 +66,6 @@ public class ReselectAttackingCreatureAttackTargetEffectHandler implements Norma
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ReselectAttackingCreatureTarget(attacker.getId()));
         // "Reselect which player or permanent it's attacking" redoes the attack declaration rather than asking to
         // "choose" among permanents, so a permanent that can't be chosen is still offered.
         playerInputService.beginRuleAnyTargetChoice(
@@ -75,7 +73,7 @@ public class ReselectAttackingCreatureAttackTargetEffectHandler implements Norma
                 entry.getControllerId(),
                 validPermanentIds,
                 validPlayerIds,
-                gameData.interaction.permanentChoiceContext(),
+                new PermanentChoiceContext.ReselectAttackingCreatureTarget(attacker.getId()),
                 "Choose the player or permanent for the attacking creature to attack.");
     }
 }

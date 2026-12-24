@@ -128,8 +128,9 @@ public class AsEntersInteractionService {
                     enteringPermanent.getId(), controllerId, card, targetId, wasCastFromHand,
                     etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
             if (choice.playerCount() == 1) {
-                gameData.interaction.setPermanentChoiceContext(pending);
-                playerInputService.beginPlayerChoice(gameData, controllerId, candidates, playerChoicePrompt(choice));
+                playerInputService.beginPlayerChoice(gameData, controllerId, candidates,
+                        pending,
+                        playerChoicePrompt(choice));
             } else {
                 playerInputService.beginMultiPermanentOrPlayerChoice(gameData, controllerId, List.of(), candidates,
                         choice.playerCount(), new MultiPermanentChoiceContext.ChoosePlayersAsEnter(pending),
@@ -174,10 +175,10 @@ public class AsEntersInteractionService {
         if (validIds.isEmpty()) {
             return false;
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChoosePermanentAsEnter(
-                enteringPermanent.getId(), controllerId, card, targetId, wasCastFromHand,
-                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds));
         playerInputService.beginPermanentChoice(gameData, controllerId, new ArrayList<>(validIds),
+                new PermanentChoiceContext.ChoosePermanentAsEnter(enteringPermanent.getId(), controllerId, card,
+                        targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
+                        convokeCreatureIds),
                 "Choose " + permanentChoice.label() + ".");
         return true;
     }
@@ -267,9 +268,9 @@ public class AsEntersInteractionService {
                     .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                     .map(Permanent::getId).toList();
             if (!choices.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChooseCreatureAsEnter(
-                        enteringPermanent.getId(), controllerId, card, targetId, wasCastFromHand, etbMode, kicked));
                 playerInputService.beginPermanentChoice(gameData, controllerId, choices,
+                        new PermanentChoiceContext.ChooseCreatureAsEnter(enteringPermanent.getId(), controllerId, card,
+                                targetId, wasCastFromHand, etbMode, kicked),
                         "Choose another creature whose text box you may exchange.");
                 return;
             }
@@ -313,13 +314,12 @@ public class AsEntersInteractionService {
                 upgradeSupport.applyUpgrade(gameData, controllerId, justEntered, covered);
                 return;
             }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(
-                            justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                            etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                            convokeCreatureIds));
             playerInputService.beginPermanentChoice(gameData, controllerId,
-                    new ArrayList<>(validIds), "Choose an artifact you control to cover.");
+                    new ArrayList<>(validIds),
+                    new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(justEntered.getId(), controllerId, card,
+                            targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
+                            convokeCreatureIds),
+                    "Choose an artifact you control to cover.");
             return;
         }
 
@@ -341,13 +341,12 @@ public class AsEntersInteractionService {
                         gameQueryService.findPermanentById(gameData, validIds.getFirst()),
                         CounterType.PHYLACTERY, 1, controllerId);
             } else if (validIds.size() > 1) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                                convokeCreatureIds));
                 playerInputService.beginPermanentChoice(gameData, controllerId,
-                        new ArrayList<>(validIds), "Choose an artifact you control to put a phylactery counter on.");
+                        new ArrayList<>(validIds),
+                        new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(justEntered.getId(), controllerId,
+                                card, targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds,
+                                repeatedAdditionalCosts, convokeCreatureIds),
+                        "Choose an artifact you control to put a phylactery counter on.");
                 return;
             }
         }
@@ -366,11 +365,10 @@ public class AsEntersInteractionService {
                     .map(Permanent::getId)
                     .toList();
             if (!validIds.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseEquipmentToAttachAsEnter(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand, etbMode,
-                                xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds));
                 playerInputService.beginPermanentChoice(gameData, controllerId, validIds,
+                        new PermanentChoiceContext.ChooseEquipmentToAttachAsEnter(justEntered.getId(), controllerId,
+                                card, targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds,
+                                repeatedAdditionalCosts, convokeCreatureIds),
                         "Choose a creature you control to attach it to.");
                 return;
             }
@@ -393,13 +391,12 @@ public class AsEntersInteractionService {
                     .map(Permanent::getId)
                     .toList();
             if (!validIds.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                                convokeCreatureIds));
                 playerInputService.beginAnyTargetChoice(gameData, controllerId, new ArrayList<>(validIds),
-                        List.of(controllerId), "Choose a nonland permanent, or choose yourself to decline.");
+                        List.of(controllerId),
+                        new PermanentChoiceContext.ChooseNonlandPermanentAsEnter(justEntered.getId(), controllerId,
+                                card, targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds,
+                                repeatedAdditionalCosts, convokeCreatureIds),
+                        "Choose a nonland permanent, or choose yourself to decline.");
                 return;
             }
         }

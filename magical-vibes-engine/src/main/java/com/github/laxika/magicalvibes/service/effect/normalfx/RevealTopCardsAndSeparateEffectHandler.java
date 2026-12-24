@@ -116,8 +116,8 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
                 !e.controllerSeparates()));
 
         if (controllerPicksSeparatingOpponent) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CuratorOpponentChoice());
             playerInputService.beginAnyTargetChoice(gameData, controllerId, List.of(), opponentIds,
+                    new PermanentChoiceContext.CuratorOpponentChoice(),
                     e.controllerSeparates()
                             ? "Choose an opponent to choose a pile for " + entry.getCard().getName() + "."
                             : "Choose an opponent to separate the cards for " + entry.getCard().getName() + ".");

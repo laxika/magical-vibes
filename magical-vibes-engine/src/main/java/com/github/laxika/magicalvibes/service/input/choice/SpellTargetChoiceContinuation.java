@@ -181,10 +181,9 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                 if (candidates.isEmpty()) {
                     return Epilogue.MAY_THEN_AUTO_PASS;
                 }
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SpellRetarget(
-                        retarget.spellCardId(), replacements.size(), List.copyOf(replacements),
-                        retarget.chooserId()));
                 playerInputService.beginPermanentChoice(gameData, retarget.chooserId(), candidates,
+                        new PermanentChoiceContext.SpellRetarget(retarget.spellCardId(), replacements.size(),
+                                List.copyOf(replacements), retarget.chooserId()),
                         GameText.builder().text("Choose the next new target for ")
                                 .ref(FaceDownVisibility.ref(gameData, targetSpell)).text(".").build());
                 return Epilogue.PUBLISH_STATE;
@@ -272,10 +271,10 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
     private Epilogue opponentChosenTarget(GameData gameData, UUID chosenId,
                                           PermanentChoiceContext.OpponentChosenSpellTarget context) {
         if (context.chosenOpponentId() == null) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.OpponentChosenSpellTarget(context.cardToCast(), context.cast(), chosenId));
             playerInputService.beginPermanentChoice(gameData, chosenId,
                     validOpponentChosenTargets(gameData, chosenId, context),
+                    new PermanentChoiceContext.OpponentChosenSpellTarget(context.cardToCast(), context.cast(),
+                            chosenId),
                     "Choose a creature for " + context.cardToCast().getName() + ".");
             return Epilogue.PUBLISH_STATE;
         }
@@ -288,9 +287,9 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
                                            PermanentChoiceContext.OpponentChosenSpellTargets context) {
         Card card = context.cardToCast();
         if (context.chosenOpponentId() == null) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                    card, context.cast(), context.selectedTargets(), context.nextTargetIndex(), chosenId));
             playerInputService.beginPermanentChoice(gameData, chosenId, validGroupTargets(gameData, chosenId, context),
+                    new PermanentChoiceContext.OpponentChosenSpellTargets(card, context.cast(),
+                            context.selectedTargets(), context.nextTargetIndex(), chosenId),
                     "Choose a target for " + card.getName() + ".");
             return Epilogue.PUBLISH_STATE;
         }
@@ -300,10 +299,10 @@ public class SpellTargetChoiceContinuation implements PermanentChoiceContinuatio
         selectedTargets.put(targetPosition, chosenId);
         int nextTargetIndex = context.nextTargetIndex() + 1;
         if (nextTargetIndex < card.getOpponentChosenSpellTargetIndices().size()) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                    card, context.cast(), selectedTargets, nextTargetIndex, null));
             playerInputService.beginPermanentChoice(gameData, context.caster().getId(),
                     validNextOpponents(gameData, nextTargetIndex, context),
+                    new PermanentChoiceContext.OpponentChosenSpellTargets(card, context.cast(), selectedTargets,
+                            nextTargetIndex, null),
                     "Choose an opponent to choose a target for " + card.getName() + ".");
             return Epilogue.PUBLISH_STATE;
         }

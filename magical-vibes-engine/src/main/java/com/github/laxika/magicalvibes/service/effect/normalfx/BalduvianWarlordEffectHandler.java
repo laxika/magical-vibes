@@ -80,8 +80,8 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(context);
         playerInputService.beginPermanentChoice(gameData, choosingPlayerId, legalAttackerIds,
+                context,
                 sourceCardName + " - choose an attacking creature for it to block.");
     }
 

@@ -59,9 +59,8 @@ public class GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler implements 
                 return;
             }
             if (eligibleIds.size() > 1) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseOwnCreatureGrantKeyword(e.keyword()));
                 playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), eligibleIds,
+                        new PermanentChoiceContext.ChooseOwnCreatureGrantKeyword(e.keyword()),
                         "Choose a creature you control.");
                 return;
             }

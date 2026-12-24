@@ -81,9 +81,9 @@ public class AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler implement
             return;
         }
         if (validTargetIds.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType(aura.getId(), move.creaturesOnly()));
             playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validTargetIds,
+                    new PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType(aura.getId(),
+                            move.creaturesOnly()),
                     GameText.builder().text("Choose another permanent to attach ")
                             .ref(FaceDownVisibility.ref(gameData, aura)).text(" to.").build());
             return;

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.b.BoonReflection;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -68,6 +69,23 @@ class HeronOfHopeTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player1.getId(), 1));
         harness.assertLife(player1, 28);
+    }
+
+    @Test
+    @DisplayName("A replacement that stopped applying after it was offered is skipped, and the one left applies")
+    void anOfferedReplacementThatStoppedApplyingIsSkipped() {
+        Permanent heron = harness.addToBattlefieldAndReturn(player1, new HeronOfHope());
+        harness.addToBattlefield(player1, new BoonReflection());
+        harness.setLife(player1, 20);
+        harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player1.getId(), 3));
+        String heronOption = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options().stream()
+                .filter(option -> option.contains("Heron of Hope")).findFirst().orElseThrow();
+
+        gd.playerBattlefields.get(player1.getId()).remove(heron);
+        harness.handleListChoice(player1, heronOption);
+
+        harness.assertLife(player1, 26);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

@@ -250,13 +250,12 @@ class ChoiceContinuationRegistryTest {
         }
 
         @Test
-        @DisplayName("A legal answer clears the prompt and the pre-seeded context before it is applied")
-        void legalAnswerClearsPreSeededContext() {
+        @DisplayName("A legal answer clears the prompt before it is applied")
+        void legalAnswerClearsThePrompt() {
             RecordingPermanentContinuation continuation = new RecordingPermanentContinuation(false);
             registry.register(continuation);
             UUID offered = UUID.randomUUID();
             var context = new PermanentChoiceContext.CipherEncode();
-            gameData.interaction.setPermanentChoiceContext(context);
             var choice = new PendingInteraction.PermanentChoice(alice.getId(), List.of(offered), List.of(), context,
                     "Choose");
             gameData.interaction.beginInteraction(choice);
@@ -265,7 +264,6 @@ class ChoiceContinuationRegistryTest {
 
             assertThat(continuation.answers).containsExactly(offered);
             assertThat(gameData.interaction.activeInteraction()).isNull();
-            assertThat(gameData.interaction.permanentChoiceContext()).isNull();
             verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
 

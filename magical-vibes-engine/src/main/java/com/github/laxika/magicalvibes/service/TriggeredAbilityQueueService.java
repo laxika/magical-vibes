@@ -131,8 +131,8 @@ public class TriggeredAbilityQueueService {
                 continue;
             }
 
-            gameData.interaction.setPermanentChoiceContext(pending);
             playerInputService.beginPlayerChoice(gameData, pending.controllerId(), gameData.orderedPlayerIds,
+                    pending,
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
                             .text(" - Choose a player to enchant.").build());
             return;
@@ -273,9 +273,8 @@ public class TriggeredAbilityQueueService {
                     gameData.queueInteractionFirst(pending.withChoosingPlayer(opponents.getFirst()));
                     continue;
                 }
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget(pending));
                 playerInputService.beginPlayerChoice(gameData, pending.controllerId(), opponents,
+                        new PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget(pending),
                         pending.sourceCard().getName() + "'s ability - choose the opponent who chooses its target.");
                 return;
             }
@@ -348,7 +347,6 @@ public class TriggeredAbilityQueueService {
                                     ? "target card in a graveyard"
                             : optionalTarget ? "target permanent or yourself to decline" : "target permanent";
             gameData.pollPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class);
-            gameData.interaction.setPermanentChoiceContext(pending);
             if (targetGroup != null && targetGroup.getMaxTargets() > 1) {
                 int minTargets = targetGroup.getMinTargets();
                 int maxTargets = Math.min(targetGroup.getMaxTargets(), candidateTargets.size());
@@ -386,15 +384,15 @@ public class TriggeredAbilityQueueService {
                 }
             } else if (optionalTarget) {
                 playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId, candidateTargets,
-                        List.of(pending.controllerId()),
+                        List.of(pending.controllerId()), pending,
                         pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
             } else if (candidateTargets.stream().anyMatch(gameData.playerIds::contains)) {
                 playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
                         candidateTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
-                        candidateTargets.stream().filter(gameData.playerIds::contains).toList(),
+                        candidateTargets.stream().filter(gameData.playerIds::contains).toList(), pending,
                         pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
             } else {
-                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, candidateTargets,
+                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, candidateTargets, pending,
                         pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
             }
 
@@ -488,7 +486,6 @@ public class TriggeredAbilityQueueService {
                                             ? "target card in exile"
                                             : optionalTarget ? "target permanent or yourself to decline" : "target permanent";
             gameData.pollPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class);
-            gameData.interaction.setPermanentChoiceContext(pending);
             List<UUID> validPlayerTargets = validTargets.stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
@@ -499,10 +496,10 @@ public class TriggeredAbilityQueueService {
                 List<UUID> playerChoices = optionalTarget && !validPlayerTargets.contains(pending.controllerId())
                         ? new ArrayList<>(List.of(pending.controllerId())) : validPlayerTargets;
                 playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId, validPermanentTargets,
-                        playerChoices,
+                        playerChoices, pending,
                         pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
             } else {
-                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validPermanentTargets,
+                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validPermanentTargets, pending,
                         pending.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
             }
 
@@ -952,7 +949,6 @@ public class TriggeredAbilityQueueService {
                     .findFixedDistribution(pending.effects());
             if (counterDistribution.isPresent()) {
                 int maxTargets = Math.min(counterDistribution.get().total(), validPermanentTargets.size());
-                gameData.interaction.setPermanentChoiceContext(pending);
                 playerInputService.beginMultiPermanentChoice(
                         gameData,
                         pending.controllerId(),
@@ -980,8 +976,8 @@ public class TriggeredAbilityQueueService {
             boolean creaturesOnly = sagaChapterTargetsCreaturesOnly(pending);
             String targetDescription = creaturesOnly ? "target creature" : "target permanent";
 
-            gameData.interaction.setPermanentChoiceContext(pending);
             playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(), allChoices, playerChoices,
+                    pending,
                     pending.sourceCard().getName() + "'s chapter " + pending.chapterName()
                             + " — Choose " + targetDescription + (targetRequired ? "." : ", or yourself to skip."));
 
@@ -1005,8 +1001,8 @@ public class TriggeredAbilityQueueService {
                 continue;
             }
 
-            gameData.interaction.setPermanentChoiceContext(pending);
             playerInputService.beginPlayerChoice(gameData, pending.controllerId(), validPlayerTargets,
+                    pending,
                     pending.sourceCard().getName() + "'s chapter " + pending.chapterName()
                             + " - Choose target opponent.");
             gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
@@ -1106,7 +1102,6 @@ public class TriggeredAbilityQueueService {
                 continue;
             }
 
-            gameData.interaction.setPermanentChoiceContext(pending);
             if (group.filter() instanceof PlayerPredicateTargetFilter) {
                 int maxTargets = Math.min(group.maxTargets(), validTargets.size());
                 gameData.pollPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
@@ -1130,7 +1125,7 @@ public class TriggeredAbilityQueueService {
                         .filter(gameData.playerIds::contains)
                         .toList();
                 playerInputService.beginAnyTargetChoice(
-                        gameData, pending.controllerId(), permanentTargets, playerTargets,
+                        gameData, pending.controllerId(), permanentTargets, playerTargets, pending,
                         pending.sourceCard().getName() + "'s chapter " + pending.chapterName()
                                 + " - Choose target " + (groupIndex + 1) + ".");
                 return;
@@ -1143,7 +1138,7 @@ public class TriggeredAbilityQueueService {
                     && pending.chosenTargetsSoFar().size() >= group.minTargets()));
             List<UUID> skipChoice = canSkip
                     ? List.of(pending.controllerId()) : List.of();
-            playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(), validTargets, skipChoice,
+            playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(), validTargets, skipChoice, pending,
                     pending.sourceCard().getName() + "'s chapter " + pending.chapterName()
                             + " - Choose target " + (groupIndex + 1) + ".");
             return;
@@ -1834,11 +1829,9 @@ public class TriggeredAbilityQueueService {
             returnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler.beginCardChoice(
                     gameData, opponents.getFirst(), matchingCards, pending.sourceCard().getName());
         } else {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.MausoleumTurnkeyOpponentChoice(
-                            pending.sourceCard(), pending.controllerId(), pending.effects(), sourcePermanentId,
-                            matchingCards));
             playerInputService.beginPlayerChoice(gameData, pending.controllerId(), opponents,
+                    new PermanentChoiceContext.MausoleumTurnkeyOpponentChoice(pending.sourceCard(),
+                            pending.controllerId(), pending.effects(), sourcePermanentId, matchingCards),
                     pending.sourceCard().getName() + "'s ability — choose an opponent to choose a creature card.");
         }
 

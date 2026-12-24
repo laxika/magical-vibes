@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.testutil.TestDepartures;
 import com.github.laxika.magicalvibes.model.StepKind;
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -249,9 +250,9 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, entry(player1Id, player2Id), creatureSac(Subjects.targetPlayer()));
 
-            assertThat(gd.interaction.permanentChoiceContext())
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOf(PermanentChoiceContext.SacrificeCreature.class);
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(player2Id), any(), anyString());
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(player2Id), any(), any(), anyString());
         }
 
         @Test

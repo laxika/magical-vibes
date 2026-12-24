@@ -39,6 +39,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -506,9 +507,9 @@ class LegendRuleServiceTest {
 
             svc.checkLegendRule(gd, player1Id);
 
-            assertThat(gd.interaction.permanentChoiceContext())
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOf(PermanentChoiceContext.LegendRule.class);
-            assertThat(((PermanentChoiceContext.LegendRule) gd.interaction.permanentChoiceContext()).cardName())
+            assertThat(((PermanentChoiceContext.LegendRule) lastPermanentChoiceContext(playerInputService)).cardName())
                     .isEqualTo("Test Legend");
         }
 
@@ -539,10 +540,10 @@ class LegendRuleServiceTest {
 
             svc.checkLegendRule(gd, player1Id);
 
-            assertThat(gd.interaction.permanentChoiceContext())
+            assertThat(lastPermanentChoiceContext(playerInputService))
                     .isInstanceOf(PermanentChoiceContext.LegendRule.class);
             // Only one violation is processed at a time
-            String choiceName = ((PermanentChoiceContext.LegendRule) gd.interaction.permanentChoiceContext()).cardName();
+            String choiceName = ((PermanentChoiceContext.LegendRule) lastPermanentChoiceContext(playerInputService)).cardName();
             assertThat(choiceName).isIn("Legend A", "Legend B");
 
             // PlayerInputService should be called exactly once (only first violation)

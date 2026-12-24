@@ -162,7 +162,6 @@ public class PermanentAuctionService {
                                 context);
                         return;
                     }
-                    gameData.interaction.setPermanentChoiceContext(context);
                     playerInputService.beginRulePermanentChoice(gameData, chooserId, hosts, context,
                             "Choose what to enchant with " + chosen.getName() + ".");
                     return;

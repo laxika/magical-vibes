@@ -171,8 +171,9 @@ class ETBTokenTargetServiceTest {
         service.processNextETBSpellTargetTrigger(gd);
 
         verify(playerInputService).beginAnyTargetChoice(
-                gd, player1Id, List.of(target.getId()), List.of(),
-                "Venser, Shaper Savant's ability — Choose a target.");
+                eq(gd), eq(player1Id), eq(List.of(target.getId())), eq(List.of()),
+                any(PermanentChoiceContext.ETBSpellTargetTrigger.class),
+                eq("Venser, Shaper Savant's ability — Choose a target."));
     }
 
     @Test
@@ -196,7 +197,7 @@ class ETBTokenTargetServiceTest {
 
         // Group 0 (gated out) is skipped; the controller is prompted for group 1's target instead.
         verify(playerInputService).beginAnyTargetChoice(
-                eq(gd), eq(player1Id), anyList(), eq(List.of(player1Id)), contains("target 2"));
+                eq(gd), eq(player1Id), anyList(), eq(List.of(player1Id)), any(), contains("target 2"));
     }
 
     @Test
@@ -237,7 +238,7 @@ class ETBTokenTargetServiceTest {
 
         verify(playerInputService).beginAnyTargetChoice(
                 eq(gd), eq(player1Id), eq(List.of(ownCreature.getId())), eq(List.of(player1Id)),
-                contains("target 1"));
+                any(), contains("target 1"));
     }
 
     @Test
@@ -276,7 +277,7 @@ class ETBTokenTargetServiceTest {
 
         verify(playerInputService).beginAnyTargetChoice(
                 eq(gd), eq(player1Id), eq(List.of(opponentCreature.getId())), eq(List.of(player1Id)),
-                contains("target 2"));
+                any(), contains("target 2"));
     }
 
     @Test
@@ -300,7 +301,7 @@ class ETBTokenTargetServiceTest {
         service.processNextETBTokenMultiTargetTrigger(gd);
 
         verify(playerInputService).beginAnyTargetChoice(
-                eq(gd), eq(player1Id), eq(List.of(candidate.getId())), eq(List.of()), contains("target 1.1"));
+                eq(gd), eq(player1Id), eq(List.of(candidate.getId())), eq(List.of()), any(), contains("target 1.1"));
     }
 
     @Test
@@ -324,7 +325,7 @@ class ETBTokenTargetServiceTest {
         service.processNextETBTokenMultiTargetTrigger(gd);
 
         verify(playerInputService).beginAnyTargetChoice(
-                eq(gd), eq(player1Id), eq(List.of(candidate.getId())), eq(List.of()), contains("target 2"));
+                eq(gd), eq(player1Id), eq(List.of(candidate.getId())), eq(List.of()), any(), contains("target 2"));
     }
 
     @Test

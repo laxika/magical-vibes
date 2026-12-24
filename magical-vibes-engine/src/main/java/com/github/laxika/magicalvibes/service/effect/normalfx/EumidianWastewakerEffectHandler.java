@@ -146,7 +146,6 @@ public class EumidianWastewakerEffectHandler implements NormalEffectHandlerBean,
                 gameData.rerunCurrentEffectAfterInteraction = true;
                 PermanentChoiceContext.EumidianWastewakerSacrifice context =
                         new PermanentChoiceContext.EumidianWastewakerSacrifice(playerId);
-                gameData.interaction.setPermanentChoiceContext(context);
                 playerInputService.beginPermanentChoice(gameData, playerId, ids, context,
                         sourceName + " — choose a permanent to sacrifice.");
                 return true;

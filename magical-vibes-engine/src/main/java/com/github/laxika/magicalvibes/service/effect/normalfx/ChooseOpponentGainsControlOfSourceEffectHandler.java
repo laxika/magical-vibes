@@ -69,9 +69,9 @@ public class ChooseOpponentGainsControlOfSourceEffectHandler implements NormalEf
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(
-                sourcePermanentId, entry.getCard().getName()));
         playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), List.of(), opponents,
+                new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(sourcePermanentId,
+                        entry.getCard().getName()),
                 entry.getCard().getName() + " — choose an opponent.");
     }
 

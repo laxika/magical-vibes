@@ -199,8 +199,7 @@ public class CastTargetSupport {
             askGroup(gameData, progress, bounds.getFirst(), oneTargetCandidates);
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(castChoice);
-        playerInputService.beginPermanentChoice(gameData, controllerId, oneTargetCandidates, prompt);
+        playerInputService.beginPermanentChoice(gameData, controllerId, oneTargetCandidates, castChoice, prompt);
     }
 
     /**
@@ -272,8 +271,9 @@ public class CastTargetSupport {
             }
             String prompt = "Choose a target for " + progress.card().getName() + ".";
             if (group.min() == group.max()) {
-                gameData.interaction.setPermanentChoiceContext(progress);
-                playerInputService.beginPermanentChoice(gameData, progress.controllerId(), candidates, prompt);
+                playerInputService.beginPermanentChoice(gameData, progress.controllerId(), candidates,
+                        progress,
+                        prompt);
                 return;
             }
             askGroup(gameData, progress, group, candidates);

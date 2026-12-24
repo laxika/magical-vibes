@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import static com.github.laxika.magicalvibes.testutil.AskedChoices.lastPermanentChoiceContext;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -110,8 +111,8 @@ class CastTargetSupportTest {
                     .isSameAs(candidates);
             support.begin(gd, PLAYER1_ID, castChoice, sorcery, List.of(), 0, false, candidates, "Choose.");
 
-            assertThat(gd.interaction.permanentChoiceContext()).isEqualTo(castChoice);
-            verify(playerInputService).beginPermanentChoice(gd, PLAYER1_ID, candidates, "Choose.");
+            assertThat(lastPermanentChoiceContext(playerInputService)).isEqualTo(castChoice);
+            verify(playerInputService).beginPermanentChoice(gd, PLAYER1_ID, candidates, castChoice, "Choose.");
         }
 
         @Test
@@ -207,10 +208,10 @@ class CastTargetSupportTest {
 
             PermanentChoiceContext.FreeCastTargets first = askedTargets();
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID),
-                    eq(List.of(firstCreature.getId(), secondCreature.getId())), eq("Choose a target for Spell."));
+                    eq(List.of(firstCreature.getId(), secondCreature.getId())), any(), eq("Choose a target for Spell."));
             support.answerTarget(gd, firstCreature.getId(), first);
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID),
-                    eq(List.of(secondCreature.getId())), eq("Choose a target for Spell."));
+                    eq(List.of(secondCreature.getId())), any(), eq("Choose a target for Spell."));
             support.answerTarget(gd, secondCreature.getId(), askedTargets());
 
             ArgumentCaptor<PermanentChoiceContext.FreeCastTargets> done =
@@ -304,7 +305,7 @@ class CastTargetSupportTest {
             verify(permanentChoiceSpellHandlerService).completeFreeCastTargets(eq(gd), done.capture());
             assertThat(done.getValue().chosenTargets()).containsExactly(secondCreature.getId());
             assertThat(done.getValue().groupSizes()).containsExactly(1);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), any(String.class));
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), any(), any(String.class));
         }
 
         private MultiPermanentChoiceContext.FreeCastTargetGroup group(int minTargets) {
@@ -317,7 +318,7 @@ class CastTargetSupportTest {
     }
 
     private PermanentChoiceContext.FreeCastTargets askedTargets() {
-        PermanentChoiceContext context = gd.interaction.permanentChoiceContext();
+        PermanentChoiceContext context = lastPermanentChoiceContext(playerInputService);
         assertThat(context).isInstanceOf(PermanentChoiceContext.FreeCastTargets.class);
         return (PermanentChoiceContext.FreeCastTargets) context;
     }

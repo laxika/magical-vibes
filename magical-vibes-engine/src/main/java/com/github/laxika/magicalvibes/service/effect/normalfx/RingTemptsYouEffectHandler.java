@@ -68,9 +68,8 @@ public class RingTemptsYouEffectHandler implements NormalEffectHandlerBean {
         } else if (creatureIds.size() == 1) {
             becomeRingBearer(gameData, controllerId, gameQueryService.findPermanentById(gameData, creatureIds.getFirst()));
         } else {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.RingBearerChoice(controllerId));
             playerInputService.beginPermanentChoice(gameData, controllerId, creatureIds,
+                    new PermanentChoiceContext.RingBearerChoice(controllerId),
                     "Choose a creature you control to be your Ring-bearer.");
         }
     }

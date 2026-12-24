@@ -76,9 +76,9 @@ public class ToymakersTrapEffectHandler implements NormalEffectHandlerBean {
                     context.controllerId(), context.sourcePermanentId(), context.sourceCard(),
                     opponents.getFirst(), chosenNumber, true), opponents.getFirst());
         } else {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ToymakersTrapOpponentChoice(
-                    context.controllerId(), context.sourcePermanentId(), context.sourceCard(), chosenNumber));
             playerInputService.beginPlayerChoice(gameData, context.controllerId(), opponents,
+                    new PermanentChoiceContext.ToymakersTrapOpponentChoice(context.controllerId(),
+                            context.sourcePermanentId(), context.sourceCard(), chosenNumber),
                     context.sourceCard().getName() + " — Choose an opponent to guess.");
         }
     }

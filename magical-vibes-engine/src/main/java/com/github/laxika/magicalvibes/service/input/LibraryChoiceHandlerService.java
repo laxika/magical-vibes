@@ -1789,10 +1789,9 @@ public class LibraryChoiceHandlerService
                 return;
             }
             gameLogService.append(gameData, GameLog.entersBattlefieldUnder(chosenCard, player.getUsername()));
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.AttachEquipmentToCreature(equipment.getId(), playerId,
-                            shuffleAfterSelection));
             playerInputService.beginPermanentChoice(gameData, playerId, creatureIds,
+                    new PermanentChoiceContext.AttachEquipmentToCreature(equipment.getId(), playerId,
+                            shuffleAfterSelection),
                     "Choose a creature you control to attach " + chosenCard.getName() + " to.");
             return;
         }

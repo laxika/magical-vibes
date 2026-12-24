@@ -54,10 +54,9 @@ public class CreateTokenCopyOfChosenPermanentYouControlEffectHandler implements 
         } else if (permanentIds.size() == 1) {
             createCopy(gameData, controllerId, entry.getCard(), permanentIds.getFirst());
         } else {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ChosenPermanentCopyChoice(
-                            controllerId, entry.getCard(), copyEffect.filter()));
             playerInputService.beginPermanentChoice(gameData, controllerId, permanentIds,
+                    new PermanentChoiceContext.ChosenPermanentCopyChoice(controllerId, entry.getCard(),
+                            copyEffect.filter()),
                     GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                             .text(" - Choose a permanent you control to copy.").build());
         }

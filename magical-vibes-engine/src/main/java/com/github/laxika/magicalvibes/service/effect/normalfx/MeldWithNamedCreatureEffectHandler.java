@@ -93,10 +93,9 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
             return;
         }
         if (partners.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.MeldPartnerChoice(
-                    controllerId, source.getId(), e));
             playerInputService.beginPermanentChoice(gameData, controllerId,
                     partners.stream().map(Permanent::getId).toList(),
+                    new PermanentChoiceContext.MeldPartnerChoice(controllerId, source.getId(), e),
                     GameText.builder().text("Choose a creature to meld with ")
                             .ref(FaceDownVisibility.ref(gameData, source)).text(".").build());
             return;

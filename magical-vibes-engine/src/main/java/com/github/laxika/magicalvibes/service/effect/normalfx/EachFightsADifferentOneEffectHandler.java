@@ -88,7 +88,6 @@ public class EachFightsADifferentOneEffectHandler implements NormalEffectHandler
             } else {
                 var context = new PermanentChoiceContext.FightPairing(fight, picker, choosingFighter,
                         pickers.subList(i + 1, pickers.size()), live, fighters, opponents);
-                gameData.interaction.setPermanentChoiceContext(context);
                 Permanent asked = gameQueryService.findPermanentById(gameData, picker);
                 // "Fights a different one" pairs the creatures without asking to "choose" among them, so a
                 // creature that can't be chosen is still paired.

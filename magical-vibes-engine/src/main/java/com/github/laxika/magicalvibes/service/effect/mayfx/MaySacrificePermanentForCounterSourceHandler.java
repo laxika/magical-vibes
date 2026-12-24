@@ -52,8 +52,8 @@ public class MaySacrificePermanentForCounterSourceHandler implements MayEffectHa
                             gameData, controllerId, matchingIds.getFirst(), context);
                     return;
                 }
-                gameData.interaction.setPermanentChoiceContext(context);
                 playerInputService.beginPermanentChoice(gameData, controllerId, matchingIds,
+                        context,
                         "Choose " + effect.description() + " to sacrifice.");
                 return;
             }

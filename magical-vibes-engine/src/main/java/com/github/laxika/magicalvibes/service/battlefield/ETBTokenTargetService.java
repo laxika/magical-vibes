@@ -146,14 +146,13 @@ public class ETBTokenTargetService {
             }
 
             gameData.pollPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class);
-            gameData.interaction.setPermanentChoiceContext(pending);
             List<UUID> validAnyTargets = new ArrayList<>(validSpellCardIds);
             validAnyTargets.addAll(validPermanentTargetIds);
             String targetPrompt = canTargetPermanents
                     ? pending.sourceCard().getName() + "'s ability — Choose a target."
                     : pending.sourceCard().getName() + "'s ability — Choose target spell.";
             playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(),
-                    validAnyTargets, List.of(), targetPrompt);
+                    validAnyTargets, List.of(), pending, targetPrompt);
 
             String targetDescription = canTargetPermanents ? "a target" : "a target spell";
             gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(),
@@ -396,7 +395,6 @@ public class ETBTokenTargetService {
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(prompting);
             String slotLabel = "target " + (idx + 1)
                     + (group.getMaxTargets() > 1 ? "." + (chosenInGroup + 1) : "");
             String prompt = controllerStops
@@ -404,7 +402,7 @@ public class ETBTokenTargetService {
                     : card.getName() + "'s ability — Choose " + slotLabel + ".";
             validPermanentTargets.addAll(validExiledCardTargets);
             playerInputService.beginAnyTargetChoice(gameData, pending.controllerId(),
-                    validPermanentTargets, validPlayerTargets, prompt);
+                    validPermanentTargets, validPlayerTargets, prompting, prompt);
 
             log.info("Game {} - {} ETB multi-target trigger awaiting target (group {} slot {})",
                     gameData.id, card.getName(), idx, chosenInGroup);

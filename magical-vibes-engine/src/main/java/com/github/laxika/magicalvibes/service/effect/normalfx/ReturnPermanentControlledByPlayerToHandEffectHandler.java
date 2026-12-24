@@ -74,8 +74,8 @@ public class ReturnPermanentControlledByPlayerToHandEffectHandler implements Nor
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.BounceCreature(chooserId, true));
         playerInputService.beginPermanentChoice(gameData, chooserId, choices,
+                new PermanentChoiceContext.BounceCreature(chooserId, true),
                 "Choose " + article(e.noun()) + " to return to its owner's hand.");
     }
 

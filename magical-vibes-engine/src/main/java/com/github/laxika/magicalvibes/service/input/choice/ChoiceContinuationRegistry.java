@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  *   <li><b>hold a vote</b>: a vote answer ({@link VoteChoiceContext}) from a voter who may vote an additional time is
  *       held while they are asked whether to (CR 701.38d, {@link VotingSupport#offerAdditionalVote}); the answer
  *       is given again once they answer, and goes no further now;</li>
- *   <li><b>clear</b> the awaited input (and a permanent choice's pre-seeded context);</li>
+ *   <li><b>clear</b> the awaited input;</li>
  *   <li><b>apply</b>, with a creature's competing death replacements asked about first (CR 616.1) when the
  *       continuation {@link ChoiceContinuation#killsBeforeChangingAnything kills before it changes anything}; a stopped
  *       apply is stored as a {@link GameData.ContinuationReplay} and {@link #reapply applied again} later;</li>
@@ -230,9 +230,6 @@ public class ChoiceContinuationRegistry {
             return;
         }
         gameData.interaction.clearAwaitingInput();
-        if (carrier instanceof PendingInteraction.PermanentChoice) {
-            gameData.interaction.clearPermanentChoiceContext();
-        }
         applyAndEnd(gameData, player, carrier, continuation, context, answer);
     }
 

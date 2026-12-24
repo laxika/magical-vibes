@@ -255,8 +255,8 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                     entry.getControllerId(), sacrificePredicate);
             if (!sacrificeableIds.isEmpty()) {
                 gameData.rerunCurrentEffectAfterInteraction = true;
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TormentSacrifice(opponentId));
                 playerInputService.beginPermanentChoice(gameData, opponentId, sacrificeableIds,
+                        new PermanentChoiceContext.TormentSacrifice(opponentId),
                         sourceName + " — choose " + sacrificeDescription(sacrificePredicate) + " to sacrifice.");
                 return;
             }
@@ -354,8 +354,8 @@ public class TormentOfHailfireEffectHandler implements NormalEffectHandlerBean, 
                 return;
             }
             gameData.rerunCurrentEffectAfterInteraction = true;
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TormentSacrifice(opponentId));
             playerInputService.beginPermanentChoice(gameData, opponentId, sacrificeableIds,
+                    new PermanentChoiceContext.TormentSacrifice(opponentId),
                     sourceName + " — choose " + sacrificeDescription(sacrificePredicate) + " to sacrifice.");
             return;
         }

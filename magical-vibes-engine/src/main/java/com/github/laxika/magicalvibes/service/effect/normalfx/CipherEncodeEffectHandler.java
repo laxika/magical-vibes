@@ -46,8 +46,8 @@ public class CipherEncodeEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CipherEncode());
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validIds,
+                new PermanentChoiceContext.CipherEncode(),
                 entry.getCard().getName() + " — Choose a creature to encode this spell on.");
     }
 }

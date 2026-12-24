@@ -55,7 +55,6 @@ public class LegendRuleService {
             return false;
         }
         var context = new PermanentChoiceContext.LegendRule(violation.getKey(), violation.getValue());
-        gameData.interaction.setPermanentChoiceContext(context);
         playerInputService.beginRulePermanentChoice(gameData, controllerId, violation.getValue(), context,
                 "You control multiple legendary permanents "
                         + (CardNames.EVERY.equals(violation.getKey())

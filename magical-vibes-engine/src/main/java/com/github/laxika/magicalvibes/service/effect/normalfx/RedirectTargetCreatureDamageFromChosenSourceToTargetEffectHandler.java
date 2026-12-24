@@ -40,10 +40,9 @@ public class RedirectTargetCreatureDamageFromChosenSourceToTargetEffectHandler i
             preventionSupport.broadcastNoDamageSourcesForChoice(gameData);
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(
-                        entry.getControllerId(), protectedIds.getFirst(), redirectIds.getFirst()));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validIds,
+                new PermanentChoiceContext.RedirectCreatureDamageSourceChoice(entry.getControllerId(),
+                        protectedIds.getFirst(), redirectIds.getFirst()),
                 "Choose a source. All damage it would deal to the target creature this turn is dealt to "
                         + (redirect.redirectTo().declaresTarget() ? "another target creature" : entry.getCard().getName())
                         + " instead.");

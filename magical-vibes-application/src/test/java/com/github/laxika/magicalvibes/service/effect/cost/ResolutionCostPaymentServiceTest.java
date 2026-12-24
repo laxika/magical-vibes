@@ -606,7 +606,7 @@ class ResolutionCostPaymentServiceTest {
                     new ResolutionCostPaymentService.Payment(entry.getCard(), otherId, null, entry));
 
             assertThat(outcome).isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
-            verify(input).beginPermanentChoice(eq(gd), eq(payerId), eq(List.of(bears.getId())), any(String.class));
+            verify(input).beginPermanentChoice(eq(gd), eq(payerId), eq(List.of(bears.getId())), any(), any(String.class));
             verify(departures, org.mockito.Mockito.never()).departNow(any(), any(), any());
         }
     }

@@ -312,7 +312,7 @@ class TriggerTargetChoiceContinuationsTest {
 
             assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
                     .isEqualTo(Epilogue.MAY_THEN_AUTO_PASS);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(String.class));
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(String.class));
         }
     }
 

@@ -78,12 +78,10 @@ public class DestroyCreatureWithLeastPowerEffectHandler implements NormalEffectH
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.DestroyChosenCreature(
-                        entry.getControllerId(), entry.getCard().getName(), false,
-                        leastPowerEffect.cannotBeRegenerated()));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(),
                 tied.stream().map(Permanent::getId).toList(),
+                new PermanentChoiceContext.DestroyChosenCreature(entry.getControllerId(), entry.getCard().getName(),
+                        false, leastPowerEffect.cannotBeRegenerated()),
                 "Choose a creature with the least power to destroy.");
     }
 }

@@ -47,10 +47,9 @@ public class PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanent
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.GuardDogsPermanentChoice(controllerId));
         playerInputService.beginPermanentChoice(gameData, controllerId,
                 controlledPermanents.stream().map(Permanent::getId).toList(),
+                new PermanentChoiceContext.GuardDogsPermanentChoice(controllerId),
                 "Choose a permanent you control.");
     }
 

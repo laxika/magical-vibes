@@ -347,10 +347,9 @@ public class TriggerTargetChoiceContinuation implements PermanentChoiceContinuat
             return continueAfterPucasMischief(gameData);
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PucasMischiefOpponentTarget(
-                pmot.sourceCard(), pmot.controllerId(), pmot.effects(), pmot.sourcePermanentId(), permanentId,
-                pmot.triggerRecord()));
         playerInputService.beginPermanentChoice(gameData, pmot.controllerId(), validOpponentTargets,
+                new PermanentChoiceContext.PucasMischiefOpponentTarget(pmot.sourceCard(), pmot.controllerId(),
+                        pmot.effects(), pmot.sourcePermanentId(), permanentId, pmot.triggerRecord()),
                 pmot.sourceCard().getName()
                         + " — Choose a nonland permanent an opponent controls with equal or lesser mana value.");
 

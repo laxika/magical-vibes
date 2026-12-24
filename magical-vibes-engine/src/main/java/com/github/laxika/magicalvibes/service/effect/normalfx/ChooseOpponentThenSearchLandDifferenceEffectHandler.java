@@ -60,10 +60,9 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ChooseOpponentThenSearchLandDifference(
-                        controllerId, searchEffect.subtype(), entry.getCard().getName()));
         playerInputService.beginPlayerChoice(gameData, controllerId, eligibleOpponents,
+                new PermanentChoiceContext.ChooseOpponentThenSearchLandDifference(controllerId, searchEffect.subtype(),
+                        entry.getCard().getName()),
                 entry.getCard().getName() + " — choose an opponent who controls more lands than you.");
     }
 

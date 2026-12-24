@@ -30,8 +30,8 @@ public class ChooseSorceryCasterForBackdraftEffectHandler implements NormalEffec
         if (eligible.isEmpty()) {
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.BackdraftPlayerChoice());
         playerInputService.beginPlayerChoice(gameData, entry.getControllerId(), eligible,
+                new PermanentChoiceContext.BackdraftPlayerChoice(),
                 "Backdraft — Choose a player who cast a sorcery this turn.");
     }
 }

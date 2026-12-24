@@ -46,9 +46,9 @@ public class ExileSelfAndReturnUnderOpponentControlEffectHandler implements Norm
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChooseOpponentForSelfFlicker(
-                sourcePermanentId, entry.getControllerId(), entry.getCard().getName()));
         playerInputService.beginPlayerChoice(gameData, entry.getControllerId(), opponents,
+                new PermanentChoiceContext.ChooseOpponentForSelfFlicker(sourcePermanentId, entry.getControllerId(),
+                        entry.getCard().getName()),
                 entry.getCard().getName() + " — choose an opponent.");
     }
 

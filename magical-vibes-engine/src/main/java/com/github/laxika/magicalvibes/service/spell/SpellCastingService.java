@@ -1957,9 +1957,9 @@ public class SpellCastingService {
         if (validOpponentIds.isEmpty()) {
             throw new IllegalStateException("No legal opponent can choose a target");
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                card, cast, selectedTargets, nextTargetIndex, null));
         playerInputService.beginPermanentChoice(gameData, player.getId(), validOpponentIds,
+                new PermanentChoiceContext.OpponentChosenSpellTargets(card, cast, selectedTargets, nextTargetIndex,
+                        null),
                 "Choose an opponent to choose a target for " + card.getName() + ".");
     }
 
@@ -2002,9 +2002,8 @@ public class SpellCastingService {
         if (validOpponentIds.isEmpty()) {
             throw new IllegalStateException("No legal opponent can choose a target");
         }
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.OpponentChosenSpellTarget(card, cast, null));
         playerInputService.beginPermanentChoice(gameData, player.getId(), validOpponentIds,
+                new PermanentChoiceContext.OpponentChosenSpellTarget(card, cast, null),
                 "Choose an opponent to choose a creature for " + card.getName() + ".");
     }
 
@@ -12703,9 +12702,9 @@ public class SpellCastingService {
                     com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(replay, cost.key()));
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CastCostChoice(replay,
-                cost.key()));
-        playerInputService.beginPermanentChoice(gameData, playerId, cost.candidates(), cost.prompt());
+        playerInputService.beginPermanentChoice(gameData, playerId, cost.candidates(),
+                new PermanentChoiceContext.CastCostChoice(replay, cost.key()),
+                cost.prompt());
     }
 
     /**

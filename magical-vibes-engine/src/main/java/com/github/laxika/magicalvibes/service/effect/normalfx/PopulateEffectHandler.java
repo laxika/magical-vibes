@@ -50,9 +50,9 @@ public class PopulateEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.Populate(controllerId, tappedAndAttacking));
         playerInputService.beginPermanentChoice(gameData, controllerId,
                 new java.util.ArrayList<>(tokens.stream().map(Permanent::getId).toList()),
+                new PermanentChoiceContext.Populate(controllerId, tappedAndAttacking),
                 "Populate: choose a creature token you control to copy.");
     }
 }

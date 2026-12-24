@@ -326,7 +326,6 @@ public class CloneService {
         gameData.cloneOperation.graveyardCopyChoicePending = false;
         gameData.cloneOperation.graveyardCopyEffect = null;
         gameData.cloneOperation.exileCopiedGraveyardCardAfterEntry = false;
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CloneCopy());
 
         String sourceDescription = copyEffect.cardFilter() == null ? "on the battlefield" : "in a graveyard";
         gameData.pendingMayAbilities.add(new PendingMayAbility(

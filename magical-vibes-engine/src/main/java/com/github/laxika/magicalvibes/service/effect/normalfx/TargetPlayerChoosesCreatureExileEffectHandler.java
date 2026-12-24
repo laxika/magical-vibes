@@ -90,12 +90,11 @@ public class TargetPlayerChoosesCreatureExileEffectHandler implements NormalEffe
 
         // Multiple creatures — prompt the target player to choose which one to exile.
         UUID choosingPlayerId = exileEffect.greatestPowerOnly() ? entry.getControllerId() : targetPlayerId;
-        gameData.interaction.setPermanentChoiceContext(
+        playerInputService.beginPermanentChoice(gameData, choosingPlayerId, eligibleIds,
                 new PermanentChoiceContext.DestroyChosenCreature(
                         choosingPlayerId, cardName, true,
                         exileEffect.trackWithSource() ? entry.getSourcePermanentId() : null,
-                        exileEffect.trackWithSource() ? entry.getCard() : null));
-        playerInputService.beginPermanentChoice(gameData, choosingPlayerId, eligibleIds,
+                        exileEffect.trackWithSource() ? entry.getCard() : null),
                 exileEffect.greatestPowerOnly()
                         ? "Choose a creature with greatest power to exile."
                         : exileEffect.permanentFilter() == null

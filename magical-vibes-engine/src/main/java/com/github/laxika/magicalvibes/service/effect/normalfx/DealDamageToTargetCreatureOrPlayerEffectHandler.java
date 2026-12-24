@@ -46,9 +46,10 @@ public class DealDamageToTargetCreatureOrPlayerEffectHandler implements NormalEf
                 }
             }
             gameData.rerunCurrentEffectAfterInteraction = true;
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChosenPermanentReference());
             playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), creatures,
-                    gameData.orderedPlayerIds, "Choose a creature or player to receive damage.");
+                    gameData.orderedPlayerIds,
+                    new PermanentChoiceContext.ChosenPermanentReference(),
+                    "Choose a creature or player to receive damage.");
             return;
         }
         UUID previousTargetId = entry.getTargetId();

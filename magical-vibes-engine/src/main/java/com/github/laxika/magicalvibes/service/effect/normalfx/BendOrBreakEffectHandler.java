@@ -175,9 +175,8 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.BendOrBreakOpponentChoice(current.playerId()));
         playerInputService.beginAnyTargetChoice(gameData, current.playerId(), List.of(), opponentIds,
+                new PermanentChoiceContext.BendOrBreakOpponentChoice(current.playerId()),
                 "Choose an opponent to choose a pile for "
                         + gameData.playerIdToName.get(current.playerId()) + "'s lands.");
     }

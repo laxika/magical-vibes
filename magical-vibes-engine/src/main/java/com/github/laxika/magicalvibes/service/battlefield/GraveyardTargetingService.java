@@ -134,9 +134,8 @@ public class GraveyardTargetingService {
             gameLogService.append(gameData, GameLog.cardThen(card, "'s ability has no valid targets."));
             return;
         }
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(card, controllerId, record, choice));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, List.of(), players,
+                new PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger(card, controllerId, record, choice),
                 card.getName() + "'s ability — Choose target player.");
     }
 

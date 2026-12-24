@@ -211,9 +211,8 @@ public class ChooseModeChoiceContinuation implements ListChoiceContinuation<Choi
                 ? "any target"
                 : result.canTargetPlayers() ? "target player" : "target permanent";
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ResolvingModalTarget(ctx.sourceCard(), ctx.controllerId()));
         playerInputService.beginAnyTargetChoice(gameData, ctx.controllerId(), validPermanents, validPlayers,
+                new PermanentChoiceContext.ResolvingModalTarget(ctx.sourceCard(), ctx.controllerId()),
                 ctx.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
         return true;
     }

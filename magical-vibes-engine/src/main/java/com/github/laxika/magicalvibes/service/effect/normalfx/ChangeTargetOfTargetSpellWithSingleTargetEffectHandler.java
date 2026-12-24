@@ -99,18 +99,16 @@ public class ChangeTargetOfTargetSpellWithSingleTargetEffectHandler implements N
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                indexedTarget && occurrences.size() > 1 && onlySource
-                        ? PermanentChoiceContext.SpellRetarget.allOccurrences(targetSpell.getTargetableId())
-                        : new PermanentChoiceContext.SpellRetarget(
-                        targetSpell.getTargetableId(), indexedTarget ? 0 : null));
         playerInputService.beginPermanentChoice(
                 gameData,
                 controllerId,
                 validNewTargets,
+                indexedTarget && occurrences.size() > 1 && onlySource
+                        ? PermanentChoiceContext.SpellRetarget.allOccurrences(targetSpell.getTargetableId())
+                        : new PermanentChoiceContext.SpellRetarget(
+                        targetSpell.getTargetableId(), indexedTarget ? 0 : null),
                 GameText.builder().text("Choose a new target for ").ref(FaceDownVisibility.ref(gameData, targetSpell))
-                        .text(".").build()
-        );
+                        .text(".").build());
     }
 
     private boolean isCreatureId(GameData gameData, UUID id) {

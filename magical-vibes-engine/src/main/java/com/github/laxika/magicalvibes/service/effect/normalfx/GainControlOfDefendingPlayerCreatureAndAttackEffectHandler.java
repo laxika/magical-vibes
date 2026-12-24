@@ -50,11 +50,9 @@ public class GainControlOfDefendingPlayerCreatureAndAttackEffectHandler implemen
             return;
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack(
-                        entry.getControllerId(), defendingPlayerId, entry.getSourcePermanentId(),
-                        entry.getCard().getName()));
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), creatureIds,
+                new PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack(entry.getControllerId(),
+                        defendingPlayerId, entry.getSourcePermanentId(), entry.getCard().getName()),
                 "Choose a creature to gain control of and attack with.");
     }
 

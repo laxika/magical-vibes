@@ -98,9 +98,8 @@ public class TurnFaceUpCopyService {
             if (hosts.isEmpty()) {
                 return false;
             }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost));
             playerInputService.beginAnyTargetChoice(gameData, controllerId, hosts, List.of(controllerId),
+                    new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost),
                     "Choose a creature to enchant, or choose yourself not to attach this Aura.");
             return true;
         }
@@ -123,9 +122,8 @@ public class TurnFaceUpCopyService {
             return preparePowerToughnessChoice(gameData, source, controllerId);
         }
 
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, validTargets, List.of(controllerId),
+                new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost),
                 "Choose another creature to copy, or choose yourself not to copy.");
         return true;
     }

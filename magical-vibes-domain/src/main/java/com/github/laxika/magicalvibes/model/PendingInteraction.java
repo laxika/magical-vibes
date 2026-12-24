@@ -4627,11 +4627,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * begin-time ordered ID lists exactly as the {@code InteractionPromptMessage} permanent pick sent them
      * ({@code validPlayerIds} is empty for the plain permanent variant) plus the begin-time
      * {@code prompt}; validation uses the merged {@link #validIds()} set, as legacy did.
-     * {@code context} is the begin-time snapshot of the pre-seeded
-     * {@code InteractionState.permanentChoiceContext} carrier field and drives the answer
-     * dispatch (a null context falls through to the pending-aura placement path). The prompt is
-     * {@link GameText}, rendered for the player it is sent to, so a face-down object it names is named only to a
-     * player who may look at it (CR 708.5, 708.6).
+     * {@code context} says what is done with the answer (a null context falls through to the pending-aura placement
+     * path). The prompt is {@link GameText}, rendered for the player it is sent to, so a face-down object it names is
+     * named only to a player who may look at it (CR 708.5, 708.6).
      */
     record PermanentChoice(UUID playerId, java.util.List<UUID> validPermanentIds,
                            java.util.List<UUID> validPlayerIds, PermanentChoiceContext context,

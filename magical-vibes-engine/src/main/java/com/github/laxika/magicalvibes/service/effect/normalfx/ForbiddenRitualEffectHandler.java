@@ -133,8 +133,8 @@ public class ForbiddenRitualEffectHandler implements NormalEffectHandlerBean {
         }
 
         gameData.rerunCurrentEffectAfterInteraction = true;
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TormentSacrifice(controllerId));
         playerInputService.beginPermanentChoice(gameData, controllerId, nontokenIds,
+                new PermanentChoiceContext.TormentSacrifice(controllerId),
                 sourceName + " — sacrifice a nontoken permanent.");
     }
 
@@ -169,9 +169,8 @@ public class ForbiddenRitualEffectHandler implements NormalEffectHandlerBean {
                 return;
             }
             gameData.rerunCurrentEffectAfterInteraction = true;
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.TormentSacrifice(opponentId));
             playerInputService.beginPermanentChoice(gameData, opponentId, permanentIds,
+                    new PermanentChoiceContext.TormentSacrifice(opponentId),
                     sourceName + " — choose a permanent to sacrifice.");
             return;
         }

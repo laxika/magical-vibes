@@ -109,9 +109,8 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             candidates = gameQueryService.choosablePermanentIds(gameData, candidates);
         }
         if (candidates.size() > 1) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents(e));
             playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,
+                    new PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents(e),
                     "Choose one of the creatures that entered to attach the token to.");
             return false;
         }
