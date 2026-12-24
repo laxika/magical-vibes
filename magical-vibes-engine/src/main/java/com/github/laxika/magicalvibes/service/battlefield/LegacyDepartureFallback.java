@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The guard on the legacy removal wrappers ({@code removePermanentToGraveyard}, {@code sacrificePermanentToGraveyard},
- * {@code destroyPermanentToGraveyard}, {@code tryDestroyPermanent}, {@code removePermanentToPlayerGraveyard}) and on
+ * {@code destroyPermanentToGraveyard}, {@code tryDestroyPermanent}) and on
  * departure batches performed by a caller that can't be stopped and run again. Such a removal can no longer ask a
  * question the removal needs answered before the event (CR 616.1), and there is no fallback any more: reaching one is
  * an engine error. It is logged naming its caller, recorded for a {@link #watch watched} game, and thrown as an

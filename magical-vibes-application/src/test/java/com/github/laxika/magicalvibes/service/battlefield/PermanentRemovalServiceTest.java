@@ -354,7 +354,7 @@ class PermanentRemovalServiceTest {
             Permanent creature = addPermanent(player1Id, createCreature("Exchanged creature"));
             stubGraveyardForCreature(creature, player2Id);
 
-            boolean result = prs.removePermanentToPlayerGraveyard(gd, creature, player2Id);
+            boolean result = prs.removePermanentTo(gd, creature, new Destination.Graveyard(player2Id));
 
             assertThat(result).isTrue();
             assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(creature);

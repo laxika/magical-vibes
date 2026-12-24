@@ -986,7 +986,7 @@ after it closes (an ended delayed ability is removed there). The read-only board
 turn open one scope each: `GameQueryService.activeStaticEffects` (both overloads, so every board scan built on it),
 `BlockLegalityService.createBlockLegalityContext`, `AttackLegalityService`'s attack-target ids,
 `CombatCostPaymentService`'s costs other permanents impose, `TurnProgressionService.hasRunedTerror`,
-`DrawService`'s look-at-top-choose-one replacement source and `PermanentRemovalService.exileReplacementApplies`.
+`DrawService`'s look-at-top-choose-one replacement source and `PermanentRemovalService.exileIfLeavesBattlefieldApplies`.
 A pass also memoizes each permanent's active static effects (`Pass.activeStaticEffects`, on the bonus memo's terms),
 the board-wide yes/no scans (`Pass.boardScan`: `anyBattlefieldHasStaticEffect`, `graveyardCardsHaveLostAllAbilities`,
 the printed-effect presence checks in front of `isCreature`'s animation scans, and `anyManaAbilityLock` and the

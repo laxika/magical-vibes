@@ -126,60 +126,6 @@ handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
 
 ---
 
-## 83. Leaving the battlefield for any zone but the graveyard bypasses `DepartureService`
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (zone changes)
-
-**Problem.** `leave-battlefield-redesign.md` steps 1–13 built `DepartureService` (gather, choose, perform, report), but
-only for departures to the graveyard; `DepartureIntent` has no destination. `PermanentRemovalService` (about lines
-1260–1780) has its own near-identical route per destination: `returnPermanentToHand`, `removePermanentToCommandZone`,
-`removePermanentWithoutDestination`, `removePermanentToExile`, `removePermanentToLibraryTop`, `…Bottom`, `…Position` and
-`removePermanentToLibrary`. Each repeats `beginBatch`, `markDynamicToken`, the exile replacement,
-`removeFromBattlefield`, the Werewhat companion, placing the cards, `handleExileReturnOnLeave` and `endBatch`. They have
-about 120 call sites (`removePermanentToExile` alone has 69 in 46 files). Last-known information is snapshotted two ways:
-- `performSimultaneousRemovals` saves six `simultaneousDying*` maps. It skips `simultaneousDyingTriggerKeywordInstances`,
-  departed attachments and stack-source power.
-- `DepartureService.snapshot` does all three.
-
-The seven `simultaneousDying*` maps (about 142 references in 10 files) were meant to become the snapshot (redesign step
-2), but `DepartureService.perform` still writes them and restores them afterwards.
-
-**Why it matters.** The routes disagree. Verified:
-- **Missing shuffle.** `removePermanentToLibraryTop(…, shuffle = true)` returns early when "exile it instead" applies, so
-  Void Stalker's "then shuffle" never happens. `removePermanentToLibrary` shuffles in the same case.
-- **Four token rules.**
-  - The top-of-library route puts token cards into the library unchecked.
-  - Bottom and position check `card.isToken()`.
-  - The shuffle route uses `isToken(gameData, …)`, which also covers effect-made tokens.
-  - Exile clears effect-made tokens, while the hand route puts them in hand.
-- **Guard on some routes only.** `triggeredAbilityCanMoveCreatureToken` is checked only on the exile, sacrifice and
-  destroy routes.
-- **Exile replacement never a choice.** On the hand and library routes "exile it instead" is applied outright, never
-  offered as a CR 616.1 choice as graveyard departures are.
-- **Commander moves done twice.** The hand route parks a `CommanderBounceContext`, while library moves rely on
-  `deferCommanderZoneMove` wrappers.
-
-**Proposed direction.** Give `DepartureIntent` a `Destination`: graveyard, exile (with source or face down), hand, library
-top / bottom / position / shuffled, command zone, none. Send every route through `DepartureService.depart`, so gather,
-choose, perform and report cover every destination. The batch carries the snapshot; delete the `simultaneousDying*` maps
-and have readers take the snapshot from the batch. The `removePermanentTo*` methods become one-line wrappers or go.
-Estimated 600–900 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 83: send departures to every zone through DepartureService. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, agent-docs/architecture/entry.md and replacement-damage.md, and leave-battlefield-redesign.md's
-design and Findings. First write failing tests: Void Stalker under an "exile it instead" replacement still shuffles; a
-token put on top of a library doesn't stay there as a card. Tabulate what each PermanentRemovalService destination route
-does (token rule, guards, replacement handling, commander, snapshot) and propose a Destination on DepartureIntent and the
-per-destination perform step; show me. Then move one destination per run (library, hand, exile, command zone, none),
-and finally replace the simultaneousDying* maps with the batch's snapshot. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
----
-
 ## 84. Replacement effects on graveyard moves and draws are listed in one place and applied in another
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (zone changes)
@@ -1088,6 +1034,25 @@ Do refactors-to-do.md entry 107: clean up the choice continuation leftovers. Rea
 agent-docs/architecture/resolution.md. Take the bullets one at a time, smallest first; each behaviour change gets a
 failing test first. Run only the touched test classes by FQCN. Don't commit.
 ```
+
+---
+
+## 108. One Hard AI search iteration costs about 0.5 s of CPU, against the 18-28 ms its Javadoc assumes
+
+**Found:** 2026-12-24, while measuring the simulation copy (entry 92)
+
+`MCTSEngine.DEFAULT_TIME_BUDGET_MS` says 2,500 ms "buys roughly 90-140 iterations per decision". On the board of
+`MCTSBenchmarkTest` (22 permanents, five root actions), one thread on a loaded machine, main at 1220e847821 took 437-855 ms of CPU
+per iteration in seeded searches of 20, and finished 24-32 iterations in 15 s once warm. At that rate a 2.5 s decision gets about five
+iterations. The run used the test harness's engine (`HeadlessSimulationContext`), not a running server, and nobody measured
+when it became slow.
+
+The copy of the game isn't the cause (under 0.1 ms). In 25 stack samples of one run, 24 were in `GameSimulator.applyAction`; nine were in
+`LayerSystemService.beginPass`, seven in `GameQueryService.computeStaticBonus`, seven in `StateBasedActionService`. That is
+too few samples to name the cause.
+
+**Likely direction:** profile a search with JFR first (a real server's configuration too), then compare with older commits to see
+whether one change did it.
 
 ---
 

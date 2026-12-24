@@ -354,12 +354,6 @@ public class PermanentRemovalService {
         return departAlone(gameData, DepartureIntent.destroyAfterDestructionReplacements(target.getId())) != null;
     }
 
-    /** Moves a permanent into an explicitly named player's graveyard, retaining normal removal processing. */
-    public boolean removePermanentToPlayerGraveyard(GameData gameData, Permanent target, UUID destinationPlayerId) {
-        return departAlone(gameData, new DepartureIntent(target.getId(), DepartureCause.OTHER,
-                new Destination.Graveyard(destinationPlayerId))) != null;
-    }
-
     /**
      * Puts {@code target} into a graveyard, or where a death replacement sends it instead (CR 614.6).
      *

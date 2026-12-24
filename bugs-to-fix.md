@@ -78,3 +78,23 @@ the answer: hold the counters until that event is done, as GameData.pendingDamag
 starts, as the costs do (ActivationRequest.costCounters).
 
 ---
+
+## 679. A commander put into the command zone instead of a hand or library still triggers "returned to hand" abilities
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+CR 903.9b makes this a replacement effect, so the commander is never put into the hand or library. The engine asks after the move:
+`GameData.deferCommanderZoneMove` holds the card, while the departure event was already emitted with destination HAND or LIBRARY and its batch
+is matched before the owner answers. The later arrival in the command zone (`RulesEventLog.consumeDeparture`) seems to come too late for the
+triggers. Check with an ability that watches permanents being returned to a hand. Likely fix: ask in the choose stage of the departure
+batch for permanents, and hold the event until the answer for cards from other zones.
+
+---
+
+## 680. "If it would leave the battlefield, exile it instead of putting it anywhere else" doesn't stop a move to the stack or out of the game
+
+**Found:** 2026-12-24, from reading the code (no test run yet)
+
+`PermanentRemovalService.leave` skips the replacement for `Destination.Unplaced` (`stack()`, `outsideGame()`). The effect replaces every
+way of leaving but exile (CR 614.6), so an unearthed Spellmorph permanent cast from the battlefield, or one an effect removes from the game,
+should be exiled. For the stack that also needs an answer to what happens to the cast. A card a subgame takes from the main game needs its own look.

@@ -49,8 +49,7 @@ class LegacyDepartureWrapperRatchetTest {
             "removePermanentToGraveyard",
             "sacrificePermanentToGraveyard",
             "destroyPermanentToGraveyard",
-            "tryDestroyPermanent",
-            "removePermanentToPlayerGraveyard");
+            "tryDestroyPermanent");
 
     /** The public overloads of {@link #WRAPPERS}, as name plus method descriptor. */
     private static final Set<String> WRAPPER_SIGNATURES = Arrays.stream(PermanentRemovalService.class.getDeclaredMethods())

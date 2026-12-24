@@ -36,7 +36,7 @@ import java.util.function.Predicate;
  * casting costs that return permanents: which permanents the payer could choose, the checks on the permanents named to
  * pay, and moving the permanents of one payment.
  *
- * <p>The permanents of one payment leave the battlefield as one event ({@link PermanentRemovalService#removeTogether}):
+ * <p>The permanents of one payment leave the battlefield as one event (a {@link DepartureBatch}):
  * each one's leave abilities see the others leave, and a "whenever one or more ... leave the battlefield" ability
  * triggers once (CR 603.2c, 603.10a). The departure applies its own
  * replacements (an exile instead of the move); none of these moves asks a question before it is made.
