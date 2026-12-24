@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.s.Shriekmaw;
 import com.github.laxika.magicalvibes.cards.b.BarrenMoor;
 import com.github.laxika.magicalvibes.cards.b.Bloodtracker;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -337,5 +338,20 @@ class KrrikSonOfYawgmothTest extends BaseCardTest {
 
         harness.assertLife(player1, 1);
         assertThat(tracker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(Shriekmaw.class)
+    @DisplayName("The black mana of an alternative cost can be paid with life")
+    void alternativeCostPaidWithLife() {
+        addKrrik();
+        harness.setHand(player1, List.of(new Shriekmaw()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).contains(0);
+
+        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

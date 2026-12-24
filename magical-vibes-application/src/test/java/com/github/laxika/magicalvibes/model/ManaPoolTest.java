@@ -796,9 +796,10 @@ class ManaPoolTest {
             pool.add(ManaColor.GREEN, 2);
             pool.add(ManaColor.GREEN, 1, treasure);
 
-            assertThat(pool.canPayWithTreasureMana(new ManaCost("{1}{G}"), ManaSpendContext.NONE, 0)).isFalse();
-            ManaPayment payment = pool.recordSpending(
-                    () -> pool.payWithTreasureMana(new ManaCost("{G}"), ManaSpendContext.NONE, 0));
+            ManaPool treasures = pool.treasureManaPool();
+            assertThat(new ManaCost("{1}{G}").canPay(treasures)).isFalse();
+            ManaPayment payment = treasures.recordSpending(() -> new ManaCost("{G}").pay(treasures));
+            pool.spendUnits(payment);
 
             assertThat(payment.count(ManaSourceTrait.TREASURE)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);

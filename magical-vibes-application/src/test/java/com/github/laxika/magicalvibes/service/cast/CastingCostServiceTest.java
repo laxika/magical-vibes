@@ -120,6 +120,7 @@ import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEa
 class CastingCostServiceTest {
 
     @Mock private GameQueryService gameQueryService;
+    @Mock private CastingPermissionService castingPermissionService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
@@ -150,7 +151,8 @@ class CastingCostServiceTest {
                         predicateEvaluationService, targetLegalityService),
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
                         gameQueryService, predicateEvaluationService,
-                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)),
+                castingPermissionService);
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
@@ -2426,6 +2428,67 @@ class CastingCostServiceTest {
     }
 
     @Nested
+    @DisplayName("The mana of a total cost")
+    class TotalManaCost {
+
+        private final ManaPool pool = new ManaPool();
+
+        private boolean canPay(Card spell, String cost, int additionalCost) {
+            return svc.canPayTotalMana(gd, player1Id, spell, new ManaCost(cost), additionalCost, pool, Zone.HAND);
+        }
+
+        @Test
+        @DisplayName("The pool pays the cost and what is added to it")
+        void costAndAddition() {
+            pool.add(ManaColor.RED, 1);
+            pool.add(ManaColor.COLORLESS, 2);
+
+            assertThat(canPay(new Card(), "{1}{R}", 1)).isTrue();
+            assertThat(canPay(new Card(), "{1}{R}", 2)).isFalse();
+            assertThat(canPay(new Card(), "{1}{U}", 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana of any type pays it when a permission says so")
+        void anyType() {
+            Card spell = new Card();
+            pool.add(ManaColor.COLORLESS, 2);
+            assertThat(canPay(spell, "{U}{U}", 0)).isFalse();
+
+            when(castingPermissionService.canSpendAnyManaTypeToCast(gd, player1Id, spell)).thenReturn(true);
+
+            assertThat(canPay(spell, "{U}{U}", 0)).isTrue();
+            assertThat(canPay(spell, "{U}{U}", 1)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Cards exiled for delve pay its generic mana only")
+        void delve() {
+            Card spell = new Card();
+            spell.addCastingCost(new DelveCost());
+            pool.add(ManaColor.BLACK, 1);
+            for (int i = 0; i < 3; i++) {
+                gd.playerGraveyards.get(player1Id).add(new Card());
+            }
+
+            assertThat(canPay(spell, "{2}{B}", 1)).isTrue();
+            assertThat(canPay(spell, "{2}{B}", 2)).isFalse();
+            assertThat(canPay(spell, "{2}{B}{B}", 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("No mana pays it for a spell no mana can be spent on")
+        void noMana() {
+            Card spell = new Card();
+            spell.setRequiresNoMana(true);
+            pool.add(ManaColor.RED, 3);
+
+            assertThat(canPay(spell, "{R}", 0)).isFalse();
+            assertThat(canPay(spell, "{0}", 0)).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("Face-down spell cost changes")
     class FaceDownSpellCostChanges {
 
@@ -2447,7 +2510,7 @@ class CastingCostServiceTest {
             enchantmentCreature.setManaCost("{3}{G}");
 
             assertThat(svc.getCastCostModifier(gd, player1Id, enchantmentCreature)).isEqualTo(3);
-            assertThat(svc.getCastCostModifierForFaceDownSpell(gd, player1Id, enchantmentCreature)).isEqualTo(1);
+            assertThat(svc.getFaceDownTotalCostChange(gd, player1Id, enchantmentCreature, Zone.HAND, "{3}", 0)).isEqualTo(1);
         }
 
         @Test
@@ -2825,14 +2888,19 @@ class CastingCostServiceTest {
             when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
                     .thenReturn(List.of(jodahsCost, life));
 
-            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, jodahsCost.id()))
+            assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, jodahsCost.id()))
                     .isEqualTo("{W}{U}{B}{R}{G}");
-            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, life.id()))
+            assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, life.id()))
                     .isEmpty();
-            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
+            assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
                     HandAlternativeCost.FREE_CAST_ID)).isEmpty();
-            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
+            assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
                     HandAlternativeCost.permanentCostId(UUID.randomUUID()))).isNull();
+
+            HandAlternativeCost blitz = HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ,
+                    new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+            when(gameQueryService.handAlternativeCosts(gd, player1Id, spell, null, Zone.HAND)).thenReturn(List.of(blitz));
+            assertThat(svc.alternativeManaCost(gd, player1Id, spell, Zone.HAND, blitz.id())).isEqualTo("{1}{R}");
         }
     }
 }

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.n.NyxbornRollicker;
 import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.SawItComing;
@@ -96,6 +97,29 @@ class TrinisphereTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({NyxbornRollicker.class, FelhideBrawler.class})
+    @DisplayName("A bestow cost of two mana costs three")
+    void bestowCostMeetsTheMinimum() {
+        harness.addToBattlefield(player2, new Trinisphere());
+        Permanent host = harness.addToBattlefieldAndReturn(player1, new FelhideBrawler());
+        harness.setHand(player1, List.of(new NyxbornRollicker()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.ensurePriority(player1);
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).isEmpty();
+        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, host.getId()))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castWithAlternateCost(player1, 0, host.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, host)).isEqualTo(3);
     }
 
     @Test

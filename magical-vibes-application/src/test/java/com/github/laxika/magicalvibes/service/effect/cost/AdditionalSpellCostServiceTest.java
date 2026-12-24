@@ -208,7 +208,6 @@ class AdditionalSpellCostServiceTest {
             assertThat(costs.lifeOrManaCost().positions()).containsExactly(0, 2);
             assertThat(costs.lifeOrManaCost().lifeAmount()).isEqualTo(7);
             assertThat(costs.lifeOrManaCost().manaCost()).isEqualTo("{2}{W}");
-            assertThat(costs.lifeOrManaCost().baseManaCostWaived()).isFalse();
             assertThat(costs.anyOfCost()).isSameAs(sacrificeOrMana);
             assertThat(effects).isEmpty();
         }
@@ -303,53 +302,51 @@ class AdditionalSpellCostServiceTest {
                     null, null, null, sides);
         }
 
-        private ManaPool pool(ManaColor color, int amount) {
-            ManaPool pool = new ManaPool();
-            pool.add(color, amount);
-            return pool;
-        }
-
         @Test
         @DisplayName("Each cost whose life side is announced pays its life, every other one its mana")
         void announcedLifeSidesPayLife() {
-            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
-            when(gameQueryService.canPlayerLoseLife(gd, playerId)).thenReturn(true);
-
-            AdditionalSpellCostService.LifeOrManaPayment payment = svc.chooseLifeOrManaPayment(gd, playerId, card,
-                    cost(), announcing(Map.of(1, 0)), pool(ManaColor.COLORLESS, 2));
-
-            assertThat(payment).isEqualTo(new AdditionalSpellCostService.LifeOrManaPayment(2, "{2}"));
+            assertThat(cost().lifePaid(announcing(Map.of(1, 0)))).isEqualTo(2);
+            assertThat(cost().manaOwed(announcing(Map.of(1, 0)))).isEqualTo("{2}");
         }
 
         @Test
         @DisplayName("A cost whose mana side is announced, or no side, pays its mana")
         void unannouncedOrManaSidesPayMana() {
-            AdditionalSpellCostService.LifeOrManaPayment payment = svc.chooseLifeOrManaPayment(gd, playerId, card,
-                    cost(), announcing(Map.of(0, 1)), pool(ManaColor.WHITE, 3));
-
-            assertThat(payment).isEqualTo(new AdditionalSpellCostService.LifeOrManaPayment(0, "{2}{W}"));
+            assertThat(cost().lifePaid(announcing(Map.of(0, 1)))).isZero();
+            assertThat(cost().manaOwed(announcing(Map.of(0, 1)))).isEqualTo("{2}{W}");
         }
 
         @Test
         @DisplayName("Announcing more life than the caster has is refused")
         void tooMuchLifeIsRefused() {
-            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
-            when(gameQueryService.canPlayerLoseLife(gd, playerId)).thenReturn(true);
+            when(gameQueryService.canPayLifeForCosts(gd, playerId)).thenReturn(true);
             gd.playerLifeTotals.put(playerId, 6);
 
-            assertThatThrownBy(() -> svc.chooseLifeOrManaPayment(gd, playerId, card, cost(),
-                    announcing(Map.of(0, 0, 1, 0)), pool(ManaColor.WHITE, 3)))
+            assertThatThrownBy(() -> svc.validateLifeOrManaCost(gd, playerId, card, cost(),
+                    announcing(Map.of(0, 0, 1, 0))))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough life to pay 7 life");
         }
 
         @Test
-        @DisplayName("The mana of the costs paid with mana must be payable")
-        void unpayableManaIsRefused() {
-            assertThatThrownBy(() -> svc.chooseLifeOrManaPayment(gd, playerId, card, cost(),
-                    announcing(Map.of()), pool(ManaColor.COLORLESS, 2)))
+        @DisplayName("Life can't be announced by a player who can't pay life")
+        void lifeOfAPlayerWhoCantPayLifeIsRefused() {
+            when(gameQueryService.canPayLifeForCosts(gd, playerId)).thenReturn(false);
+
+            assertThatThrownBy(() -> svc.validateLifeOrManaCost(gd, playerId, card, cost(), announcing(Map.of(1, 0))))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Cannot pay");
+                    .hasMessageContaining("can't pay life");
+        }
+
+        @Test
+        @DisplayName("Only a side announced as paid with mana adds its mana to the total cost")
+        void announcedManaSidesAreTheirMana() {
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(
+                    new ArrayList<>(List.of(printed, granted)));
+
+            assertThat(svc.announcedMana(costs, Map.of())).isEmpty();
+            assertThat(svc.announcedMana(costs, Map.of(0, 1, 1, 0))).isEqualTo("{2}");
+            assertThat(svc.announcedMana(costs, Map.of(0, 1, 1, 1))).isEqualTo("{2}{W}");
         }
     }
 

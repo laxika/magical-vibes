@@ -9,9 +9,13 @@ import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
 import com.github.laxika.magicalvibes.cards.g.GoblinHeelcutter;
 import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HiredHexblade;
 import com.github.laxika.magicalvibes.cards.r.RealmCloakedGiant;
 import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
+import com.github.laxika.magicalvibes.cards.v.VerdelothTheAncient;
+import com.github.laxika.magicalvibes.cards.w.WilyGoblin;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -330,5 +334,52 @@ class FistOfSunsTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @CardUsed({HiredHexblade.class, WilyGoblin.class})
+    @DisplayName("Mana from a Treasure spent on its cost was spent to cast the spell")
+    void treasureManaSpentOnItsCost() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new WilyGoblin(), new HiredHexblade()));
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        addWubrg(player1);
+        gd.playerManaPools.get(player1.getId()).remove(ManaColor.RED);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId())
+                .indexOf(findPermanent(player1, "Treasure")), null, null);
+        harness.handleListChoice(player1, "RED");
+
+        castForFistsCost(() -> harness.castCreature(player1, 0));
+        assertWubrgSpent();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 19);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(VerdelothTheAncient.class)
+    @DisplayName("A kicker's {X} is paid beside its cost")
+    void kickerXIsPaidBesideItsCost() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new VerdelothTheAncient()));
+        addWubrg(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+        CastRequest kicked = CastRequest.forCard(0).kicked(true).xValue(2).build();
+
+        assertThatThrownBy(() -> castForFistsCost(() -> gs.playCard(gd, player1, kicked)))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(6);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        castForFistsCost(() -> gs.playCard(gd, player1, kicked));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        resolveAllTriggers();
+        assertThat(countPermanents(player1, "Saproling")).isEqualTo(2);
     }
 }

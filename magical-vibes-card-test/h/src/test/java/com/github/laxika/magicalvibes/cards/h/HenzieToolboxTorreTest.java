@@ -3,28 +3,39 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GurmagAngler;
 import com.github.laxika.magicalvibes.cards.i.IvyElemental;
 import com.github.laxika.magicalvibes.cards.r.RiveteersRequisitioner;
+import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.w.WorkshopWarchief;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HenzieToolboxTorre.class, AirElemental.class, GrizzlyBears.class,
         IvyElemental.class, RiveteersRequisitioner.class, WorkshopWarchief.class, TorporOrb.class,
-        FutureSight.class})
+        FutureSight.class, GurmagAngler.class, SiegeWurm.class, Trinisphere.class})
 class HenzieToolboxTorreTest extends BaseCardTest {
 
     @Test
@@ -216,5 +227,108 @@ class HenzieToolboxTorreTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Air Elemental"), Keyword.HASTE)).isTrue();
+    }
+
+    /**
+     * An alternative cost replaces only the mana cost: additional costs, reductions, a minimum total cost and what
+     * delve and convoke pay count from it (CR 601.2f, 118.9d).
+     */
+    @Nested
+    @DisplayName("The granted blitz cost is paid as the total cost it is a part of")
+    class TotalCost {
+
+        @Test
+        @DisplayName("Delve pays its generic mana")
+        void delve() {
+            harness.addToBattlefield(player1, new HenzieToolboxTorre());
+            harness.setGraveyard(player1, graveyard(7));
+            harness.setHand(player1, List.of(new GurmagAngler()));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+            assertBlitzAvailable(true);
+            blitz(() -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1)));
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+            resolveAllTriggers();
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Gurmag Angler"), Keyword.HASTE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Delve can exile no more cards than the reduced blitz cost has generic mana")
+        void delveMaximum() {
+            gd.recordCommanderCastFromCommandZone(player1.getId());
+            harness.addToBattlefield(player1, new HenzieToolboxTorre());
+            harness.setGraveyard(player1, graveyard(7));
+            harness.setHand(player1, List.of(new GurmagAngler()));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            assertThatThrownBy(() -> blitz(() -> harness.castCreatureWithMultipleGraveyardExile(player1, 0,
+                    List.of(0, 1, 2, 3, 4, 5)))).hasMessageContaining("Cannot exile more cards for delve");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(7);
+
+            blitz(() -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(5);
+        }
+
+        @Test
+        @DisplayName("Convoked creatures pay its colored and generic mana")
+        void convoke() {
+            harness.addToBattlefield(player1, new HenzieToolboxTorre());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of(new SiegeWurm()));
+            harness.addMana(player1, ManaColor.GREEN, 5);
+
+            assertBlitzAvailable(true);
+            blitz(() -> harness.castCreatureWithConvoke(player1, 0, List.of(first.getId(), second.getId())));
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(first.isTapped()).isTrue();
+            assertThat(second.isTapped()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A minimum total cost applies to it after its reduction")
+        void minimumTotalCost() {
+            IntStream.range(0, 4).forEach(i -> gd.recordCommanderCastFromCommandZone(player1.getId()));
+            harness.addToBattlefield(player1, new HenzieToolboxTorre());
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.setHand(player1, List.of(new AirElemental()));
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            assertBlitzAvailable(false);
+            assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            assertBlitzAvailable(true);
+            harness.castCreatureWithAlternateCost(player1, 0, List.of());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        private List<Card> graveyard(int cards) {
+            return Stream.generate(GrizzlyBears::new).limit(cards).map(Card.class::cast).toList();
+        }
+
+        private void blitz(Runnable cast) {
+            harness.castNaming(HandAlternativeCost.Source.GRANTED_BLITZ.id(), cast);
+        }
+
+        /** Whether the view and the AI's search find the first card in hand castable. */
+        private void assertBlitzAvailable(boolean available) {
+            harness.ensurePriority(player1);
+            UUID cardId = gd.playerHands.get(player1.getId()).getFirst().getId();
+            assertThat(harness.publishedGameState(player1).playableCardIndices().contains(0)).isEqualTo(available);
+            assertThat(GameTestEngineContext.get().getBean(CastLegality.class).legalCasts(gd, player1.getId(),
+                            gd.playerManaPools.get(player1.getId())))
+                    .extracting(CastOption::cardId).satisfies(ids ->
+                            assertThat(ids.contains(cardId)).isEqualTo(available));
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BogslithersEmbrace;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Capsize;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
@@ -216,6 +217,19 @@ class TevalArbiterOfVirtueTest extends BaseCardTest {
             assertDelves(CastRequest.forCard(0).targetId(player2.getId()).build(), 2);
         }
 
+        @Test
+        @CardUsed(BogslithersEmbrace.class)
+        @DisplayName("The mana of an additional cost paid with mana rather than otherwise")
+        void manaSideOfAnEitherOrCost() {
+            delveCast(new BogslithersEmbrace(), 6);
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            assertDelves(CastRequest.forCard(0)
+                    .targetId(harness.getPermanentId(player1, "Teval, Arbiter of Virtue"))
+                    .announce(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1)).build(),
+                    CostKey.additional(1), 4);
+        }
+
         /** Teval on the battlefield, {@code spell} in hand and {@code fuel} cards in the graveyard. */
         private void delveCast(Card spell, int fuel) {
             harness.addToBattlefield(player1, new TevalArbiterOfVirtue());
@@ -228,10 +242,14 @@ class TevalArbiterOfVirtueTest extends BaseCardTest {
          * that one card more is refused with nothing paid, and that {@code generic} cards with the mana pay for it.
          */
         private void assertDelves(CastRequest request, int generic) {
+            assertDelves(request, CostKey.additional(0), generic);
+        }
+
+        /** {@link #assertDelves(CastRequest, int)} for a spell whose delve is the cost {@code key}. */
+        private void assertDelves(CastRequest request, CostKey key, int generic) {
             Card spell = gd.playerHands.get(player1.getId()).getFirst();
             assertThat(harness.publishedGameState(player1).playableCardIndices()).contains(0);
 
-            CostKey key = CostKey.additional(0);
             CostCandidates question = GameTestEngineContext.get().getBean(CastCostQuestions.class).delve(gd,
                     player1.getId(), new CastCostQuestions.Cast(Zone.HAND, spell, spell, request, true, null), key);
             assertThat(question.maximum()).isEqualTo(generic);

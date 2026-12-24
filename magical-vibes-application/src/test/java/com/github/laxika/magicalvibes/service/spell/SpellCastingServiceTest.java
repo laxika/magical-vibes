@@ -2503,8 +2503,8 @@ class SpellCastingServiceTest {
             whiteCard.setColors(List.of(CardColor.WHITE));
             setHand(player1Id, List.of(spell, whiteCard));
             addMana(player1Id, ManaColor.COLORLESS, 1);
-            when(castingCostService.handAlternativeCostWithoutManaIncrease(
-                    eq(gd), eq(player1Id), eq(spell), anyInt(), any(), anyInt())).thenReturn(1);
+            when(castingCostService.getCastCostModifier(
+                    eq(gd), eq(player1Id), eq(spell), anyInt(), any(), anyBoolean(), anyBoolean())).thenReturn(1);
             when(castingCostService.getOpponentSpellTaxByController(
                     eq(gd), eq(player1Id), eq(spell), anyInt(), eq(Zone.HAND), anyBoolean(), anyBoolean()))
                     .thenReturn(Map.of(player2Id, 1));

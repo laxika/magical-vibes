@@ -2781,7 +2781,7 @@ public class CastAnnouncer {
         }
         String named = gameData.resolutionCastAlternativeCostIds.getOrDefault(cardId, alternativeCostId);
         if (named != null && !HandAlternativeCost.MANA_COST_ID.equals(named)) {
-            String mana = castingCostService.manaPaymentAlternativeManaCost(gameData, playerId, face, zone, named);
+            String mana = castingCostService.alternativeManaCost(gameData, playerId, face, zone, named);
             return mana == null ? "" : mana.replace("{X}", "");
         }
         String manaCost = gameData.baseManaCostOf(face);

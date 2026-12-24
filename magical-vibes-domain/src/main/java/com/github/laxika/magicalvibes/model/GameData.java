@@ -1002,13 +1002,6 @@ public class GameData {
      */
     public UUID pendingDividedDamageTargetId;
     /**
-     * The generic cost reduction the mana the cast in progress has paid had no room for. A part of the spell's total
-     * cost paid after it (a kicker with {X}, a kicker or buyback paid beside an alternative cost) takes it off its own
-     * generic mana, since a reduction comes off the spell's total cost once (CR 601.2f).
-     */
-    public int unusedSpellCostReduction;
-
-    /**
      * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
      * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
      */

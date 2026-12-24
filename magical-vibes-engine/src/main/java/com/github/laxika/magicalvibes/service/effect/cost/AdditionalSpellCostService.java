@@ -320,11 +320,6 @@ public class AdditionalSpellCostService {
             extractedCosts = List.copyOf(extractedCosts);
         }
 
-        /** Whether the cast pays no mana cost of its own, read by the life-or-mana costs' mana alternatives. */
-        private boolean baseManaCostWaived() {
-            return lifeOrManaCost != null && lifeOrManaCost.baseManaCostWaived();
-        }
-
         /** True when the spell has any additional cast cost at all. */
         public boolean any() {
             return hasNonEscalateCost() || hasEscalate();
@@ -497,11 +492,10 @@ public class AdditionalSpellCostService {
      * stripped list is what goes onto the stack; costs are paid at cast time, not resolved.
      */
     public ExtractedCosts extractAndRemove(List<CardEffect> effects) {
-        return extractAndRemove(effects, null, false);
+        return extractAndRemove(effects, (AnyOfCost) null);
     }
 
-    private ExtractedCosts extractAndRemove(List<CardEffect> effects, AnyOfCost chosenFrom,
-                                            boolean baseManaCostWaived) {
+    private ExtractedCosts extractAndRemove(List<CardEffect> effects, AnyOfCost chosenFrom) {
         List<CardEffect> before = new ArrayList<>(effects);
         boolean landDropCost = effects.removeIf(LandDropCost.class::isInstance);
         if (effects.stream().anyMatch(effect -> effect instanceof SacrificePermanentCost sacrifice && sacrifice.xForm())) {
@@ -583,7 +577,7 @@ public class AdditionalSpellCostService {
         List<CardEffect> positions = chosenFrom == null ? extracted : before;
         LifeOrManaCost lifeOrManaCost = lifeOrManaUnits.isEmpty() ? null
                 : new LifeOrManaCost(lifeOrManaUnits, lifeOrManaUnits.stream()
-                        .map(unit -> positionOf(positions, unit)).toList(), baseManaCostWaived);
+                        .map(unit -> positionOf(positions, unit)).toList());
         return new ExtractedCosts(sacAllCost,
                 casualtyCost,
                 permCost, exilePermanentCost, multiPermCost,
@@ -648,7 +642,7 @@ public class AdditionalSpellCostService {
                             effects.add(new RepeatableAdditionalManaCost(List.of(replicateCost))));
         }
         addPayLifeToReduceColoredCastCost(gameData, playerId, card, effects, includeBaseManaReduction);
-        return extractAndRemove(effects, null, !includeBaseManaReduction);
+        return extractAndRemove(effects, (AnyOfCost) null);
     }
 
     private void addPayLifeToReduceColoredCastCost(GameData gameData, UUID playerId, Card card,
@@ -790,7 +784,23 @@ public class AdditionalSpellCostService {
         for (CardEffect cost : costs.extractedCosts()) {
             chosenCosts.add(cost == costs.anyOfCost() ? chosen : cost);
         }
-        return extractAndRemove(chosenCosts, costs.anyOfCost(), costs.baseManaCostWaived());
+        return extractAndRemove(chosenCosts, costs.anyOfCost());
+    }
+
+    /**
+     * The mana of the sides of the "[A] or [B]" additional costs of {@code costs} announced as paid with mana, by the
+     * cost's position ({@code sides}, {@link CostSelection#announcedSides}): a part of the total cost (CR 601.2f).
+     */
+    public String announcedMana(ExtractedCosts costs, Map<Integer, Integer> sides) {
+        StringBuilder mana = new StringBuilder();
+        for (int position = 0; position < costs.extractedCosts().size(); position++) {
+            Integer side = sides.get(position);
+            if (side != null && costs.extractedCosts().get(position) instanceof AnyOfCost either
+                    && either.alternatives().get(side) instanceof PayManaCost paid) {
+                mana.append(paid.manaCost());
+            }
+        }
+        return mana.toString();
     }
 
     /**
@@ -812,7 +822,7 @@ public class AdditionalSpellCostService {
                 .orElseThrow(() -> new IllegalStateException(mustPay));
     }
 
-    private static String mustPayMessage(AnyOfCost cost, Card card) {
+    public static String mustPayMessage(AnyOfCost cost, Card card) {
         return "Must " + String.join(" or ",
                 cost.alternatives().stream().map(AdditionalSpellCostService::alternativeWords).toList())
                 + " to cast " + card.getName();
@@ -1236,19 +1246,6 @@ public class AdditionalSpellCostService {
     public void validateAll(GameData gameData, Player player, Card card,
                             ExtractedCosts extractedCosts, CostSelection selection, Integer announcedXValue,
                             boolean waterbendPaid, Integer resolvedCollectEvidenceMinimumManaValue) {
-        validateAll(gameData, player, card, extractedCosts, selection, announcedXValue, waterbendPaid,
-                resolvedCollectEvidenceMinimumManaValue, false);
-    }
-
-    /**
-     * {@link #validateAll(GameData, Player, Card, ExtractedCosts, CostSelection, Integer, boolean, Integer)} for a cast
-     * that pays no mana for the spell's own mana cost when {@code ownManaCostUnpaid} (a free play, or life paid rather
-     * than its mana cost), so an "[A] or [B]" cost's mana alternative is judged without it (CR 601.2f).
-     */
-    public void validateAll(GameData gameData, Player player, Card card,
-                            ExtractedCosts extractedCosts, CostSelection selection, Integer announcedXValue,
-                            boolean waterbendPaid, Integer resolvedCollectEvidenceMinimumManaValue,
-                            boolean ownManaCostUnpaid) {
         ExtractedCosts costs = withChosenAlternative(extractedCosts, selection, card);
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
         if (costs.landDropCost()) {
@@ -1266,26 +1263,13 @@ public class AdditionalSpellCostService {
                     announcedXValue == null ? 0 : announcedXValue);
         }
         if (costs.lifeOrManaCost() != null) {
-            LifeOrManaCost cost = costs.lifeOrManaCost();
-            if (cost.paysLife(selection)) {
-                validateCanPayLifeForCost(gameData, player.getId(), card);
-            }
-            chooseLifeOrManaPayment(gameData, player.getId(), card, cost, selection,
-                    gameData.playerManaPools.get(player.getId()));
+            validateLifeOrManaCost(gameData, player.getId(), card, costs.lifeOrManaCost(), selection);
         }
         validateCasualtyCost(gameData, player, card, costs.casualtyCost(), selection.sacrificePermanentId(),
                 announcedXValue);
         if (costs.forageCost() != null) {
             validateForageCost(
                     gameData, player, card, costs.forageCost(), selection, -1);
-        }
-        if (costs.additionalManaCost() != null
-                && !canAffordManaOption(gameData, player.getId(), card, costs.additionalManaCost().manaCost(),
-                        gameData.playerManaPools.get(player.getId()), ownManaCostUnpaid,
-                        gameData.castingSourceZone(player.getId()))) {
-            throw new com.github.laxika.magicalvibes.service.spell.NotEnoughManaException(costs.chosenFrom() == null
-                    ? "Not enough mana to pay " + costs.additionalManaCost().manaCost() + " for " + card.getName()
-                    : mustPayMessage(costs.chosenFrom(), card));
         }
         if (costs.revealCardCost() != null) {
             validateRevealCardCost(gameData, player, card, costs.revealCardCost(),
@@ -1832,13 +1816,11 @@ public class AdditionalSpellCostService {
      * have removed), each paid by its life when the cast announces its life side, else by its mana (CR 601.2b). Each
      * is a cost of its own, so a cast with two Defilers announces each one's life apart.
      *
-     * @param units              the life-or-mana costs, in the order they were found
-     * @param positions          each unit's position among the spell's additional costs
-     *                           ({@link ExtractedCosts#extractedCosts}), the {@code part} of its sides' keys
-     * @param baseManaCostWaived whether the spell's own mana cost isn't paid (an alternative cost of no mana), so the
-     *                           mana alternatives are judged without it
+     * @param units     the life-or-mana costs, in the order they were found
+     * @param positions each unit's position among the spell's additional costs
+     *                  ({@link ExtractedCosts#extractedCosts}), the {@code part} of its sides' keys
      */
-    public record LifeOrManaCost(List<AnyOfCost> units, List<Integer> positions, boolean baseManaCostWaived) {
+    public record LifeOrManaCost(List<AnyOfCost> units, List<Integer> positions) {
 
         public LifeOrManaCost {
             units = List.copyOf(units);
@@ -1872,6 +1854,17 @@ public class AdditionalSpellCostService {
             return life;
         }
 
+        /** The mana {@code selection} pays: that of each unit whose life side it doesn't announce (CR 601.2b). */
+        public String manaOwed(CostSelection selection) {
+            StringBuilder mana = new StringBuilder();
+            for (int index = 0; index < units.size(); index++) {
+                if (!paysLife(selection, index)) {
+                    mana.append(units.get(index).manaAlternative());
+                }
+            }
+            return mana.toString();
+        }
+
         /** The life paid when every unit is paid with life. */
         public int lifeAmount() {
             return units.stream().mapToInt(AnyOfCost::lifeAlternative).sum();
@@ -1883,39 +1876,20 @@ public class AdditionalSpellCostService {
         }
     }
 
-    /** The selected independent life payments and the mana owed for the remaining units. */
-    public record LifeOrManaPayment(int lifeAmount, String manaCost) {}
-
     /**
-     * The life and the mana {@code cost}'s units take as {@code selection} announces them (CR 601.2b): the life of each
-     * unit whose life side it announces, the mana of every other unit, so a unit no payment announces a side of pays
-     * its mana.
-     *
-     * @throws IllegalStateException when the life announced can't be paid (CR 119.4, 119.8) or the mana left can't be
-     *                               paid with {@code pool} and the spell's mana cost (CR 601.2h)
+     * Checks the life {@code cost}'s units take as {@code selection} announces them (CR 601.2b, 119.4, 119.8). The mana of
+     * the units whose life side isn't announced is part of the spell's total cost, which its mana payment checks.
      */
-    public LifeOrManaPayment chooseLifeOrManaPayment(GameData gameData, UUID playerId, Card card,
-            LifeOrManaCost cost, CostSelection selection, ManaPool pool) {
-        int lifeAmount = cost.lifePaid(selection);
-        StringBuilder manaCost = new StringBuilder();
-        for (int index = 0; index < cost.units().size(); index++) {
-            if (!cost.paysLife(selection, index)) {
-                manaCost.append(cost.units().get(index).manaAlternative());
-            }
+    public void validateLifeOrManaCost(GameData gameData, UUID playerId, Card card, LifeOrManaCost cost,
+                                       CostSelection selection) {
+        if (!cost.paysLife(selection)) {
+            return;
         }
-        if (cost.paysLife(selection)) {
-            if (!gameQueryService.canPayLifeForCosts(gameData) || !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-                throw new IllegalStateException("Life cannot be paid for " + card.getName());
-            }
-            if (gameData.getLife(playerId) < lifeAmount) {
-                throw new IllegalStateException("Not enough life to pay " + lifeAmount + " life for " + card.getName());
-            }
+        validateCanPayLifeForCost(gameData, playerId, card);
+        int life = cost.lifePaid(selection);
+        if (gameData.getLife(playerId) < life) {
+            throw new IllegalStateException("Not enough life to pay " + life + " life for " + card.getName());
         }
-        if (!canAffordManaOption(gameData, playerId, card, manaCost.toString(), pool, cost.baseManaCostWaived(),
-                gameData.castingSourceZone(playerId))) {
-            throw new IllegalStateException("Cannot pay the selected life or mana costs for " + card.getName());
-        }
-        return new LifeOrManaPayment(lifeAmount, manaCost.toString());
     }
 
     private boolean canAffordManaOption(GameData gameData, UUID playerId, Card card,
@@ -1945,16 +1919,21 @@ public class AdditionalSpellCostService {
                 }
             }
         }
-        ManaCost totalCost = baseCost.increasedBy(new ManaCost(optionManaCost));
-        int genericAdjustment = castingCostService == null ? 0
-                : castingCostService.getObject().getCastCostModifier(gameData, playerId, card, 0, sourceZone);
-        if (genericAdjustment < 0) {
-            totalCost = totalCost.reducedBy(new ManaCost("{" + -genericAdjustment + "}"));
-        } else if (genericAdjustment > 0) {
-            totalCost = totalCost.increasedBy(new ManaCost("{" + genericAdjustment + "}"));
+        ManaCost optionCost = new ManaCost(optionManaCost);
+        ManaCost totalCost = baseCost.increasedBy(optionCost);
+        if (castingCostService == null) {
+            return totalCost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
+                    new ManaPaidFor.Spell(card).withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), 0);
         }
-        return totalCost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
-                new ManaPaidFor.Spell(card).withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone))), 0);
+        CastingCostService castCosts = castingCostService.getObject();
+        // The option's mana, less what its life side would have taken off the mana cost, counts toward a minimum total cost.
+        int outsideCostChanges = totalCost.getManaValue()
+                - (baseManaCostWaived || ownManaCost == null ? 0 : ownManaCost.getManaValue());
+        int genericChange = castCosts.getTotalCostChange(gameData, playerId, card, 0, sourceZone,
+                baseManaCostWaived ? "" : null, outsideCostChanges) - outsideCostChanges;
+        return castCosts.canPayTotalMana(gameData, playerId, card,
+                castCosts.applyColoredManaCostReductions(gameData, playerId, card, totalCost), genericChange, pool,
+                sourceZone);
     }
 
     /**

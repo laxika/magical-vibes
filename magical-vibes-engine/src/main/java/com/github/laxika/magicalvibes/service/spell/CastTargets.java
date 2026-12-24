@@ -61,12 +61,6 @@ final class CastTargets {
     /** The generic mana the chosen targets add to the spell's cost (CR 601.2f). */
     int targetingTax;
 
-    /** The generic mana a hand alternative cost adds for the chosen targets, including each target beyond the first. */
-    int handAlternativeCostTargetIncrease;
-
-    /** The mana a hand alternative cost adds for each target beyond the first and for escalate. */
-    String handAlternativeCostManaSuffix;
-
     /** Whether one of the spell's effects targets a graveyard card through a target group. */
     boolean hasBoundGraveyardTargetGroup;
 

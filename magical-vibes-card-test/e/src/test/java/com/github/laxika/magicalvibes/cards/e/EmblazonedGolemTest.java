@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.c.ChiefEngineer;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -159,5 +161,33 @@ class EmblazonedGolemTest extends BaseCardTest {
         Permanent golem = findPermanent(player1, "Emblazoned Golem");
         assertThat(golem.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({ChiefEngineer.class, GrizzlyBears.class})
+    @DisplayName("A creature tapped for convoke pays for X without any mana being spent, the mana spent on X stays one of each color")
+    void convokePaysForX() {
+        harness.addToBattlefield(player1, new ChiefEngineer());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new EmblazonedGolem()));
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        assertThatThrownBy(() -> castWithConvoke(3, bears)).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+        assertThat(bears.isTapped()).isFalse();
+
+        castWithConvoke(2, bears);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        assertThat(bears.isTapped()).isTrue();
+        resolveAllTriggers();
+        assertThat(findPermanent(player1, "Emblazoned Golem").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
+    }
+
+    private void castWithConvoke(int xValue, Permanent creature) {
+        harness.ensurePriority(player1);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).kicked(true)
+                .convokeCreatureIds(List.of(creature.getId())).build());
     }
 }

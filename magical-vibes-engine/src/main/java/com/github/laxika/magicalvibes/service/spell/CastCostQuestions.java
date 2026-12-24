@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -733,8 +734,8 @@ public class CastCostQuestions {
 
     /**
      * The creatures the cast, of a spell with convoke, may tap for its total cost (CR 702.51a), once that cost is known
-     * (CR 702.51b): its caster's untapped creatures, up to one for each mana of the mana cost or the price it pays with
-     * its cost changes and X (CR 601.2f), at least as many as their mana and mana abilities leave unpaid (CR 601.2h),
+     * (CR 702.51b): its caster's untapped creatures, up to one for each mana of that cost, the one delve reads too
+     * (CR 601.2f), at least as many as their mana and mana abilities leave unpaid (CR 601.2h),
      * with the fewest that pay it. {@code null} when it taps none: a spell without convoke, one cast {@code faceDown}
      * (CR 708.4), one with no mana to pay, a caster with no creature to tap, or a cost even every creature couldn't
      * help pay, which its payment decides.
@@ -746,18 +747,12 @@ public class CastCostQuestions {
                 cast.zone())) {
             return null;
         }
-        String paid = cast.paysManaCost() ? gameData.baseManaCostOf(face)
-                : paidManaCost(gameData, playerId, false, cast.xPrice());
-        if (paid == null || paid.isBlank()) {
-            return null;
-        }
-        ManaCost cost = new ManaCost(paid);
-        int x = CastAnnouncer.announcedX(cast.physicalCard(), face, cast.request());
-        int additionalGeneric = castingCostService.getCastCostModifier(gameData, playerId, face, x, null,
-                cast.request().kicked(), false) + (cost.hasX() ? x * cost.getXSymbolCount() : 0);
-        int colored = cost.getManaValue() - cost.getGenericCost();
-        int mana = Math.min(cost.getManaValue() + (cost.hasX() ? x * cost.getXSymbolCount() : 0),
-                colored + Math.max(0, cost.getGenericCost() + additionalGeneric));
+        TotalCost total = totalCost(gameData, playerId, cast, "");
+        // The payment pays each {X} as generic mana, less a reduction the generic mana of the cost has no room for.
+        ManaCost cost = new ManaCost(total.mana().toManaCostString().replace("{X}", ""));
+        int additionalGeneric = total.additionalGeneric() + total.x() * total.mana().getXSymbolCount()
+                - total.mana().getUnusedReduction();
+        int mana = cost.getManaValue() - cost.getGenericCost() + Math.max(0, cost.getGenericCost() + additionalGeneric);
         Map<Set<ManaColor>, List<UUID>> creaturesByColors = new LinkedHashMap<>();
         for (Permanent creature : convokeCandidates(gameData, playerId)) {
             creaturesByColors.computeIfAbsent(convokeColors(gameData, creature), colors -> new ArrayList<>())
@@ -786,7 +781,7 @@ public class CastCostQuestions {
         }
         String prompt = (least > 0 ? "Choose " + least + " to " + most : "You may choose up to " + most)
                 + " untapped creatures to tap for convoke to cast " + face.getName() + ".";
-        return new ConvokeCandidates(candidates, least, most, fewest, paid, additionalGeneric, context, prompt);
+        return new ConvokeCandidates(candidates, least, most, fewest, cost.toManaCostString(), additionalGeneric, context, prompt);
     }
 
     /**
@@ -946,15 +941,16 @@ public class CastCostQuestions {
 
     /**
      * The mana of the total cost of {@code cast} as announced so far, with {@code extraMana} more to pay (CR 601.2f): its
-     * mana cost or the price paid instead, its kicker, its buyback, its repeated costs, the cards spliced onto it, the
-     * escalate or entwine mana its modes owe and what further targets cost, with the changes its targets make and the
-     * cost changes that apply, a minimum total cost among them.
+     * mana cost or the price or alternative cost paid instead, its kicker, its buyback, its repeated costs, the mana
+     * side it announced of an "[A] or [B]" cost, the cards spliced onto it, the escalate or entwine mana its modes owe
+     * and what further targets cost, with the changes its targets make and the cost changes that apply, a minimum total
+     * cost among them.
      */
     private TotalCost totalCost(GameData gameData, UUID playerId, Cast cast, String extraMana) {
         Card face = cast.face();
         CastRequest request = cast.request();
         int x = CastAnnouncer.announcedX(cast.physicalCard(), face, request);
-        String price = paidManaCost(gameData, playerId, cast.paysManaCost(), cast.xPrice());
+        String price = paidManaCost(gameData, playerId, cast);
         String ownManaCost = price != null ? price : gameData.baseManaCostOf(face);
         KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
         BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
@@ -963,22 +959,32 @@ public class CastCostQuestions {
         String additionalMana = (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
                 + (buyback != null && buyback.hasManaCost()
                 ? castingCostService.buybackManaCost(gameData, playerId, face, buyback) : "")
-                + String.join("", request.repeatedAdditionalCosts()) + spliceMana(gameData, playerId, face, request)
+                + String.join("", request.repeatedAdditionalCosts()) + eitherOrMana(gameData, playerId, face, request)
+                + spliceMana(gameData, playerId, face, request)
                 + escalateMana(face, request) + (perTargetMana == null ? "" : perTargetMana.repeat(furtherTargets))
                 + extraMana;
+        List<UUID> targets = !request.targetIds().isEmpty() ? request.targetIds()
+                : request.targetId() != null ? List.of(request.targetId()) : List.of();
         int targetChange = castingCostService.getTargetingSpellCostModifier(gameData, playerId, face,
                 request.targetId(), request.targetIds())
                 + castingCostService.getTargetingStackEntryTax(gameData, request.targetId(), request.targetIds())
                 + face.getAdditionalCostPerExtraTarget() * furtherTargets
-                - castingCostService.computeTargetBasedCostReduction(gameData, playerId, face,
-                !request.targetIds().isEmpty() ? request.targetIds()
-                        : request.targetId() != null ? List.of(request.targetId()) : List.of());
+                - castingCostService.computeTargetBasedCostReduction(gameData, playerId, face, targets);
         // The additional costs' mana counts toward a minimum total cost, but is priced as mana of its own.
         int additionalManaValue = new ManaCost(additionalMana).getManaValue();
         int change = castingCostService.getTotalCostChange(gameData, playerId, face, x, cast.zone(), request.kicked(),
                 false, price, targetChange + additionalManaValue) - additionalManaValue;
         String mana = (ownManaCost == null ? "" : ownManaCost) + additionalMana;
-        return new TotalCost(new ManaCost(mana.isBlank() ? "{0}" : mana), x, change);
+        return new TotalCost(castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
+                new ManaCost(mana.isBlank() ? "{0}" : mana), targets), x, change);
+    }
+
+    /** The mana the cast {@code request} of {@code face} owes for the mana sides it announced (CR 601.2b, 601.2f). */
+    private String eitherOrMana(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.peek(gameData, playerId, face);
+        return costs.anyOfCost() == null && costs.lifeOrManaCost() == null ? ""
+                : additionalSpellCostService.announcedMana(costs, CastCosts.additionalObjects(
+                castCosts.additionalCosts(gameData, playerId, face), request.costPayments()).sides());
     }
 
     /** The mana of the splice costs of the cards {@code request} splices onto {@code face} (CR 702.47a). */
@@ -1023,14 +1029,31 @@ public class CastCostQuestions {
     }
 
     /**
-     * The mana a cast that doesn't pay its mana cost pays instead: the price the effect sets, or the price with {X}
-     * ({@code xPrice}), else nothing; {@code null} when it pays its mana cost.
+     * The mana {@code cast} pays rather than its mana cost: the price the effect making it sets, or the price with {X},
+     * else the mana of the alternative cost it names, "" for one without mana or a cast for nothing (CR 118.9);
+     * {@code null} when it pays its mana cost.
      */
-    private static String paidManaCost(GameData gameData, UUID playerId, boolean paysManaCost, String xPrice) {
+    private String paidManaCost(GameData gameData, UUID playerId, Cast cast) {
         CastSource source = gameData.castSourceOf(playerId);
         String price = source == null || source.resolution() == null ? null
                 : source.resolution().replacementManaCost();
-        return paysManaCost ? null : price != null ? price : xPrice != null ? xPrice : "";
+        if (price != null && !cast.paysManaCost()) {
+            return price;
+        }
+        if (cast.xPrice() != null) {
+            return cast.xPrice();
+        }
+        String named = gameData.resolutionCastAlternativeCostIds.getOrDefault(cast.physicalCard().getId(),
+                gameData.announcedAlternativeCostId);
+        String alternative = named == null || HandAlternativeCost.MANA_COST_ID.equals(named) ? null
+                : castingCostService.alternativeManaCost(gameData, playerId, cast.face(),
+                cast.zone() == null ? Zone.HAND : cast.zone(), named);
+        // A {0} a permanent offers applies by itself while the cast names no cost (CR 118.9a).
+        boolean castForNothing = named == null && cast.paysManaCost()
+                && CastAnnouncer.announcedX(cast.physicalCard(), cast.face(), cast.request()) == 0
+                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, cast.face(),
+                cast.zone() == null ? Zone.HAND : cast.zone());
+        return alternative != null ? alternative : cast.paysManaCost() && !castForNothing ? null : "";
     }
 
     /**

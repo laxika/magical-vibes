@@ -136,39 +136,6 @@ public class ManaPool {
         }
     }
 
-    /** A payment pool containing only the Treasure-produced mana in this pool. */
-    private ManaPool copyForTreasurePayment() {
-        return copyUnitsWith(ManaSourceTrait.TREASURE);
-    }
-
-    public boolean canPayWithTreasureMana(ManaCost cost, ManaSpendContext context, int xValue) {
-        return cost.canPay(copyForTreasurePayment(), context, xValue);
-    }
-
-    /** Pays a cost from Treasure-produced mana only, spending the same units from this pool. */
-    public void payWithTreasureMana(ManaCost cost, ManaSpendContext context, int xValue) {
-        ManaPool treasurePaymentPool = copyForTreasurePayment();
-        if (!cost.canPay(treasurePaymentPool, context, xValue)) {
-            throw new IllegalStateException("Not enough Treasure mana to pay cost");
-        }
-        spendUnits(treasurePaymentPool.recordSpending(() -> cost.pay(treasurePaymentPool, context, xValue)),
-                context);
-    }
-
-    public boolean canPayWithTreasureManaAfterReduction(ManaCost cost, ManaSpendContext context,
-                                                        ManaCost reduction) {
-        return cost.canPayAfterReduction(copyForTreasurePayment(), context, reduction, 0);
-    }
-
-    public void payWithTreasureManaAfterReduction(ManaCost cost, ManaSpendContext context, ManaCost reduction) {
-        ManaPool treasurePaymentPool = copyForTreasurePayment();
-        if (!cost.canPayAfterReduction(treasurePaymentPool, context, reduction, 0)) {
-            throw new IllegalStateException("Not enough Treasure mana to pay cost");
-        }
-        spendUnits(treasurePaymentPool.recordSpending(
-                () -> cost.payAfterReduction(treasurePaymentPool, context, reduction, 0)), context);
-    }
-
     private Comparator<ManaUnit> spendOrder() {
         return ManaUnitStore.spendOrder(keptTraits, Set.of());
     }
@@ -405,6 +372,14 @@ public class ManaPool {
      */
     public ManaPool lifeLossAbilityManaPool() {
         return copyUnitsWith(ManaSourceTrait.LIFE_LOSS_ABILITY);
+    }
+
+    /**
+     * A fresh pool holding only the mana Treasures produced, for a cost that accepts no other, paid from and spent as
+     * {@link #lifeLossAbilityManaPool} is.
+     */
+    public ManaPool treasureManaPool() {
+        return copyUnitsWith(ManaSourceTrait.TREASURE);
     }
 
     /** Adds {@code amount} units of {@code unit} to the pool, as every open {@link #producing production} makes it. */

@@ -849,7 +849,7 @@ public class CastLegality {
         if (card.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, candidate.zone())) {
             if (ConvokePaymentSupport.choose(cost, paymentPool, spendContext, effectiveAdditionalCost,
-                    convokeColors(gameData, ctx.battlefield())) != null) {
+                    castingCostService.convokeColors(gameData, ctx.battlefield())) != null) {
                 return true;
             }
         }
@@ -952,21 +952,23 @@ public class CastLegality {
 
     /**
      * Whether a legal target choice makes one of {@code card}'s alternative costs, cast from {@code sourceZone}, its bestow cost included,
-     * affordable through the battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to
-     * an alternative cost too (CR 118.9d): Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B} or off a bestow
+     * affordable through its own {@code ModifyOwnCastCostForTargetingEffect} reductions and the battlefield's
+     * {@code ModifyCostForTargetingEffect} ones, which apply to an alternative cost too (CR 118.9d): Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B} or off a bestow
      * cost. A bestow cast's targets are those of the Aura spell it becomes (CR 702.103b). Casting checks the chosen
      * targets again. The mana is paid from {@code pool}.
      */
     private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card,
                                                                     ManaPool pool, Zone sourceZone) {
-        if (!castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
+        if (!castingCostService.hasTargetBasedCastCostReduction(card)
+                && !castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
             return false;
         }
         List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
                 null, sourceZone).stream().filter(cost -> cost.source() != HandAlternativeCost.Source.BESTOW).toList();
         if (!alternativeCosts.isEmpty() && anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
                 gameData, card, playerId, List.of()), targets -> {
-            int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
+            int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets)
+                    + castingCostService.computeTargetBasedCostReduction(gameData, playerId, card, targets);
             return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
                     castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction, pool,
                             sourceZone));
@@ -1718,7 +1720,7 @@ public class CastLegality {
                 new ManaCost("{3}"));
         return cost.canPay(pool, spellContext(gameData, playerId, pool, ManaSpendRules.faceDownSpell(card)
                         .withCast(ManaPaidFor.CastFacts.from(zone))),
-                castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, faceDown, zone));
+                castingCostService.getFaceDownTotalCostChange(gameData, playerId, faceDown, zone, "{3}", 0));
     }
 
     /**
@@ -1777,7 +1779,7 @@ public class CastLegality {
                 || (face.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.EXILE))
                 && ConvokePaymentSupport.choose(cost, pool, context, additionalCost,
-                convokeColors(gameData, ctx.battlefield())) != null) {
+                castingCostService.convokeColors(gameData, ctx.battlefield())) != null) {
             return true;
         }
         return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
@@ -1952,7 +1954,7 @@ public class CastLegality {
                 || (face.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.LIBRARY))
                 && ConvokePaymentSupport.choose(cost, pool, context, additionalCost,
-                convokeColors(gameData, ctx.battlefield())) != null
+                castingCostService.convokeColors(gameData, ctx.battlefield())) != null
                 || (castingCostService.hasTargetBasedCastCostReduction(face)
                 || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
                 && canAffordWithTargetingReduction(gameData, playerId, face, cost, pool, context, additionalCost)
@@ -1960,27 +1962,6 @@ public class CastLegality {
                 .filter(alternative -> !alternative.isPrinted() || face.getMorphCost() == null)
                 .anyMatch(alternative -> castingCostService.canPayHandAlternativeCost(
                         gameData, playerId, face, alternative, 0, pool, Zone.LIBRARY));
-    }
-
-    /**
-     * The colors each creature on {@code battlefield} that could be tapped for convoke could pay (CR 702.51a): every
-     * untapped creature that may be tapped now and chosen, each with its colors (none pays only generic mana).
-     */
-    private List<Set<ManaColor>> convokeColors(GameData gameData, List<Permanent> battlefield) {
-        List<Set<ManaColor>> convokeColors = new ArrayList<>();
-        if (battlefield == null) {
-            return convokeColors;
-        }
-        for (Permanent perm : battlefield) {
-            if (gameQueryService.isCreature(gameData, perm) && !perm.isTapped()
-                    && !perm.isTapRestrictedUnlessAttacking()
-                    && !gameQueryService.cantBeChosen(gameData, perm)) {
-                convokeColors.add(gameQueryService.getEffectiveColors(gameData, perm).stream()
-                        .map(color -> ManaColor.fromCode(color.getCode()))
-                        .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
-            }
-        }
-        return convokeColors;
     }
 
     /**

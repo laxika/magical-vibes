@@ -22,11 +22,9 @@ import java.util.UUID;
  * @param sourceUse                       the use of the permission a cast from outside the hand is made under, or
  *                                        null
  * @param sourceFreePlay                  whether that permission lets the card be cast without paying its mana cost
- * @param ownManaCostUnpaid               whether the cast pays no mana for the spell's own cost
  */
 record CastFaceChoice(Card physicalHandCard, Map<UUID, Long> graveyardCandidatesBeforeCosts,
                       boolean castingFaceDown, boolean selectingModalBackFace, boolean castingTransformedByEffect,
                       boolean castingTransformedAlternateCost, boolean castingAftermathHalf, Card handCardForTiming,
-                      SpellCastingService.SourceCastUse sourceUse, boolean sourceFreePlay,
-                      boolean ownManaCostUnpaid) {
+                      SpellCastingService.SourceCastUse sourceUse, boolean sourceFreePlay) {
 }

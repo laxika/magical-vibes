@@ -304,35 +304,6 @@ public class ManaCost {
         }
     }
 
-    /** Whether this cost can be paid after applying a mana-cost reduction. */
-    public boolean canPayAfterReduction(ManaPool pool, ManaCost reduction) {
-        return canPayAfterReduction(pool, ManaSpendContext.NONE, reduction, 0);
-    }
-
-    /**
-     * Checks this cost, for the payment {@code context} describes, after applying a mana-cost reduction and then
-     * adding {@code additionalGeneric} generic mana (a cost increase such as Sphere of Resistance's {1}, applied to
-     * the reduced total).
-     */
-    public boolean canPayAfterReduction(ManaPool pool, ManaSpendContext context, ManaCost reduction,
-                                        int additionalGeneric) {
-        return reducedBy(reduction).canPay(pool, context, additionalGeneric);
-    }
-
-    /** Pays this cost after applying a mana-cost reduction. */
-    public void payAfterReduction(ManaPool pool, ManaCost reduction) {
-        payAfterReduction(pool, ManaSpendContext.NONE, reduction, 0);
-    }
-
-    /**
-     * Pays this cost, for the payment {@code context} describes, after applying a mana-cost reduction and then
-     * adding {@code additionalGeneric} generic mana.
-     */
-    public void payAfterReduction(ManaPool pool, ManaSpendContext context, ManaCost reduction,
-                                  int additionalGeneric) {
-        reducedBy(reduction).pay(pool, context, additionalGeneric);
-    }
-
     public boolean hasX() {
         return xSymbolCount > 0;
     }
@@ -876,8 +847,18 @@ public class ManaCost {
      */
     public boolean canPay(ManaPool pool, ManaSpendContext context, int xValue, Set<ManaColor> xColorRestrictions,
                           int additionalGenericCost) {
+        return canPay(pool, context, xValue, xColorRestrictions, additionalGenericCost, false);
+    }
+
+    /**
+     * {@link #canPay(ManaPool, ManaSpendContext, int, Set, int)} with no restricted color spent on X more than once when
+     * {@code xEachColorAtMostOnce} is set.
+     */
+    public boolean canPay(ManaPool pool, ManaSpendContext context, int xValue, Set<ManaColor> xColorRestrictions,
+                          int additionalGenericCost, boolean xEachColorAtMostOnce) {
         return feasible(pool, new Request(context, additionalGenericCost,
-                new XPayment(xValue * xSymbolCount, xColorRestrictions, false), Map.of(), PlainSource.ALL));
+                new XPayment(xValue * xSymbolCount, xColorRestrictions, xEachColorAtMostOnce), Map.of(),
+                PlainSource.ALL));
     }
 
     /**
